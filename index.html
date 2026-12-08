@@ -974,6 +974,14 @@ body.liveview .top{position:relative}
 /* jedna czcionka w całym rozkładzie: manewry (MAN) i przejazdy bez kursywy – tak samo prosto jak pozostałe kursy */
 .grid tr.man td.p,.grid tr.man td.p *,.grid tr.man td.nrc,.grid tr.pw td.p,.grid tr.pw td.p *{font-style:normal!important}
 .grid tbody td.nrc.jm{white-space:nowrap}
+
+/* pogoda: prognoza godzinowa i wybór miejscowości */
+.wxcard .wxl span[data-wx]{cursor:pointer}.wxcard .wxl span.fix{outline:2px solid #c8102e;background:#fff}
+.wxcard .wxfh{margin-top:8px;font:700 11px system-ui,sans-serif;color:#334155}
+.wxcard .wxf{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:4px}
+.wxcard .wxhr{display:flex;flex-direction:column;align-items:center;padding:3px 0;border-radius:8px;background:#f1f5f9;line-height:1.15}
+.wxcard .wxhr.wet{background:#e0ecff}.wxcard .wxhr i{font-style:normal;font-size:10px;color:#64748b}.wxcard .wxhr b{font-size:16px}
+.wxcard .wxhr em{font-style:normal;font-weight:800;font-size:12px;color:#0f172a}.wxcard .wxhr small{font-size:9px;color:#64748b;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -8235,7 +8243,9 @@ const WX = {
     { n: 'Gdynia', lat: 54.52, lon: 18.53 }, { n: 'Gdańsk', lat: 54.36, lon: 18.64 }, { n: 'Hel', lat: 54.61, lon: 18.8 },
     { n: 'Władysławowo', lat: 54.79, lon: 18.4 }, { n: 'Wejherowo', lat: 54.61, lon: 18.24 }, { n: 'Kartuzy', lat: 54.33, lon: 18.2 },
     { n: 'Kościerzyna', lat: 54.12, lon: 17.98 }, { n: 'Lębork', lat: 54.54, lon: 17.75 }, { n: 'Słupsk', lat: 54.46, lon: 17.03 },
-    { n: 'Chojnice', lat: 53.7, lon: 17.56 }, { n: 'Szczecinek', lat: 53.71, lon: 16.7 }, { n: 'Tczew', lat: 54.09, lon: 18.78 }
+    { n: 'Chojnice', lat: 53.7, lon: 17.56 }, { n: 'Szczecinek', lat: 53.71, lon: 16.7 }, { n: 'Tczew', lat: 54.09, lon: 18.78 },
+    { n: 'Puck', lat: 54.72, lon: 18.41 }, { n: 'Jastarnia', lat: 54.7, lon: 18.68 }, { n: 'Reda', lat: 54.6, lon: 18.35 },
+    { n: 'Łeba', lat: 54.76, lon: 17.56 }, { n: 'Pruszcz Gd.', lat: 54.26, lon: 18.64 }
   ],
   data: null, fetchedAt: 0, err: '', timer: 0, busy: false, applied: '', card: null, pick: 0
 };
@@ -8311,7 +8321,7 @@ function wxTick(iso, min) {
   if (!WX.timer) { WX.timer = setInterval(() => { if (S.view === 'mapa') wxFetch(); }, WX_EVERY); wxFetch(); }
   else if (Date.now() - WX.fetchedAt > WX_EVERY && !WX.busy && S.view === 'mapa' && !WX.err) wxFetch();
   if (S.settings.wxOff) { if (WX.applied !== 'off') { WX.applied = 'off'; MV.ctl.setWeather(null); wxCard(); } return; }
-  const live = !MECH.clock || MECH.clock.live !== false; const i = wxNearest();
+  const live = !MECH.clock || MECH.clock.live !== false; const fx = WX.pts.findIndex(q => q.n === S.settings.wxTown); const i = fx >= 0 ? fx : wxNearest();
   const w = wxAt(i, iso, min, live); const key = i + '|' + (w ? w.when + w.code + w.rain + w.snow + w.cloud + w.vis + w.wind : 'none') + '|' + WX.fetchedAt;
   if (key === WX.applied) return;
   WX.applied = key; WX.pick = i; WX.cur = w;
@@ -8321,7 +8331,7 @@ function wxTick(iso, min) {
 function wxCard() {
   const host = document.querySelector('#v-mapa .m3host'); if (!host) return;
   let c = WX.card; if (!c || !c.isConnected) { c = WX.card = h('div', { class: 'wxcard' }); host.append(c); c.addEventListener('click', ev => { const b = ev.target.closest('[data-wx]'); if (!b) return; const a = b.dataset.wx;
-    if (a === 'ref') wxFetch(true); else if (a === 'off') { S.settings.wxOff = !S.settings.wxOff; save(); WX.applied = ''; if (!S.settings.wxOff) wxFetch(true); wxCard(); } else if (a === 'min') { c.classList.toggle('min'); } }); }
+    if (a === 'ref') wxFetch(true); else if (a === 'off') { S.settings.wxOff = !S.settings.wxOff; save(); WX.applied = ''; if (!S.settings.wxOff) wxFetch(true); wxCard(); } else if (a === 'min') { c.classList.toggle('min'); } else if (a === 'town') { const n = b.dataset.n; S.settings.wxTown = S.settings.wxTown === n ? '' : n; save(); WX.applied = ''; wxTick(MECH.nowIso(), MECH.nowMin()); } }); }
   const w = WX.cur; const p = WX.pts[WX.pick] || WX.pts[0]; const off = !!S.settings.wxOff;
   const age = WX.fetchedAt ? new Date(WX.fetchedAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) : '—';
   const warn = off ? [] : wxWarn(w);
@@ -8333,8 +8343,20 @@ function wxCard() {
       <span>opad <b>${(w.prec || 0).toFixed(1)} mm/h</b>${w.snow ? ' · śnieg ' + w.snow.toFixed(1) + ' cm/h' : ''}</span><span>widoczność <b>${w.vis >= 10000 ? Math.round(w.vis / 1000) + ' km' : w.vis >= 1000 ? (w.vis / 1000).toFixed(1) + ' km' : Math.round(w.vis) + ' m'}</b></span>
       <span>zachmurzenie <b>${Math.round(w.cloud * 100)}%</b></span><span>wilgotność <b>${w.hum != null ? Math.round(w.hum) + '%' : '—'}</b></span></div>
       ${warn.map(([lv, t]) => `<div class="wxw ${lv}">⚠ ${esc(t)}</div>`).join('')}
-      <div class="wxl">${WX.data ? WX.pts.map((q, i) => { const x = wxAt(i, MECH.nowIso(), MECH.nowMin(), !MECH.clock || MECH.clock.live !== false); return x ? `<span title="${esc(q.n + ': ' + x.txt)}" class="${i === WX.pick ? 'on' : ''}">${esc(q.n)} ${x.ic}${Math.round(x.temp)}°</span>` : ''; }).join('') : ''}</div>
-      <div class="wxs">dane: Open-Meteo · odświeżanie co 5 min · pogoda wg środka widoku</div></div>`);
+      <div class="wxl">${WX.data ? WX.pts.map((q, i) => { const x = wxAt(i, MECH.nowIso(), MECH.nowMin(), !MECH.clock || MECH.clock.live !== false); return x ? `<span data-wx="town" data-n="${esc(q.n)}" title="${esc(q.n + ': ' + x.txt + (S.settings.wxTown === q.n ? ' – kliknij, by wrócić do pogody wg środka mapy' : ' – kliknij, by pokazać tę miejscowość'))}" class="${i === WX.pick ? 'on' : ''}${S.settings.wxTown === q.n ? ' fix' : ''}">${esc(q.n)} ${x.ic}${Math.round(x.temp)}°</span>` : ''; }).join('') : ''}</div>
+      ${wxHours(WX.pick, 6)}<div class="wxs">dane: Open-Meteo · odświeżanie co 5 min · ${S.settings.wxTown ? 'wybrana: ' + esc(S.settings.wxTown) + ' (kliknij ją ponownie – wg środka mapy)' : 'pogoda wg środka widoku – kliknij miejscowość, by ją wybrać'}</div></div>`);
+}
+
+/* prognoza na kolejne godziny (domyślnie 6) dla wybranej miejscowości */
+function wxHours(i, n) {
+  const d = WX.data && WX.data[i]; if (!d || !d.hourly || !d.hourly.time) return '';
+  let iso = MECH.nowIso(), min = MECH.nowMin(); const out = [];
+  for (let k = 1; k <= n; k++) {
+    let m = min + k * 60, dd = iso; if (m >= 1440) { const t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + Math.floor(m / 1440)); dd = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); m %= 1440; }
+    const w = wxAt(i, dd, m, false); if (!w || w.when === 'teraz') continue;
+    out.push(`<span class="wxhr${w.prec >= 0.5 || w.snow > 0 || w.thunder ? ' wet' : ''}" title="${esc(w.txt)} · wiatr ${Math.round(w.wind)} km/h${w.gust ? ' (porywy ' + Math.round(w.gust) + ')' : ''} · opad ${(w.prec || 0).toFixed(1)} mm"><i>${w.when}</i><b>${w.ic}</b><em>${Math.round(w.temp)}°</em><small>${w.prec >= 0.1 ? (w.prec).toFixed(1) + ' mm' : Math.round(w.wind) + ' km/h'}</small></span>`);
+  }
+  return out.length ? `<div class="wxfh">Prognoza na ${out.length} godz. · ${esc((WX.pts[i] || {}).n || '')}</div><div class="wxf">${out.join('')}</div>` : '';
 }
 
 'use strict';
