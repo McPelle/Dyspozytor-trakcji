@@ -970,6 +970,10 @@ body.liveview .top{position:relative}
 .grid tbody tr td.p.uw:not(.uwpal):not(.fmtc),.grid tbody tr td.p.uw:not(.uwpal):not(.fmtc) *{color:#000!important}
 /* ręczny kolor wypełnienia wygrywa z każdym kolorem wiersza */
 .grid tbody tr td.fmtbg:not(.insel){background-image:none!important}
+
+/* jedna czcionka w całym rozkładzie: manewry (MAN) i przejazdy bez kursywy – tak samo prosto jak pozostałe kursy */
+.grid tr.man td.p,.grid tr.man td.p *,.grid tr.man td.nrc,.grid tr.pw td.p,.grid tr.pw td.p *{font-style:normal!important}
+.grid tbody td.nrc.jm{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -5216,7 +5220,7 @@ function fitCols() {
     let need = 0, lastF = '';
     for (let r = 0; r < G.tds.length; r++) {
       if (G.rows[r] && G.rows[r].sum) continue;
-      const td = G.tds[r] && G.tds[r][ci]; if (!td) continue; const t = (td.innerText || '').trim(); if (!t) continue; if (c.k === 'nr' && /\s/.test(t)) continue;
+      const td = G.tds[r] && G.tds[r][ci]; if (!td) continue; const t = (td.innerText || '').trim(); if (!t) continue; 
       const tgt = td.firstElementChild && td.children.length === 1 && t === (td.firstElementChild.innerText || '').trim() ? td.firstElementChild : td;
       const f = getComputedStyle(tgt).font; if (f !== lastF) { cx.font = f; lastF = f; }
       const w = cx.measureText(t).width + (tgt !== td ? 14 : 0); if (w > need) need = w;
@@ -6924,6 +6928,7 @@ function genMergeInto(p, R, opt) {
     const inP = d => d >= p.from && d <= p.to;
     const D = genDiff(R.obs, p); const fresh = new Set();
     for (const c of D.chg) for (const f of c.f) c.old[f] = c.r[f];
+    const timed = new Set(D.chg.filter(c => c.f.includes('odj')).map(c => c.ob)); // zmienione godziny – kolejność kursów wg nowego rozkładu (służby i maszyniści zostają)
     for (const a of D.add) {
       let ob = p.obiegi.find(o => o.id === a.ob); if (!ob) { if (!opt.addOb) continue; ob = { id: a.ob, rows: [] }; p.obiegi.push(ob); }
       const o = genRowFrom(a.r); fresh.add(o); ob.rows.push(o);
@@ -6933,7 +6938,7 @@ function genMergeInto(p, R, opt) {
     // kolejność kursów wg godzin (z przejściem przez północ), służby dla nowych kursów
     for (const ob of p.obiegi) {
       let off = 0, prev = null; const ab = new Map(); for (const r of ob.rows) { const m = gMin(r.odj); if (m == null) { ab.set(r, prev ?? 0); continue; } if (prev != null && m + off < prev - 720) off += 1440; prev = m + off; ab.set(r, m + off); }
-      if ([...fresh].some(r => ob.rows.includes(r))) { ob.rows.sort((a, b) => ab.get(a) - ab.get(b)); genFillCrew(ob, fresh); }
+      if ([...fresh].some(r => ob.rows.includes(r)) || timed.has(ob.id)) { ob.rows.sort((a, b) => ab.get(a) - ab.get(b)); genFillCrew(ob, fresh); }
     }
     p.source = (p.source ? p.source + ' + ' : '') + 'dodatek: ' + R.files.join(', ');
   }
