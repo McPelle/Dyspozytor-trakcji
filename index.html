@@ -931,6 +931,36 @@ td.fmtbg:not(.insel){background-image:none!important}
 #xlFill:hover{transform:scale(1.35)}
 #gridwrap.xlrs,#gridwrap.xlrs *{cursor:col-resize!important}
 .grid td.xlfp{outline:2px dashed #1f6fd1;outline-offset:-2px;background-image:linear-gradient(rgba(31,111,209,.10),rgba(31,111,209,.10))!important}
+/* praca na żywo + kopie */
+.top .liveind{white-space:nowrap;cursor:pointer;font-size:12px;font-weight:700;padding:3px 9px;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);max-width:330px;overflow:hidden;text-overflow:ellipsis}
+.top .liveind.ok{background:#1f8b3b;border-color:#7fe09a;animation:livepulse 2.4s ease-in-out infinite}
+.top .liveind.wait{background:#b7860b;border-color:#f3d36b}
+.top .liveind.warn{background:#c0392b;border-color:#ff9b8f}
+.top .liveind.off{opacity:.75;font-weight:600}
+@keyframes livepulse{0%,100%{box-shadow:0 0 0 0 rgba(127,224,154,.0)}50%{box-shadow:0 0 0 4px rgba(127,224,154,.35)}}
+.livedlg,.bkdlg{width:min(760px,94vw);max-height:88vh;overflow:auto}
+.livedlg .ufield{display:grid;grid-template-columns:130px 1fr;gap:8px;align-items:center;margin:6px 0}
+.livedlg .lvlink{display:grid;grid-template-columns:1fr auto;gap:6px;margin:10px 0;align-items:center}
+.livedlg .lvlink b{grid-column:1/-1;font-size:13px}.livedlg .lvlink small{grid-column:1/-1}
+.livedlg .lverr{min-height:18px;color:#b3261e;font-weight:600;margin:6px 0;white-space:pre-wrap}
+.bkdlg .bklist{max-height:46vh;overflow:auto;margin:10px 0;border:1px solid #d5dbe5;border-radius:6px}
+.bkdlg .bklist table{width:100%}.bkdlg .uibtn{flex-wrap:wrap;gap:6px}
+.bknote{position:fixed;right:18px;bottom:44px;z-index:9000;display:flex;gap:10px;align-items:center;max-width:620px;background:#fffbea;border:1px solid #e0b93b;border-left:6px solid #e0a800;border-radius:8px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:13px}
+.liveov#liveOv{position:fixed;inset:0;z-index:9500;background:rgba(15,25,40,.55);display:flex;align-items:center;justify-content:center}
+#liveOv .livebox{background:#fff;padding:22px 30px;border-radius:10px;font-weight:700;display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#liveOv .spin{width:22px;height:22px;border:3px solid #cfd8e3;border-top-color:#c8102e;border-radius:50%;animation:lvspin .8s linear infinite}
+@keyframes lvspin{to{transform:rotate(360deg)}}
+body.liveview .top::after{content:'PODGLĄD – tylko do odczytu';position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);background:#1f8b3b;color:#fff;font:700 10px Arial;padding:1px 10px;border-radius:6px 6px 0 0;letter-spacing:.5px}
+body.liveview .top{position:relative}
+/* okna: nagłówek (numer + ✕) i stopka zawsze widoczne, przewija się tylko środek; zawsze w całości na ekranie */
+.modal-bg{padding:3vh 0!important;align-items:center!important;overflow:hidden}
+.modal{max-height:94vh!important;overflow:hidden!important}
+.modal>h2,.modal>.foot{flex:0 0 auto;position:relative;z-index:2}
+.modal>h2{background:inherit;font-size:18px;padding:12px 16px}
+.modal>h2 .btn.sm{font-size:16px;min-width:34px;height:32px;font-weight:700}
+.modal>*:not(h2):not(.foot){flex:1 1 auto;min-height:0;overflow:auto}
+.vcard-m{padding:14px 18px}
+@media (max-height:760px){.vcard-m .vm-pic .vphoto{max-height:150px}}
 </style>
 </head>
 <body>
@@ -987,7 +1017,7 @@ td.fmtbg:not(.insel){background-image:none!important}
       <div class="list" id="issList" tabindex="0"></div>
     </aside>
   </main>
-  <footer class="status"><span class="info" id="stInfo"></span><span id="stSel"></span><span id="cloudInd" class="cloudind"></span><span id="saveInd"></span><span>F1 pomoc · Ctrl+K polecenia</span></footer>
+  <footer class="status"><span class="info" id="stInfo"></span><span id="stSel"></span><span id="cloudInd" class="cloudind"></span><span id="saveInd" onclick="showBackups()" title="Kopie zapasowe – kliknij, aby przywrócić lub zrobić kopię" style="cursor:pointer"></span><span>F1 pomoc · Ctrl+K polecenia</span></footer>
 </div>
 <div id="toasts" class="toasts"></div>
 <div id="print"></div>
@@ -4620,10 +4650,13 @@ let saveT = null, lastSaved = null;
 function save(now) {
   clearTimeout(saveT);
   const go = () => {
+    if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return; // podgląd na żywo – nic nie zapisuj lokalnie
     S._t = Date.now(); if (userActed) { S._e = S._t; delete S._fresh; }
     let ok = false; try { localStorage.setItem(LS_KEY, JSON.stringify(S)); ok = true; } catch (e) { if (!(typeof CLOUD !== 'undefined' && CLOUD.db)) toast('Nie udało się zapisać w pamięci przeglądarki: ' + e.message, 'err'); }
     if (ok) { lastSaved = new Date(); updateSaveInd(); }
     if (typeof cloudSave === 'function') cloudSave();
+    if (typeof safeAfterSave === 'function') safeAfterSave();
+    if (typeof liveSave === 'function' && !(typeof LIVE !== 'undefined' && LIVE.applying)) liveSave();
   };
   if (now) go(); else saveT = setTimeout(go, 400);
 }
@@ -4897,11 +4930,24 @@ const DATE_W = 104;
 const G = { rows: [], cols: [], tds: [], sel: { r: 0, c: 0, ar: 0, ac: 0 }, ed: null, planEdit: false, flags: {}, issues: [], hits: [], hitIdx: -1 };
 
 /* szerokość kolumny dnia rośnie z najdłuższym wpisem (2, 3 jednostki…) */
-function dayWidth(p, d) {
-  let mx = 0;
-  for (const days of Object.values(p.cells)) { const v = days[d]; if (v && v.length > mx) mx = v.length; }
-  for (const ob of p.obiegi) if (ob.prop && ob.prop.date === d && ob.prop.v && ob.prop.v.length > mx) mx = ob.prop.v.length;
-  const g = +(S.settings.gfs || 1); return Math.max(Math.round(DATE_W * g), Math.round((34 + mx * 13) * g));
+/* wszystkie dni tej samej szerokości – mieszczą 3 jednostki (np. 64+66+22); dłuższy wpis zmniejsza czcionkę zamiast poszerzać kolumnę */
+const DAY_W = 122;
+function dayWidth(p, d) { const g = +(S.settings.gfs || 1); return Math.round(DAY_W * g); }
+function fitDayText(tds) {
+  const list = tds || (G.tds || []).flatMap((row, r) => (row || []).filter((td, c) => td && G.cols[c] && G.cols[c].date));
+  const fix = [];
+  for (const td of list) {
+    if (!td || !td.classList || !td.classList.contains('d')) continue;
+    const el = td.firstElementChild && td.firstElementChild.classList.contains('vc') ? td.firstElementChild : null; if (!el) continue;
+    if (el.style.fontSize) el.style.fontSize = '';
+    fix.push([td, el]);
+  }
+  const meas = fix.map(([td, el]) => [td, el, el.offsetWidth, td.clientWidth]);
+  for (const [td, el, w, cw] of meas) {
+    const avail = cw - 10; if (w <= avail || w < 1) continue;
+    const fs = parseFloat(getComputedStyle(el).fontSize) || 19.5;
+    el.style.fontSize = Math.max(9, Math.floor(fs * avail / w * 10) / 10) + 'px'; td.title = td.title || el.textContent;
+  }
 }
 function gridCols(p) {
   const hid = new Set(S.settings.ukryte || []);
@@ -4911,7 +4957,7 @@ function gridCols(p) {
   // zamrożenie adaptacyjne: na wąskim ekranie (laptop) zamrażamy tyle kolumn, ile się mieści,
   // tak aby zawsze było widać co najmniej kilka dni – reszta kolumn przewija się razem z dniami
   const wr = document.getElementById('gridwrap'); const cw = (wr && wr.clientWidth) || window.innerWidth;
-  const limit = S.settings.fzAll ? 1e9 : Math.max(cw * 0.5, cw - 3 * DATE_W * g);
+  const limit = S.settings.fzAll ? 1e9 : Math.max(cw * 0.5, cw - 3 * DAY_W * g);
   let left = 0, stop = false;
   for (const c of cols) { if (!c.fz) continue; if (stop || (left + c.w > limit && c.k !== 'ob')) { stop = true; c.fz = 0; continue; } c.left = left; left += c.w; }
   G.fzCut = stop;
@@ -5226,7 +5272,7 @@ function renderGrid(keepScroll = true) {
   for (const th of wrap.querySelectorAll('tr.h1 th[rowspan]')) th.style.height = '52px';
   if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; }
   if (fitCols() && !renderGrid._again) { renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
-  layoutObLabels(); clampSel(); paintSel(); applyHits();
+  fitDayText(); layoutObLabels(); clampSel(); paintSel(); applyHits();
   $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
 }
 function refreshCells(batch) {
@@ -5238,15 +5284,16 @@ function refreshCells(batch) {
   G.rows.forEach(row => { if (row.sum) touchedRows.add(row.r.uid); });
   const flagKeys = new Set([...Object.keys(oldFlags), ...Object.keys(G.flags)]);
   for (const k of flagKeys) if (oldFlags[k] !== G.flags[k]) touchedRows.add(k.split('|')[0]);
-  const proposalsTouched = new Set();
+  const proposalsTouched = new Set(); const _fitL = [];
   G.rows.forEach((row, ri) => {
     if (!touchedRows.has(row.r.uid) && !(row.ob.prop && batch && batch.some(b => b.f === 'd:' + row.ob.prop.date && row.ob.rows.some(x => x.uid === b.u)))) return;
     G.cols.forEach((c, ci) => {
       const old = G.tds[ri][ci]; if (!old) return;
       const tmp = document.createElement('tbody'); tmp.innerHTML = '<tr>' + cellHTML(row, c, p, ci, ri) + '</tr>';
-      const nw = tmp.firstChild.firstChild; const hid = G.tdm[ri] && G.tdm[ri][ci]; if (hid) { const c2 = nw.cloneNode(true); hid.replaceWith(c2); G.tdm[ri][ci] = c2; } old.replaceWith(nw); G.tds[ri][ci] = nw;
+      const nw = tmp.firstChild.firstChild; const hid = G.tdm[ri] && G.tdm[ri][ci]; if (hid) { const c2 = nw.cloneNode(true); hid.replaceWith(c2); G.tdm[ri][ci] = c2; } old.replaceWith(nw); G.tds[ri][ci] = nw; if (c.date) _fitL.push(nw);
     });
   });
+  fitDayText(_fitL);
   layoutObLabels(); paintSel(); applyHits(); if ($('#side').classList.contains('on')) renderIssues();
   updateStatus();
 }
@@ -5345,12 +5392,14 @@ function startEdit(initial, opts = {}) {
   if (initial == null) inp.select(); else inp.setSelectionRange(inp.value.length, inp.value.length);
   G.ed = { single: !!opts.single, inp, row, col, orig: val, ac: null, acIdx: -1, acItems: [], quick: initial != null, t0: performance.now() };
   inp.addEventListener('input', () => acUpdate());
+  if (initial != null && typeof draftWrite === 'function') draftWrite();
   inp.addEventListener('keydown', edKey);
   inp.addEventListener('blur', () => setTimeout(() => { if (G.ed && G.ed.inp === inp && document.activeElement !== inp) commitEdit(); }, 120));
   acUpdate();
 }
 function commitEdit(move, single) {
   const e = G.ed; if (!e) return; G.ed = null; single = single || e.single;
+  if (typeof draftClear === 'function') draftClear();
   let v = e.inp.value.trim();
   if (e.col.date) v = v.toUpperCase().replace(/\s*\+\s*/g, '+');
   if (e.col.k === 'm1' || e.col.k === 'm2') v = v.toUpperCase();
@@ -5415,7 +5464,7 @@ function addCrewProp(ch) {
   }
   ch.push(...extra);
 }
-function cancelEdit() { const e = G.ed; if (!e) return; G.ed = null; e.inp.remove(); acClose(); $('#gridwrap').focus({ preventScroll: true }); }
+function cancelEdit() { const e = G.ed; if (!e) return; G.ed = null; if (typeof draftClear === 'function') draftClear(); e.inp.remove(); acClose(); $('#gridwrap').focus({ preventScroll: true }); }
 function edKey(ev) {
   const e = G.ed; if (!e) return;
   ev.stopPropagation();
@@ -7479,7 +7528,7 @@ function modal(title, body, foot, opts = {}) {
     title ? h('h2', {}, title, h('button', { class: 'btn sm', onclick: closeModal, title: 'Zamknij (Esc)' }, '✕')) : null, body, foot ? h('div', { class: 'foot' }, foot) : null);
   bg.append(m); document.body.append(bg);
   bg.addEventListener('keydown', ev => { if (ev.key === 'Escape') { ev.stopPropagation(); closeModal(); } });
-  setTimeout(() => { const f = m.querySelector('[autofocus],input,select,button.pri'); (f || m).focus(); }, 0);
+  setTimeout(() => { const f = m.querySelector('[autofocus],input,select,button.pri'); try { (f || m).focus({ preventScroll: true }); } catch (e) { } m.scrollTop = 0; for (const c of m.children) c.scrollTop = 0; }, 0);
   return m;
 }
 function closeModal() { const b = $('.modal-bg'); if (b) { b.remove(); refocus(); } }
@@ -7540,6 +7589,8 @@ function commands() {
     { t: 'Edycja rozkładu (kolumny planu) wł./wył.', k: 'Ctrl+E', f: togglePlanEdit },
     { t: 'Importuj nowy plan obiegów (xlsx)', k: '', f: () => { showView('rozklad'); setTimeout(() => { const i = $('.gen input[type=file]'); if (i) i.click(); }, 80); } },
     { t: 'Kopia zapasowa – zapisz JSON', k: '', f: backupSave },
+    { t: 'Kopie zapasowe – przywróć / zrób kopię', k: '', f: () => showBackups() },
+    { t: 'Praca na żywo – udostępnij innym / link podglądu', k: '', f: () => showLive() },
     { t: 'Skróty klawiszowe', k: 'F1', f: showHelp },
     { t: 'Cofnij', k: 'Ctrl+Z', f: () => undoRedo(false) }, { t: 'Ponów', k: 'Ctrl+Y', f: () => undoRedo(true) },
   ];
@@ -7574,6 +7625,8 @@ function showHelp() {
     ...sec('Ogólne', [['Ctrl+K', 'Paleta poleceń / szybkie przejście'], ['Alt+1 … Alt+9', 'Przełączanie widoków'], ['Alt+PgUp / Alt+PgDn', 'Poprzednia / następna zakładka arkusza'], ['F8', 'Kontrola (konflikty, braki)'], ['Ctrl+S', 'Eksport do Excela'], ['Ctrl+P', 'Drukuj widok'], ['Ctrl+Z / Ctrl+Y', 'Cofnij / ponów'], ['F1 / ?', 'Ta pomoc'], ['Esc', 'Zamknij okno / anuluj']]),
     ...sec('Poruszanie w arkuszu', [['← ↑ → ↓', 'Przejście o komórkę'], ['Shift+strzałki', 'Rozszerz zaznaczenie'], ['Ctrl+↑ / Ctrl+↓', 'Początek / koniec obiegu, kolejny obieg'], ['Ctrl+← / Ctrl+→', 'Pierwsza / ostatnia kolumna'], ['Home / End', 'Początek / koniec wiersza'], ['Ctrl+Home / Ctrl+End', 'Początek / koniec arkusza'], ['PgUp / PgDn', 'Strona w górę / w dół'], ['Shift+Alt+PgDn / PgUp', '5 dni w prawo / lewo'], ['Tab / Shift+Tab', 'Następna / poprzednia kolumna'], ['Ctrl+Spacja / Shift+Spacja', 'Zaznacz kolumnę / wiersz'], ['Ctrl+A', 'Zaznacz wszystko']]),
     ...sec('Edycja', [['dowolny znak', 'Nadpisz komórkę (tryb wprowadzania)'], ['Enter / F2', 'Edytuj komórkę (zatwierdza propozycję)'], ['Enter', 'W edycji: zatwierdź i w dół'], ['Ctrl+Enter', 'Wypełnij cały obieg tym pojazdem'], ['Ctrl+D / Ctrl+R', 'Wypełnij w dół / w prawo'], ['Ctrl+Shift+D', 'Kopiuj obsadę z dnia poprzedniego'], ['Del', 'Wyczyść zaznaczenie'], ['Ctrl+C / X / V', 'Kopiuj / wytnij / wklej (zgodne z Excelem)'], ['Ctrl+E', 'Edycja kolumn rozkładu'], ['↑ ↓ Enter', 'Wybór z podpowiedzi']]),
+    ...sec('Zapis i kopie', [['automatycznie', 'Każda zmiana zapisuje się sama po ułamku sekundy – zanik prądu nic nie zabiera'], ['co godzinę', 'Kopia w przeglądarce (24 ostatnie + po jednej z dnia przez 30 dni)'], ['„Zapisano …” na dole', 'Kliknij – lista kopii, Przywróć, kopia do pliku'], ['niezatwierdzony wpis', 'Po ponownym uruchomieniu program zaproponuje jego wpisanie'], ['raz na dobę', 'Przypomnienie o kopii do pliku (np. na pendrive)']]),
+    ...sec('Praca na żywo', [['● na górze', 'Kliknij – udostępnij pracę innym komputerom, kopiuj link'], ['link PODGLĄDU', 'Inni dyspozytorzy widzą wszystko na żywo, bez możliwości zmian'], ['link EDYCJI', 'Drugi dyspozytor trakcji – po zalogowaniu kontem z Firebase'], ['jednorazowo', 'Darmowa baza Firebase: Realtime Database + logowanie e-mail/hasło']]),
     ...sec('Jak w Excelu', [['Ctrl+Enter', 'W edycji przy zaznaczeniu wielu komórek: wpis do wszystkich'], ['F4', 'Powtórz ostatni wpis w zaznaczeniu'], ['Ctrl+H', 'Znajdź i zamień'], ['Ctrl+G', 'Przejdź do pociągu / obiegu / dnia'], ['Ctrl+F', 'Znajdź'], ['Ctrl+B / Ctrl+I / Ctrl+U', 'Pogrubienie / kursywa / podkreślenie'], ['Ctrl+kółko', 'Powiększ / pomniejsz arkusz'], ['Shift+F10', 'Menu kontekstowe'], ['kwadracik w rogu', 'Przeciągnij – wypełnij w dół / w prawo'], ['krawędź nagłówka', 'Przeciągnij – szerokość kolumny, 2× klik – automatyczna']]),
     ...sec('Adnotacje (komórki dni)', TAGS.map(t => ['Alt+' + t.alt.toUpperCase(), t.label])),
     ...sec('PK+PH i Paliwo', [['Alt+K / Alt+H', 'Wpisz PK / PH w dniu'], ['Alt+X', 'Pojazd wyłączony (X)'], ['Ctrl+Del', 'Usuń wiersz (paliwo)'], ['ostatni wiersz', 'Nowe tankowanie']]),
@@ -7632,7 +7685,7 @@ function printView() {
 const VIEW_PRINT = {};
 function backupSave() {
   const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
-  saveBlob(`PracaSA_kopia_${todayIso()}.json`, blob).then(ok => ok && toast('Zapisano kopię zapasową', 'ok'));
+  saveBlob(`PracaSA_kopia_${todayIso()}.json`, blob).then(ok => { if (ok) { toast('Zapisano kopię zapasową', 'ok'); if (typeof fileBkMark === 'function') fileBkMark(); } });
 }
 
 /* ---------- START ---------- */
@@ -7722,6 +7775,8 @@ function boot() {
   if (S.settings.firstRun) { S.settings.firstRun = false; save(); setTimeout(() => toast('Witaj! F1 – skróty, Ctrl+K – paleta poleceń. Dane: Szkic planu obiegów (stan 26.11) + służby z Pracy EZT + SA.', 'ok'), 400); }
   applyBrand();
   if (typeof cloudInit === 'function') setTimeout(cloudInit, 0);
+  if (typeof liveInit === 'function') try { liveInit(); } catch (e) { console.warn('live', e); }
+  if (typeof safeInit === 'function') try { safeInit(); } catch (e) { console.warn('safe', e); }
 }
 window.addEventListener('DOMContentLoaded', boot);
 
@@ -8067,6 +8122,8 @@ VR.ust = function () {
     slColorCard(),
     h('div', { class: 'dcard' }, h('h3', {}, 'Dane'),
       h('button', { class: 'btn', onclick: backupSave }, 'Kopia zapasowa (JSON)'), ' ',
+      h('button', { class: 'btn', onclick: () => showBackups() }, 'Kopie automatyczne / przywróć'), ' ',
+      h('button', { class: 'btn', onclick: () => showLive() }, '● Praca na żywo'), ' ',
       h('label', { class: 'btn' }, 'Wczytaj kopię', h('input', { type: 'file', accept: '.json', style: 'display:none', onchange: e => { const r = new FileReader(); r.onload = () => { try { const x = JSON.parse(r.result); if (x.v !== 1) throw 0; applyLoadedState(x); save(true); toast('Wczytano kopię zapasową', 'ok'); } catch (er) { toast('To nie jest kopia Pracy EZT + SA', 'err'); } }; r.readAsText(e.target.files[0]); } })), ' ',
       h('button', { class: 'btn', onclick: async () => { if (await uiConfirm('Przywrócić stan początkowy? Wszystkie wpisy zostaną usunięte.')) { applyLoadedState(bootstrapState()); save(true); toast('Przywrócono stan początkowy', 'ok'); } } }, 'Reset danych')),
     h('div', { class: 'dcard' }, h('h3', {}, 'Cykle przeglądowe'), h('div', { html: `<table class="tbl"><tr><th>cykl</th><th>P1</th><th>P2</th><th>PH</th></tr>${Object.entries(CYKLE).map(([k, c]) => `<tr><td><b>${esc(k)}</b></td>${['P1', 'P2', 'PH'].map(t => `<td>${c[t] ? [c[t].km ? kmI0(c[t].km) + ' km' + (c[t].kmTol ? ' +' + c[t].kmTol + '%' : '') + (c[t].twardy ? ' twardo' : '') : '', c[t].dni ? c[t].dni + ' dni' + (c[t].tolH ? ' ±' + c[t].tolH + 'h' : '') : ''].filter(Boolean).join(' / ') : '—'}</td>`).join('')}</tr>`).join('')}</table>` })));
@@ -8476,6 +8533,476 @@ function uiDialog(msg, withInput, def) {
 }
 const uiPrompt = (msg, def) => uiDialog(msg, true, def);
 const uiConfirm = msg => uiDialog(msg, false);
+
+'use strict';
+/* ======================================================================
+   BEZPIECZEŃSTWO DANYCH
+   A) automatyczne kopie zapasowe w przeglądarce (IndexedDB): co godzinę, ostatnie 24 + po jednej z każdego dnia (30 dni)
+      + zapasowa kopia bieżącego stanu (gdy zapis główny zginie, np. przy braku miejsca)
+   B) niezatwierdzony wpis w komórce – zapamiętywany na bieżąco, po ponownym uruchomieniu propozycja wpisania
+   C) przypomnienie o kopii do pliku (raz na dobę, gdy były zmiany)
+   ====================================================================== */
+const SAFE = { db: null, lastSnap: 0, lastLatest: 0, latestT: null, HOUR: 3600e3, KEEP_H: 24, KEEP_D: 30 };
+const DRAFT_KEY = 'pracaSA.draft', FILEBK_KEY = 'pracaSA.fileBk', SNAPT_KEY = 'pracaSA.snapT';
+
+function safeDb() {
+  if (SAFE.db) return SAFE.db;
+  SAFE.db = new Promise((res, rej) => {
+    try {
+      const rq = indexedDB.open('pracaSA.kopie', 1);
+      rq.onupgradeneeded = () => { const d = rq.result; if (!d.objectStoreNames.contains('snap')) d.createObjectStore('snap', { keyPath: 't' }); if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); };
+      rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+    } catch (e) { rej(e); }
+  });
+  SAFE.db.catch(() => { SAFE.db = null; });
+  return SAFE.db;
+}
+async function safeTx(store, mode, fn) {
+  const d = await safeDb();
+  return new Promise((res, rej) => { const tx = d.transaction(store, mode); const st = tx.objectStore(store); let out; const r = fn(st); if (r) r.onsuccess = () => { out = r.result; }; tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+}
+const snapAll = () => safeTx('snap', 'readonly', st => st.getAll()).then(a => (a || []).sort((x, y) => y.t - x.t));
+async function snapPut(kind, note) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return;
+  const json = JSON.stringify(S); const t = Date.now();
+  await safeTx('snap', 'readwrite', st => st.put({ t, kind, note: note || '', size: json.length, json }));
+  SAFE.lastSnap = t; try { localStorage.setItem(SNAPT_KEY, String(t)); } catch (e) { }
+  await snapPrune();
+}
+/* zostaw: 24 najnowsze godzinowe, z dni wcześniejszych po jednej (najnowszej) z dnia – do 30 dni; ręczne/przed przywróceniem – 20 najnowszych */
+async function snapPrune() {
+  const all = await snapAll(); const keep = new Set(); const days = new Set();
+  const auto = all.filter(s => s.kind === 'h'), manual = all.filter(s => s.kind !== 'h');
+  auto.slice(0, SAFE.KEEP_H).forEach(s => keep.add(s.t));
+  for (const s of auto) { const d = new Date(s.t).toDateString(); if (!days.has(d)) { days.add(d); if (days.size <= SAFE.KEEP_D) keep.add(s.t); } }
+  manual.slice(0, 20).forEach(s => keep.add(s.t));
+  const del = all.filter(s => !keep.has(s.t));
+  if (del.length) await safeTx('snap', 'readwrite', st => { del.forEach(s => st.delete(s.t)); });
+}
+/* wywoływane po każdym zapisie (core.js save) */
+function safeAfterSave() {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return;
+  if (!SAFE.lastSnap) SAFE.lastSnap = +(localStorage.getItem(SNAPT_KEY) || 0);
+  if (Date.now() - SAFE.lastSnap > SAFE.HOUR) { SAFE.lastSnap = Date.now(); snapPut('h').catch(e => console.warn('kopia', e)); }
+  clearTimeout(SAFE.latestT);
+  SAFE.latestT = setTimeout(() => { safeTx('kv', 'readwrite', st => st.put({ t: Date.now(), json: JSON.stringify(S) }, 'latest')).catch(e => console.warn('kopia bieżąca', e)); }, 3000);
+}
+/* przy starcie: zapis główny pusty/uszkodzony, a jest kopia bieżąca → przywróć */
+async function safeBootCheck() {
+  if (!S._fresh || (typeof LIVE !== 'undefined' && LIVE.mode === 'view')) return;
+  let L = null; try { L = await safeTx('kv', 'readonly', st => st.get('latest')); } catch (e) { return; }
+  if (!L || !L.json || !S._fresh) return;
+  try { const x = JSON.parse(L.json); if (x.v !== 1) return; applyLoadedState(x); save(true); toast('Odtworzono dane z kopii zapasowej przeglądarki (' + fmtWhen(L.t) + ')', 'ok'); } catch (e) { console.warn(e); }
+}
+const fmtWhen = t => new Date(t).toLocaleString('pl-PL', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+/* okno „Kopie zapasowe” */
+async function showBackups() {
+  let list = []; try { list = await snapAll(); } catch (e) { toast('Kopie w przeglądarce niedostępne: ' + (e && e.message || e), 'err'); }
+  const KIND = { h: 'automatyczna', m: 'ręczna', r: 'przed przywróceniem', l: 'przed pracą na żywo' };
+  const close = () => ov.remove();
+  const rows = list.length ? list.map(s => h('tr', {},
+    h('td', {}, fmtWhen(s.t)), h('td', {}, KIND[s.kind] || s.kind), h('td', {}, s.note || ''), h('td', { style: 'text-align:right' }, Math.round(s.size / 1024) + ' KB'),
+    h('td', {}, h('button', { class: 'btn sm', onclick: async () => {
+      if (!(await uiConfirm('Przywrócić dane z ' + fmtWhen(s.t) + '?\nObecny stan zostanie najpierw zapisany jako kopia „przed przywróceniem”, więc można to cofnąć.'))) return;
+      try { await snapPut('r', 'stan sprzed przywrócenia ' + fmtWhen(s.t)); const x = JSON.parse(s.json); applyLoadedState(x); save(true); close(); toast('Przywrócono kopię z ' + fmtWhen(s.t), 'ok'); }
+      catch (e) { toast('Nie udało się przywrócić: ' + (e && e.message || e), 'err'); }
+    } }, 'Przywróć')))) : [h('tr', {}, h('td', { colspan: 5, class: 'muted' }, 'Brak kopii – pierwsza powstanie automatycznie przy najbliższej zmianie.'))];
+  const box = h('div', { class: 'uidlg bkdlg' },
+    h('h3', {}, 'Kopie zapasowe'),
+    h('div', { class: 'uimsg' }, 'Program zapisuje każdą zmianę od razu. Dodatkowo co godzinę robi kopię w tej przeglądarce (24 ostatnie + po jednej z każdego dnia przez 30 dni). Kopia w pliku chroni także przed awarią komputera.'),
+    h('div', { class: 'bklist' }, h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, 'kiedy'), h('th', {}, 'rodzaj'), h('th', {}, 'opis'), h('th', {}, 'rozmiar'), h('th', {}, '')), ...rows)),
+    h('div', { class: 'uibtn' },
+      h('button', { class: 'btn', onclick: async () => { try { await snapPut('m', 'zrobiona ręcznie'); close(); showBackups(); toast('Zrobiono kopię', 'ok'); } catch (e) { toast('Błąd kopii: ' + (e && e.message || e), 'err'); } } }, 'Zrób kopię teraz'),
+      h('button', { class: 'btn', onclick: () => { backupSave(); } }, 'Zapisz kopię do pliku'),
+      h('label', { class: 'btn' }, 'Wczytaj kopię z pliku', h('input', { type: 'file', accept: '.json', style: 'display:none', onchange: e => { const r = new FileReader(); r.onload = async () => { try { const x = JSON.parse(r.result); if (x.v !== 1) throw 0; await snapPut('r', 'stan sprzed wczytania pliku').catch(() => { }); applyLoadedState(x); save(true); close(); toast('Wczytano kopię z pliku', 'ok'); } catch (er) { toast('To nie jest kopia Pracy EZT + SA', 'err'); } }; r.readAsText(e.target.files[0]); } })),
+      h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
+  const ov = h('div', { class: 'uiov' }, box);
+  ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); });
+  ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+  document.body.append(ov); box.querySelector('.btn.pri').focus();
+}
+
+/* ---------- B: niezatwierdzony wpis ---------- */
+function draftWrite() {
+  const e = G.ed; if (!e || !e.inp) return;
+  const v = e.inp.value;
+  try {
+    if (v.trim() === String(e.orig || '').trim()) { localStorage.removeItem(DRAFT_KEY); return; }
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ t: Date.now(), p: curPraca().id, u: e.row.r.uid, f: e.col.date ? 'd:' + e.col.date : e.col.k, k: e.col.k || '', date: e.col.date || '', nr: e.row.r.nr || '', ob: e.row.ob ? e.row.ob.id : '', v, orig: e.orig || '' }));
+  } catch (er) { }
+}
+function draftClear() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) { } }
+document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('editor') && typeof G !== 'undefined' && G.ed && G.ed.inp === e.target) draftWrite(); }, true);
+async function draftBootCheck() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { }
+  if (!d) return; draftClear();
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return;
+  const p = S.prace.find(x => x.id === d.p); if (!p) return;
+  let v = String(d.v || '').trim(); if (d.date) v = v.toUpperCase().replace(/\s*\+\s*/g, '+'); if (d.k === 'm1' || d.k === 'm2') v = v.toUpperCase();
+  const cur = d.date ? getCell(p, d.u, d.date) : ((findRow(p, d.u) || {}).r || {})[d.k];
+  if (String(cur ?? '') === v) return;
+  const gdzie = `${p.name}, obieg ${d.ob}${d.nr ? ', poc. ' + d.nr : ''}${d.date ? ', ' + plDate(d.date) : ', kolumna ' + d.k}`;
+  const ok = await uiConfirm(`Przy ostatnim zamknięciu programu (${fmtWhen(d.t)}) wpisywałeś i nie zatwierdziłeś:\n„${d.v}”\n(${gdzie})\n\nWpisać to teraz?`);
+  if (!ok) return;
+  if (curTabKey() !== 'p:' + p.id) openTab('p:' + p.id);
+  applyChanges([{ u: d.u, f: d.f, v: d.k === 'km' ? (parseFloat(v.replace(',', '.')) || 0) : v }], 'przywrócony niezatwierdzony wpis');
+  if (typeof gotoRowUid === 'function') try { gotoRowUid(d.u); } catch (e) { }
+  toast('Wpisano: ' + v, 'ok');
+}
+
+/* ---------- C: przypomnienie o kopii do pliku ---------- */
+function fileBkMark() { try { localStorage.setItem(FILEBK_KEY, JSON.stringify({ t: Date.now(), e: S._e || 0 })); } catch (e) { } }
+function fileBkCheck() {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return;
+  if ($('#bkNote')) return;
+  let f = null; try { f = JSON.parse(localStorage.getItem(FILEBK_KEY) || 'null'); } catch (e) { }
+  if (!f) { f = { t: Date.now(), e: S._e || 0 }; try { localStorage.setItem(FILEBK_KEY, JSON.stringify(f)); } catch (e) { } return; }
+  if (f.snooze && Date.now() < f.snooze) return;
+  if (Date.now() - f.t < 20 * 3600e3) return;   // ostatnia kopia do pliku młodsza niż 20 h
+  if (!S._e || S._e <= (f.e || 0)) return;        // od tamtej pory nic nie zmieniono
+  const close = () => n.remove();
+  const n = h('div', { id: 'bkNote', class: 'bknote' },
+    h('b', {}, '💾 Kopia do pliku'), h('span', {}, `Ostatnia kopia na dysk: ${fmtWhen(f.t)}. Zapisz kopię – chroni przed awarią komputera.`),
+    h('button', { class: 'btn sm pri', onclick: () => { backupSave(); close(); } }, 'Zapisz kopię'),
+    h('button', { class: 'btn sm', onclick: () => { f.snooze = Date.now() + 4 * 3600e3; try { localStorage.setItem(FILEBK_KEY, JSON.stringify(f)); } catch (e) { } close(); } }, 'Za 4 godziny'));
+  document.body.append(n);
+}
+
+function safeInit() {
+  safeBootCheck().catch(() => { }).then(() => setTimeout(() => draftBootCheck().catch(e => console.warn(e)), 600));
+  setTimeout(fileBkCheck, 60e3); setInterval(fileBkCheck, 30 * 60e3);
+  // pierwsza kopia przy starcie, jeśli dawno nie było
+  setTimeout(() => { if (!SAFE.lastSnap) SAFE.lastSnap = +(localStorage.getItem(SNAPT_KEY) || 0); if (!S._fresh && Date.now() - SAFE.lastSnap > SAFE.HOUR) { SAFE.lastSnap = Date.now(); snapPut('h').catch(e => console.warn(e)); } }, 5000);
+}
+
+'use strict';
+/* ======================================================================
+   PRACA NA ŻYWO – wiele komputerów widzi to samo w kilka sekund
+   Serwer: Firebase Realtime Database (darmowy), przez REST + strumień zdarzeń (bez dodatkowych bibliotek).
+   Dane: rooms/<pokój>/parts/<część> = { json, t, by, c }  (core + jedna część na każdą Pracę)
+   Reguły bazy (wkleja właściciel):  rooms/$room: .read = true, .write = auth != null
+   → podgląd: każdy z linkiem (pokój to długi losowy kod), edycja: tylko zalogowani dyspozytorzy.
+   Link podglądu:  …/#podglad=<pokój>@<adres bazy>
+   Link edytora:   …/#edycja=<pokój>@<adres bazy>~<klucz Web API>
+   ====================================================================== */
+const LIVE_KEY = 'pracaSA.live';
+const LIVE = {
+  mode: 'off', db: '', room: '', key: '', email: '', tok: '', tokExp: 0, rt: '',
+  es: null, remote: {}, last: {}, got: false, t: null, busy: false, again: false, applyT: null, lastRemoteT: 0, lastBy: '',
+  cid: Math.random().toString(36).slice(2, 10), roWarnT: 0, retry: 0,
+  AUTH: 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=',
+  REFR: 'https://securetoken.googleapis.com/v1/token?key=',
+};
+const liveCfgGet = () => { try { return JSON.parse(localStorage.getItem(LIVE_KEY) || '{}'); } catch (e) { return {}; } };
+const liveCfgSet = c => { try { localStorage.setItem(LIVE_KEY, JSON.stringify(c)); } catch (e) { } };
+const liveNormDb = u => { u = String(u || '').trim().replace(/\/+$/, ''); if (u && !/^https?:\/\//.test(u)) u = 'https://' + u; return u; };
+const liveRoomNew = () => { const a = new Uint8Array(18); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); };
+const liveBase = () => location.href.split('#')[0];
+const liveViewLink = () => `${liveBase()}#podglad=${LIVE.room}@${encodeURIComponent(LIVE.db)}`;
+const liveEditLink = () => `${liveBase()}#edycja=${LIVE.room}@${encodeURIComponent(LIVE.db)}~${encodeURIComponent(LIVE.key)}`;
+const livePartsUrl = () => `${LIVE.db}/rooms/${LIVE.room}/parts.json`;
+
+function liveInd(txt, cls, title) {
+  let el = $('#liveInd');
+  if (!el) { const ref = $('.top .live'); if (!ref) return; el = h('span', { id: 'liveInd', class: 'liveind', onclick: showLive }); ref.after(el); }
+  el.textContent = txt; el.className = 'liveind ' + (cls || ''); el.title = title || 'Praca na żywo – kliknij, aby ustawić / skopiować link';
+}
+
+/* ---------- logowanie dyspozytora (Firebase Auth – e-mail i hasło) ---------- */
+async function liveLogin(email, pass) {
+  const r = await fetch(LIVE.AUTH + encodeURIComponent(LIVE.key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: pass, returnSecureToken: true }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = (j.error && j.error.message) || ('HTTP ' + r.status); throw new Error(/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m) ? 'zły e-mail lub hasło' : /API_KEY|API key/.test(m) ? 'zły klucz Web API' : /OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_DISABLED/.test(m) ? 'w Firebase nie włączono logowania e-mail/hasło' : m); }
+  LIVE.tok = j.idToken; LIVE.rt = j.refreshToken; LIVE.tokExp = Date.now() + (+j.expiresIn || 3600) * 1000 - 120e3; LIVE.email = email;
+}
+async function liveToken() {
+  if (LIVE.tok && Date.now() < LIVE.tokExp) return LIVE.tok;
+  if (!LIVE.rt) throw new Error('brak logowania');
+  const r = await fetch(LIVE.REFR + encodeURIComponent(LIVE.key), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(LIVE.rt) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { LIVE.rt = ''; liveSaveCfg(); throw new Error('logowanie wygasło – zaloguj się ponownie'); }
+  LIVE.tok = j.id_token; LIVE.rt = j.refresh_token || LIVE.rt; LIVE.tokExp = Date.now() + (+j.expires_in || 3600) * 1000 - 120e3; liveSaveCfg();
+  return LIVE.tok;
+}
+function liveSaveCfg() { liveCfgSet({ mode: LIVE.mode === 'edit' ? 'edit' : 'off', db: LIVE.db, room: LIVE.room, key: LIVE.key, email: LIVE.email, rt: LIVE.rt }); }
+
+/* ---------- części stanu ---------- */
+function liveParts() {
+  const core = {}; for (const k in S) if (k !== 'prace' && k !== 'rawPlans' && k[0] !== '_') core[k] = S[k];
+  core.log = (S.log || []).slice(0, 120); core.praceIds = S.prace.map(p => p.id);
+  const parts = { core: JSON.stringify(core) };
+  for (const p of S.prace) parts['praca-' + safeSeg(p.id)] = JSON.stringify(p);
+  return parts;
+}
+
+/* ---------- wysyłanie (edytor) ---------- */
+function liveSave() {
+  if (LIVE.mode !== 'edit' || !LIVE.got) return;
+  clearTimeout(LIVE.t); LIVE.t = setTimeout(liveFlush, 600);
+}
+async function liveFlush() {
+  if (LIVE.mode !== 'edit' || !LIVE.got) return;
+  if (LIVE.busy) { LIVE.again = true; return; }
+  LIVE.busy = true;
+  try {
+    const parts = liveParts(), body = {}, now = Date.now(), by = S.settings.dyspozytor || '';
+    for (const [k, json] of Object.entries(parts)) if (LIVE.last[k] !== json) body[k] = { json, t: now, by, c: LIVE.cid };
+    for (const k of Object.keys(LIVE.last)) if (!(k in parts)) body[k] = null;
+    const keys = Object.keys(body);
+    if (keys.length) {
+      liveInd('● NA ŻYWO · wysyłam…', 'wait');
+      let tok = await liveToken();
+      let r = await fetch(livePartsUrl() + '?auth=' + encodeURIComponent(tok), { method: 'PATCH', body: JSON.stringify(body) });
+      if (r.status === 401) { LIVE.tokExp = 0; tok = await liveToken(); r = await fetch(livePartsUrl() + '?auth=' + encodeURIComponent(tok), { method: 'PATCH', body: JSON.stringify(body) }); }
+      if (!r.ok) { const tx = await r.text().catch(() => ''); throw new Error(r.status === 401 || /Permission denied/i.test(tx) ? 'brak uprawnień do zapisu (reguły bazy / logowanie)' : 'HTTP ' + r.status); }
+      for (const k of keys) { if (body[k]) { LIVE.last[k] = body[k].json; LIVE.remote[k] = body[k]; } else { delete LIVE.last[k]; delete LIVE.remote[k]; } }
+    }
+    LIVE.retry = 0;
+    liveInd('● NA ŻYWO · wysłano ' + new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), 'ok');
+  } catch (e) {
+    console.warn('live save', e);
+    const d = Math.min(60e3, 3000 * Math.pow(2, LIVE.retry++));
+    liveInd('● NA ŻYWO · nie wysłano – ponowię', 'warn', String(e && e.message || e));
+    clearTimeout(LIVE.t); LIVE.t = setTimeout(liveFlush, d);
+  } finally {
+    LIVE.busy = false;
+    if (LIVE.again) { LIVE.again = false; setTimeout(liveFlush, 200); }
+  }
+}
+
+/* ---------- odbieranie (wszyscy) ---------- */
+function liveListen() {
+  liveStop(true);
+  const es = new EventSource(livePartsUrl());
+  LIVE.es = es;
+  const onData = (ev, patch) => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (!m) return;
+    const path = (m.path || '/').replace(/^\/+/, ''), data = m.data;
+    if (!path) { if (patch) Object.assign(LIVE.remote, data || {}); else LIVE.remote = data || {}; for (const k in LIVE.remote) if (LIVE.remote[k] == null) delete LIVE.remote[k]; }
+    else {
+      const [k, f] = path.split('/');
+      if (!f) { if (data == null) delete LIVE.remote[k]; else LIVE.remote[k] = patch ? { ...(LIVE.remote[k] || {}), ...data } : data; }
+      else { LIVE.remote[k] = { ...(LIVE.remote[k] || {}), [f]: data }; }
+    }
+    liveScheduleApply();
+  };
+  es.addEventListener('put', e => onData(e, false));
+  es.addEventListener('patch', e => onData(e, true));
+  es.addEventListener('cancel', () => { liveInd('● NA ŻYWO · brak dostępu do danych', 'warn', 'Serwer odmówił odczytu – sprawdź reguły bazy'); });
+  es.onopen = () => { if (LIVE.mode === 'view') liveInd('● PODGLĄD NA ŻYWO · połączono', 'ok'); };
+  es.onerror = () => { if (LIVE.es === es && es.readyState === 2) setTimeout(() => { if (LIVE.es === es && LIVE.mode !== 'off') liveListen(); }, 5000);
+    if (LIVE.es === es) liveInd(LIVE.mode === 'view' ? '● PODGLĄD · brak połączenia – łączę ponownie…' : '● NA ŻYWO · brak połączenia – łączę ponownie…', 'warn'); };
+}
+function liveStop(keepMode) {
+  if (LIVE.es) { try { LIVE.es.close(); } catch (e) { } LIVE.es = null; }
+  clearTimeout(LIVE.t); clearTimeout(LIVE.applyT);
+  if (!keepMode) { LIVE.mode = 'off'; LIVE.got = false; LIVE.remote = {}; LIVE.last = {}; }
+}
+function liveScheduleApply() { clearTimeout(LIVE.applyT); LIVE.applyT = setTimeout(liveApply, 150); }
+
+/* scal dane z serwera ze stanem lokalnym – zachowaj własny widok (arkusz, miesiąc, czcionka, kto przy dyżurze) */
+const LIVE_KEEP = ['view', 'tab', 'cur'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock'];
+function liveApply() {
+  if (typeof G !== 'undefined' && G.ed) { LIVE.applyT = setTimeout(liveApply, 400); return; }  // nie przeszkadzaj w trakcie wpisywania
+  const R = LIVE.remote; const first = !LIVE.got;
+  if (!R.core || !R.core.json) {
+    if (first) {
+      LIVE.got = true;
+      if (LIVE.mode === 'edit') { liveInd('● NA ŻYWO · wysyłam pierwszy raz…', 'wait'); liveFlush(); }
+      else { liveInd('● PODGLĄD · na serwerze nie ma jeszcze danych', 'warn'); liveOverlay(false); }
+    }
+    return;
+  }
+  let core; try { core = JSON.parse(R.core.json); } catch (e) { return; }
+  const ids = core.praceIds || []; const prace = [];
+  for (const id of ids) { const k = 'praca-' + safeSeg(id); if (!R[k] || !R[k].json) return; /* czekaj na komplet */ }
+  const changed = []; let any = false;
+  const cKey = 'core';
+  // edytor: moje niewysłane zmiany wygrywają (zaraz pójdą na serwer)
+  const mine = (LIVE.mode === 'edit' && !first) ? liveParts() : null;
+  const dirty = k => !!(mine && mine[k] !== undefined && mine[k] !== LIVE.last[k]);
+  const coreChanged = R.core.json !== LIVE.last[cKey] && !dirty(cKey);
+  const keepLocal = new Set();
+  for (const id of ids) {
+    const k = 'praca-' + safeSeg(id); const loc = S.prace.find(p => p.id === id);
+    if (loc && dirty(k)) { prace.push(loc); keepLocal.add(k); continue; }
+    if (R[k].json !== LIVE.last[k] || !loc) { try { prace.push(JSON.parse(R[k].json)); changed.push(k); any = true; } catch (e) { return; } }
+    else prace.push(loc);
+  }
+  const removed = S.prace.some(p => !ids.includes(p.id));
+  if (!coreChanged && !any && !removed && !first) return;
+  // edytor: przy pierwszym połączeniu pytanie zadał już showLive (wczytaj / wyślij)
+  const keep = {}; for (const k of LIVE_KEEP) keep[k] = S[k];
+  const keepSet = {}; for (const k of LIVE_KEEP_SET) keepSet[k] = S.settings && S.settings[k];
+  const ns = { ...(coreChanged || first ? core : S), prace };
+  delete ns.praceIds;
+  if (!first || LIVE.mode === 'edit') { for (const k of LIVE_KEEP) if (keep[k] !== undefined) ns[k] = keep[k]; }
+  ns.settings = { ...(ns.settings || {}) }; for (const k of LIVE_KEEP_SET) if (keepSet[k] !== undefined && !(LIVE.mode === 'view' && k === 'dyspozytor')) ns.settings[k] = keepSet[k];
+  // otwarty arkusz mógł zniknąć
+  const valid = k => !k || (k.startsWith('p:') ? prace.some(p => 'p:' + p.id === k) : true);
+  if (!prace.some(p => p.id === ns.cur)) ns.cur = prace[0] && prace[0].id;
+  if (!valid(ns.tab)) ns.tab = null;
+  // zapamiętaj, co już mamy (nie odsyłaj z powrotem)
+  if (!dirty(cKey)) LIVE.last[cKey] = R.core.json; for (const id of ids) { const k = 'praca-' + safeSeg(id); if (!keepLocal.has(k)) LIVE.last[k] = R[k].json; }
+  if (keepLocal.size || dirty(cKey)) liveSave();
+  for (const k of Object.keys(LIVE.last)) if (k !== cKey && !(k in R)) delete LIVE.last[k];
+  const wrap = $('#gridwrap'); const sc = wrap ? [wrap.scrollLeft, wrap.scrollTop] : null; const sel = (typeof G !== 'undefined' && G.sel) ? { ...G.sel } : null;
+  LIVE.applying = true;
+  try {
+    S = prepState(ns);
+    try { MECH.invalidate(); } catch (e) { }
+    renderAll();
+    try { showView(S.view || 'grid'); } catch (e) { }
+    if (sel && typeof setSel === 'function' && G.rows && G.rows[sel.r] && G.cols[sel.c]) { try { G.sel = sel; paintSel && paintSel(); } catch (e) { } }
+    if (sc && wrap) { wrap.scrollLeft = sc[0]; wrap.scrollTop = sc[1]; }
+  } catch (e) { console.warn('live apply', e); }
+  finally { LIVE.applying = false; }
+  LIVE.got = true;
+  const src = Object.entries(R).filter(([k]) => k === cKey || changed.includes(k)).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))[0];
+  if (src) { LIVE.lastRemoteT = src[1].t || 0; LIVE.lastBy = src[1].by || ''; }
+  const when = LIVE.lastRemoteT ? new Date(LIVE.lastRemoteT).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+  if (LIVE.mode === 'view') { liveInd(`● PODGLĄD NA ŻYWO · zmiana ${when}${LIVE.lastBy ? ' · ' + LIVE.lastBy : ''}`, 'ok'); liveOverlay(false); }
+  else {
+    if (!first && src && src[1].c !== LIVE.cid) toast(`Zmiana od ${LIVE.lastBy || 'innego dyspozytora'} (${when})`, 'ok');
+    liveInd('● NA ŻYWO · zsynchronizowano ' + when, 'ok');
+    try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { }
+  }
+}
+
+/* ---------- tryb podglądu: tylko do odczytu ---------- */
+function liveRoWarn() { if (Date.now() - LIVE.roWarnT > 2500) { LIVE.roWarnT = Date.now(); toast('Podgląd na żywo – tylko do odczytu. Zmiany wprowadza dyspozytor.', 'warn'); } }
+const liveRoBlock = e => {
+  if (LIVE.mode !== 'view') return;
+  const t = e.target; if (t && t.closest && t.closest('.uiov,.palette,#search,.liveov')) return;
+  if (e.type === 'keydown') {
+    const k = e.key; const mod = e.ctrlKey || e.metaKey;
+    const edit = (!mod && !e.altKey && k.length === 1) || ['Delete', 'Backspace', 'Enter', 'F2'].includes(k) || (mod && /^[vxzyhdbiu]$/i.test(k)) || (e.altKey && /^[pkn]$/i.test(k)) || k === 'NumpadSubtract';
+    if (!edit) return;
+  }
+  e.preventDefault(); e.stopImmediatePropagation(); liveRoWarn();
+};
+['keydown', 'paste', 'cut', 'drop', 'dblclick'].forEach(ev => window.addEventListener(ev, liveRoBlock, true));
+function liveOverlay(on, msg) {
+  let o = $('#liveOv');
+  if (!on) { if (o) o.remove(); return; }
+  if (!o) { o = h('div', { id: 'liveOv', class: 'liveov' }); document.body.append(o); }
+  o.innerHTML = ''; o.append(h('div', { class: 'livebox' }, h('div', { class: 'spin' }), h('div', {}, msg || 'Łączę z pracą na żywo…')));
+}
+
+/* ---------- start ---------- */
+function liveParseHash() {
+  const m = /#(podglad|edycja)=([a-z0-9]{8,64})@([^~&]+)(?:~([^&]+))?/i.exec(location.hash || '');
+  if (!m) return null;
+  return { kind: m[1].toLowerCase(), room: m[2], db: liveNormDb(decodeURIComponent(m[3])), key: m[4] ? decodeURIComponent(m[4]) : '' };
+}
+function liveInit() {
+  const hsh = liveParseHash(); const cfg = liveCfgGet();
+  if (hsh && hsh.kind === 'podglad') {
+    Object.assign(LIVE, { mode: 'view', db: hsh.db, room: hsh.room });
+    document.body.classList.add('liveview');
+    liveInd('● PODGLĄD NA ŻYWO · łączę…', 'wait'); liveOverlay(true, 'Łączę z pracą na żywo…');
+    liveListen(); return;
+  }
+  if (hsh && hsh.kind === 'edycja') {
+    history.replaceState(null, '', liveBase());
+    Object.assign(LIVE, { db: hsh.db, room: hsh.room, key: hsh.key || cfg.key || '' });
+    liveInd('● NA ŻYWO · zaloguj się', 'warn');
+    setTimeout(() => showLive({ join: true }), 500); return;
+  }
+  if (cfg.mode === 'edit' && cfg.db && cfg.room && cfg.rt) {
+    Object.assign(LIVE, { mode: 'edit', db: cfg.db, room: cfg.room, key: cfg.key, email: cfg.email || '', rt: cfg.rt });
+    LIVE.got = false; liveInd('● NA ŻYWO · łączę…', 'wait');
+    // najpierw pobierz stan serwera: jeśli inny dyspozytor zmienił coś, gdy byłem wyłączony – scal
+    liveStartEdit(false).catch(e => liveInd('● NA ŻYWO · błąd: ' + (e && e.message || e), 'warn'));
+    return;
+  }
+  liveInd('○ na żywo: wył.', 'off', 'Praca na żywo jest wyłączona – kliknij, aby udostępnić pracę innym komputerom');
+}
+
+/* start edytora: strategy 'mine' = wyślij moje dane (nadpisz serwer), 'server' = wczytaj z serwera, false = scal wg czasu */
+async function liveStartEdit(strategy) {
+  await liveToken();
+  const r = await fetch(livePartsUrl()); if (!r.ok) throw new Error('nie mogę odczytać bazy (HTTP ' + r.status + ')');
+  const R = (await r.json()) || {};
+  const has = R.core && R.core.json;
+  LIVE.mode = 'edit'; LIVE.remote = R; LIVE.last = {};
+  if (!has || strategy === 'mine') {
+    // serwer pusty albo chcę nadpisać – wszystko jako „do wysłania”
+    LIVE.got = true; if (strategy === 'mine') for (const k of Object.keys(R)) LIVE.last[k] = R[k] && R[k].json; // klucze do usunięcia, jeśli moich prac brak
+    for (const k of Object.keys(LIVE.last)) LIVE.last[k] = '\u0000'; // wymuś wysłanie wszystkiego
+    liveSaveCfg(); await liveFlush(); liveListen(); return;
+  }
+  if (strategy === false) {
+    // ponowne uruchomienie: moje lokalne zmiany nowsze niż serwer → wyślij, inaczej → wczytaj
+    const srvT = Math.max(0, ...Object.values(R).map(x => (x && x.t) || 0));
+    if ((S._e || 0) > srvT) { LIVE.got = true; for (const k of Object.keys(R)) LIVE.last[k] = '\u0000'; liveSaveCfg(); await liveFlush(); liveListen(); return; }
+  }
+  try { await snapPut('l', 'stan sprzed wczytania pracy na żywo'); } catch (e) { }
+  LIVE.got = false; liveSaveCfg(); liveApply(); liveListen();
+}
+
+/* ---------- okno ustawień ---------- */
+function showLive(opt = {}) {
+  if ($('.liveov')) return;
+  const cfg = liveCfgGet(); const close = () => ov.remove();
+  const box = h('div', { class: 'uidlg livedlg' }); const ov = h('div', { class: 'uiov liveov' }, box);
+  ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); });
+  ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+  const copy = (txt, what) => { (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Skopiowano ' + what, 'ok'), () => { uiPrompt('Skopiuj ' + what + ' (Ctrl+C):', txt); }); };
+  const linkRow = (lbl, txt, what, note) => h('div', { class: 'lvlink' }, h('b', {}, lbl), h('input', { class: 'inp', readonly: true, value: txt, onfocus: e => e.target.select() }), h('button', { class: 'btn sm pri', onclick: () => copy(txt, what) }, 'Kopiuj'), note ? h('small', { class: 'muted' }, note) : '');
+  box.append(h('h3', {}, '● Praca na żywo'));
+  if (LIVE.mode === 'view') {
+    box.append(h('div', { class: 'uimsg' }, 'Oglądasz pracę dyspozytora na żywo. Wszystko odświeża się samo w ciągu kilku sekund. Ten widok jest tylko do odczytu.'),
+      linkRow('Link podglądu', liveViewLink(), 'link podglądu'),
+      h('div', { class: 'uibtn' }, h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
+  } else if (LIVE.mode === 'edit' && !opt.join) {
+    box.append(h('div', { class: 'uimsg' }, `Połączono jako ${LIVE.email || 'dyspozytor'}. Każda zmiana trafia na serwer po ok. 1 s, a każdy, kto ma link podglądu, widzi ją u siebie od razu.`),
+      linkRow('Link PODGLĄDU (dla innych dyspozytorów – tylko oglądanie)', liveViewLink(), 'link podglądu', 'Wyślij go np. dyspozytorowi drużyn konduktorskich. Kto ma ten link, widzi całą pracę – nie wysyłaj go poza firmę.'),
+      linkRow('Link EDYCJI (dla drugiego dyspozytora trakcji)', liveEditLink(), 'link edycji', 'Po otwarciu trzeba się zalogować kontem dyspozytora z Firebase.'),
+      h('div', { class: 'uibtn' },
+        h('button', { class: 'btn', onclick: async () => { if (!(await uiConfirm('Wyłączyć pracę na żywo na tym komputerze?\nDane zostają w programie, inni przestaną widzieć Twoje nowe zmiany.'))) return; liveStop(); LIVE.rt = ''; LIVE.tok = ''; liveCfgSet({ db: LIVE.db, key: LIVE.key, email: LIVE.email, room: LIVE.room }); liveInd('○ na żywo: wył.', 'off'); close(); } }, 'Wyłącz'),
+        h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
+  } else {
+    const fDb = h('input', { class: 'inp', placeholder: 'https://…firebasedatabase.app', value: LIVE.db || cfg.db || '' });
+    const fKey = h('input', { class: 'inp', placeholder: 'AIza…', value: LIVE.key || cfg.key || '' });
+    const fMail = h('input', { class: 'inp', type: 'email', placeholder: 'e-mail dyspozytora', value: LIVE.email || cfg.email || '' });
+    const fPass = h('input', { class: 'inp', type: 'password', placeholder: 'hasło' });
+    const msg = h('div', { class: 'lverr' });
+    const joining = !!opt.join || !!(LIVE.room && cfg.room !== LIVE.room);
+    const go = async strategy => {
+      msg.textContent = 'Łączę…';
+      try {
+        LIVE.db = liveNormDb(fDb.value); LIVE.key = fKey.value.trim();
+        if (!/^https?:\/\/[^/]+$/.test(LIVE.db)) throw new Error('podaj adres bazy (Realtime Database), np. https://dyspozytor-xxxx-default-rtdb.europe-west1.firebasedatabase.app');
+        if (!LIVE.key) throw new Error('podaj klucz Web API');
+        if (!LIVE.room) LIVE.room = cfg.room || liveRoomNew();
+        await liveLogin(fMail.value.trim(), fPass.value);
+        if (strategy == null) {
+          const r = await fetch(livePartsUrl()); const R = r.ok ? await r.json() : null;
+          if (R && R.core) {
+            close();
+            const srv = await uiConfirm(`Na serwerze jest już praca (ostatnia zmiana ${fmtWhen(Math.max(...Object.values(R).map(x => (x && x.t) || 0)))}).\n\nOK – WCZYTAJ pracę z serwera (zalecane, gdy dołączasz do innego dyspozytora; Twój obecny stan trafi do kopii zapasowej)\nAnuluj – WYŚLIJ moją pracę i zastąp tę na serwerze`);
+            await liveStartEdit(srv ? 'server' : 'mine'); toast('Praca na żywo włączona', 'ok'); setTimeout(() => showLive(), 600); return;
+          }
+        }
+        await liveStartEdit(strategy || 'mine'); close(); toast('Praca na żywo włączona', 'ok'); setTimeout(() => showLive(), 600);
+      } catch (e) { msg.textContent = 'Nie udało się: ' + (e && e.message || e); }
+    };
+    fPass.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(null); } });
+    box.append(
+      h('div', { class: 'uimsg' }, joining ? 'Dołączasz do pracy na żywo innego dyspozytora. Zaloguj się kontem dyspozytora (e-mail i hasło z Firebase).' : 'Udostępnij swoją pracę innym komputerom na żywo. Potrzebna jest jednorazowo darmowa baza Firebase (instrukcja: F1 → „Praca na żywo”).'),
+      h('label', { class: 'ufield' }, h('span', {}, 'Adres bazy'), fDb),
+      h('label', { class: 'ufield' }, h('span', {}, 'Klucz Web API'), fKey),
+      h('label', { class: 'ufield' }, h('span', {}, 'E-mail'), fMail),
+      h('label', { class: 'ufield' }, h('span', {}, 'Hasło'), fPass),
+      msg,
+      h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: close }, 'Anuluj'), h('button', { class: 'btn pri', onclick: () => go(null) }, 'Połącz')));
+  }
+  document.body.append(ov);
+  setTimeout(() => { const i = box.querySelector('input:not([readonly])') ; const empty = [...box.querySelectorAll('input:not([readonly])')].find(x => !x.value); (empty || i || box.querySelector('.btn.pri')).focus(); }, 0);
+}
 
 </script>
 </body>
