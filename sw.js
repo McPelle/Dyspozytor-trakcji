@@ -1,0 +1,44 @@
+/* Dyspozytor Trakcji PRS Gdynia – praca bez internetu.
+   Program: najpierw sieć (zawsze najnowsza wersja), bez sieci – ostatnia zapamiętana kopia.
+   Zdjęcia: z pamięci, w tle odświeżane. Baza na żywo, pogoda i inne usługi – bez zmian (zawsze sieć). */
+const CACHE = 'dyspozytor-v1';
+const PAGE = './index.html';
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.add(PAGE)).catch(() => { }));
+  self.skipWaiting();
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+function pageFromNetwork(req) {
+  return fetch(req, { cache: 'no-cache' }).then(res => {
+    if (res && res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(PAGE, cp)); }
+    return res;
+  });
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  const isPage = req.mode === 'navigate' || (u.origin === self.location.origin && /\/(index\.html)?$/.test(u.pathname));
+  if (isPage) {
+    e.respondWith(new Promise(resolve => {
+      let done = false;
+      const fallback = () => caches.match(PAGE).then(c => { if (!done && c) { done = true; resolve(c); } });
+      // słaba sieć: po 8 s pokaż zapamiętaną kopię (pobieranie leci dalej i odświeży kopię na następny raz)
+      const t = setTimeout(fallback, 8000);
+      pageFromNetwork(req).then(res => { clearTimeout(t); if (!done) { done = true; resolve(res); } })
+        .catch(() => { clearTimeout(t); caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || Response.error()); } }); });
+    }));
+    return;
+  }
+  if (req.destination === 'image' && u.origin !== self.location.origin) {
+    e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => {
+      const net = fetch(req).then(res => { if (res && (res.ok || res.type === 'opaque')) c.put(req, res.clone()); return res; }).catch(() => hit || Response.error());
+      return hit || net;
+    })));
+  }
+});
