@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": true,
+        ".write": "auth != null && root.child('editors').child($room).child(auth.uid).val() === true"
+      }
+    },
+    "secrets": {
+      "$room": {
+        ".read": false,
+        ".write": "auth != null && !data.exists() && newData.isString() && newData.val().length >= 16"
+      }
+    },
+    "claims": {
+      "$room": {
+        "$uid": {
+          ".read": false,
+          ".write": "auth != null && auth.uid === $uid && newData.isString()"
+        }
+      }
+    },
+    "editors": {
+      "$room": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && newData.val() === true && root.child('secrets').child($room).exists() && newData.parent().parent().parent().child('claims').child($room).child($uid).val() === root.child('secrets').child($room).val()"
+        }
+      }
+    }
+  }
+}
