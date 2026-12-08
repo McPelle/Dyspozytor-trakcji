@@ -964,6 +964,12 @@ body.liveview .top{position:relative}
 .livedlg details.lvadv{margin:6px 0;color:#555}.livedlg details.lvadv summary{cursor:pointer;font-size:12px}
 .grid td.d.alt{box-shadow:none!important;outline:none!important}
 .grid td.warnc:not(.conf){box-shadow:none!important}
+
+/* UWAGI PRZEJŚCIA – zawsze białe tło i czarny tekst (jak osobna kolumna w Excelu), bez koloru wiersza (zjazd GDP, Postój, Cisowa); PALIWO zostaje czerwone */
+.grid tbody tr td.p.uw:not(.insel):not(.fmtbg){background-image:none!important;background-color:#fff!important}
+.grid tbody tr td.p.uw:not(.uwpal):not(.fmtc),.grid tbody tr td.p.uw:not(.uwpal):not(.fmtc) *{color:#000!important}
+/* ręczny kolor wypełnienia wygrywa z każdym kolorem wiersza */
+.grid tbody tr td.fmtbg:not(.insel){background-image:none!important}
 </style>
 </head>
 <body>
@@ -4939,9 +4945,9 @@ const FIXED_COLS = [
   { k: 'kurs', t: 'Kursuje', w: 50, cls: 'p c bold', plan: 1, fz: 1 },
   { k: 'km', t: 'KM', w: 50, cls: 'p r bold', plan: 1, fz: 1 },
   { k: 'seria', t: 'Seria taboru', w: 112, cls: 'p seria', plan: 1, fz: 1 },
-  { k: 'od', t: 'Relacja pociągu', w: 136, cls: 'p rel', plan: 1, fz: 1 },
+  { k: 'od', t: 'Relacja pociągu – od', w: 136, cls: 'p rel', plan: 1, fz: 1 },
   { k: 'odj', t: 'odj.', w: 48, cls: 'p t', plan: 1, fz: 1 },
-  { k: 'do', t: '', w: 136, cls: 'p rel', plan: 1, fz: 1 },
+  { k: 'do', t: 'Relacja pociągu – do', w: 136, cls: 'p rel', plan: 1, fz: 1 },
   { k: 'prz', t: 'przyj.', w: 48, cls: 'p t', plan: 1, fz: 1 },
   { k: 'uw', t: 'UWAGI PRZEJŚCIA', w: 120, cls: 'p uw', ed: 1, ac: 'tag', fz: 1 },
 ];
@@ -5464,11 +5470,15 @@ function crewChanges(row, k, v) {
     const crewOf = s => { for (const ob of p.obiegi) for (const r of ob.rows) if (r !== row && !r.mx && r.sl === s && (r.m1 || r.m2)) return r; return null; };
     const parts = sp(v).filter(Boolean);
     let m1 = row.m1 || '', m2 = row.m2 || '';
-    if (parts.length === 1) { const c = crewOf(parts[0]); if (c) { m1 = c.m1; m2 = c.m2 || ''; out.push({ u: row.uid, f: 'm1', v: c.m1 }); out.push({ u: row.uid, f: 'm2', v: c.m2 || '' }); } }
-    else { const names = parts.map(x => { const c = crewOf(x); return c ? (c.m1 || '') : ''; }); if (names.some(Boolean)) { m1 = names.join(' / '); out.push({ u: row.uid, f: 'm1', v: m1 }); } }
-    // służba trwa do zmiany: kolejne kursy obiegu bez służby (lub z dotychczasową służbą tego kursu) dostają nową służbę i jej maszynistę
+    const oldSl = String(row.sl || '').trim(), moved = oldSl && oldSl !== String(v).trim();
+    let found = false;
+    if (parts.length === 1) { const c = crewOf(parts[0]); if (c) { found = true; m1 = c.m1; m2 = c.m2 || ''; out.push({ u: row.uid, f: 'm1', v: c.m1 }); out.push({ u: row.uid, f: 'm2', v: c.m2 || '' }); } }
+    else { const names = parts.map(x => { const c = crewOf(x); return c ? (c.m1 || '') : ''; }); if (names.some(Boolean)) { found = true; m1 = names.join(' / '); out.push({ u: row.uid, f: 'm1', v: m1 }); } }
+    // kurs przeszedł z innej służby do nowej (jeszcze bez maszynisty) – nazwisko poprzedniej służby nie może tu zostać
+    if (!found && moved && !row.mx && (row.m1 || row.m2)) { m1 = m2 = ''; out.push({ u: row.uid, f: 'm1', v: '' }); out.push({ u: row.uid, f: 'm2', v: '' }); }
+    // służba trwa do zmiany: kolejne PUSTE kursy obiegu (bez służby) dostają nową służbę i jej maszynistę
     const ob = p.obiegi.find(o => o.rows.includes(row));
-    if (ob) { const i = ob.rows.indexOf(row); for (let j = i + 1; j < ob.rows.length; j++) { const r = ob.rows[j]; const rs = String(r.sl || '').trim(); if (r.mx || (rs && rs !== String(row.sl || '').trim())) break; out.push({ u: r.uid, f: 'sl', v }); if (m1) out.push({ u: r.uid, f: 'm1', v: m1 }); if (m2) out.push({ u: r.uid, f: 'm2', v: m2 }); } }
+    if (ob) { const i = ob.rows.indexOf(row); for (let j = i + 1; j < ob.rows.length; j++) { const r = ob.rows[j]; const rs = String(r.sl || '').trim(); if (r.mx || rs) break; /* jak w Excelu: kursy, które już mają służbę, zostają bez zmian – uzupełniane są tylko puste */ out.push({ u: r.uid, f: 'sl', v }); if (m1) out.push({ u: r.uid, f: 'm1', v: m1 }); if (m2) out.push({ u: r.uid, f: 'm2', v: m2 }); } }
   }
   return out;
 }
@@ -5787,7 +5797,10 @@ function initGridEvents() {
   window.addEventListener('mousemove', ev => { if (!drag) return; if (!(ev.buttons & 1)) { drag = false; return; } asX = ev.clientX; asY = ev.clientY; if (!asRaf) asRaf = requestAnimationFrame(asStep); });
   window.addEventListener('mouseup', () => { drag = false; if (asRaf) { cancelAnimationFrame(asRaf); asRaf = 0; } });
   wrap.addEventListener('dblclick', ev => { const td = ev.target.closest('td[data-r]'); if (td) { setSel(+td.dataset.r, +td.dataset.c); startEdit(null, { acceptProp: true }); } });
-  wrap.addEventListener('contextmenu', ev => { if (ev.target.closest('.editor')) return; ev.preventDefault(); gridContextMenu(ev.clientX, ev.clientY); });
+  wrap.addEventListener('contextmenu', ev => { if (ev.target.closest('.editor')) return; ev.preventDefault();
+    // jak w Excelu: prawy klik poza zaznaczeniem zaznacza klikniętą komórkę, w zaznaczeniu – zostawia zaznaczenie
+    const td = ev.target.closest('td[data-r]'); if (td) { const r = +td.dataset.r, c = +td.dataset.c, q = selRect(); if (r < q.r0 || r > q.r1 || c < q.c0 || c > q.c1) setSel(r, c); }
+    gridContextMenu(ev.clientX, ev.clientY); });
   wrap.addEventListener('scroll', () => { if (G.ed && performance.now() - (G.ed.t0 || 0) > 400) commitEdit(); });
   wrap.addEventListener('keydown', gridKey);
   document.addEventListener('copy', ev => { if (S.view !== 'grid' || G.ed || $('#gridwrap').style.display === 'none' || (document.activeElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable))) return; if (getSelection && String(getSelection()).length && !wrap.contains(getSelection().anchorNode)) return; ev.preventDefault(); ev.clipboardData.setData('text/plain', copyTSV(false)); });
@@ -5858,6 +5871,7 @@ function zerowkaHere() {
   redoStack.length = 0; logChange(`Zerówka (P1 przed wyjazdem ${plDate(d)}): ${ids.join(', ')}`);
   redraw(); toast(on ? `Zerówka: ${ids.join(', ')} – licznik od P1 = 0 km od ${plDate(d)}` : `Usunięto zerówkę: ${ids.join(', ')}`, 'ok');
 }
+const edSelRowsN = () => { try { return edSelRows().length; } catch (e) { return 0; } };
 function gridContextMenu(x, y) {
   const row = G.rows[G.sel.r], col = G.cols[G.sel.c]; if (!row) return;
   const items = [
@@ -5872,12 +5886,21 @@ function gridContextMenu(x, y) {
     { sep: 1 },
     { t: 'Kopiuj', k: 'Ctrl+C', f: () => { const t = copyTSV(); navigator.clipboard && navigator.clipboard.writeText(t).catch(() => { }); } },
     { t: 'Wklej', k: 'Ctrl+V', f: async () => { try { pasteTSV(await navigator.clipboard.readText()); } catch (e) { if (G.clip) pasteTSV(G.clip.tsv); else toast('Użyj Ctrl+V'); } } },
-    { t: 'Wyczyść', k: 'Del', f: clearSel },
+    { t: 'Wyczyść zawartość', k: 'Del', f: clearSel },
+    { sep: 1 },
+    { t: 'Wstaw wiersz poniżej', k: 'Ctrl+Shift++', f: () => insertRow(true), dis: typeof insertRow !== 'function' },
+    { t: 'Wstaw wiersz powyżej', k: 'Ctrl+Alt++', f: () => insertRow(false), dis: typeof insertRow !== 'function' || row.sum },
+    { t: 'Usuń wiersz' + (edSelRowsN() > 1 ? 'e (' + edSelRowsN() + ')' : ''), k: 'Ctrl+-', f: () => deleteRows(), dis: typeof deleteRows !== 'function' || !edSelRowsN() },
+    { sep: 1 },
+    { t: '🪣 Kolor wypełnienia…', k: '', f: () => fmtPalette({ getBoundingClientRect: () => ({ left: x, top: y, bottom: y }) }, 'bg') },
+    { t: 'A  Kolor czcionki…', k: '', f: () => fmtPalette({ getBoundingClientRect: () => ({ left: x, top: y, bottom: y }) }, 'fc') },
+    { t: 'Bez wypełnienia (białe tło)', k: '', f: () => fmtSet('bg', null, 'bez wypełnienia') },
+    { t: 'Wyczyść formatowanie', k: 'Ctrl+\\', f: fmtClear },
     { sep: 1 }, { hd: 'Adnotacje' },
     ...TAGS.map(t => ({ t: t.label, k: 'Alt+' + t.alt.toUpperCase(), f: () => toggleTag(t.key) })),
     { sep: 1 },
     { t: 'Zaznacz cały obieg', k: 'klik w obieg', f: () => selectObiegRows(G.sel.r) },
-    ...(typeof editMenuItems === 'function' ? editMenuItems(row) : []),
+    ...(typeof editMenuItems === 'function' ? editMenuItems(row).filter(i => !/^(Wstaw kurs poniżej|Wstaw kurs powyżej|Usuń zaznaczone kursy)$/.test(i.t || '')) : []),
     { t: 'Pokaż dzień na wykresie', k: 'Alt+2', f: () => { if (col.date) GV.date = col.date; GV.sel = row.r.uid; showView('gantt'); }, dis: !col.date },
     { t: 'Karta służby ' + (row.r.sl || ''), k: '', f: () => { DV.sel = String(row.r.sl).split('/')[0].trim(); showView('druzyny'); }, dis: !row.r.sl },
     { t: 'Zatwierdź propozycje obsady (z poprz. Pracy EZT + SA)', k: '', f: acceptProposals },
@@ -6577,7 +6600,7 @@ function fmtPalette(anchor, kind) {
   const more = h('input', { type: 'color', value: kind === 'fc' ? FMT.lastFc : FMT.lastBg, onchange: e => pick(e.target.value) });
   pal.append(h('div', { class: 'fpa' }, h('button', { class: 'btn sm', onclick: () => pick(null) }, kind === 'fc' ? 'Automatyczny' : 'Brak wypełnienia'), h('label', { class: 'btn sm' }, 'Więcej kolorów… ', more)));
   document.body.append(pal);
-  const r = anchor.getBoundingClientRect(); pal.style.left = Math.min(innerWidth - 260, r.left) + 'px'; pal.style.top = r.bottom + 4 + 'px';
+  const r = anchor.getBoundingClientRect(); pal.style.left = Math.max(4, Math.min(innerWidth - pal.offsetWidth - 8, r.left)) + 'px'; const ph = pal.offsetHeight; pal.style.top = Math.max(4, (r.bottom + 4 + ph > innerHeight - 4) ? Math.min(innerHeight - ph - 4, (r.top != null ? r.top : r.bottom) - ph - 4) : r.bottom + 4) + 'px';
   setTimeout(() => document.addEventListener('mousedown', function off(e) { if (!pal.contains(e.target)) { pal.remove(); document.removeEventListener('mousedown', off); } }), 0);
 }
 
@@ -7296,14 +7319,14 @@ function duplicateRows() {
   const sel = edSelRows(); if (!sel.length) return; let last = null;
   structEdit(`Powielenie ${sel.length} kursów`, p => { for (const row of sel.slice().reverse()) { const L = row.ob.rows; const i = L.indexOf(row.r); const c = { ...JSON.parse(JSON.stringify(row.r)), uid: uid() }; L.splice(i + 1, 0, c); if (p.cells[row.r.uid]) p.cells[c.uid] = { ...p.cells[row.r.uid] }; last = last || c.uid; } }, last);
 }
-function deleteRows() {
-  const sel = edSelRows(); if (!sel.length) { toast('Zaznacz kurs (wiersz) do usunięcia', 'warn'); return; }
-  if (sel.length > 3 && !confirm(`Usunąć ${sel.length} kursów z obiegów?`)) return;
+async function deleteRows() {
+  const sel = edSelRows(); if (!sel.length) { toast('Zaznacz wiersz (kurs) do usunięcia', 'warn'); return; }
+  if (sel.length > 3 && !(await uiConfirm(`Usunąć ${sel.length} wierszy (kursów) z obiegów? Ctrl+Z przywraca.`))) return;
   structEdit(`Usunięcie ${sel.length} kursów`, p => {
     for (const row of sel) { const L = row.ob.rows; const i = L.indexOf(row.r); if (i >= 0) L.splice(i, 1); delete p.cells[row.r.uid]; }
     p.obiegi = p.obiegi.filter(o => o.rows.length);
   });
-  toast(`Usunięto ${sel.length} kurs(ów) – Ctrl+Z przywraca`, 'ok');
+  toast(`Usunięto ${sel.length === 1 ? 'wiersz' : sel.length + ' wiersze/-y'} – Ctrl+Z przywraca`, 'ok');
 }
 function moveRows(dir) {
   const sel = edSelRows(); if (!sel.length) return; const ob = sel[0].ob; if (sel.some(r => r.ob !== ob)) { toast('Przesuwanie w obrębie jednego obiegu', 'warn'); return; }
