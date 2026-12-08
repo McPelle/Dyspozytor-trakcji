@@ -4760,7 +4760,9 @@ function undoRedo(redo) {
     if (b.f.startsWith('d:')) setCellRaw(p, b.u, b.f.slice(2), val); else { const fr = findRow(p, b.u); if (fr) fr.r[b.f] = val; }
   }
   other.push(op);
+  if (op.fmt && typeof fmtPut === 'function') fmtPut(op.fmt.keys, redo ? op.fmt.news : op.fmt.olds);
   afterChange(op.batch);
+  if (op.fmt && typeof renderGrid === 'function' && S.view === 'grid') renderGrid(true);
   toast((redo ? 'Ponowiono: ' : 'Cofnięto: ') + (op.label || 'zmiana'));
 }
 let afterChangeHooks = [];
@@ -5567,7 +5569,7 @@ function clearSel() {
   // Delete na propozycji = odrzucenie propozycji w tych komórkach (z możliwością Ctrl+Z)
   const p = curPraca();
   const offs = cells.filter(x => x.col.date && !x.row.sum && !getCell(p, x.row.r.uid, x.col.date) && propOn(x.row.ob, x.row.r.uid, x.col.date)).map(x => ({ ob: x.row.ob, u: x.row.r.uid }));
-  addCrewProp(ch);
+  if (cells.length === 1) addCrewProp(ch); // jak w Excelu: czyści się tylko to, co zaznaczone
   const n = applyChanges(ch, 'Wyczyszczenie');
   if (offs.length) {
     const set = on => { for (const o of offs) { o.ob.prop.off ||= {}; if (on) o.ob.prop.off[o.u] = 1; else delete o.ob.prop.off[o.u]; } save(); renderGrid(true); };
@@ -5580,7 +5582,9 @@ function clearSel() {
 function copyTSV(cut) {
   const p = curPraca(); const { r0, r1, c0, c1 } = selRect(); const lines = [];
   for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) { const row = G.rows[r], col = G.cols[c]; let t = cellText(row, col, p); if (!t && col.date && row && !row.sum && row.r && propOn(row.ob, row.r.uid, col.date)) t = row.ob.prop.v; a.push(t); } lines.push(a.join('\t')); }
-  G.clip = { tsv: lines.join('\n') };
+  // jak w Excelu: kopiujemy też formatowanie (kolory, pogrubienie…)
+  const fm = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) { const row = G.rows[r], col = G.cols[c]; const f = row && !row.sum && row.r && S.fmt ? S.fmt[gridFmtKey(p, row, col)] : null; a.push(f ? { ...f } : null); } fm.push(a); }
+  G.clip = { tsv: lines.join('\n'), fmt: fm };
   if (cut) setTimeout(clearSel, 0);
   toast(`${cut ? 'Wycięto' : 'Skopiowano'} ${(r1 - r0 + 1) * (c1 - c0 + 1)} kom.`);
   return G.clip.tsv;
@@ -5600,8 +5604,29 @@ function pasteTSV(text) {
     if (col.date) v = v.toUpperCase();
     ch.push({ u: row.r.uid, f: fieldOf(col), v: col.k === 'km' ? (parseFloat(v.replace(',', '.')) || 0) : v });
   }
-  addCrewProp(ch);
+  // jak w Excelu: blok wkleja się dokładnie w zaznaczone komórki; tylko pojedyncza wartość w jedną komórkę rozchodzi się na całą służbę (jak przy wpisaniu)
+  if (single && r0 === r1 && c0 === c1) addCrewProp(ch);
+  // formatowanie z własnego schowka
+  let fop = null;
+  const norm = t => String(t || '').replace(/\r/g, '').replace(/\n$/, '');
+  if (G.clip && G.clip.fmt && norm(G.clip.tsv) === norm(text) && G.clip.fmt.some(a => a.some(Boolean))) {
+    const p = curPraca(); const keys = [], news = [];
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
+      const r = r0 + i, c = c0 + j; if (r >= G.rows.length || c >= G.cols.length) continue;
+      const row = G.rows[r], col = G.cols[c]; if (!row || row.sum || !row.r) continue;
+      const f = single ? G.clip.fmt[0][0] : (G.clip.fmt[i] || [])[j];
+      keys.push(gridFmtKey(p, row, col)); news.push(f ? { ...f } : null);
+    }
+    const st = fmtStore(); const olds = keys.map(k => st[k] ? { ...st[k] } : null);
+    if (keys.some((k, i) => JSON.stringify(olds[i]) !== JSON.stringify(news[i]))) fop = { keys, olds, news };
+  }
   const n = applyChanges(ch, 'Wklejenie');
+  if (fop) {
+    fmtPut(fop.keys, fop.news);
+    if (n) undoStack[undoStack.length - 1].fmt = fop;
+    else { undoStack.push({ label: 'Wklejenie formatu', custom: true, undo: () => { fmtPut(fop.keys, fop.olds); renderGrid(true); }, redo: () => { fmtPut(fop.keys, fop.news); renderGrid(true); } }); redoStack.length = 0; }
+    renderGrid(true);
+  }
   if (!single) { G.sel.ar = Math.min(G.rows.length - 1, r0 + R - 1); G.sel.ac = Math.min(G.cols.length - 1, c0 + C - 1); G.sel.r = r0; G.sel.c = c0; paintSel(); }
   toast(`Wklejono ${n} kom.` + (skipped ? ` · pominięto ${skipped} (nie kursuje / kolumna planu)` : ''));
 }
@@ -6440,6 +6465,7 @@ const FMT_THEME = ['#ffffff', '#000000', '#e7e6e6', '#44546a', '#4472c4', '#ed7d
 const FMT_STD = ['#c00000', '#ff0000', '#ffc000', '#ffff00', '#92d050', '#00b050', '#00b0f0', '#0070c0', '#002060', '#7030a0'];
 
 const fmtStore = () => S.fmt || (S.fmt = {});
+function fmtPut(keys, arr) { const st = fmtStore(); keys.forEach((k, i) => { if (arr[i]) st[k] = arr[i]; else delete st[k]; }); save(); }
 const gridFmtKey = (p, row, col) => `g|${p.id}|${row.r.uid}|${col.date ? 'd:' + col.date : col.k}`;
 function fmtCss(f) {
   if (!f) return '';
