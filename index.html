@@ -962,6 +962,8 @@ body.liveview .top{position:relative}
 .vcard-m{padding:14px 18px}
 @media (max-height:760px){.vcard-m .vm-pic .vphoto{max-height:150px}}
 .livedlg details.lvadv{margin:6px 0;color:#555}.livedlg details.lvadv summary{cursor:pointer;font-size:12px}
+.grid td.d.alt{box-shadow:none!important;outline:none!important}
+.grid td.warnc:not(.conf){box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -4550,6 +4552,18 @@ function normSeria(prace) {
     if (n > 1 && s0 && !s0.includes('+')) { r.seria0 = s0; r.seria = Array(n).fill(s0).join('+'); }
   }
 }
+/* przejazdy techniczne (PWM/PWJ/manewry, zjazdy na bazę) jadą tym samym składem co pociąg przed nimi (albo po nich) –
+   seria musi się zgadzać ze składem obiegu, np. PKM 5 (SA133) – zjazd na AGP też SA133 */
+const isTechRow = r => /^(PW|MAN)/i.test(String(r.rodz || '').trim()) || /^jazda|manewr/i.test(String(r.nr || ''));
+function fixTechSeria(rows, onFix) {
+  const L = rows || []; let n = 0;
+  for (let i = 0; i < L.length; i++) { const r = L[i]; if (!isTechRow(r) || !r.seria) continue;
+    let ref = null; for (let j = i - 1; j >= 0 && !ref; j--) if (!isTechRow(L[j]) && L[j].seria) ref = L[j];
+    for (let j = i + 1; j < L.length && !ref; j++) if (!isTechRow(L[j]) && L[j].seria) ref = L[j];
+    if (ref && ref.seria !== r.seria) { if (onFix) onFix(r, r.seria, ref.seria); r.seria = ref.seria; if (ref.seria0) r.seria0 = ref.seria0; else delete r.seria0; n++; } }
+  return n;
+}
+function fixPwSeria(prace) { let n = 0; for (const p of prace) for (const ob of p.obiegi || []) n += fixTechSeria(ob.rows); return n; }
 function applyErrata(prace) {
   let n = 0;
   for (const p of prace) for (const ob of p.obiegi) for (const r of ob.rows) {
@@ -4568,6 +4582,7 @@ function buildPrace() {
   const P = JSON.parse(JSON.stringify(BOOT.plans)), map = BOOT.mapping;
   applyErrata([P.SA, P['PKM D do 31.12'], P['PKM C do 27.12']]);
   normSeria([P.SA, P['PKM D do 31.12'], P['PKM C do 27.12']]);
+  fixPwSeria([P.SA, P['PKM D do 31.12'], P['PKM C do 27.12']]);
   const hel = { label: 'SA (Hel 803-1…3)', obiegi: P.SA.obiegi.filter(o => /^803-[123]$/.test(o.id)) };
   const mk = (sheet) => ({ label: sheet, obiegi: P[sheet].obiegi });
   const prace = [
@@ -4615,7 +4630,7 @@ function bootstrapState() {
   for (let i = fuel.length - 1; i >= 0; i--) if (!fuel[i].date.startsWith('2026-12') || (/^SA$/i.test(fuel[i].veh) && !fuel[i].l)) fuel.splice(i, 1);
   clearCrew(prace);
   return {
-    v: 1, crew0: true, onlyDec2: true, errata1: true, errata2: true, rebuild3: true, seria2: true, seria3: true, seria4: true, settings: defaultSettings(), prace, cur: prace[0].id, fleet, fuel, rules: defaultRules(), pkph: {}, drivers: BOOT.drivers.slice(),
+    v: 1, crew0: true, onlyDec2: true, errata1: true, errata2: true, rebuild3: true, seria2: true, seria3: true, seria4: true, seria5: true, settings: defaultSettings(), prace, cur: prace[0].id, fleet, fuel, rules: defaultRules(), pkph: {}, drivers: BOOT.drivers.slice(),
     rawPlans: BOOT.plans, view: 'grid', log: [],
   };
 }
@@ -4633,6 +4648,7 @@ function load(raw) {
       }
       if (!s.errata1) { applyErrata(s.prace); s.errata1 = true; }
       if (!s.seria4) { normSeria(s.prace); s.seria2 = s.seria3 = s.seria4 = true; }
+      if (!s.seria5) { fixPwSeria(s.prace); s.seria5 = true; }
       if (!s.rebuild3) { rebuildPrace(s); s.rebuild3 = s.errata1 = s.errata2 = true; }
       if (!s.errata2) { for (const p of s.prace) for (const ob of p.obiegi) for (const r of ob.rows) if (r.nr === '?' && /90402/.test(r.fix || '')) r.nr = '90402*)'; applyErrata(s.prace); s.errata2 = true; }
       if (!s.crew0) { clearCrew(s.prace); s.crew0 = true; }
@@ -6270,6 +6286,9 @@ function crewAt(vid, date, time) {
   return best ? { sl: best.r.sl, m1: best.r.m1, m2: best.r.m2, ob: best.ob.id, nr: best.r.nr } : null;
 }
 /* służba do tankowania: z bieżącej Pracy wg pojazdu (komórki dni) i/lub maszynisty, w dniu i najbliżej godziny */
+/* tankowanie: tylko pojazdy spalinowe (szynobusy SA) i hybrydy 36WEhb – EZT nie tankują */
+const isFuelVeh = id => /^(SA\d|36WEhb)/i.test(String(id || ''));
+const isElecVeh = x => /(EN\d{2}|ED\d{2}|\d{2}WE(?!HB))/i.test(String(x || '').toUpperCase());
 function fuelVehIds(v) {
   const U = fleetUsage(); const out = [];
   for (const t of vehTokens(v)) {
@@ -6277,7 +6296,7 @@ function fuelVehIds(v) {
     const dg = String(t).replace(/\D/g, ''); if (dg.length < 3) continue; // „07” nie pasuje do każdego pojazdu
     for (const k of U.keys()) { const kd = String(k).replace(/\D/g, ''); if (kd === dg || kd.endsWith(dg) && /\d{3}$/.test(kd) && kd.slice(-3) === dg.slice(-3)) out.push(k); }
   }
-  return [...new Set(out)];
+  return [...new Set(out)].filter(isFuelVeh);
 }
 function fuelNameMatch(rowNames, who) {
   const n = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z ]+/g, ' ').trim();
@@ -6313,7 +6332,7 @@ function renderFuelSheet(m) {
   const NEW = { _new: true };
   const [fy, fmo] = m.split('-').map(Number); const fnd = new Date(Date.UTC(fy, fmo, 0)).getUTCDate();
   const dayAc = () => Array.from({ length: fnd }, (_, i) => { const d = `${m}-${pad(i + 1)}`; return { v: pad(i + 1), n: `${DOW[dow(d)].toLowerCase()}${holName(d) ? ' · ' + holName(d) : ''}`, hl: d === todayIso() }; });
-  const vehAc = r => { const d = r && r.date || todayIso(); const U = fleetUsage(); return S.fleet.map(f => { const a = MECH.avail(f.id, d); const u = U.get(f.id); const ob = u && u[d] ? [...u[d].obiegi].join(', ') : ''; return { v: f.id, n: [MECH.availLabel[a], ob].filter(Boolean).join(' · '), hl: !!ob, _o: a !== 'GD' ? 2 : ob ? 0 : 1 }; }).sort((a, b) => a._o - b._o || a.v.localeCompare(b.v)); };
+  const vehAc = r => { const d = r && r.date || todayIso(); const U = fleetUsage(); return S.fleet.filter(f => isFuelVeh(f.id)).map(f => { const a = MECH.avail(f.id, d); const u = U.get(f.id); const ob = u && u[d] ? [...u[d].obiegi].join(', ') : ''; return { v: f.id, n: [MECH.availLabel[a], ob].filter(Boolean).join(' · '), hl: !!ob, _o: a !== 'GD' ? 2 : ob ? 0 : 1 }; }).sort((a, b) => a._o - b._o || a.v.localeCompare(b.v)); };
   const drvAc = r => { const auto = r && r.veh ? crewAt(r.veh, r.date, r.time) : null; const sug = auto ? [auto.m1, auto.m2].filter(x => x && x !== 'X') : []; return [...sug.map(v => ({ v: v.charAt(0) + v.slice(1).toLowerCase(), n: 'wg Pracy EZT + SA · sł. ' + auto.sl, hl: true })), ...[...new Set(S.drivers)].sort((a, b) => a.localeCompare(b, 'pl')).map(v => ({ v: v.charAt(0) + v.slice(1).toLowerCase(), n: 'maszynista' }))]; };
   const dyspAc = () => { const cur = (S.settings.dyspozytor || '').toUpperCase(); return dyspList().map(v => ({ v, n: 'dyspozytor', col: dyspColor(v) })); };
   const placeAc = () => ['Gdynia', 'Chojnice'].map(v => ({ v })); // tankowanie tylko w Gdyni i w Chojnicach
@@ -6355,7 +6374,7 @@ function renderFuelSheet(m) {
         }
       }
       else if (c.k === 'l') r.l = parseFloat(String(v).replace(/\s/g, '').replace(',', '.')) || 0;
-      else if (c.k === 'veh') { let x = String(v).toUpperCase().replace(/\s+/g, ''); if (/^\d{3}-\d{3}$/.test(x)) x = 'SA' + x; r.veh = x.replace('36WEHB', '36WEhb'); }
+      else if (c.k === 'veh') { let x = String(v).toUpperCase().replace(/\s+/g, ''); if (/^\d{3}-\d{3}$/.test(x)) x = 'SA' + x; if (isElecVeh(x)) { toast(`${x} to elektryczny zespół trakcyjny – nie tankuje. Paliwo tylko dla szynobusów SA i hybryd 36WEhb.`, 'warn'); return; } r.veh = x.replace('36WEHB', '36WEhb'); }
       else if (c.k === 'masz') r.masz = String(v).toUpperCase();
       else r[c.k] = v;
     },
@@ -6802,6 +6821,7 @@ function genFixAndCheck(rows, log) {
   const known = new Set(); try { for (const ob of curPraca().obiegi) for (let i = 1; i < ob.rows.length; i++) known.add(normNr(ob.rows[i - 1].nr) + '>' + normNr(ob.rows[i].nr)); } catch (e) {}
   const lvOf = (a, b) => known.has(normNr(a.nr) + '>' + normNr(b.nr)) ? 'info' : 'warn';
   for (const [id, L] of obs) {
+    fixTechSeria(L, (r, a, b) => log.push({ lv: 'fix', ob: id, nr: r.nr, txt: `seria przejazdu technicznego wg składu obiegu: „${a}” → „${b}”` }));
     const seen = new Set();
     for (let i = L.length - 1; i >= 0; i--) { const k = L[i].nr + '|' + L[i].odj + '|' + L[i].kurs; if (seen.has(k)) { log.push({ lv: 'fix', ob: id, nr: L[i].nr, txt: 'usunięto zdublowany wiersz' }); L.splice(i, 1); } else seen.add(k); }
     for (let i = 1; i < L.length; i++) {
@@ -7653,7 +7673,7 @@ function showHelp() {
     ...sec('Poruszanie w arkuszu', [['← ↑ → ↓', 'Przejście o komórkę'], ['Shift+strzałki', 'Rozszerz zaznaczenie'], ['Ctrl+↑ / Ctrl+↓', 'Początek / koniec obiegu, kolejny obieg'], ['Ctrl+← / Ctrl+→', 'Pierwsza / ostatnia kolumna'], ['Home / End', 'Początek / koniec wiersza'], ['Ctrl+Home / Ctrl+End', 'Początek / koniec arkusza'], ['PgUp / PgDn', 'Strona w górę / w dół'], ['Shift+Alt+PgDn / PgUp', '5 dni w prawo / lewo'], ['Tab / Shift+Tab', 'Następna / poprzednia kolumna'], ['Ctrl+Spacja / Shift+Spacja', 'Zaznacz kolumnę / wiersz'], ['Ctrl+A', 'Zaznacz wszystko']]),
     ...sec('Edycja', [['dowolny znak', 'Nadpisz komórkę (tryb wprowadzania)'], ['Enter / F2', 'Edytuj komórkę (zatwierdza propozycję)'], ['Enter', 'W edycji: zatwierdź i w dół'], ['Ctrl+Enter', 'Wypełnij cały obieg tym pojazdem'], ['Ctrl+D / Ctrl+R', 'Wypełnij w dół / w prawo'], ['Ctrl+Shift+D', 'Kopiuj obsadę z dnia poprzedniego'], ['Del', 'Wyczyść zaznaczenie'], ['Ctrl+C / X / V', 'Kopiuj / wytnij / wklej (zgodne z Excelem)'], ['Ctrl+E', 'Edycja kolumn rozkładu'], ['↑ ↓ Enter', 'Wybór z podpowiedzi']]),
     ...sec('Zapis i kopie', [['automatycznie', 'Każda zmiana zapisuje się sama po ułamku sekundy – zanik prądu nic nie zabiera'], ['co godzinę', 'Kopia w przeglądarce (24 ostatnie + po jednej z dnia przez 30 dni)'], ['„Zapisano …” na dole', 'Kliknij – lista kopii, Przywróć, kopia do pliku'], ['niezatwierdzony wpis', 'Po ponownym uruchomieniu program zaproponuje jego wpisanie'], ['raz na dobę', 'Przypomnienie o kopii do pliku (np. na pendrive)']]),
-    ...sec('Praca na żywo', [['● na górze', 'Kliknij – udostępnij pracę innym komputerom, kopiuj link'], ['link PODGLĄDU', 'Inni dyspozytorzy widzą wszystko na żywo, bez możliwości zmian'], ['link EDYCJI', 'Drugi dyspozytor trakcji – po zalogowaniu kontem z Firebase'], ['jednorazowo', 'Darmowa baza Firebase: Realtime Database + logowanie e-mail/hasło']]),
+    ...sec('Praca na żywo', [['● na górze', 'Kliknij – udostępnij pracę innym komputerom, kopiuj link'], ['link PODGLĄDU', 'Inni dyspozytorzy widzą wszystko na żywo, bez możliwości zmian'], ['link EDYCJI', 'Dyspozytorzy trakcji – pracują razem na tej samej pracy'], ['bez kont', 'Nikt się nie loguje – wystarczy link']]),
     ...sec('Jak w Excelu', [['Ctrl+Enter', 'W edycji przy zaznaczeniu wielu komórek: wpis do wszystkich'], ['F4', 'Powtórz ostatni wpis w zaznaczeniu'], ['Ctrl+H', 'Znajdź i zamień'], ['Ctrl+G', 'Przejdź do pociągu / obiegu / dnia'], ['Ctrl+F', 'Znajdź'], ['Ctrl+B / Ctrl+I / Ctrl+U', 'Pogrubienie / kursywa / podkreślenie'], ['Ctrl+kółko', 'Powiększ / pomniejsz arkusz'], ['Shift+F10', 'Menu kontekstowe'], ['kwadracik w rogu', 'Przeciągnij – wypełnij w dół / w prawo'], ['krawędź nagłówka', 'Przeciągnij – szerokość kolumny, 2× klik – automatyczna']]),
     ...sec('Adnotacje (komórki dni)', TAGS.map(t => ['Alt+' + t.alt.toUpperCase(), t.label])),
     ...sec('PK+PH i Paliwo', [['Alt+K / Alt+H', 'Wpisz PK / PH w dniu'], ['Alt+X', 'Pojazd wyłączony (X)'], ['Ctrl+Del', 'Usuń wiersz (paliwo)'], ['ostatni wiersz', 'Nowe tankowanie']]),
@@ -8709,19 +8729,18 @@ function safeInit() {
    Serwer: Firebase Realtime Database (darmowy), przez REST + strumień zdarzeń (bez dodatkowych bibliotek).
    Dane: rooms/<pokój>/parts/<część> = { json, t, by, c }  (core + jedna część na każdą Pracę)
    Reguły bazy (wkleja właściciel):  rooms/$room: .read = true, .write = auth != null
-   → podgląd: każdy z linkiem (pokój to długi losowy kod), edycja: tylko zalogowani dyspozytorzy.
+   → bez kont i logowania: link EDYCJI (dyspozytorzy trakcji) i link PODGLĄDU (tylko oglądanie).
+   Reguły bazy: rooms/$room: .read = true, .write = true (pokój to długi losowy kod – nie da się go zgadnąć).
    Link podglądu:  …/#podglad=<pokój>@<adres bazy>
    Link edytora:   …/#edycja=<pokój>@<adres bazy>~<klucz Web API>
    ====================================================================== */
 const LIVE_KEY = 'pracaSA.live';
-/* baza PRS Gdynia (adres i klucz nie są tajne – dostęp do zapisu daje dopiero logowanie dyspozytora) */
+/* baza PRS Gdynia */
 const LIVE_DEF = { db: 'https://dyspozytor-trakcji-default-rtdb.europe-west1.firebasedatabase.app', key: 'AIzaSyDeOX96hTOtlPMCeJM1i7vKWu3q2wjV898' };
 const LIVE = {
-  mode: 'off', db: '', room: '', key: '', email: '', tok: '', tokExp: 0, rt: '',
+  mode: 'off', db: '', room: '', key: '',
   es: null, remote: {}, last: {}, got: false, t: null, busy: false, again: false, applyT: null, lastRemoteT: 0, lastBy: '',
   cid: Math.random().toString(36).slice(2, 10), roWarnT: 0, retry: 0,
-  AUTH: 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=',
-  REFR: 'https://securetoken.googleapis.com/v1/token?key=',
 };
 const liveCfgGet = () => { try { return JSON.parse(localStorage.getItem(LIVE_KEY) || '{}'); } catch (e) { return {}; } };
 const liveCfgSet = c => { try { localStorage.setItem(LIVE_KEY, JSON.stringify(c)); } catch (e) { } };
@@ -8738,32 +8757,40 @@ function liveInd(txt, cls, title) {
   el.textContent = txt; el.className = 'liveind ' + (cls || ''); el.title = title || 'Praca na żywo – kliknij, aby ustawić / skopiować link';
 }
 
-/* ---------- logowanie dyspozytora (Firebase Auth – e-mail i hasło) ---------- */
-async function liveLogin(email, pass) {
-  const r = await fetch(LIVE.AUTH + encodeURIComponent(LIVE.key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: pass, returnSecureToken: true }) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { const m = (j.error && j.error.message) || ('HTTP ' + r.status); throw new Error(/INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m) ? 'zły e-mail lub hasło' : /API_KEY|API key/.test(m) ? 'zły klucz Web API' : /OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_DISABLED/.test(m) ? 'w Firebase nie włączono logowania e-mail/hasło' : m); }
-  LIVE.tok = j.idToken; LIVE.rt = j.refreshToken; LIVE.tokExp = Date.now() + (+j.expiresIn || 3600) * 1000 - 120e3; LIVE.email = email;
-}
-async function liveToken() {
-  if (LIVE.tok && Date.now() < LIVE.tokExp) return LIVE.tok;
-  if (!LIVE.rt) throw new Error('brak logowania');
-  const r = await fetch(LIVE.REFR + encodeURIComponent(LIVE.key), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(LIVE.rt) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) { LIVE.rt = ''; liveSaveCfg(); throw new Error('logowanie wygasło – zaloguj się ponownie'); }
-  LIVE.tok = j.id_token; LIVE.rt = j.refresh_token || LIVE.rt; LIVE.tokExp = Date.now() + (+j.expires_in || 3600) * 1000 - 120e3; liveSaveCfg();
-  return LIVE.tok;
-}
-function liveSaveCfg() { liveCfgSet({ mode: LIVE.mode === 'edit' ? 'edit' : 'off', db: LIVE.db, room: LIVE.room, key: LIVE.key, email: LIVE.email, rt: LIVE.rt }); }
+async function liveToken() { return ''; } // bez kont – zapis bez logowania
+function liveSaveCfg() { liveCfgSet({ mode: LIVE.mode === 'edit' ? 'edit' : 'off', db: LIVE.db, room: LIVE.room, key: LIVE.key }); }
 
 /* ---------- części stanu ---------- */
+/* dane dzielone na małe części – przy zmianie jednej komórki leci tylko jej obieg (kilka KB), a nie cały arkusz */
+const fbk = x => String(x).replace(/[.#$\[\]\/~]/g, '_');
 function liveParts() {
-  const core = {}; for (const k in S) if (k !== 'prace' && k !== 'rawPlans' && k[0] !== '_') core[k] = S[k];
-  core.log = (S.log || []).slice(0, 120); core.praceIds = S.prace.map(p => p.id);
-  const parts = { core: JSON.stringify(core) };
-  for (const p of S.prace) parts['praca-' + safeSeg(p.id)] = JSON.stringify(p);
+  const parts = {};
+  for (const k in S) { if (k === 'prace' || k === 'rawPlans' || k[0] === '_' || S[k] === undefined) continue; parts['c~' + fbk(k)] = JSON.stringify(k === 'log' ? (S.log || []).slice(0, 120) : S[k]); }
+  parts['c~praceIds'] = JSON.stringify(S.prace.map(p => p.id));
+  for (const p of S.prace) {
+    const pk = fbk(p.id); const inOb = new Set(); const head = {};
+    for (const k in p) if (k !== 'obiegi' && k !== 'cells') head[k] = p[k];
+    head.obN = p.obiegi.length;
+    p.obiegi.forEach((ob, i) => { const cells = {}; for (const r of ob.rows) { inOb.add(r.uid); if (p.cells && p.cells[r.uid]) cells[r.uid] = p.cells[r.uid]; } parts['o~' + pk + '~' + i] = JSON.stringify({ ob, cells }); });
+    const rest = {}; for (const u in (p.cells || {})) if (!inOb.has(u)) rest[u] = p.cells[u];
+    head.cells = rest; parts['p~' + pk] = JSON.stringify(head);
+  }
   return parts;
 }
+/* złóż stan z części (M: klucz → json); null, gdy czegoś brakuje */
+function liveBuild(M) {
+  if (!M['c~praceIds']) return null;
+  const core = {}; for (const k in M) if (k.startsWith('c~') && k !== 'c~praceIds') { try { core[k.slice(2)] = JSON.parse(M[k]); } catch (e) { return null; } }
+  const ids = JSON.parse(M['c~praceIds']); const prace = [];
+  for (const id of ids) {
+    const pk = fbk(id); if (!M['p~' + pk]) return null;
+    const head = JSON.parse(M['p~' + pk]); const obiegi = []; const cells = { ...(head.cells || {}) };
+    for (let i = 0; i < (head.obN || 0); i++) { const x = M['o~' + pk + '~' + i]; if (!x) return null; const o = JSON.parse(x); obiegi.push(o.ob); Object.assign(cells, o.cells || {}); }
+    const P = {}; for (const k in head) if (k !== 'obN' && k !== 'cells') P[k] = head[k]; P.obiegi = obiegi; P.cells = cells; prace.push(P);
+  }
+  return { ...core, prace };
+}
+const liveIsNew = R => !!(R && R['c~praceIds']);
 
 /* ---------- wysyłanie (edytor) ---------- */
 function liveSave() {
@@ -8778,13 +8805,12 @@ async function liveFlush() {
     const parts = liveParts(), body = {}, now = Date.now(), by = S.settings.dyspozytor || '';
     for (const [k, json] of Object.entries(parts)) if (LIVE.last[k] !== json) body[k] = { json, t: now, by, c: LIVE.cid };
     for (const k of Object.keys(LIVE.last)) if (!(k in parts)) body[k] = null;
+    for (const k of Object.keys(LIVE.remote || {})) if (!(k in parts) && !/^[cpo]~/.test(k)) body[k] = null; // stary format – sprzątanie
     const keys = Object.keys(body);
     if (keys.length) {
       liveInd('● NA ŻYWO · wysyłam…', 'wait');
-      let tok = await liveToken();
-      let r = await fetch(livePartsUrl() + '?auth=' + encodeURIComponent(tok), { method: 'PATCH', body: JSON.stringify(body) });
-      if (r.status === 401) { LIVE.tokExp = 0; tok = await liveToken(); r = await fetch(livePartsUrl() + '?auth=' + encodeURIComponent(tok), { method: 'PATCH', body: JSON.stringify(body) }); }
-      if (!r.ok) { const tx = await r.text().catch(() => ''); throw new Error(r.status === 401 || /Permission denied/i.test(tx) ? 'brak uprawnień do zapisu (reguły bazy / logowanie)' : 'HTTP ' + r.status); }
+      const r = await fetch(livePartsUrl(), { method: 'PATCH', body: JSON.stringify(body) });
+      if (!r.ok) { const tx = await r.text().catch(() => ''); throw new Error(r.status === 401 || /Permission denied/i.test(tx) ? 'serwer nie pozwala na zapis – w Firebase → Realtime Database → Rules ustaw ".write": true' : 'HTTP ' + r.status); }
       for (const k of keys) { if (body[k]) { LIVE.last[k] = body[k].json; LIVE.remote[k] = body[k]; } else { delete LIVE.last[k]; delete LIVE.remote[k]; } }
     }
     LIVE.retry = 0;
@@ -8836,7 +8862,7 @@ const LIVE_KEEP = ['view', 'tab', 'cur'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspo
 function liveApply() {
   if (typeof G !== 'undefined' && G.ed) { LIVE.applyT = setTimeout(liveApply, 400); return; }  // nie przeszkadzaj w trakcie wpisywania
   const R = LIVE.remote; const first = !LIVE.got;
-  if (!R.core || !R.core.json) {
+  if (!liveIsNew(R)) {
     if (first) {
       LIVE.got = true;
       if (LIVE.mode === 'edit') { liveInd('● NA ŻYWO · wysyłam pierwszy raz…', 'wait'); liveFlush(); }
@@ -8844,39 +8870,31 @@ function liveApply() {
     }
     return;
   }
-  let core; try { core = JSON.parse(R.core.json); } catch (e) { return; }
-  const ids = core.praceIds || []; const prace = [];
-  for (const id of ids) { const k = 'praca-' + safeSeg(id); if (!R[k] || !R[k].json) return; /* czekaj na komplet */ }
-  const changed = []; let any = false;
-  const cKey = 'core';
   // edytor: moje niewysłane zmiany wygrywają (zaraz pójdą na serwer)
   const mine = (LIVE.mode === 'edit' && !first) ? liveParts() : null;
   const dirty = k => !!(mine && mine[k] !== undefined && mine[k] !== LIVE.last[k]);
-  const coreChanged = R.core.json !== LIVE.last[cKey] && !dirty(cKey);
-  const keepLocal = new Set();
-  for (const id of ids) {
-    const k = 'praca-' + safeSeg(id); const loc = S.prace.find(p => p.id === id);
-    if (loc && dirty(k)) { prace.push(loc); keepLocal.add(k); continue; }
-    if (R[k].json !== LIVE.last[k] || !loc) { try { prace.push(JSON.parse(R[k].json)); changed.push(k); any = true; } catch (e) { return; } }
-    else prace.push(loc);
-  }
-  const removed = S.prace.some(p => !ids.includes(p.id));
-  if (!coreChanged && !any && !removed && !first) return;
-  // edytor: przy pierwszym połączeniu pytanie zadał już showLive (wczytaj / wyślij)
+  const M = {}; const changed = []; let anyDirty = false;
+  for (const k in R) { const j = R[k] && R[k].json; if (j == null) continue; if (dirty(k)) { M[k] = mine[k]; anyDirty = true; continue; } M[k] = j; if (j !== LIVE.last[k]) changed.push(k); }
+  if (mine) for (const k in mine) if (!(k in M) && dirty(k)) { M[k] = mine[k]; anyDirty = true; }
+  const gone = Object.keys(LIVE.last).filter(k => !(k in R) && !(mine && dirty(k)));
+  if (!changed.length && !gone.length && !first) return;
+  const built = liveBuild(M); if (!built) return; // czekaj na komplet
+  const prace = built.prace;
   const keep = {}; for (const k of LIVE_KEEP) keep[k] = S[k];
   const keepSet = {}; for (const k of LIVE_KEEP_SET) keepSet[k] = S.settings && S.settings[k];
-  const ns = { ...(coreChanged || first ? core : S), prace };
-  delete ns.praceIds;
+  const ns = built;
   if (!first || LIVE.mode === 'edit') { for (const k of LIVE_KEEP) if (keep[k] !== undefined) ns[k] = keep[k]; }
   ns.settings = { ...(ns.settings || {}) }; for (const k of LIVE_KEEP_SET) if (keepSet[k] !== undefined && !(LIVE.mode === 'view' && k === 'dyspozytor')) ns.settings[k] = keepSet[k];
+  for (const k of ['_e', '_t']) if (S[k] !== undefined) ns[k] = S[k];
   // otwarty arkusz mógł zniknąć
   const valid = k => !k || (k.startsWith('p:') ? prace.some(p => 'p:' + p.id === k) : true);
   if (!prace.some(p => p.id === ns.cur)) ns.cur = prace[0] && prace[0].id;
   if (!valid(ns.tab)) ns.tab = null;
   // zapamiętaj, co już mamy (nie odsyłaj z powrotem)
-  if (!dirty(cKey)) LIVE.last[cKey] = R.core.json; for (const id of ids) { const k = 'praca-' + safeSeg(id); if (!keepLocal.has(k)) LIVE.last[k] = R[k].json; }
-  if (keepLocal.size || dirty(cKey)) liveSave();
-  for (const k of Object.keys(LIVE.last)) if (k !== cKey && !(k in R)) delete LIVE.last[k];
+  for (const k in R) if (R[k] && R[k].json != null && !dirty(k)) LIVE.last[k] = R[k].json;
+  for (const k of gone) delete LIVE.last[k];
+  if (anyDirty) liveSave();
+  const cKey = '';
   const wrap = $('#gridwrap'); const sc = wrap ? [wrap.scrollLeft, wrap.scrollTop] : null; const sel = (typeof G !== 'undefined' && G.sel) ? { ...G.sel } : null;
   LIVE.applying = true;
   try {
@@ -8889,7 +8907,7 @@ function liveApply() {
   } catch (e) { console.warn('live apply', e); }
   finally { LIVE.applying = false; }
   LIVE.got = true;
-  const src = Object.entries(R).filter(([k]) => k === cKey || changed.includes(k)).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))[0];
+  const src = Object.entries(R).filter(([k]) => changed.includes(k)).sort((a, b) => (b[1].t || 0) - (a[1].t || 0))[0];
   if (src) { LIVE.lastRemoteT = src[1].t || 0; LIVE.lastBy = src[1].by || ''; }
   const when = LIVE.lastRemoteT ? new Date(LIVE.lastRemoteT).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
   if (LIVE.mode === 'view') { liveInd(`● PODGLĄD NA ŻYWO · zmiana ${when}${LIVE.lastBy ? ' · ' + LIVE.lastBy : ''}`, 'ok'); liveOverlay(false); }
@@ -8937,11 +8955,11 @@ function liveInit() {
   if (hsh && hsh.kind === 'edycja') {
     history.replaceState(null, '', liveBase());
     Object.assign(LIVE, { db: hsh.db, room: hsh.room, key: hsh.key || cfg.key || '' });
-    liveInd('● NA ŻYWO · zaloguj się', 'warn');
+    liveInd('● NA ŻYWO · dołącz', 'warn');
     setTimeout(() => showLive({ join: true }), 500); return;
   }
-  if (cfg.mode === 'edit' && cfg.db && cfg.room && cfg.rt) {
-    Object.assign(LIVE, { mode: 'edit', db: cfg.db, room: cfg.room, key: cfg.key, email: cfg.email || '', rt: cfg.rt });
+  if (cfg.mode === 'edit' && cfg.db && cfg.room) {
+    Object.assign(LIVE, { mode: 'edit', db: cfg.db, room: cfg.room, key: cfg.key });
     LIVE.got = false; liveInd('● NA ŻYWO · łączę…', 'wait');
     // najpierw pobierz stan serwera: jeśli inny dyspozytor zmienił coś, gdy byłem wyłączony – scal
     liveStartEdit(false).catch(e => liveInd('● NA ŻYWO · błąd: ' + (e && e.message || e), 'warn'));
@@ -8952,10 +8970,9 @@ function liveInit() {
 
 /* start edytora: strategy 'mine' = wyślij moje dane (nadpisz serwer), 'server' = wczytaj z serwera, false = scal wg czasu */
 async function liveStartEdit(strategy) {
-  await liveToken();
   const r = await fetch(livePartsUrl()); if (!r.ok) throw new Error('nie mogę odczytać bazy (HTTP ' + r.status + ')');
   const R = (await r.json()) || {};
-  const has = R.core && R.core.json;
+  const has = liveIsNew(R);
   LIVE.mode = 'edit'; LIVE.remote = R; LIVE.last = {};
   if (!has || strategy === 'mine') {
     // serwer pusty albo chcę nadpisać – wszystko jako „do wysłania”
@@ -8987,18 +9004,16 @@ function showLive(opt = {}) {
       linkRow('Link podglądu', liveViewLink(), 'link podglądu'),
       h('div', { class: 'uibtn' }, h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
   } else if (LIVE.mode === 'edit' && !opt.join) {
-    box.append(h('div', { class: 'uimsg' }, `Połączono jako ${LIVE.email || 'dyspozytor'}. Każda zmiana trafia na serwer po ok. 1 s, a każdy, kto ma link podglądu, widzi ją u siebie od razu.`),
+    box.append(h('div', { class: 'uimsg' }, 'Praca na żywo jest włączona. Każda zmiana trafia na serwer po ok. 1 s i od razu widzą ją wszyscy, którzy mają link. Bez kont i logowania – wystarczy link.'),
       linkRow('Link PODGLĄDU (dla innych dyspozytorów – tylko oglądanie)', liveViewLink(), 'link podglądu', 'Wyślij go np. dyspozytorowi drużyn konduktorskich. Kto ma ten link, widzi całą pracę – nie wysyłaj go poza firmę.'),
-      linkRow('Link EDYCJI (dla drugiego dyspozytora trakcji)', liveEditLink(), 'link edycji', 'Po otwarciu trzeba się zalogować kontem dyspozytora z Firebase.'),
+      linkRow('Link EDYCJI (dla dyspozytorów trakcji – mogą zmieniać)', liveEditLink(), 'link edycji', 'Kto otworzy ten link, pracuje na tej samej pracy co Ty i może ją zmieniać.'),
       h('div', { class: 'uibtn' },
-        h('button', { class: 'btn', onclick: async () => { if (!(await uiConfirm('Wyłączyć pracę na żywo na tym komputerze?\nDane zostają w programie, inni przestaną widzieć Twoje nowe zmiany.'))) return; liveStop(); LIVE.rt = ''; LIVE.tok = ''; liveCfgSet({ db: LIVE.db, key: LIVE.key, email: LIVE.email, room: LIVE.room }); liveInd('○ na żywo: wył.', 'off'); close(); } }, 'Wyłącz'),
+        h('button', { class: 'btn', onclick: async () => { if (!(await uiConfirm('Wyłączyć pracę na żywo na tym komputerze?\nDane zostają w programie, inni przestaną widzieć Twoje nowe zmiany.'))) return; liveStop(); liveCfgSet({ db: LIVE.db, key: LIVE.key, room: LIVE.room }); liveInd('○ na żywo: wył.', 'off'); close(); } }, 'Wyłącz'),
         h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
   } else {
     const fDb = h('input', { class: 'inp', placeholder: 'https://…firebasedatabase.app', value: LIVE.db || cfg.db || LIVE_DEF.db });
     const fKey = h('input', { class: 'inp', placeholder: 'AIza…', value: LIVE.key || cfg.key || LIVE_DEF.key });
     const isDef = fDb.value === LIVE_DEF.db && fKey.value === LIVE_DEF.key;
-    const fMail = h('input', { class: 'inp', type: 'email', placeholder: 'e-mail dyspozytora', value: LIVE.email || cfg.email || '' });
-    const fPass = h('input', { class: 'inp', type: 'password', placeholder: 'hasło' });
     const msg = h('div', { class: 'lverr' });
     const joining = !!opt.join || !!(LIVE.room && cfg.room !== LIVE.room);
     const go = async strategy => {
@@ -9008,10 +9023,9 @@ function showLive(opt = {}) {
         if (!/^https?:\/\/[^/]+$/.test(LIVE.db)) throw new Error('podaj adres bazy (Realtime Database), np. https://dyspozytor-xxxx-default-rtdb.europe-west1.firebasedatabase.app');
         if (!LIVE.key) throw new Error('podaj klucz Web API');
         if (!LIVE.room) LIVE.room = cfg.room || liveRoomNew();
-        await liveLogin(fMail.value.trim(), fPass.value);
         if (strategy == null) {
           const r = await fetch(livePartsUrl()); const R = r.ok ? await r.json() : null;
-          if (R && R.core) {
+          if (liveIsNew(R)) {
             close();
             const srv = await uiConfirm(`Na serwerze jest już praca (ostatnia zmiana ${fmtWhen(Math.max(...Object.values(R).map(x => (x && x.t) || 0)))}).\n\nOK – WCZYTAJ pracę z serwera (zalecane, gdy dołączasz do innego dyspozytora; Twój obecny stan trafi do kopii zapasowej)\nAnuluj – WYŚLIJ moją pracę i zastąp tę na serwerze`);
             await liveStartEdit(srv ? 'server' : 'mine'); toast('Praca na żywo włączona', 'ok'); setTimeout(() => showLive(), 600); return;
@@ -9020,17 +9034,14 @@ function showLive(opt = {}) {
         await liveStartEdit(strategy || 'mine'); close(); toast('Praca na żywo włączona', 'ok'); setTimeout(() => showLive(), 600);
       } catch (e) { msg.textContent = 'Nie udało się: ' + (e && e.message || e); }
     };
-    fPass.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(null); } });
     box.append(
-      h('div', { class: 'uimsg' }, joining ? 'Dołączasz do pracy na żywo innego dyspozytora. Zaloguj się kontem dyspozytora (e-mail i hasło z Firebase).' : 'Udostępnij swoją pracę innym komputerom na żywo. Zaloguj się kontem dyspozytora (e-mail i hasło dodane w Firebase → Authentication → Users).'),
+      h('div', { class: 'uimsg' }, joining ? 'Dołączasz do pracy na żywo innego dyspozytora trakcji. Bez logowania – kliknij „Dołącz”.' : 'Udostępnij swoją pracę innym komputerom na żywo. Bez kont i logowania – kliknij „Włącz”, a program da Ci link edycji i link podglądu.'),
       h('details', { class: 'lvadv', open: !isDef }, h('summary', {}, 'Serwer (ustawiony – zwykle nie trzeba zmieniać)'), h('label', { class: 'ufield' }, h('span', {}, 'Adres bazy'), fDb), h('label', { class: 'ufield' }, h('span', {}, 'Klucz Web API'), fKey)),
-      h('label', { class: 'ufield' }, h('span', {}, 'E-mail'), fMail),
-      h('label', { class: 'ufield' }, h('span', {}, 'Hasło'), fPass),
       msg,
-      h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: close }, 'Anuluj'), h('button', { class: 'btn pri', onclick: () => go(null) }, 'Połącz')));
+      h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: close }, 'Anuluj'), h('button', { class: 'btn pri', onclick: () => go(null) }, joining ? 'Dołącz' : 'Włącz pracę na żywo')));
   }
   document.body.append(ov);
-  setTimeout(() => { const i = box.querySelector('input:not([readonly])') ; const empty = [...box.querySelectorAll('input:not([readonly])')].find(x => !x.value); (empty || i || box.querySelector('.btn.pri')).focus(); }, 0);
+  setTimeout(() => { const b = box.querySelector('.uibtn .btn.pri'); if (b) b.focus(); }, 0);
 }
 
 </script>
