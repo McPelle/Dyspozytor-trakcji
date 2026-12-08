@@ -961,6 +961,7 @@ body.liveview .top{position:relative}
 .modal>*:not(h2):not(.foot){flex:1 1 auto;min-height:0;overflow:auto}
 .vcard-m{padding:14px 18px}
 @media (max-height:760px){.vcard-m .vm-pic .vphoto{max-height:150px}}
+.livedlg details.lvadv{margin:6px 0;color:#555}.livedlg details.lvadv summary{cursor:pointer;font-size:12px}
 </style>
 </head>
 <body>
@@ -8713,6 +8714,8 @@ function safeInit() {
    Link edytora:   …/#edycja=<pokój>@<adres bazy>~<klucz Web API>
    ====================================================================== */
 const LIVE_KEY = 'pracaSA.live';
+/* baza PRS Gdynia (adres i klucz nie są tajne – dostęp do zapisu daje dopiero logowanie dyspozytora) */
+const LIVE_DEF = { db: 'https://dyspozytor-trakcji-default-rtdb.europe-west1.firebasedatabase.app', key: 'AIzaSyDeOX96hTOtlPMCeJM1i7vKWu3q2wjV898' };
 const LIVE = {
   mode: 'off', db: '', room: '', key: '', email: '', tok: '', tokExp: 0, rt: '',
   es: null, remote: {}, last: {}, got: false, t: null, busy: false, again: false, applyT: null, lastRemoteT: 0, lastBy: '',
@@ -8991,8 +8994,9 @@ function showLive(opt = {}) {
         h('button', { class: 'btn', onclick: async () => { if (!(await uiConfirm('Wyłączyć pracę na żywo na tym komputerze?\nDane zostają w programie, inni przestaną widzieć Twoje nowe zmiany.'))) return; liveStop(); LIVE.rt = ''; LIVE.tok = ''; liveCfgSet({ db: LIVE.db, key: LIVE.key, email: LIVE.email, room: LIVE.room }); liveInd('○ na żywo: wył.', 'off'); close(); } }, 'Wyłącz'),
         h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
   } else {
-    const fDb = h('input', { class: 'inp', placeholder: 'https://…firebasedatabase.app', value: LIVE.db || cfg.db || '' });
-    const fKey = h('input', { class: 'inp', placeholder: 'AIza…', value: LIVE.key || cfg.key || '' });
+    const fDb = h('input', { class: 'inp', placeholder: 'https://…firebasedatabase.app', value: LIVE.db || cfg.db || LIVE_DEF.db });
+    const fKey = h('input', { class: 'inp', placeholder: 'AIza…', value: LIVE.key || cfg.key || LIVE_DEF.key });
+    const isDef = fDb.value === LIVE_DEF.db && fKey.value === LIVE_DEF.key;
     const fMail = h('input', { class: 'inp', type: 'email', placeholder: 'e-mail dyspozytora', value: LIVE.email || cfg.email || '' });
     const fPass = h('input', { class: 'inp', type: 'password', placeholder: 'hasło' });
     const msg = h('div', { class: 'lverr' });
@@ -9018,9 +9022,8 @@ function showLive(opt = {}) {
     };
     fPass.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(null); } });
     box.append(
-      h('div', { class: 'uimsg' }, joining ? 'Dołączasz do pracy na żywo innego dyspozytora. Zaloguj się kontem dyspozytora (e-mail i hasło z Firebase).' : 'Udostępnij swoją pracę innym komputerom na żywo. Potrzebna jest jednorazowo darmowa baza Firebase (instrukcja: F1 → „Praca na żywo”).'),
-      h('label', { class: 'ufield' }, h('span', {}, 'Adres bazy'), fDb),
-      h('label', { class: 'ufield' }, h('span', {}, 'Klucz Web API'), fKey),
+      h('div', { class: 'uimsg' }, joining ? 'Dołączasz do pracy na żywo innego dyspozytora. Zaloguj się kontem dyspozytora (e-mail i hasło z Firebase).' : 'Udostępnij swoją pracę innym komputerom na żywo. Zaloguj się kontem dyspozytora (e-mail i hasło dodane w Firebase → Authentication → Users).'),
+      h('details', { class: 'lvadv', open: !isDef }, h('summary', {}, 'Serwer (ustawiony – zwykle nie trzeba zmieniać)'), h('label', { class: 'ufield' }, h('span', {}, 'Adres bazy'), fDb), h('label', { class: 'ufield' }, h('span', {}, 'Klucz Web API'), fKey)),
       h('label', { class: 'ufield' }, h('span', {}, 'E-mail'), fMail),
       h('label', { class: 'ufield' }, h('span', {}, 'Hasło'), fPass),
       msg,
