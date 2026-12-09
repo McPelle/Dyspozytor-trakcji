@@ -1021,6 +1021,12 @@ body.offline #offBadge{display:block}
 .cfrow .inp{width:auto;min-width:0}.cfrow input.inp[placeholder]{width:120px}
 .cfrow label{display:inline-flex;align-items:center;gap:2px;font-weight:700}
 .cfprev{display:inline-block;min-width:70px;text-align:center;padding:2px 8px;border-radius:4px;border:1px solid rgba(0,0,0,.2);font:14px Arial}
+
+/* grupowanie obiegów (−/+) */
+.grid .obtg{position:absolute;top:3px;left:50%;transform:translateX(-50%);width:20px;height:20px;line-height:17px;text-align:center;font:900 16px/18px Arial;color:#fff;background:var(--pr,#d5001c);border:1.5px solid #fff;border-radius:5px;cursor:pointer;z-index:3;pointer-events:auto;box-shadow:0 1px 3px rgba(0,0,0,.3);user-select:none}
+.grid .obtg:hover{filter:brightness(1.15);transform:translateX(-50%) scale(1.1)}
+.grid tbody td.ob.obzw .obv span{font-size:calc(14px * var(--gfs,1))!important;writing-mode:horizontal-tb!important;transform:none!important;display:block;margin-top:22px}
+.grid tbody tr td.obzw{border-bottom:3px double var(--pr,#d5001c)!important}
 </style>
 </head>
 <body>
@@ -5320,12 +5326,31 @@ function depotOrder(rows) {
   }
   return { rows: out, sep: mark };
 }
+/* ---------- grupowanie obiegów (Excel: Dane → Grupuj, przyciski −/+) ---------- */
+const obLabel = row => `<div class="obv" data-ob="${esc(row.ob.id)}"><b class="obtg" title="${row.zw ? 'Rozwiń obieg' : 'Zwiń obieg do podsumowania'} (Alt+Shift+${row.zw ? '→' : '←'})">${row.zw ? '+' : '−'}</b><span>${esc(row.ob.id)}</span></div>`;
+function obZwiniety(p, id) { const z = S.settings.zwin && S.settings.zwin[p.id]; return !!(z && z.includes(id)); }
+function obZwin(id, on, all) {
+  const p = curPraca(); if (!p) return; const z = ((S.settings.zwin ||= {})[p.id] ||= []);
+  const ids = all ? p.obiegi.map(o => o.id) : [id];
+  for (const x of ids) { const i = z.indexOf(x); if (on && i < 0) z.push(x); if (!on && i >= 0) z.splice(i, 1); }
+  if (!z.length) delete S.settings.zwin[p.id];
+  const keepOb = G.rows[G.sel.r] && G.rows[G.sel.r].ob;
+  save(); renderGrid(true);
+  if (keepOb) { const ri = G.rows.findIndex(x => x.ob === keepOb); if (ri >= 0) setSel(ri, G.sel.c); }
+  toast(all ? (on ? 'Zwinięto wszystkie obiegi' : 'Rozwinięto wszystkie obiegi') : `${id}: ${on ? 'zwinięty' : 'rozwinięty'}`);
+}
 function buildRows(p) {
   const out = [];
   for (const ob of p.obiegi) {
     const o = depotOrder(ob.rows); if (o.rows.some((r, i) => r !== ob.rows[i])) ob.rows = o.rows.slice(); // dane w tej samej kolejności co na ekranie (wstawianie, przesuwanie, służba w dół)
-    o.rows.forEach((r, i) => out.push({ ob, r, first: i === 0, last: false, zsep: o.sep.has(r) }));
     const isEzt = ob.rows.some(r => /EN\d|\dWE/i.test(r.seria || ''));
+    const zw = obZwiniety(p, ob.id) && o.rows.length > 0;
+    if (zw) { // obieg zwinięty (jak grupa w Excelu): sam wiersz podsumowania albo pierwszy kurs
+      if (S.settings.sumRows !== false && isEzt) out.push({ ob, r: { uid: 'Σ' + ob.id, kurs: 'H', rodz: '', km: 0, sum: true }, sum: true, first: true, last: true, zw: true });
+      else out.push({ ob, r: o.rows[0], first: true, last: true, zw: true });
+      continue;
+    }
+    o.rows.forEach((r, i) => out.push({ ob, r, first: i === 0, last: false, zsep: o.sep.has(r) }));
     if (S.settings.sumRows !== false && isEzt) out.push({ ob, r: { uid: 'Σ' + ob.id, kurs: 'H', rodz: '', km: 0, sum: true }, sum: true, first: false, last: true });
     else out[out.length - 1].last = true;
   }
@@ -5471,7 +5496,7 @@ function cellHTML(row, col, p, ci, ri) {
     else if (col.k === 'm1') inner = '<span class="slbl">Σ km od P1</span>';
     else if (col.k === 'nr') inner = '<span class="slbl2">stan na koniec dnia</span>';
     else if (col.k === 'km') inner = esc(cellText(row, col, p));
-    if (col.k === 'ob') cls += ' ob obcont';
+    if (col.k === 'ob') { if (row.first) { cls += ' ob obfirst obzw'; inner = obLabel(row); } else cls += ' ob obcont'; }
     return `<td class="${cls}${col.fz ? ' fz' : ''}" data-r="${ri}" data-c="${ci}"${st}>${inner}</td>`;
   }
   const r = row.r; let cls = col.cls || ''; let txt = cellText(row, col, p); let inner = esc(txt); let title = '';
@@ -5507,7 +5532,7 @@ function cellHTML(row, col, p, ci, ri) {
     if (!txt) { if (nx && !nx.sum && nx.ob === row.ob && !nx.r.uw) cls += ' uwm'; }
     else { cls += ' uwset' + (/paliw/i.test(txt) ? ' uwpal' : ''); if (pv && pv.ob === row.ob) cls += ' uwtop'; }
   }
-  if (col.k === 'ob') { if (row.first) { cls += ' obfirst'; inner = `<div class="obv" data-ob="${esc(row.ob.id)}"><span>${esc(row.ob.id)}</span></div>`; } else cls += ' obcont'; }
+  if (col.k === 'ob') { if (row.first) { cls += ' obfirst' + (row.zw ? ' obzw' : ''); inner = obLabel(row); } else cls += ' obcont'; }
   if (col.k === 'seria' && txt) title = seriaTitle(txt) + (r.serJ ? ' · w planie: ' + r.serJ : '');
   if (col.k === 'prz' && /paliw/i.test((r.uwagi || '') + ' ' + (r.uw || '')) && txt) { cls += ' fuelt'; inner = `<span class="fuelp" title="Zjazd po paliwo – przyjazd ${esc(txt)}">${esc(txt)}</span>`; }
   if ((col.k === 'odj' || col.k === 'prz') && r.alt) { cls += ' altt'; title = 'Inne godziny w dniach: ' + Object.entries(r.alt).map(([d, t]) => `${plDate(d)} ${t[0]}–${t[1]}`).join(', '); }
@@ -6113,6 +6138,7 @@ function initGridEvents() {
     if (td) {
       const r = +td.dataset.r, c = +td.dataset.c;
       if (ev.button === 2) { const { r0, r1, c0, c1 } = selRect(); if (r < r0 || r > r1 || c < c0 || c > c1) setSel(r, c); return; }
+      if (ev.target.closest('.obtg')) { ev.preventDefault(); const row = G.rows[r]; if (row) obZwin(row.ob.id, !row.zw); return; }
       if (G.cols[c].k === 'ob' && !ev.shiftKey) { G.sel.c = c; selectObiegRows(r, ev.altKey); G.sel.c = Math.max(G.sel.c, 0); return; }
       setSel(r, c, ev.shiftKey); drag = true; ev.preventDefault(); wrap.focus({ preventScroll: true });
     } else if (th) {
@@ -6162,7 +6188,7 @@ function gridKey(ev) {
   if (k.length === 1 && ((ev.getModifierState && ev.getModifierState('AltGraph')) || (ev.ctrlKey && ev.altKey && /^[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ€]$/.test(k)))) { ev.preventDefault(); startEdit(k); return; }
   const page = Math.max(5, Math.floor($('#gridwrap').clientHeight / 23) - 4);
   const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
-  if (mv && ctrl && sh && k === 'ArrowLeft' && false) return;
+  if (mv && ev.altKey && sh && !ctrl && (k === 'ArrowLeft' || k === 'ArrowRight')) { ev.preventDefault(); const row = G.rows[G.sel.r]; if (row) obZwin(row.ob.id, k === 'ArrowLeft'); return; } // grupowanie jak w Excelu
   if (mv) { ev.preventDefault(); if (ctrl) jumpEdge(mv[0], mv[1], sh); else moveCursor(mv[0], mv[1], sh); return; }
   if (k === 'PageDown' || k === 'PageUp') { if (ev.altKey && !sh) return; ev.preventDefault(); if (ev.altKey) { moveCursor(0, (k === 'PageDown' ? 1 : -1) * 5); } else moveCursor((k === 'PageDown' ? 1 : -1) * page, 0, sh); return; }
   if (k === 'Home') { ev.preventDefault(); if (ctrl) setSel(0, 0, sh); else setSel(G.sel.r, 0, sh); return; }
@@ -6246,6 +6272,8 @@ function gridContextMenu(x, y) {
     ...TAGS.map(t => ({ t: t.label, k: 'Alt+' + t.alt.toUpperCase(), f: () => toggleTag(t.key) })),
     { sep: 1 },
     { t: 'Zaznacz cały obieg', k: 'klik w obieg', f: () => selectObiegRows(G.sel.r) },
+    { t: 'Zwiń obieg (grupa)', k: 'Alt+Shift+←', f: () => { const row = G.rows[G.sel.r]; if (row) obZwin(row.ob.id, true); } },
+    { t: 'Rozwiń obieg', k: 'Alt+Shift+→', f: () => { const row = G.rows[G.sel.r]; if (row) obZwin(row.ob.id, false); } },
     ...(typeof editMenuItems === 'function' ? editMenuItems(row).filter(i => !/^(Wstaw kurs poniżej|Wstaw kurs powyżej|Usuń zaznaczone kursy)$/.test(i.t || '')) : []),
     { t: 'Pokaż dzień na wykresie', k: 'Alt+2', f: () => { if (col.date) GV.date = col.date; GV.sel = row.r.uid; showView('gantt'); }, dis: !col.date },
     { t: 'Karta służby ' + (row.r.sl || ''), k: '', f: () => { DV.sel = String(row.r.sl).split('/')[0].trim(); showView('druzyny'); }, dis: !row.r.sl },
@@ -7099,7 +7127,8 @@ function xlRibbon(bar, B) {
 /* ---------- formatowanie warunkowe (jak w Excelu: Formatowanie warunkowe → Reguły wyróżniania komórek) ---------- */
 const CF_OPS = [['zaw', 'zawiera'], ['rown', 'jest równa'], ['zacz', 'zaczyna się od'], ['nie', 'nie zawiera'], ['pusta', 'jest pusta (kurs kursuje)'], ['x', 'to X (bez pojazdu / odwołany)']];
 const CF_SCOPE = [['d', 'dni (pojazdy)'], ['m', 'maszyniści'], ['sl', 'służby'], ['all', 'wszystkie kolumny']];
-function cfMatch(txt, col, runs) {
+function cfMatch(txt, col, runs) { const r = cfRule(txt, col, runs); return r ? `background:${r.bg || '#ffeb3b'}!important;color:${r.fc || '#000000'}!important;${r.b ? 'font-weight:900!important;' : ''}` : ''; }
+function cfRule(txt, col, runs) {
   const L = S.settings.cf; if (!L || !L.length) return '';
   const t = String(txt || '').toUpperCase().trim();
   for (const r of L) {
@@ -7114,9 +7143,9 @@ function cfMatch(txt, col, runs) {
       case 'pusta': ok = !t && runs; break;
       case 'x': ok = t === 'X'; break;
     }
-    if (ok) return `background:${r.bg || '#ffeb3b'}!important;color:${r.fc || '#000000'}!important;${r.b ? 'font-weight:900!important;' : ''}`; // pierwsza pasująca reguła wygrywa
+    if (ok) return r; // pierwsza pasująca reguła wygrywa
   }
-  return '';
+  return null;
 }
 function cfDialog() {
   const t0 = (() => { try { const row = G.rows[G.sel.r], col = G.cols[G.sel.c]; return row && col && !row.sum ? cellText(row, col, curPraca()) : ''; } catch (e) { return ''; } })();
@@ -8457,6 +8486,8 @@ function commands() {
     { t: 'Drukuj bieżący widok', k: 'Ctrl+P', f: () => printView() },
     { t: 'Utwórz następny miesiąc teraz (kopia planu, drużyny i formatowania)', k: '', f: () => monthNow() },
     { t: 'Formatowanie warunkowe (podświetl jednostkę / puste / X)', k: '', f: () => { showView('grid'); cfDialog(); } },
+    { t: 'Zwiń wszystkie obiegi (same podsumowania)', k: '', f: () => { showView('grid'); obZwin(null, true, true); } },
+    { t: 'Rozwiń wszystkie obiegi', k: '', f: () => { showView('grid'); obZwin(null, false, true); } },
     { t: 'Kontrola / lista problemów', k: 'F8', f: () => toggleSide(true) },
     { t: 'Szukaj w arkuszu', k: 'Ctrl+F', f: () => openSearch() },
     { t: 'Zatwierdź propozycje obsady z poprzedniej Pracy EZT + SA', k: '', f: acceptProposals },
@@ -8497,7 +8528,7 @@ function showHelp() {
   const sec = (t, rows) => [h('h4', {}, t), ...rows.map(([k, d]) => h('div', {}, h('span', {}, d), h('span', { html: k.split(' ').map(x => x === '/' ? '/' : `<kbd>${esc(x)}</kbd>`).join(' ') })))];
   const body = h('div', { class: 'body keys' },
     ...sec('Ogólne', [['Ctrl+K', 'Paleta poleceń / szybkie przejście'], ['Alt+1 … Alt+9', 'Przełączanie widoków'], ['Alt+PgUp / Alt+PgDn', 'Poprzednia / następna zakładka arkusza'], ['F8', 'Kontrola (konflikty, braki)'], ['Ctrl+S', 'Eksport do Excela'], ['Ctrl+P', 'Drukuj widok'], ['Ctrl+Z / Ctrl+Y', 'Cofnij / ponów'], ['F1 / ?', 'Ta pomoc'], ['Esc', 'Zamknij okno / anuluj']]),
-    ...sec('Poruszanie w arkuszu', [['← ↑ → ↓', 'Przejście o komórkę'], ['Shift+strzałki', 'Rozszerz zaznaczenie'], ['Ctrl+↑ / Ctrl+↓', 'Początek / koniec obiegu, kolejny obieg'], ['Ctrl+← / Ctrl+→', 'Pierwsza / ostatnia kolumna'], ['Home / End', 'Początek / koniec wiersza'], ['Ctrl+Home / Ctrl+End', 'Początek / koniec arkusza'], ['PgUp / PgDn', 'Strona w górę / w dół'], ['Shift+Alt+PgDn / PgUp', '5 dni w prawo / lewo'], ['Tab / Shift+Tab', 'Następna / poprzednia kolumna'], ['Ctrl+Spacja / Shift+Spacja', 'Zaznacz kolumnę / wiersz'], ['Ctrl+A', 'Zaznacz wszystko']]),
+    ...sec('Poruszanie w arkuszu', [['← ↑ → ↓', 'Przejście o komórkę'], ['Shift+strzałki', 'Rozszerz zaznaczenie'], ['Ctrl+↑ / Ctrl+↓', 'Początek / koniec obiegu, kolejny obieg'], ['Ctrl+← / Ctrl+→', 'Pierwsza / ostatnia kolumna'], ['Home / End', 'Początek / koniec wiersza'], ['Ctrl+Home / Ctrl+End', 'Początek / koniec arkusza'], ['PgUp / PgDn', 'Strona w górę / w dół'], ['Shift+Alt+PgDn / PgUp', '5 dni w prawo / lewo'], ['Tab / Shift+Tab', 'Następna / poprzednia kolumna'], ['Ctrl+Spacja / Shift+Spacja', 'Zaznacz kolumnę / wiersz'], ['Alt+Shift+← / →', 'Zwiń / rozwiń obieg (grupa, jak w Excelu); przycisk −/+ przy nazwie obiegu'], ['Ctrl+A', 'Zaznacz wszystko']]),
     ...sec('Edycja', [['dowolny znak', 'Nadpisz komórkę (tryb wprowadzania)'], ['Enter / F2', 'Edytuj komórkę (zatwierdza propozycję)'], ['Enter', 'W edycji: zatwierdź i w dół'], ['Ctrl+Enter', 'Wypełnij cały obieg tym pojazdem'], ['Ctrl+D / Ctrl+R', 'Wypełnij w dół / w prawo'], ['Ctrl+Shift+D', 'Kopiuj obsadę z dnia poprzedniego'], ['Del', 'Wyczyść zaznaczenie'], ['Ctrl+C / X / V', 'Kopiuj / wytnij / wklej (zgodne z Excelem)'], ['Ctrl+E', 'Edycja kolumn rozkładu'], ['↑ ↓ Enter', 'Wybór z podpowiedzi']]),
     ...sec('Zapis i kopie', [['automatycznie', 'Każda zmiana zapisuje się sama po ułamku sekundy – zanik prądu nic nie zabiera'], ['co godzinę', 'Kopia w przeglądarce (24 ostatnie + po jednej z dnia przez 30 dni)'], ['„Zapisano …” na dole', 'Kliknij – lista kopii, Przywróć, kopia do pliku'], ['niezatwierdzony wpis', 'Po ponownym uruchomieniu program zaproponuje jego wpisanie'], ['raz na dobę', 'Przypomnienie o kopii do pliku (np. na pendrive)']]),
     ...sec('Praca na żywo', [['● na górze', 'Kliknij – udostępnij pracę innym komputerom, kopiuj link'], ['link PODGLĄDU', 'Inni dyspozytorzy widzą wszystko na żywo, bez możliwości zmian'], ['link EDYCJI', 'Dyspozytorzy trakcji – pracują razem na tej samej pracy'], ['bez kont', 'Nikt się nie loguje – wystarczy link']]),
@@ -9248,6 +9279,12 @@ async function exportExcel() {
           c.alignment = { horizontal: 'center' };
         });
         if (S.fmt) { XK.forEach((k, j) => xlFmt(row.getCell(j + 1), `g|${p.id}|${r.uid}|${k}`)); dates.forEach((d, k) => xlFmt(row.getCell(nf + 1 + k), `g|${p.id}|${r.uid}|d:${d}`)); }
+        // formatowanie warunkowe – te same reguły i kolory co w programie (nadpisują format ręczny, jak w Excelu)
+        if (S.settings.cf && S.settings.cf.length) {
+          const ap = (c, rule) => { if (!rule) return; const hx = v => 'FF' + String(v || '').replace('#', '').toUpperCase(); c.fill = fill(String(rule.bg || '#ffeb3b').replace('#', '').toUpperCase()); c.font = { ...(c.font || {}), color: { argb: hx(rule.fc || '#000000') }, bold: rule.b ? true : (c.font || {}).bold }; };
+          XK.forEach((k, j) => { if (k === 'ob') return; ap(row.getCell(j + 1), cfRule(row.getCell(j + 1).value, { k }, true)); });
+          dates.forEach((d, k) => { if (!runsOn(r, d)) return; ap(row.getCell(nf + 1 + k), cfRule(getCell(p, r.uid, d) || '', { k: 'd:' + d, date: d }, true)); });
+        }
         if (i === 0) row.eachCell(c => { c.border = { ...c.border, top: { style: 'medium', color: { argb: 'FFD5001C' } } }; });
         if (dO.sep.has(r)) row.eachCell({ includeEmpty: true }, (c, cn) => { if (cn < 2 || cn > nf) return; c.border = { ...c.border, bottom: { style: 'double', color: { argb: 'FF1A1A1A' } } }; });
         rn++;
@@ -9830,7 +9867,7 @@ function liveStop(keepMode) {
 function liveScheduleApply() { clearTimeout(LIVE.applyT); LIVE.applyT = setTimeout(liveApply, 150); }
 
 /* scal dane z serwera ze stanem lokalnym – zachowaj własny widok (arkusz, miesiąc, czcionka, kto przy dyżurze) */
-var LIVE_KEEP = ['view', 'tab', 'cur'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock', 'wxTown', 'wxOff', 'fx', 'fmtHide'];
+var LIVE_KEEP = ['view', 'tab', 'cur'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock', 'wxTown', 'wxOff', 'fx', 'fmtHide', 'zwin'];
 /* skrót treści części (do porównania po ponownym uruchomieniu – bez trzymania kopii danych) */
 const liveHash = s => { let h1 = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 16777619); } return (h1 >>> 0).toString(36) + ':' + s.length; };
 const liveSyncKey = () => 'pracasa_live_sync_' + LIVE.room;
