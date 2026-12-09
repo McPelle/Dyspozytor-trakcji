@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="3da83b83b9f3">
+<head><meta name="app-ver" content="d88cb1d13dbc">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -193,7 +193,8 @@ h3.sec{margin:16px 0 8px;font-size:14px;color:var(--brand)}
 @media print{
   @page{size:A4 landscape;margin:10mm}
   html,body{overflow:visible;height:auto;background:#fff}
-  #app,.tip,.toasts,.modal-bg,.ctx{display:none!important}
+  #app,.tip,.toasts,.modal-bg,.ctx,#xlFill,.uiov,.fmtpal,.updbar{display:none!important}
+  #print .prnview{position:static!important;display:block!important;overflow:visible!important;height:auto!important}
   #print{display:block}
   #print table{border-collapse:collapse;width:100%;font-size:10.5px}
   #print th,#print td{border:1px solid #555;padding:2px 4px}
@@ -1078,7 +1079,7 @@ body.offline #offBadge{display:block}
   <header class="top">
     <div class="logo"><span id="logoSlot"></span><div>Dyspozytor Trakcji PRS Gdynia<small>Praca EZT + SA · POLREGIO · Pomorski Zakład w Gdyni · plan obiegów RJ 2026/2027</small></div></div>
     <div id="monSel" class="monsel" title="Miesiąc – arkusze Pracy (D), (C), PALIWO i PK+PH tego miesiąca"></div>
-    <select id="pracaSel" class="inp" title="Arkusz (Alt+Shift+PgUp/PgDn)"></select>
+    <select id="pracaSel" class="inp" title="Arkusz (Alt+PgUp/PgDn)"></select>
     <span id="pracaInfo" class="dysp"></span>
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
@@ -6092,7 +6093,7 @@ function copyTSV(cut) {
   // jak w Excelu: kopiujemy też formatowanie (kolory, pogrubienie…)
   const fm = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) { const row = G.rows[r], col = G.cols[c]; const f = row && !row.sum && row.r && S.fmt ? S.fmt[gridFmtKey(p, row, col)] : null; a.push(f ? { ...f } : null); } fm.push(a); }
   const sumIdx = []; for (let r = r0; r <= r1; r++) if (G.rows[r] && G.rows[r].sum) sumIdx.push(r - r0);
-  G.clip = { tsv: lines.join('\n'), fmt: fm, sumIdx };
+  G.clip = { tsv: lines.join('\n'), fmt: fm, sumIdx, t: Date.now() };
   if (cut) setTimeout(() => clearSel(true), 0);
   toast(`${cut ? 'Wycięto' : 'Skopiowano'} ${(r1 - r0 + 1) * (c1 - c0 + 1)} kom.`);
   return G.clip.tsv;
@@ -6480,7 +6481,7 @@ function fleetUsage() {
   // dwie Prace tego samego kalendarza na ten sam dzień (np. nowa z generatora) – liczy się nowsza, bez podwójnego km
   const seen = new Set(); const plan = [];
   const newest = S.prace.map((p, i) => [p, i]).sort((a, b) => String(b[0].created || '').localeCompare(String(a[0].created || '')) || b[1] - a[1]).map(x => x[0]);
-  for (const p of newest) for (const d of pracaDates(p)) { const obs = p.obiegi.filter(ob => { const k = d + '|' + p.cal + '|' + ob.id; if (seen.has(k)) return false; seen.add(k); return true; }); if (obs.length) plan.push([p, d, obs]); }
+  for (const p of newest) for (const d of pracaDates(p)) { const obs = p.obiegi.filter(ob => { if (!ob.rows.some(r => getCell(p, r.uid, d))) return false; const k = d + '|' + p.cal + '|' + ob.id; if (seen.has(k)) return false; seen.add(k); return true; }); if (obs.length) plan.push([p, d, obs]); }
   for (const [p, d, obs] of plan) for (const ob of obs) for (const r of ob.rows) {
     if (!runsOn(r, d) || r.strike) continue;
     const v = getCell(p, r.uid, d); if (!v) continue;
@@ -6547,6 +6548,7 @@ function maintStatus(vid, at) {
 const pkSnap = () => JSON.stringify({ a: S.avail || {}, b: (S.fleet || []).map(f => [f.baza, f.bazaHist || null]) });
 function pkPut(js) { const o = JSON.parse(js); S.avail = o.a; (S.fleet || []).forEach((f, i) => { if (o.b[i]) { f.baza = o.b[i][0]; if (o.b[i][1]) f.bazaHist = o.b[i][1]; else delete f.bazaHist; } }); MECH.invalidate(); }
 function pkUndo(label, fn, redraw) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return 0; } 
   const before = pkSnap(); fn(); const after = pkSnap(); if (before === after) return;
   const put = js => { pkPut(js); save(); redraw && redraw(); };
   undoStack.push({ label, custom: true, snap: true, undo: () => put(before), redo: () => put(after), view: S.view }); redoStack.length = 0; logChange(label);
@@ -6571,6 +6573,7 @@ class SimpleSheet {
     this.wrap.addEventListener('dblclick', e => { const td = e.target.closest('td[data-r]'); if (td) { this.setSel(+td.dataset.r, +td.dataset.c); this.edit(); } });
     this.wrap.addEventListener('contextmenu', e => { e.preventDefault(); const td = e.target.closest('td[data-r]'); if (td) this.setSel(+td.dataset.r, +td.dataset.c); this.ctx(e.clientX, e.clientY); });
     this.wrap.addEventListener('copy', e => { if (this.ed) return; e.preventDefault(); e.clipboardData.setData('text/plain', this.tsv()); toast('Skopiowano'); });
+    this.wrap.addEventListener('cut', e => { if (this.ed) return; e.preventDefault(); e.clipboardData.setData('text/plain', this.tsv()); const n = this.set(this.cells().map(x => ({ ...x, v: '' })), this.cfg.name + ': wycięcie'); toast(`Wycięto ${n} kom.`); });
     this.wrap.addEventListener('paste', e => { if (this.ed) return; e.preventDefault(); this.paste(e.clipboardData.getData('text/plain')); });
     this.wrap.addEventListener('scroll', () => { if (this.ed && performance.now() - this.ed.t0 > 400) this.commit(); });
     this.wrap.addEventListener('mousemove', e => { const td = e.target.closest('td[data-r]'); if (td) this.cross(+td.dataset.r, +td.dataset.c, 'colhov', 'rowhov'); });
@@ -6627,6 +6630,7 @@ class SimpleSheet {
   val(row, col) { const x = this.cfg.cell(row, col) || {}; return x.raw != null ? x.raw : (x.text ?? ''); }
   canEdit(row, col) { return !(this.cfg.readonly && this.cfg.readonly(row, col)); }
   set(changes, label) { // changes: [{row, col, v}]
+    if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return 0; } 
     let ch = changes.filter(x => this.canEdit(x.row, x.col) && !(x.row._new && (x.v === '' || x.v == null))); if (!ch.length) return 0;
     // wpis w wierszu „+” tworzy nowy rekord (jeden na każdy wiersz nowego wpisu)
     const created = []; const nmap = new Map();
@@ -6707,7 +6711,7 @@ class SimpleSheet {
   paste(t) {
     const data = t.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t')); const { r0, c0 } = this.rect(); const ch = [];
     if (data.length === 1 && data[0].length === 1) for (const x of this.cells()) ch.push({ row: x.row, col: x.col, v: data[0][0].trim() });
-    else data.forEach((line, i) => line.forEach((v, j) => { const row = this.rows[r0 + i], col = this.cols[c0 + j]; if (row && col) ch.push({ row, col, v: v.trim() }); }));
+    else { const R0 = this.rows; data.forEach((line, i) => line.forEach((v, j) => { let row = R0[r0 + i]; const col = this.cols[c0 + j]; if (this.cfg.newRow && (!row || row._new)) row = { _new: true, _k: i }; if (row && col) ch.push({ row, col, v: v.trim() }); })); }
     toast(`Wklejono ${this.set(ch, this.cfg.name + ': wklejenie')} kom.`);
   }
   key(e) {
@@ -6856,6 +6860,7 @@ function fuelCrew0(f) {
 }
 const FUEL_D0 = new WeakMap();
 function fuelStruct(label, fn) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return 0; } 
   const before = JSON.stringify(S.fuel); fn(); const after = JSON.stringify(S.fuel); if (before === after) return;
   const put = js => { S.fuel = JSON.parse(js); MECH.invalidate(); save(); renderSheet(); };
   undoStack.push({ label, custom: true, snap: true, undo: () => put(before), redo: () => put(after) }); redoStack.length = 0; MECH.invalidate(); save(); renderSheet(); toast(label + ' (Ctrl+Z cofa)', 'ok');
@@ -6961,7 +6966,7 @@ function renderPkphSheet(m) {
   ];
   let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
   const sheet = new SimpleSheet(host, {
-    name: 'PK+PH ' + monName(m),
+    name: 'PK+PH ' + monName(m), fmtName: 'PK+PH ' + m,
     title: () => { const t0 = todayIso(), t2 = addDays(t0, 2); const near = []; for (const f of S.fleet) { const F = MECH.forecast(f.id); for (const t of ['P1', 'P2', 'PH']) { const d = F.next[t]; if (d && d <= t2) near.push({ id: f.id, t, d, late: (F.by[d] || []).some(x => x.k === 'late' && x.typ === t) }); } } near.sort((a, b) => a.d.localeCompare(b.d));
       return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} <button class="btn sm cykbtn" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <span class="sub">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
     rows: () => pkRows(), cols: () => COLS,
@@ -7034,6 +7039,7 @@ function renderPkphSheet(m) {
 
 /* ---------- edycja cykli przeglądów (P1 / P2 / PH) – zapis w S.settings.cykle, nadpisuje wartości domyślne ---------- */
 function cykleDlg() {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
   for (const x of $$('.cykov')) x.remove();
   const keys = [...new Set((S.settings.pkAll ? S.fleet : S.fleet.filter(isDieselVeh)).map(f => f.cyk))].filter(k => CYKLE[k] || (S.settings.cykle || {})[k]);
   const work = JSON.parse(JSON.stringify(S.settings.cykle || {}));
@@ -7095,6 +7101,7 @@ function fuelState(id) {
 }
 function settRefresh() { if (S.view === 'grid') renderSheet(); else renderAll(); }
 function fuelCfgDlg() {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return 0; } 
   for (const x of $$('.fcfgov')) x.remove();
   const sers = [...new Set(S.fleet.filter(f => isFuelVeh(f.id)).map(f => vSeries(f.id)))];
   const work = JSON.parse(JSON.stringify(S.settings.fuelCfg || {}));
@@ -7489,7 +7496,7 @@ function fmtDialog() {
   document.body.append(ov); upd(); setTimeout(() => box.querySelector('.btn.pri').focus(), 0);
 }
 /* wklej specjalnie */
-async function xlClipText() { try { if (navigator.clipboard && navigator.clipboard.readText) { const t = await navigator.clipboard.readText(); if (t) return t; } } catch (e) { } return G.clip ? G.clip.tsv : ''; }
+async function xlClipText() { try { if (navigator.clipboard && navigator.clipboard.readText) { const t = await navigator.clipboard.readText(); if (t) return t; } } catch (e) { } if (G.clip && Date.now() - (G.clip.t || 0) < 120e3) return G.clip.tsv; toast('Przeglądarka nie dała dostępu do schowka – wklej zwykłym Ctrl+V', 'warn'); return ''; }
 async function xlPasteSpecial(mode) {
   if (!mode) mode = await uiChoice('Wklej specjalnie – co wkleić?', [{ t: 'Anuluj', v: null }, { t: 'Tylko formaty', v: 'formats' }, { t: 'Tylko wartości', v: 'values' }, { t: 'Wszystko', v: 'all', pri: true }]);
   if (!mode) return;
@@ -8725,8 +8732,11 @@ function showView(id) {
 function renderAll() {
   const sel = $('#pracaSel'); sel.innerHTML = '';
   for (const p of S.prace) sel.append(h('option', { value: p.id, selected: p.id === S.cur }, p.name));
-  { const n = String(S.settings.dyspozytor || '').trim(), el = $('#dyspName'); el.textContent = n; el.style.cssText = n ? `background:${dyspColor(n)};color:#fff;padding:1px 8px;border-radius:4px;margin-left:6px` : 'display:none'; }
+  renderDyspName();
   showView(S.view || 'grid'); try { renderMonthSel(); } catch (e) {}
+}
+function renderDyspName() {
+  { const n = String(S.settings.dyspozytor || '').trim(), el = $('#dyspName'); el.textContent = n; el.style.cssText = n ? `background:${dyspColor(n)};color:#fff;padding:1px 8px;border-radius:4px;margin-left:6px` : 'display:none'; }
 }
 function switchPraca(dir) {
   const i = S.prace.findIndex(p => p.id === S.cur); const n = S.prace[(i + dir + S.prace.length) % S.prace.length];
@@ -8824,12 +8834,16 @@ function openSearch() { if (S.view !== 'grid') showView('grid'); if (!curTabKey(
 function closeSearch() { $('#search').classList.remove('on'); G.hits = []; applyHits(); gridFocus(); }
 
 /* ---------- globalne skróty ---------- */
+document.addEventListener('keydown', ev => { // w polu edycji / oknie: nie otwieraj okien przeglądarki (zapis strony, wydruk, źródło, pomoc)
+  const t = ev.target; if (!t || !t.closest || !t.closest('.editor,.uiov,.modal-bg')) return; const c = ev.ctrlKey || ev.metaKey, k = (ev.key || '').toLowerCase();
+  if ((c && !ev.altKey && (k === 's' || k === 'p' || k === 'u')) || ev.key === 'F1') ev.preventDefault();
+}, true);
 document.addEventListener('keydown', ev => {
   const k = ev.key, ctrl = ev.ctrlKey || ev.metaKey;
   if ($('.modal-bg')) { if (k === 'Escape') closeModal(); return; }
   { const uo = $$('.uiov'); const top = uo[uo.length - 1]; if (top && !top.contains(document.activeElement)) { // okno otwarte, fokus poza nim – klawisze nie trafiają do arkusza
     if ((ctrl && k.toLowerCase() === 'c') || k === 'F5') return;
-    ev.preventDefault(); const f = top.querySelector('input,select,textarea,.btn.pri,button,[tabindex]'); if (f) f.focus();
+    ev.preventDefault(); const f = top.querySelector('input,select,textarea') || top.querySelector('.btn.pri,button') || top.querySelector('[tabindex]'); if (f) f.focus();
     if (k === 'Escape') (f || top).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); // zamknięcie przez samo okno (rozwiązuje oczekiwanie)
     return; } }
   if (ctrl && k.toLowerCase() === 'k') { ev.preventDefault(); openPalette(); return; }
@@ -8839,7 +8853,7 @@ document.addEventListener('keydown', ev => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.classList.contains('editor');
   if (ctrl && !typing && k.toLowerCase() === 'z' && !G.ed) { ev.preventDefault(); undoRedo(false); return; }
   if (ctrl && !typing && (k.toLowerCase() === 'y' || (ev.shiftKey && k.toLowerCase() === 'z')) && !G.ed) { ev.preventDefault(); undoRedo(true); return; }
-  if (ev.altKey && /^[1-9]$/.test(k) && !ev.defaultPrevented) { ev.preventDefault(); const v = VIEWS[+k - 1]; if (v) showView(v.id); return; }
+  if (ev.altKey && /^[1-9]$/.test(k) && !ev.defaultPrevented && !(S.view === 'grid' && !curTabKey().startsWith('p:') && document.activeElement === document.body && SimpleSheet.active)) { ev.preventDefault(); const v = VIEWS[+k - 1]; if (v) showView(v.id); return; }
   if (ev.altKey && !ev.shiftKey && (k === 'PageDown' || k === 'PageUp')) { ev.preventDefault(); if (S.view !== 'grid') showView('grid'); cycleTab(k === 'PageDown' ? 1 : -1); return; }
   if (k === 'F1' || (k === '?' && !typing && !G.ed && !ev.defaultPrevented)) { ev.preventDefault(); showHelp(); return; }
   if (k === 'F8') { ev.preventDefault(); toggleSide(); return; }
@@ -8902,6 +8916,7 @@ function buildShell() {
   nav.append(h('button', { class: 'btn sm', title: 'Kontrola (F8)', onclick: () => toggleSide(), html: `${icon('alert')} Kontrola <span id="issBadge" class="badge">–</span>` }));
   nav.append(h('button', { class: 'btn sm', title: 'Paleta poleceń (Ctrl+K)', onclick: openPalette, html: `${icon('command')} Ctrl+K` }));
   nav.append(h('button', { class: 'btn sm', title: 'Skróty (F1)', onclick: showHelp, html: `${icon('keyboard')}` }));
+  $('#gridTools').addEventListener('mousedown', e => { if (e.target.closest('.btn,button')) e.preventDefault(); });
   $('#pracaSel').addEventListener('change', e => { S.cur = e.target.value; S.tab = 'p:' + S.cur; renderAll(); });
   $('#searchInp').addEventListener('input', e => runSearch(e.target.value));
   $('#searchInp').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nextHit(e.shiftKey ? -1 : 1); } if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } });
@@ -9069,6 +9084,7 @@ VR.tabor = function () {
     if (mv) { ev.preventDefault(); TV.i = Math.max(0, Math.min(L.length - 1, TV.i + mv)); paintCur(); return; }
     const f = L[TV.i]; if (!f) return;
     if (ev.key === 'Enter') { ev.preventDefault(); vehicleCard(f.id); }
+    else if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     else if (ev.key.toLowerCase() === 'b') { ev.preventDefault(); cycleBase(f.id, at); }
     else if (ev.key.toLowerCase() === 'x') { ev.preventDefault(); const cur = MECH.avail(f.id, at); MECH.setBase(f.id, cur === 'X' ? 'GD' : 'X', at); toast(`${f.id}: ${cur === 'X' ? 'przywrócony (Gdynia)' : 'wyłączony z eksploatacji'} od ${plDate(at)}`, 'ok'); VR.tabor(); }
     else if (ev.key === '/') { ev.preventDefault(); $('#tvq').focus(); }
@@ -9104,7 +9120,7 @@ function vehicleCard(id) {
   body.querySelectorAll('.vd').forEach(x => x.onclick = () => { const d = x.dataset.d; const a = MECH.avail(id, d); const nx = a === 'GD' ? 'CH' : a === 'CH' ? 'X' : null; MECH.setAvailDay(id, d, nx); vehicleCard(id); });
   modal(`${id}`, body, [h('button', { class: 'btn', onclick: () => { MECH.zerowka(id, addDays(at, 1)); toast(`${id}: P1 wykonany ${plDate(at)}`, 'ok'); vehicleCard(id); } }, 'P1 wykonany dziś'),
     h('button', { class: 'btn', onclick: () => { cycleBase(id, at); vehicleCard(id); } }, 'Zmień bazę (B)'),
-    h('button', { class: 'btn pri', onclick: () => { f = MECH.veh(id) || f; f.alias = alias.value.trim(); f.uw = uw.value; if (lic.value !== '') { f.lic = +lic.value; f.licData = licD.value; } MECH.invalidate(); save(); closeModal(); toast('Zapisano ' + id, 'ok'); if (VR[S.view]) VR[S.view](); } }, 'Zapisz')], { w: '920px', cls: 'm3d' });
+    h('button', { class: 'btn pri', onclick: () => { f = MECH.veh(id) || f; f.alias = alias.value.trim(); f.uw = uw.value; if (lic.value !== '') { f.lic = +lic.value; f.licData = licD.value; } MECH.invalidate(); save(); closeModal(); toast('Zapisano ' + id, 'ok'); if (VR[S.view]) VR[S.view](); else if (S.view === 'grid') renderSheet(); } }, 'Zapisz')], { w: '920px', cls: 'm3d' });
 }
 
 /* ---------------------- WYKRES DNIA (Gantt) ---------------------- */
@@ -9130,7 +9146,7 @@ VR.gantt = function () {
   svg += '</svg>';
   const box = h('div', { class: 'gantt3d', tabindex: '0', 'data-focus': 1, html: svg }); el.append(box);
   const info = h('div', { class: 'ginfo' }); el.append(info);
-  GV.i = Math.min(GV.i || 0, sel.length - 1);
+  GV.i = Math.max(0, Math.min(GV.i || 0, sel.length - 1));
   const paint = () => { box.querySelectorAll('.bar').forEach(b => b.classList.toggle('sel', +b.dataset.i === GV.i)); const t = sel[GV.i]; if (!t) return; const b = box.querySelector(`.bar[data-i="${GV.i}"]`); b && b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); info.innerHTML = `<b>${esc(t.ob.id)} · ${esc(t.r.rodz)} ${esc(t.r.nr)}</b> ${esc(t.r.od)} ${esc(t.r.odj)} → ${esc(t.r.do)} ${esc(t.r.prz)} · ${Math.round(t.r.km || 0)} km · <span class="sl">${esc(crewLabel(t.r))}</span> · pojazd <b>${esc(t.veh || '—')}</b>`; };
   box.onclick = ev => { const b = ev.target.closest('.bar'); if (b) { GV.i = +b.dataset.i; paint(); } };
   box.ondblclick = ev => { const b = ev.target.closest('.bar'); if (b) { const t = sel[+b.dataset.i]; S.cur = t.p.id; showView('grid'); openTab('p:' + t.p.id); setTimeout(() => gotoRowUid(t.r.uid, d), 300); } };
@@ -9326,7 +9342,7 @@ VR.rozklad = function () {
 VR.ust = function () {
   const el = $('#v-ust'); el.innerHTML = ''; const st = S.settings;
   el.append(h('div', { class: 'vhead' }, h('h2', { html: icon('settings', 20) + ' Ustawienia' })));
-  const f = (lbl, key, type = 'text', extra = {}) => h('label', { class: 'ufield' }, h('span', {}, lbl), h('input', { class: 'inp', type, value: st[key] ?? '', ...extra, onchange: e => { st[key] = type === 'number' ? +e.target.value : e.target.value; save(); toast('Zapisano', 'ok'); if (key === 'dyspozytor') $('#dyspName').textContent = st[key]; } }));
+  const f = (lbl, key, type = 'text', extra = {}) => h('label', { class: 'ufield' }, h('span', {}, lbl), h('input', { class: 'inp', type, value: st[key] ?? '', ...extra, onchange: e => { st[key] = type === 'number' ? +e.target.value : e.target.value; save(); toast('Zapisano', 'ok'); if (key === 'dyspozytor') renderDyspName(); } }));
   const box = h('div', { class: 'ust' });
   box.append(h('div', { class: 'dcard' }, h('h3', {}, 'Ogólne'), f('Dyspozytor', 'dyspozytor'), f('Jednostka', 'jednostka'), f('Przygotowanie do pracy [min]', 'przyg', 'number'), f('Zdanie pracy [min]', 'zdanie', 'number'), f('Maks. czas pracy [min]', 'maxPraca', 'number'), f('Min. nawrót [min]', 'minNawrot', 'number')),
     h('div', { class: 'dcard' }, h('h3', {}, 'Wygląd'),
@@ -9453,7 +9469,7 @@ VIEW_PRINT.grid = pr => {
 };
 VIEW_PRINT._any = pr => {
   const v = $('#v-' + S.view); if (!v) return;
-  const c = v.cloneNode(true); c.removeAttribute('id');
+  const c = v.cloneNode(true); c.removeAttribute('id'); c.className = 'prnview';
   const src = v.querySelectorAll('canvas'), dst = c.querySelectorAll('canvas');
   dst.forEach((cv, i) => { try { const im = document.createElement('img'); im.src = src[i].toDataURL('image/png'); im.style.maxWidth = '100%'; cv.replaceWith(im); } catch (e) { cv.remove(); } });
   pr.append(c);
@@ -10151,6 +10167,7 @@ async function liveAuth(force) {
   return LIVE.authP;
 }
 /* wpis tego komputera jako edytora pokoju (sekret z linku edycji); bezpieczne do wielokrotnego wołania */
+const liveFetch = (u, o = {}) => fetch(u, { signal: AbortSignal.timeout(20000), ...o }); // zawieszone połączenie nie blokuje wysyłania
 async function liveRegister(force) {
   if (LIVE.mode !== 'edit' || !LIVE.room || !LIVE.sec) return false;
   const tok = await liveAuth(force); const a = liveAuthGet(); if (!tok || !a || !a.uid) return false;
@@ -10158,11 +10175,11 @@ async function liveRegister(force) {
   try {
     // sekret pokoju: ustawia go pierwszy edytor (później reguły nie pozwalają go zmienić ani odczytać)
     // sekret zakłada tylko pierwszy edytor nowego pokoju (pokój bez właściciela); później zmienia go wyłącznie „Unieważnij stare linki”
-    let hasOwner = true; try { const o0 = await fetch(liveUrl(`owners/${LIVE.room}`, tok)); hasOwner = o0.ok ? (await o0.json()) != null : true; } catch (e) { }
-    if (!hasOwner) await fetch(liveUrl(`secrets/${LIVE.room}`, tok), { method: 'PUT', body: JSON.stringify(LIVE.sec) }).catch(() => { });
-    const r = await fetch(liveUrl('', tok), { method: 'PATCH', body: JSON.stringify({ [`claims/${LIVE.room}/${a.uid}`]: LIVE.sec, [`editors/${LIVE.room}/${a.uid}`]: true }) });
+    let hasOwner = true; try { const o0 = await liveFetch(liveUrl(`owners/${LIVE.room}`, tok)); hasOwner = o0.ok ? (await o0.json()) != null : true; } catch (e) { }
+    if (!hasOwner) await liveFetch(liveUrl(`secrets/${LIVE.room}`, tok), { method: 'PUT', body: JSON.stringify(LIVE.sec) }).catch(() => { });
+    const r = await liveFetch(liveUrl('', tok), { method: 'PATCH', body: JSON.stringify({ [`claims/${LIVE.room}/${a.uid}`]: LIVE.sec, [`editors/${LIVE.room}/${a.uid}`]: true }) });
     if (r.ok) { LIVE.regOk = tag;
-      try { const o = await fetch(liveUrl(`owners/${LIVE.room}`, tok)); let ov = o.ok ? await o.json() : undefined; if (ov == null && o.ok) { const w = await fetch(liveUrl(`owners/${LIVE.room}`, tok), { method: 'PUT', body: JSON.stringify(a.uid) }); if (w.ok) ov = a.uid; } LIVE.owner = ov === a.uid; } catch (e) { }
+      try { const o = await liveFetch(liveUrl(`owners/${LIVE.room}`, tok)); let ov = o.ok ? await o.json() : undefined; if (ov == null && o.ok) { const w = await liveFetch(liveUrl(`owners/${LIVE.room}`, tok), { method: 'PUT', body: JSON.stringify(a.uid) }); if (w.ok) ov = a.uid; } LIVE.owner = ov === a.uid; } catch (e) { }
       return true; }
   } catch (e) { }
   return false;
@@ -10181,7 +10198,8 @@ function liveParts() {
     const pk = fbk(p.id); const inOb = new Set(); const head = {};
     for (const k in p) if (k !== 'obiegi' && k !== 'cells') head[k] = p[k];
     head.obN = p.obiegi.length; head.obIds = p.obiegi.map(o => String(o.id));
-    p.obiegi.forEach((ob, i) => { const cells = {}; for (const r of ob.rows) { inOb.add(r.uid); if (p.cells && p.cells[r.uid]) cells[r.uid] = p.cells[r.uid]; } parts['o~' + pk + '~' + i] = JSON.stringify({ ob, cells }); });
+    const usedK = new Set(); for (const ob of p.obiegi) { if (!ob.k || usedK.has(ob.k)) { let k = 'k' + (ob.rows[0] ? ob.rows[0].uid : uid()); if (usedK.has(k)) k = 'k' + uid(); ob.k = k; } usedK.add(ob.k); } // stały klucz obiegu (nie zmienia się przy wstawianiu/usuwaniu innych)
+    p.obiegi.forEach((ob, i) => { const cells = {}; for (const r of ob.rows) { inOb.add(r.uid); if (p.cells && p.cells[r.uid]) cells[r.uid] = p.cells[r.uid]; } parts['o~' + pk + '~' + fbk(ob.k)] = JSON.stringify({ ob, cells }); });
     const rest = {}; for (const u in (p.cells || {})) if (!inOb.has(u)) rest[u] = p.cells[u];
     head.cells = rest; parts['p~' + pk] = JSON.stringify(head);
   }
@@ -10197,7 +10215,7 @@ function liveBuild_(M) {
     const pk = fbk(id); if (!M['p~' + pk]) return null;
     const head = JSON.parse(M['p~' + pk]); const obiegi = []; const cells = { ...(head.cells || {}) };
     if (Array.isArray(head.obIds)) { // kolejność wg numerów obiegów; brakująca / przesunięta część nie blokuje całej synchronizacji
-      const by = new Map(); for (const k in M) { if (!k.startsWith('o~' + pk + '~') || !M[k]) continue; const i = +k.slice(pk.length + 3); let o; try { o = JSON.parse(M[k]); } catch (e) { continue; } if (!o || !o.ob) continue; const id = String(o.ob.id); const want = head.obIds.indexOf(id); const prev = by.get(id); if (!prev || (i === want && prev.i !== want)) by.set(id, { i, o }); }
+      const by = new Map(); for (const k in M) { if (!k.startsWith('o~' + pk + '~') || !M[k]) continue; const sfx = k.slice(pk.length + 3); let o; try { o = JSON.parse(M[k]); } catch (e) { continue; } if (!o || !o.ob) continue; const id = String(o.ob.id); const good = o.ob.k && fbk(o.ob.k) === sfx; const prev = by.get(id); if (!prev || (good && !prev.good)) by.set(id, { good, o }); }
       for (const id of head.obIds) { const x = by.get(id); if (!x) continue; obiegi.push(x.o.ob); Object.assign(cells, x.o.cells || {}); }
     } else for (let i = 0; i < (head.obN || 0); i++) { const x = M['o~' + pk + '~' + i]; if (!x) continue; const o = JSON.parse(x); obiegi.push(o.ob); Object.assign(cells, o.cells || {}); }
     const P = {}; for (const k in head) if (k !== 'obN' && k !== 'obIds' && k !== 'cells') P[k] = head[k]; P.obiegi = obiegi; P.cells = cells; prace.push(P);
@@ -10213,19 +10231,20 @@ function liveSave() {
 }
 async function liveFlush() {
   if (LIVE.mode !== 'edit' || !LIVE.got) return;
-  if (LIVE.pend) { clearTimeout(LIVE.t); LIVE.t = setTimeout(liveFlush, 500); return; } // najpierw scal zmiany innych dyspozytorów
+  if (LIVE.pend) { LIVE.pend0 = LIVE.pend0 || Date.now(); if (Date.now() - LIVE.pend0 < 15e3) { clearTimeout(LIVE.t); LIVE.t = setTimeout(liveFlush, 500); return; } } // najpierw scal zmiany innych dyspozytorów (po 15 s wysyłam części bez cudzych zmian)
   if (LIVE.busy) { LIVE.again = true; return; }
   LIVE.busy = true;
   try {
     const parts = liveParts(), body = {}, now = Date.now(), by = S.settings.dyspozytor || '';
-    for (const [k, json] of Object.entries(parts)) if (LIVE.last[k] !== json) body[k] = { json, t: now, by, c: LIVE.cid };
-    for (const k of Object.keys(LIVE.last)) if (!(k in parts)) body[k] = null;
+    const waitK = k => LIVE.pend && LIVE.remote[k] && LIVE.remote[k].json != null && LIVE.remote[k].json !== LIVE.last[k]; // część z niescaloną cudzą zmianą – poczekaj
+    for (const [k, json] of Object.entries(parts)) if (LIVE.last[k] !== json && !waitK(k)) body[k] = { json, t: now, by, c: LIVE.cid };
+    for (const k of Object.keys(LIVE.last)) if (!(k in parts) && !LIVE.pend) body[k] = null;
     for (const k of Object.keys(LIVE.remote || {})) if (!(k in parts) && !/^[cpo]~/.test(k)) body[k] = null; // stary format – sprzątanie
     const keys = Object.keys(body);
     if (keys.length) {
       liveInd('● NA ŻYWO · wysyłam…', 'wait');
-      let r = await fetch(livePartsUrl(liveTokenNow()), { method: 'PATCH', body: JSON.stringify(body) });
-      if (r.status === 401 && LIVE.sec) { await liveRegister(true); r = await fetch(livePartsUrl(liveTokenNow()), { method: 'PATCH', body: JSON.stringify(body) }); } // token wygasł / komputer niezarejestrowany – zaloguj, zarejestruj i ponów
+      let r = await liveFetch(livePartsUrl(liveTokenNow()), { method: 'PATCH', body: JSON.stringify(body) });
+      if (r.status === 401 && LIVE.sec) { await liveRegister(true); r = await liveFetch(livePartsUrl(liveTokenNow()), { method: 'PATCH', body: JSON.stringify(body) }); } // token wygasł / komputer niezarejestrowany – zaloguj, zarejestruj i ponów
       if (!r.ok) { const tx = await r.text().catch(() => ''); throw new Error(r.status === 401 || /Permission denied/i.test(tx) ? (LIVE.sec ? 'serwer nie pozwala na zapis – otwórz aktualny link EDYCJI od dyspozytora (sekret mógł się zmienić) albo sprawdź, czy w Firebase włączone jest logowanie anonimowe' : 'serwer nie pozwala na zapis – ten komputer nie ma sekretu edycji: otwórz aktualny link EDYCJI') : 'HTTP ' + r.status); }
       for (const k of keys) { if (body[k]) { LIVE.last[k] = body[k].json; const ex = LIVE.remote[k]; if (!(ex && ex.c && ex.c !== LIVE.cid && (ex.t || 0) >= now)) LIVE.remote[k] = body[k]; } else { delete LIVE.last[k]; delete LIVE.remote[k]; } }
       liveSyncStore();
@@ -10283,11 +10302,20 @@ const liveHash = s => { let h1 = 0x811c9dc5; s = String(s); for (let i = 0; i < 
 const liveSyncKey = () => 'pracasa_live_sync_' + LIVE.room;
 function liveSyncStore() { if (LIVE.mode !== 'edit' || !LIVE.room) return; const o = {}; for (const k in LIVE.last) if (LIVE.last[k] && LIVE.last[k] !== '\u0000') o[k] = liveHash(LIVE.last[k]); try { localStorage.setItem(liveSyncKey(), JSON.stringify(o)); } catch (e) { } }
 /* scalenie komórek obiegu: moje zmiany względem ostatniej synchronizacji nakładane na wersję z serwera */
+function liveMergeObRows(b, m, t) {
+  const js = x => JSON.stringify(x); if (js(m) === js(b)) return t; if (!t || js(t) === js(b) || js(t) === js(m)) return m; if (!b || !m) return m;
+  const strip = o => { const x = { ...o }; delete x.rows; return x; };
+  const head = JSON.parse(liveMergeObj(js(strip(b)), js(strip(m)), js(strip(t))));
+  const R = (o, u) => (o.rows || []).find(r => r.uid === u);
+  const bu = new Set((b.rows || []).map(r => r.uid)), mu = new Set((m.rows || []).map(r => r.uid));
+  const rows = (t.rows || []).filter(r => !(bu.has(r.uid) && !mu.has(r.uid))).map(r => { const br = R(b, r.uid), mr = R(m, r.uid); return br && mr ? JSON.parse(liveMergeObj(js(br), js(mr), js(r))) : (mr && !br ? mr : r); });
+  const have = new Set(rows.map(r => r.uid)); (m.rows || []).forEach((r, i) => { if (bu.has(r.uid) || have.has(r.uid)) return; const prev = i > 0 ? m.rows[i - 1].uid : null; const at = prev ? rows.findIndex(x => x.uid === prev) + 1 : 0; rows.splice(at > 0 ? at : (prev ? rows.length : 0), 0, r); have.add(r.uid); });
+  return { ...head, rows };
+}
 function liveMergeOb(base, mine, theirs) {
   try {
     const B = JSON.parse(base), M = JSON.parse(mine), T = JSON.parse(theirs);
-    if (M.ob && T.ob && String(M.ob.id) !== String(T.ob.id)) return theirs; // inny obieg pod tym numerem części (ktoś dodał/usunął obieg)
-    const out = { ob: JSON.stringify(M.ob) !== JSON.stringify(B.ob) ? M.ob : T.ob, cells: JSON.parse(JSON.stringify(T.cells || {})) };
+    const out = { ob: liveMergeObRows(B.ob, M.ob, T.ob), cells: JSON.parse(JSON.stringify(T.cells || {})) };
     const us = new Set([...Object.keys(B.cells || {}), ...Object.keys(M.cells || {})]);
     for (const u of us) { const b = (B.cells || {})[u] || {}, m = (M.cells || {})[u] || {}; for (const d of new Set([...Object.keys(b), ...Object.keys(m)])) if ((b[d] || '') !== (m[d] || '')) { out.cells[u] = out.cells[u] || {}; if (m[d]) out.cells[u][d] = m[d]; else delete out.cells[u][d]; } }
     return JSON.stringify(out);
@@ -10299,7 +10327,9 @@ function liveMergeObj(base, mine, theirs) {
   try {
     const B = JSON.parse(base), M = JSON.parse(mine), T = JSON.parse(theirs); const js = x => JSON.stringify(x);
     const isO = x => x && typeof x === 'object' && !Array.isArray(x);
-    const mg = (b, m, t) => { if (js(m) === js(b)) return t; if (js(t) === js(b) || js(t) === js(m)) return m; if (!isO(b) || !isO(m) || !isO(t)) return m; const o = {}; for (const k of new Set([...Object.keys(b), ...Object.keys(m), ...Object.keys(t)])) { const v = mg(b[k], m[k], t[k]); if (v !== undefined) o[k] = v; } return o; };
+    const prim = a => Array.isArray(a) && a.every(x => x == null || typeof x !== 'object');
+    const mgArr = (b, m, t) => { const B = new Set(b || []), Mm = new Set(m); const out = t.filter(x => !(B.has(x) && !Mm.has(x))); m.forEach((x, i) => { if (out.includes(x)) return; const prev = i > 0 ? m[i - 1] : undefined; const at = prev !== undefined ? out.indexOf(prev) + 1 : 0; out.splice(at > 0 ? at : (prev !== undefined ? out.length : 0), 0, x); }); return out; };
+    const mg = (b, m, t) => { if (js(m) === js(b)) return t; if (js(t) === js(b) || js(t) === js(m)) return m; if (prim(m) && prim(t) && (b === undefined || prim(b))) return mgArr(b, m, t); if (!isO(b) || !isO(m) || !isO(t)) return m; const o = {}; for (const k of new Set([...Object.keys(b), ...Object.keys(m), ...Object.keys(t)])) { const v = mg(b[k], m[k], t[k]); if (v !== undefined) o[k] = v; } return o; };
     if (!isO(B) || !isO(M) || !isO(T)) return mine; return JSON.stringify(mg(B, M, T));
   } catch (e) { return mine; }
 }
@@ -10318,7 +10348,7 @@ function liveApply() {
   const ae = document.activeElement;
   if ((typeof G !== 'undefined' && G.ed) || (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed) || (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.closest('.liveov,#search,.uiov') && !(LIVE.defer0 && Date.now() - LIVE.defer0 > 15e3 && ae.tagName !== 'TEXTAREA' && !ae.closest('#gridwrap,#sheethost')))) { LIVE.defer0 = LIVE.defer0 || Date.now(); LIVE.applyT = setTimeout(liveApply, 400); return; }
   LIVE.defer0 = 0;  // nie przeszkadzaj w trakcie wpisywania
-  LIVE.pend = false;
+  LIVE.pend = false; LIVE.pend0 = 0;
   const R = LIVE.remote; const first = !LIVE.got;
   if (!liveIsNew(R)) {
     if (first) {
@@ -10356,7 +10386,7 @@ function liveApply() {
   if (!prace.some(p => p.id === ns.cur)) ns.cur = prace[0] && prace[0].id;
   if (!valid(ns.tab)) ns.tab = null;
   // zapamiętaj, co już mamy (nie odsyłaj z powrotem)
-  for (const k in R) if (R[k] && R[k].json != null && !dirty(k)) LIVE.last[k] = R[k].json;
+  for (const k in R) if (R[k] && R[k].json != null) LIVE.last[k] = R[k].json; // baza = to, co jest na serwerze (moje scalone zmiany i tak pójdą)
   for (const k of gone) delete LIVE.last[k];
   const cKey = '';
   const fa = document.activeElement, fKeep = fa && fa !== document.body && !fa.closest('#gridwrap,#sheethost') ? fa : null; const fSel = fKeep && 'selectionStart' in fKeep ? (() => { try { return [fKeep.selectionStart, fKeep.selectionEnd]; } catch (e) { return null; } })() : null;
@@ -10455,7 +10485,7 @@ async function liveStartEdit(strategy) {
   const regOk = await liveRegister().catch(() => false);
   // pokój założony przed nowymi regułami (dane są, właściciela brak) – zapisu nie da się odblokować → przeniesienie do nowego pokoju
   if (!regOk && has && !LIVE.authOff) {
-    let legacy = false; try { const tok = await liveAuth(); const au = liveAuthGet(); if (tok && au && au.uid) { const o = await fetch(liveUrl(`owners/${LIVE.room}`, tok)); legacy = o.ok && (await o.json()) == null; } } catch (e) { }
+    let legacy = false; try { const tok = await liveAuth(); const au = liveAuthGet(); if (tok && au && au.uid) { const o = await liveFetch(liveUrl(`owners/${LIVE.room}`, tok)); legacy = o.ok && (await o.json()) == null; } } catch (e) { }
     if (legacy && await uiConfirm('Ta praca na żywo została założona przed nowymi zabezpieczeniami bazy – nie da się już w niej zapisywać.\n\nPrzenieść ją do NOWEGO pokoju? Najpierw wczytam dane z serwera, potem wyślę je do nowego pokoju. Po przeniesieniu roześlij innym NOWE linki (edycji i podglądu).')) {
       if (strategy !== 'mine') { try { await snapPut('l', 'stan sprzed przeniesienia pracy na żywo'); } catch (e) { } LIVE.got = false; LIVE.last = {}; try { document.activeElement && document.activeElement.blur(); } catch (e) { } liveApply(); if (LIVE.applyT) { clearTimeout(LIVE.applyT); LIVE.applyT = null; }
         if (!LIVE.got) { toast('Nie udało się wczytać danych z serwera – przeniesienie przerwane, spróbuj ponownie', 'err'); liveStop(); return; } }
@@ -10486,10 +10516,10 @@ async function liveRevoke() {
   if (!(await uiConfirm('Unieważnić WSZYSTKIE dotychczasowe linki edycji?\nInne komputery stracą możliwość zmian, dopóki nie dostaną nowego linku edycji.\nLink podglądu się nie zmienia.'))) return false;
   const tok = await liveAuth(); const a = liveAuthGet(); if (!tok || !a) { toast('Brak logowania do serwera – spróbuj ponownie', 'err'); return false; }
   const ns = liveSecNew();
-  const r1 = await fetch(liveUrl(`secrets/${LIVE.room}`, tok), { method: 'PUT', body: JSON.stringify(ns) });
+  const r1 = await liveFetch(liveUrl(`secrets/${LIVE.room}`, tok), { method: 'PUT', body: JSON.stringify(ns) });
   if (!r1.ok) { toast('Serwer nie pozwolił zmienić sekretu (HTTP ' + r1.status + ') – sprawdź, czy wklejone są aktualne reguły bazy', 'err'); return false; }
-  let rd = await fetch(liveUrl(`editors/${LIVE.room}`, tok), { method: 'DELETE' }).catch(() => null);
-  if (!rd || !rd.ok) { const t2 = await liveAuth(true); rd = await fetch(liveUrl(`editors/${LIVE.room}`, t2), { method: 'DELETE' }).catch(() => null); }
+  let rd = await liveFetch(liveUrl(`editors/${LIVE.room}`, tok), { method: 'DELETE' }).catch(() => null);
+  if (!rd || !rd.ok) { const t2 = await liveAuth(true); rd = await liveFetch(liveUrl(`editors/${LIVE.room}`, t2), { method: 'DELETE' }).catch(() => null); }
   if (!rd || !rd.ok) { LIVE.sec = ns; liveSaveCfg(); toast('Sekret zmieniony, ale serwer nie usunął listy edytorów – stare linki mogą nadal działać. Spróbuj ponownie.', 'err'); return false; }
   LIVE.sec = ns; LIVE.regOk = null; liveSaveCfg(); const ok = await liveRegister(true);
   toast(ok ? 'Stare linki edycji unieważnione – wyślij nowy link edycji' : 'Sekret zmieniony, ale rejestracja tego komputera nie powiodła się – odśwież stronę', ok ? 'ok' : 'warn');
@@ -10542,7 +10572,7 @@ function showLive(opt = {}) {
           }
         }
         await liveStartEdit(strategy || 'mine'); close(); toast('Praca na żywo włączona', 'ok'); setTimeout(() => showLive(), 600);
-      } catch (e) { msg.textContent = 'Nie udało się: ' + (e && e.message || e); }
+      } catch (e) { msg.textContent = 'Nie udało się: ' + (e && e.message || e); if (!msg.isConnected) toast('Praca na żywo – nie udało się: ' + (e && e.message || e), 'err'); }
     };
     box.append(
       h('div', { class: 'uimsg' }, joining ? 'Dołączasz do pracy na żywo innego dyspozytora trakcji. Bez logowania – kliknij „Dołącz”.' : 'Udostępnij swoją pracę innym komputerom na żywo. Bez kont i logowania – kliknij „Włącz”, a program da Ci link edycji i link podglądu.'),
