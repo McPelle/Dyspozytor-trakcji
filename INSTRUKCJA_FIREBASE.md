@@ -13,16 +13,19 @@ Wystarczy zrobić to raz. Jeśli zostało już zrobione, przejdź do części 2.
 1. Wejdź na **https://console.firebase.google.com** i zaloguj się kontem Google, na którym założona jest baza.
 2. Otwórz projekt **dyspozytor-trakcji**.
 3. **Włącz logowanie anonimowe** (program loguje się w tle sam, bez kont):
-   - w menu po lewej wybierz **Build → Authentication** (pol. „Uwierzytelnianie”);
+   - w menu po lewej, w sekcji **Project shortcuts**, kliknij **Authentication** (w starszym wyglądzie: Build → Authentication);
    - jeśli widzisz przycisk **Get started / Rozpocznij**, kliknij go;
    - przejdź do zakładki **Sign-in method / Metoda logowania**;
-   - na liście dostawców wybierz **Anonymous / Anonimowe**, włącz przełącznik **Enable** i kliknij **Save / Zapisz**.
+   - jeśli na liście nie ma **Anonymous**: kliknij niebieski przycisk **Add new provider**, wybierz **Anonymous**, włącz przełącznik **Enable** i kliknij **Save**;
+   - gotowe, gdy przy **Anonymous** jest napis **Enabled**. Żółtej sugestii „Sign in with Google” nie trzeba włączać.
 4. **Wklej reguły bazy** (zabezpieczenie: zmieniać może tylko ktoś z linkiem EDYCJI):
-   - w menu po lewej wybierz **Build → Realtime Database**;
-   - przejdź do zakładki **Rules / Reguły**;
-   - usuń całą obecną treść i wklej zawartość pliku **firebase-rules.json**: https://github.com/McPelle/Dyspozytor-trakcji/blob/main/firebase-rules.json (przycisk „Copy raw file” w prawym górnym rogu kopiuje całość);
-   - kliknij **Publish / Opublikuj**.
-5. Gotowe. Sprawdź w programie (część 2), czy na górze pokazuje się zielone **● NA ŻYWO**.
+   - otwórz w nowej karcie https://github.com/McPelle/Dyspozytor-trakcji/blob/main/firebase-rules.json i kliknij ikonę **dwóch kwadracików** obok przycisku **Raw** (podpis „Copy raw file”) – reguły zostaną skopiowane;
+   - w Firebase, w menu po lewej (sekcja **Project shortcuts**), kliknij **Realtime Database**, a u góry zakładkę **Rules** (NIE „Data” – tam są dane, niczego tam nie ruszaj);
+   - kliknij w tekst w okienku, naciśnij **Ctrl+A**, **Delete**, potem **Ctrl+V**;
+   - kliknij **Publish** nad okienkiem;
+   - sprawdzenie: odśwież stronę (F5) – w okienku ma zostać długi tekst z `secrets`, `owners`, `editors`.
+5. W programie naciśnij **Ctrl+F5**. Jeśli zapyta o przeniesienie pracy do nowego pokoju – kliknij **OK** i roześlij innym NOWE linki (napis **● NA ŻYWO** → **Kopiuj**).
+6. Gotowe – na górze ma być zielone **● NA ŻYWO**.
 
 > Adres bazy i „klucz Web API” (zaczyna się od `AIza…`) nie są hasłami: w aplikacjach internetowych muszą być jawne. Bezpieczeństwo zapewniają reguły z punktu 4 i tajny „sekret edycji” w linku EDYCJI.
 > Nigdy nie podawaj nikomu hasła do swojego konta Google.
