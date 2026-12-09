@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="5c8d0b7420de">
+<head><meta name="app-ver" content="308d1cdab3b4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -4610,7 +4610,7 @@ const MECH = {
   },
   setAvailDay(id, date, v) { S.avail = S.avail || {}; S.avail[id] = S.avail[id] || {}; if (v) S.avail[id][date] = v; else delete S.avail[id][date]; MECH.invalidate(); save(); },
   dayCheck() { const t = todayIso(); if (MECH._day !== t) { if (MECH._day) MECH.invalidate(); MECH._day = t; } },
-  invalidate() { _usageCache = null; _resCache = null; MECH._st = {}; MECH._rev = (MECH._rev || 0) + 1; },
+  invalidate() { if (typeof DATA_REV !== 'undefined') DATA_REV++; _usageCache = null; _resCache = null; MECH._st = {}; MECH._rev = (MECH._rev || 0) + 1; },
   _st: {},
   /* km przejechane wg Pracy EZT + SA w dniach (od, do] */
   kmBetween(id, from, to) {
@@ -5133,7 +5133,9 @@ function load(raw) {
 let userActed = false;
 ['keydown', 'pointerdown', 'input', 'drop', 'paste'].forEach(ev => window.addEventListener(ev, () => { userActed = true; }, { capture: true, passive: true }));
 let saveT = null, lastSaved = null;
+let DATA_REV = 0, _viewSave = false;
 function save(now) {
+  if (!_viewSave) DATA_REV++;
   if (typeof _rv2C !== 'undefined') _rv2C = null; _roC = null;
   clearTimeout(saveT);
   const go = () => { saveT = null;
@@ -6407,6 +6409,7 @@ function copyPrevDay() {
 function toggleTag(tag) {
   const p = curPraca(); const ch = [];
   const cells = selectedCells().filter(x => x.col.date || x.col.k === 'uw');
+  if (!cells.length) { toast(`„${tag}” – ustaw kursor w komórce dnia (pojazd) albo w kolumnie UWAGI i kliknij ponownie`, 'warn'); gridFocus(); return; }
   const allHave = cells.every(x => hasTag(cellText(x.row, x.col, p), tag));
   for (const x of cells) {
     let v = cellText(x.row, x.col, p);
@@ -6414,7 +6417,7 @@ function toggleTag(tag) {
     else if (!hasTag(v, tag)) v = v ? (x.col.date ? v + '-' + tag : v + ', ' + tag) : tag;
     ch.push({ u: x.row.r.uid, f: fieldOf(x.col), v });
   }
-  const n = applyChanges(ch, (allHave ? 'Usunięto ' : 'Dodano ') + tag); if (n) toast(`${allHave ? 'Usunięto' : 'Dodano'} „${tag}” – ${n} kom.`);
+  const n = applyChanges(ch, (allHave ? 'Usunięto ' : 'Dodano ') + tag); if (n) toast(`${allHave ? 'Usunięto' : 'Dodano'} „${tag}” – ${n} kom.`); gridFocus();
 }
 function acceptProposals() {
   const p = curPraca(); const ch = [];
@@ -9936,14 +9939,19 @@ function refocus() { if (S.view === 'grid') gridFocus(); else { const f = $(`#v-
 
 /* ---------- widoki ---------- */
 function showView(id) {
-  const prev = S.view; S.view = id; save();
+  const prev = S.view; S.view = id; _viewSave = true; try { save(); } finally { _viewSave = false; }
   $$('.nav .tab').forEach(t => t.classList.toggle('on', t.dataset.v === id));
   const toEl = $('#v-' + id); const pv = $('#v-' + prev); const fromEl = pv && pv.classList.contains('on') ? pv : $('.view.on');
   // przerwij trwające przejścia – na ekranie zostaje wyłącznie widok bieżący (i ten, z którego wychodzimy)
   $$('.view').forEach(v => { v.getAnimations().forEach(a => a.cancel()); v.classList.remove('fx-leaving', 'fx-entering'); if (v !== toEl && v !== fromEl) v.classList.remove('on'); });
   const dir = VIEWS.findIndex(v => v.id === id) >= VIEWS.findIndex(v => v.id === prev) ? 1 : -1;
   if (fromEl && fromEl !== toEl) FX.swap(fromEl, toEl, S.settings.fx || 'cube', dir); else toEl.classList.add('on');
-  if (id === 'grid') renderSheet();
+  if (id === 'grid') {
+    const gk = [DATA_REV, curTabKey(), innerWidth, innerHeight, S.settings.gfs, (S.settings.ukryte || []).join(), (S.settings.fmtHide ? 1 : 0)].join('|');
+    const host = curTabKey().startsWith('p:') ? $('#gridwrap') : $('#sheethost');
+    if (prev !== 'grid' && G._vk === gk && Date.now() - (G._vt || 0) < 180000 && host && host.childElementCount) { const w = curTabKey().startsWith('p:') ? $('#gridwrap') : (SimpleSheet.active && SimpleSheet.active.wrap); if (w && w.isConnected) w.focus({ preventScroll: true }); }
+    else { renderSheet(); G._vk = gk; G._vt = Date.now(); }
+  }
   else if (VR[id]) VR[id]();
   document.body.dataset.view = id;
 }
@@ -10225,6 +10233,20 @@ function boot() {
   if (typeof safeInit === 'function') try { safeInit(); } catch (e) { console.warn('safe', e); }
 }
 window.addEventListener('DOMContentLoaded', boot);
+
+/* po zamknięciu dowolnego okna fokus wraca do bieżącego arkusza (klawiatura działa od razu) */
+(function () {
+  const isDlg = n => n.nodeType === 1 && (n.classList.contains('modal-bg') || n.classList.contains('uiov') || n.classList.contains('modal'));
+  new MutationObserver(ms => {
+    if (!ms.some(m => [...m.removedNodes].some(isDlg))) return;
+    setTimeout(() => {
+      if (document.querySelector('.modal-bg,.uiov')) return; const a = document.activeElement;
+      if (a && a !== document.body && a.isConnected && a.tagName !== 'IFRAME') return;
+      if (S.view === 'grid') { const sh = typeof SimpleSheet !== 'undefined' && SimpleSheet.active; if (!curTabKey().startsWith('p:') && sh && sh.wrap && sh.wrap.isConnected) sh.wrap.focus({ preventScroll: true }); else gridFocus(); }
+      else if (typeof refocus === 'function') refocus();
+    }, 30);
+  }).observe(document.body, { childList: true });
+})();
 
 'use strict';
 /* ====================== WIDOKI ====================== */
@@ -11000,7 +11022,7 @@ function stateParts(s) {
 const safeSeg = x => String(x).replace(/[^A-Za-z0-9_\-.~:@+]/g, '_');
 
 function applyLoadedState(ns) {
-  S = prepState(load(ns));
+  S = prepState(load(ns)); if (typeof DATA_REV !== 'undefined') DATA_REV++;
   try { undoStack.length = 0; redoStack.length = 0; MECH.invalidate(); } catch (e) {}
   try { renderAll(); } catch (e) { console.warn(e); }
   try { applyGfs(); showView(S.view || 'grid'); } catch (e) { console.warn(e); }
@@ -11624,7 +11646,7 @@ function liveApply() {
   const wrap = $('#gridwrap'); const sc = wrap ? [wrap.scrollLeft, wrap.scrollTop] : null; const sel = (typeof G !== 'undefined' && G.sel) ? { ...G.sel } : null;
   LIVE.applying = true;
   try {
-    S = prepState(ns);
+    S = prepState(ns); if (typeof DATA_REV !== 'undefined') DATA_REV++;
     if (!first && LIVE.mode === 'edit' && changed.length) { const f = o => !o.snap; undoStack.splice(0, undoStack.length, ...undoStack.filter(f)); redoStack.splice(0, redoStack.length, ...redoStack.filter(f)); } // cofanie „całego arkusza” nie może nadpisać cudzych zmian
     try { MECH.invalidate(); } catch (e) { }
     renderAll();
