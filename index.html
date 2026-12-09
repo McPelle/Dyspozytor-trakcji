@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="529efc8a5c97">
+<head><meta name="app-ver" content="5c8d0b7420de">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -756,6 +756,64 @@ body::before{z-index:50;background:var(--wm, none) center 60%/min(58vh,620px) no
 .grid.ss tbody tr.pkr.loc-GD td:nth-child(-n+6){background-color:#e6f6ea!important}
 .grid.ss tbody tr.pkr.loc-GD td:nth-child(-n+6).insel,.grid.ss tbody tr.pkr.loc-GD td:nth-child(-n+6).cur{background-color:#c8ead2!important}
 .grid.ss tbody tr.pkr.loc-GD td.kmk.kerr,.grid.ss tbody tr.pkr.loc-CH td.kmk.kerr{background-color:#ffd0d6!important}
+
+/* SYTUACJA TABOROWA + LICZNIKI (wygląd jak PK+PH) */
+.stab.sytu{color:#1d4ed8}.stab.sytu.on{border-color:#1d4ed8;border-top-color:#1d4ed8;color:#1d4ed8}
+.stab.lk{color:#7c3aed}.stab.lk.on{border-color:#7c3aed;border-top-color:#7c3aed;color:#7c3aed}
+.stab.stabadd{color:#0b6b3f;font-weight:800;border-style:dashed}
+.grid.ss tbody tr.pkr.syr.loc-GD td:nth-child(n+4),.grid.ss tbody tr.pkr.syr.loc-CH td:nth-child(n+4),.grid.ss tbody tr.pkr.syr.loc-X td:nth-child(n+4){background-color:#fff!important}
+.grid.ss tbody tr.pkr.syr.loc-GD td:nth-child(-n+3),.grid.ss tbody tr.pkr.syr.loc-CH td:nth-child(-n+3){background-color:#fff!important}.grid.ss tr.pkr.syr.loc-CH td.vid{color:#d4001a!important}
+.grid.ss tbody tr.pkr.syr.loc-X td:nth-child(-n+3){background-color:#fff!important}
+.grid.ss tbody tr.pkr.syr td.sywr{white-space:normal;line-height:1.12;font-size:calc(19px * var(--gfs,1))!important}
+.grid.ss tbody tr.pkr.syr.first td{border-top:3px solid #6b7a90}
+.grid.ss tbody tr.pkr.syr.syh td{background-color:#fffbea!important}.grid.ss tbody tr.pkr.syr td.syhl{font-size:calc(16px * var(--gfs,1))!important;white-space:nowrap;overflow:visible}
+.grid.ss tbody tr.pkr.syr.sylbl td{background-color:#eef2f8!important}
+.grid.ss tr.pkr.syr td .syhint{color:#8b97a8!important;font-style:italic;font-weight:500}
+.grid.ss th.title .sytd{display:inline-block;margin:0 10px;padding:1px 10px;border-radius:8px;background:#d4001a;color:#fff!important;-webkit-text-fill-color:#fff;text-shadow:none!important;font-weight:800;background-clip:padding-box}
+.grid.ss th.title .sydate{height:28px;font-size:14px;padding:0 6px;margin-right:6px}
+
+.sshbar.sstop{border-top:0;border-bottom:2px solid #c9d1dc}
+.grid.ss tr.pkr.syr td .syna{background:none!important;color:#b3bcc8!important;font-weight:400!important}
+/* paski grup w Sytuacji / Licznikach: EZT · 36WEhb · SA · rzuty hali */
+.grid.ss tbody tr.pkr.syr.sylbl{background:#dfe6f0}
+.grid.ss tbody tr.pkr.syr.sylbl td{background:#dfe6f0!important;background-color:#dfe6f0!important;border-left-color:transparent!important;border-right-color:transparent!important;border-top:3px solid #33435a!important;border-bottom:2px solid #55657c!important;height:calc(34px * var(--gfs,1))!important}
+.grid.ss tbody tr.pkr.syr.sylbl td.fz{background:#dfe6f0!important}
+.grid.ss tbody tr.pkr.syr.sylbl td.sylc{overflow:visible!important;white-space:nowrap!important;text-align:left!important;position:sticky;z-index:12!important}
+.grid.ss tbody tr.pkr.syr.sylbl .sylt{display:inline-block;padding-left:10px;font-weight:900;letter-spacing:.8px;color:#1d2b3e;font-size:calc(17px * var(--gfs,1))}
+.grid.ss tbody tr.pkr.syr.afl td{border-top:0!important}
+
+/* arkusze: uchwyt wypełniania, zmiana szerokości kolumn */
+.gridwrap.ss{position:relative}
+.gridwrap.ss .ssfh{position:absolute;width:10px;height:10px;background:#1f6feb;border:2px solid #fff;box-shadow:0 0 0 1px #1f6feb;cursor:crosshair;z-index:20;border-radius:2px}
+.gridwrap.ss td.ssfp{outline:2px dashed #1f6feb;outline-offset:-2px}
+.gridwrap.ss.ssrs,.gridwrap.ss.ssrs th{cursor:col-resize!important}
+
+.uidlg.sydlg{width:min(620px,94vw)}
+.sydlg .sub{font-size:13px;color:#5b6676;margin-top:4px;font-weight:500}
+.sydlgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.btn.sydlb{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;text-align:left;white-space:normal;height:auto;min-height:74px}
+.btn.sydlb b{font-size:15px}.btn.sydlb small{font-size:12px;color:#5b6676;font-weight:500;line-height:1.3}
+.btn.sydlb:focus,.btn.sydlb:hover{outline:2px solid #d4001a;outline-offset:1px}
+
+/* sytuacja: wartości z Pracy / rozbieżność z Pracą (tylko na ekranie) */
+@media screen { td.syau { box-shadow: inset 3px 0 0 #2e7d32; } td.sydf { box-shadow: inset 3px 0 0 #e65100; } }
+
+/* wąskie ekrany (1366 px): nagłówek i wstążki bez ucinania */
+@media (max-width: 1500px) {
+  .top { gap: 10px; padding: 5px 10px; }
+  .top .logo > div { font-size: 19px !important; letter-spacing: .3px !important; white-space: nowrap; }
+  .top .logo > div small { display: none !important; }
+  #monSel { flex-shrink: 0; }
+  #pracaInfo { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+  .top .live, .top .dysp, .top .clock { flex-shrink: 0; white-space: nowrap; }
+  .toolbar, .toolbar.fmtbar { flex-wrap: wrap !important; row-gap: 4px; }
+}
+@media (max-width: 1500px) {
+  html body #gridTools, html body #fmtBar { gap: 4px !important; padding: 4px 6px !important; flex-wrap: wrap !important; overflow: visible !important; }
+  #gridTools .btn, #fmtBar .btn { padding-left: 7px !important; padding-right: 7px !important; }
+  #gridTools .sep, #fmtBar .sep { margin: 0 1px !important; }
+  #fmtBar .ffam { width: 128px !important; min-width: 0 !important; }
+}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -4166,7 +4224,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       raf = requestAnimationFrame(frame); QA.n++;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      if (document.hidden || !container.isConnected || container.offsetParent === null) { QA.prev = 0; return; } // widok ukryty – bez renderowania (oszczędność GPU/CPU)
+      if (document.hidden || !container.isConnected) { QA.prev = 0; return; } if (frame._hid && now - frame._chk < 400) { QA.prev = 0; return; } frame._chk = now; frame._hid = container.offsetParent === null; if (frame._hid) { QA.prev = 0; return; } // widok ukryty – bez renderowania (oszczędność GPU/CPU)
       let anim = camStep(dt);
       moving = false;
       const nk = viewName === 'map' ? clamp(cur.radius / 110, 1, 3.2) : 1;
@@ -4400,6 +4458,15 @@ const FLEET_SEED = [
   ['36WEhb-007', '36WEhb', '2026-09-30', 'P2/2/S', 294100, '2026-12-03', 325478, '2030-08-07', []],
   ['36WEhb-008', '36WEhb', '2026-11-22', 'P2', 231109, '2026-12-03', 281109, '2030-08-07', []],
 ];
+/* oznaczenia pojazdów wpisywane w Pracy (skróty dyspozytorów) */
+const DEFAULT_ALIAS = {
+  '36WEhb-005': '85', '36WEhb-006': '86', '36WEhb-007': '87', '36WEhb-008': '88',
+  'SA133-025': '30', 'SA133-026': '31', 'SA133-027': '32', 'SA133-028': '33', 'SA133-029': '50', 'SA133-030': '51', 'SA133-031': '52',
+  'SA136-007': '60', 'SA136-008': '61', 'SA136-009': '62',
+  'SA136-013': '63', 'SA136-014': '64', 'SA136-015': '65', 'SA136-016': '66', 'SA136-017': '67', 'SA136-018': '68', 'SA136-019': '69',
+  'SA137-001': '18', 'SA137-002': '19', 'SA137-006': '20', 'SA137-007': '21', 'SA137-009': '22',
+  'SA138-001': '24', 'SA138-002': '25', 'SA138-003': '26', 'SA138-004': '27', 'SA138-005': '23',
+};
 const DEFAULT_LOC = { 'SA137-001': 'CH', 'SA137-002': 'CH', 'SA136-007': 'CH', 'SA136-008': 'CH', 'SA136-009': 'CH' };
 function seedFleet(old) {
   const prev = new Map((old || []).map(f => [f.id, f]));
@@ -4407,7 +4474,7 @@ function seedFleet(old) {
     const o = prev.get(id) || {};
     return {
       id, cyk, ser: vSeries(id), owner: 'POLREGIO', p2Data, p2Typ, lic, licData, p2Nast, swiad,
-      p1: p1Hist.map(([d, km]) => ({ d, km })), ph: [], uw: uw || '', alias: o.alias || '',
+      p1: p1Hist.map(([d, km]) => ({ d, km })), ph: [], uw: uw || '', alias: o.alias || DEFAULT_ALIAS[id] || '',
       baza: DEFAULT_LOC[id] || 'GD', stan: stan || 'OK',
     };
   });
@@ -4718,6 +4785,7 @@ const BG3D = {
 };
 
 'use strict';
+const _uiOv = document.getElementsByClassName('uiov'), _uiMb = document.getElementsByClassName('modal-bg'); const uiModalOpen = () => _uiOv.length > 0 || _uiMb.length > 0;
 /* ====================== NARZĘDZIA ====================== */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -4859,8 +4927,12 @@ function vehTokens_(v) {
   if (s === 'X') return [];
   // pełne numery; „SA136-016+017” = SA136-016 i SA136-017
   const re = /\b((?:SA|SN|EN)\d{2,3}[A-Z]{0,3}|3\dWE[A-Z]{1,3})-(\d{3,4})((?:\s*\+\s*\d{3,4}\b(?!-))*)/g; const full = []; let m;
-  while ((m = re.exec(s))) { full.push(m[1] + '-' + m[2]); for (const x of (m[3] || '').split('+').map(t => t.trim()).filter(Boolean)) full.push(m[1] + '-' + x); }
-  if (full.length) return [...new Set(full)];
+  // skład mieszany do 3 jednostek: „SA133-025+63+138-001”, „137-001+136-013”, „2208+1450”
+  let rest = s.replace(re, (m0, a, b, more) => { full.push(a + '-' + b); for (const x of (more || '').split('+').map(t => t.trim()).filter(Boolean)) full.push(a + '-' + x); return ' + '; });
+  // „136-013+136-016” / „136-013+016” = seria-numer bez liter
+  const re2 = /(?<![\d-])(\d{3})-(\d{3})(?![\d-])((?:\s*\+\s*(?:\d{3}-)?\d{3}(?![\d-]))*)/g;
+  rest = rest.replace(re2, (m0, a, b, more) => { full.push(a + '-' + b); for (const x of (more || '').split('+').map(t => t.trim()).filter(Boolean)) full.push(x.includes('-') ? x : a + '-' + x); return ' + '; });
+  if (full.length) { const pre = rest.split(/\s+-\s+|\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ]{2,})/)[0]; return [...new Set([...full, ...pre.split(/\s*\+\s*|\s+/).map(x => x.trim()).filter(x => /^\d{1,4}[A-Z]?$/.test(x))])]; }
   const prefix = s.split(/\s*-\s*|\s+(?=[A-ZĄĆĘŁŃÓŚŹŻ]{2,})/)[0];
   // „1250 1266” = dwa pojazdy (jak „1250+1266”)
   return [...new Set(prefix.split(/\s*\+\s*|\s+/).map(x => x.trim()).filter(x => /^\d{1,4}[A-Z]?$/.test(x)))];
@@ -5229,7 +5301,8 @@ function undoRedo(redo) {
   const st = redo ? redoStack : undoStack, other = redo ? undoStack : redoStack;
   const op = st.pop(); if (!op) { toast(redo ? 'Nie ma czego ponowić' : 'Nie ma czego cofnąć'); return; }
   const p = op.custom ? null : S.prace.find(x => x.id === op.batch[0].p); if (!p && !op.custom) { toast('Ten arkusz już nie istnieje – pominięto cofnięcie', 'warn'); return; }
-  if (op.custom) { (redo ? op.redo : op.undo)(); other.push(op); toast((redo ? 'Ponowiono: ' : 'Cofnięto: ') + op.label); return; }
+  if (op.custom) { const tk = op.tab; const go = tk && S.view === 'grid' && tk !== curTabKey() && typeof sheetTabsAll === 'function' && sheetTabsAll().some(t => t.key === tk); (redo ? op.redo : op.undo)(); other.push(op); if (go && curTabKey() !== tk) openTab(tk); toast((redo ? 'Ponowiono: ' : 'Cofnięto: ') + op.label + (go ? ' – zakładka przełączona' : '')); return; }
+  const _onSheet = S.view === 'grid' && !curTabKey().startsWith('p:');
   if (p.id !== S.cur) { S.cur = p.id; S.tab = 'p:' + p.id; renderAll(); }
   for (const b of (redo ? op.batch : [...op.batch].reverse())) {
     const val = redo ? b.v : b.old;
@@ -5238,7 +5311,8 @@ function undoRedo(redo) {
   other.push(op);
   if (op.fmt && typeof fmtPut === 'function') fmtPut(op.fmt.keys, redo ? op.fmt.news : op.fmt.olds);
   afterChange(op.batch);
-  if (op.fmt && typeof renderGrid === 'function' && S.view === 'grid') renderGrid(true);
+  if (op.fmt && typeof renderGrid === 'function' && S.view === 'grid' && !_onSheet) renderGrid(true);
+  if (_onSheet && typeof renderSheet === 'function') { try { MECH.invalidate(); } catch (e) { } renderSheet(); }
   toast((redo ? 'Ponowiono: ' : 'Cofnięto: ') + (op.label || 'zmiana'));
 }
 let afterChangeHooks = [];
@@ -5329,13 +5403,15 @@ function validate(p) {
   const flag = (u, d, lv) => { const k = u + '|' + d; if (cellFlags[k] !== 'err') cellFlags[k] = lv; };
   for (const ob of p.obiegi) for (const r of ob.rows) if (r.fix) issues.push({ lv: r.nr === '?' ? 'warn' : 'info', cat: 'Błąd w Szkicu', d: dates[0], u: r.uid, txt: `${ob.id} ${r.od} ${r.odj} → ${r.do}: ${r.nr === '?' ? 'brak numeru pociągu' : 'nr ' + r.nr} – ${r.fix}` });
   // 1. Konflikty pojazdów (ten sam pojazd w dwóch obiegach w nakładającym się czasie)
+  const skDone = new Set();
   for (const d of dates) {
     const occ = new Map();
     for (const ob of p.obiegi) for (const r of ob.rows) {
       if (!runsOn(r, d) || r.strike) continue;
       const v = getCell(p, r.uid, d); if (!v) continue;
       const sp = rowSpan(r, d); if (!sp) continue;
-      for (const t of vehTokens(v)) { if (!occ.has(t)) occ.set(t, []); occ.get(t).push({ ob, r, sp }); }
+      const tk = vehTokens(v); for (const t0 of tk) { const t = (typeof resolveVeh2 === 'function' && resolveVeh2(t0)) || t0; if (!occ.has(t)) occ.set(t, []); occ.get(t).push({ ob, r, sp }); }
+      const sk = sklCheck(tk); if (sk && !skDone.has(ob.id + '|' + v)) { skDone.add(ob.id + '|' + v); flag(r.uid, d, 'warn'); issues.push({ lv: 'warn', cat: 'Skład pociągu', d, u: r.uid, txt: `${ob.id} ${r.nr} (${v}): ${sk}` }); }
     }
     for (const [t, list] of occ) {
       const done = new Set();
@@ -5461,6 +5537,22 @@ function vehicleUsage(p) {
   }
   return use;
 }
+
+/* dozwolone składy: do 3 jednostek; hybrydy 36WEhb tylko między sobą albo z SA136-007/008/009; SA z SA (różne serie), EZT z EZT (EN57/AL/ALd/AP) */
+const SKL_Z_HYBRYDA = ['SA136-007', 'SA136-008', 'SA136-009'];
+function sklGrp(id) { return /^36WE/i.test(id) ? 'hybrydy 36WEhb' : (typeof isElecVeh === 'function' && isElecVeh(id)) ? 'EZT' : /^S[AN]\d/i.test(id) ? 'SA' : ''; }
+function sklCheck(tokens) {
+  const ids = [...new Set((tokens || []).map(t => (typeof resolveVeh2 === 'function' && resolveVeh2(t)) || null).filter(Boolean))]; if (ids.length < 2) return '';
+  if (ids.length > 3) return `${ids.length} jednostki w składzie – dozwolone najwyżej 3`;
+  const hyb = ids.filter(id => /^36WE/i.test(id));
+  if (hyb.length) { const bad = ids.filter(id => !/^36WE/i.test(id) && !SKL_Z_HYBRYDA.includes(id)); return bad.length ? `hybrydy 36WEhb jeżdżą tylko z hybrydami albo z ${SKL_Z_HYBRYDA.join(', ')} – nie z ${bad.join(', ')}` : ''; }
+  const g = [...new Set(ids.map(sklGrp).filter(Boolean))];
+  if (g.length > 1) return `niedozwolone połączenie ${g.join(' + ')} (${ids.join(' + ')})`;
+  return '';
+}
+
+/* odmiana: plN(1,'pole','pola','pól') → „1 pole”, 3 → „3 pola”, 5 → „5 pól” */
+function plN(n, one, few, many) { const a = Math.abs(n), d = a % 10, t = a % 100; return n + ' ' + (a === 1 ? one : (d >= 2 && d <= 4 && !(t >= 12 && t <= 14)) ? few : many); }
 
 'use strict';
 /* ====================== ARKUSZ "PRACA EZT + SA" ====================== */
@@ -5825,7 +5917,7 @@ function layoutObLabels() {
 }
 function renderGrid(keepScroll = true) {
   const p = curPraca(); const wrap = $('#gridwrap');
-  const sx = wrap.scrollLeft, sy = wrap.scrollTop;
+  const sx = G._sx != null ? G._sx : wrap.scrollLeft, sy = G._sy != null ? G._sy : wrap.scrollTop;
   if (typeof _swapCache !== 'undefined') { _swapCache = new Map(); _depKm = null; }
   const _pk = G._pid === p.id && G.rows && G.rows.length ? [G.rows[G.sel.r], G.rows[G.sel.ar]].map(x => x && x.r.uid) : null;
   G.rows = buildRows(p); G.cols = gridCols(p); G._pid = p.id;
@@ -5871,7 +5963,7 @@ function renderGrid(keepScroll = true) {
   if (fzT) for (const td of fzT.querySelectorAll('td[data-r]')) { const r = +td.dataset.r, c = +td.dataset.c; (G.tdm[r] = G.tdm[r] || [])[c] = G.tds[r][c]; G.tds[r][c] = td; }
   // nagłówki stałe: top offsety
   for (const th of wrap.querySelectorAll('tr.h1 th[rowspan]')) th.style.height = '52px';
-  if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; }
+  if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
   if (fitCols() && !renderGrid._again) { renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
   fitDayText(); layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
   $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
@@ -6385,7 +6477,7 @@ function initGridEvents() {
       G.sel.ar = 0; G.sel.r = G.rows.length - 1; paintSel(); ev.preventDefault(); wrap.focus({ preventScroll: true });
     }
   });
-  let xhT = null, xhRaf = 0, lastScroll = 0; wrap.addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
+  let xhT = null, xhRaf = 0, lastScroll = 0; wrap.addEventListener('scroll', () => { lastScroll = performance.now(); G._sx = wrap.scrollLeft; G._sy = wrap.scrollTop; }, { passive: true });
   wrap.addEventListener('mousemove', ev => { if (performance.now() - lastScroll < 120) return; xhT = ev.target.closest('td[data-r]'); if (!xhRaf) xhRaf = requestAnimationFrame(() => { xhRaf = 0; if (xhT && xhT.isConnected) crossHair(+xhT.dataset.r, +xhT.dataset.c, 'colhov', 'rowhov'); }); });
   wrap.addEventListener('mouseleave', () => crossHair(null, null, 'colhov', 'rowhov'));
   wrap.addEventListener('mouseover', ev => { if (!drag) return; const td = ev.target.closest('td[data-r]'); if (td) { G.sel.r = +td.dataset.r; G.sel.c = +td.dataset.c; paintSel(); } });
@@ -6411,16 +6503,16 @@ function initGridEvents() {
     gridContextMenu(ev.clientX, ev.clientY); });
   wrap.addEventListener('scroll', () => { if (G.ed && performance.now() - (G.ed.t0 || 0) > 400) commitEdit(); });
   wrap.addEventListener('keydown', gridKey);
-  document.addEventListener('copy', ev => { if (S.view !== 'grid' || G.ed || $('.uiov,.modal-bg') || $('#gridwrap').style.display === 'none' || (document.activeElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable))) return; if (getSelection && String(getSelection()).length && !wrap.contains(getSelection().anchorNode)) return; ev.preventDefault(); ev.clipboardData.setData('text/plain', copyTSV(false)); });
-  document.addEventListener('cut', ev => { if (S.view !== 'grid' || G.ed || $('.uiov,.modal-bg') || $('#gridwrap').style.display === 'none' || (document.activeElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable))) return; ev.preventDefault(); ev.clipboardData.setData('text/plain', copyTSV(true)); });
-  document.addEventListener('paste', ev => { if (S.view !== 'grid' || G.ed || $('.uiov,.modal-bg') || $('#gridwrap').style.display === 'none' || (document.activeElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable))) return; ev.preventDefault(); pasteTSV(ev.clipboardData.getData('text/plain')); });
+  document.addEventListener('copy', ev => { if (S.view !== 'grid' || G.ed || uiModalOpen() || $('#gridwrap').style.display === 'none' || (document.activeElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable))) return; if (getSelection && String(getSelection()).length && !wrap.contains(getSelection().anchorNode)) return; ev.preventDefault(); ev.clipboardData.setData('text/plain', copyTSV(false)); });
+  document.addEventListener('cut', ev => { if (S.view !== 'grid' || G.ed || uiModalOpen() || $('#gridwrap').style.display === 'none' || (document.activeElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable))) return; ev.preventDefault(); ev.clipboardData.setData('text/plain', copyTSV(true)); });
+  document.addEventListener('paste', ev => { if (S.view !== 'grid' || G.ed || uiModalOpen() || $('#gridwrap').style.display === 'none' || (document.activeElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable))) return; ev.preventDefault(); pasteTSV(ev.clipboardData.getData('text/plain')); });
   afterChangeHooks.push(batch => {
     const p = curPraca(); const resized = G.cols.some(c => c.date && dayWidth(p, c.date) !== c.w);
     if (resized || (batch || []).some(b => ['uw', 'od', 'do', 'rodz', 'seria', 'kurs'].includes(b.f))) renderGrid(true); else refreshCells(batch);
   });
 }
 function gridKey(ev) {
-  if (G.ed || document.querySelector('.uiov,.modal-bg')) return;
+  if (G.ed || uiModalOpen()) return;
   const k = ev.key, ctrl = ev.ctrlKey || ev.metaKey, sh = ev.shiftKey;
   // AltGr (Ł, Ś, Ą…) na polskiej klawiaturze = Ctrl+Alt – ma zaczynać wpisywanie jak zwykła litera
   if (k.length === 1 && ((ev.getModifierState && ev.getModifierState('AltGraph')) || (ev.altKey && /^[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ€]$/.test(k)))) { ev.preventDefault(); startEdit(k); return; }
@@ -6515,7 +6607,7 @@ function gridContextMenu(x, y) {
     { t: 'Zwiń obieg (grupa)', k: 'Alt+Shift+←', f: () => { const row = G.rows[G.sel.r]; if (row) obZwin(row.ob.id, true); } },
     { t: 'Rozwiń obieg', k: 'Alt+Shift+→', f: () => { const row = G.rows[G.sel.r]; if (row) obZwin(row.ob.id, false); } },
     ...(typeof editMenuItems === 'function' ? editMenuItems(row).filter(i => !/^(Wstaw kurs poniżej|Wstaw kurs powyżej|Usuń zaznaczone kursy)$/.test(i.t || '')) : []),
-    { t: 'Pokaż dzień na wykresie', k: 'Alt+2', f: () => { if (col.date) GV.date = col.date; GV.sel = row.r.uid; showView('gantt'); }, dis: !col.date },
+    { t: 'Pokaż dzień na wykresie', k: '', f: () => { if (col.date) GV.date = col.date; GV.sel = row.r.uid; showView('gantt'); }, dis: !col.date },
     { t: 'Karta służby ' + (row.r.sl || ''), k: '', f: () => { DV.sel = String(row.r.sl).split('/')[0].trim(); showView('druzyny'); }, dis: !row.r.sl },
     { t: 'Zatwierdź propozycje obsady (z poprz. Pracy EZT + SA)', k: '', f: acceptProposals },
   ];
@@ -6724,11 +6816,12 @@ class SimpleSheet {
   get cols() { return this.cfg.cols(); }
   build() {
     this.host.innerHTML = ''; this.wrap = h('div', { class: 'gridwrap ss', tabindex: '0' }); this.host.append(this.wrap);
-    this.hbar = null; this.host.style.flexDirection = this.cfg.hbar ? 'column' : '';
+    this.hbar = this.hbarTop = null; this.host.style.flexDirection = this.cfg.hbar ? 'column' : '';
     if (this.cfg.hbar) {
-      this.wrap.classList.add('hbarw'); this.hbar = h('div', { class: 'sshbar', title: 'Przewijanie kalendarza (także Shift + kółko myszy)' }, h('div', { class: 'sshin' })); this.host.append(this.hbar);
-      this.hbar.addEventListener('scroll', () => { if (this.wrap.scrollLeft !== this.hbar.scrollLeft) this.wrap.scrollLeft = this.hbar.scrollLeft; });
-      this.wrap.addEventListener('scroll', () => { if (this.hbar.scrollLeft !== this.wrap.scrollLeft) this.hbar.scrollLeft = this.wrap.scrollLeft; const t = this.wrap.querySelector('.sstt'); if (t) t.style.transform = `translateX(${this.wrap.scrollLeft}px)`; });
+      this.wrap.classList.add('hbarw'); this.hbar = h('div', { class: 'sshbar', title: 'Przewijanie w poziomie (także Shift + kółko myszy)' }, h('div', { class: 'sshin' })); this.host.append(this.hbar);
+      this.hbarTop = h('div', { class: 'sshbar sstop', title: 'Przewijanie w poziomie (także Shift + kółko myszy)' }, h('div', { class: 'sshin' })); this.host.insertBefore(this.hbarTop, this.wrap);
+      for (const b of [this.hbar, this.hbarTop]) b.addEventListener('scroll', () => { if (this.wrap.scrollLeft !== b.scrollLeft) this.wrap.scrollLeft = b.scrollLeft; });
+      this.wrap.addEventListener('scroll', () => { const x = this.wrap.scrollLeft; if (this.hbar.scrollLeft !== x) this.hbar.scrollLeft = x; if (this.hbarTop.scrollLeft !== x) this.hbarTop.scrollLeft = x; const t = this.wrap.querySelector('.sstt'); if (t) t.style.transform = `translateX(${this.wrap.scrollLeft}px)`; });
       this.wrap.addEventListener('wheel', e => { const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.wrap.clientWidth : 1; const horiz = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY); if (!horiz) return; const dx = (e.shiftKey ? (e.deltaY || e.deltaX) : e.deltaX) * k; if (dx) { e.preventDefault(); this.wrap.scrollLeft += dx; } }, { passive: false });
       if (typeof ResizeObserver !== 'undefined') { this._ro = new ResizeObserver(() => { if (this._fit) this._fit(); }); this._ro.observe(this.wrap); }
     }
@@ -6764,7 +6857,9 @@ class SimpleSheet {
         const x = this.cfg.cell(row, c, ri) || {}; const ro = this.cfg.readonly && this.cfg.readonly(row, c);
         const dd = c.date ? ' sd' : '';
         const ddb = c.list && !ro && !row._sum ? '<i class="ddb" title="Wybierz z listy (Alt+↓)">▾</i>' : '';
-        const fa = S.fmt && !row._new && !row._sum ? fmtAttr(this.fmtKey(row, c)) : null;
+        let fa = S.fmt && !row._new && !row._sum && !row.lbl ? fmtAttr(this.fmtKey(row, c)) : null; const ff = fa && S.fmt[this.fmtKey(row, c)];
+        if (ff && ff.nt) x.title = (x.title ? x.title + '\n' : '') + '📝 ' + ff.nt;
+        if (!row.lbl && typeof cfMatch === 'function' && S.settings.cf && S.settings.cf.length) { try { const cm = cfMatch(x.text != null ? x.text : String(x.html || '').replace(/<[^>]+>/g, ''), c, true); if (cm) fa = { cls: fa ? fa.cls : '', css: (fa ? fa.css : '') + cm }; } catch (e) { } }
         return `<td data-r="${ri}" data-c="${ci}" class="${c.cls || ''} ${x.cls || ''}${dd}${ro ? ' ro' : ''}${c.fz ? ' fz' : ''}${c.list ? ' haslist' : ''}${fa ? fa.cls : ''}" ${c.fz || fa ? `style="${c.fz ? `left:${c.left}px;` : ''}${fa ? fa.css : ''}"` : ''} ${x.title ? `title="${esc(x.title)}"` : ''}>${x.html != null ? x.html : esc(x.text ?? '')}${ddb}</td>`;
       }).join('') + '</tr>';
     });
@@ -6772,7 +6867,7 @@ class SimpleSheet {
     this.wrap.innerHTML = html;
     this.tds = []; for (const td of this.wrap.querySelectorAll('td[data-r]')) (this.tds[+td.dataset.r] = this.tds[+td.dataset.r] || [])[+td.dataset.c] = td;
     this.wrap.scrollLeft = sx; this.wrap.scrollTop = sy; this.clamp(); this.paint();
-    if (this.hbar) { const fzW = cols.filter(c => c.fz).reduce((s, c) => s + c.w, 0), tot = cols.reduce((s, c) => s + c.w, 0); this.hbar.style.marginLeft = fzW + 'px'; const fit = () => { if (!this.hbar || !this.wrap.isConnected) return; this.hbar.firstChild.style.width = Math.max(0, this.wrap.scrollWidth - this.wrap.clientWidth + this.hbar.clientWidth) + 'px'; if (this.hbar.scrollLeft !== this.wrap.scrollLeft) this.hbar.scrollLeft = this.wrap.scrollLeft; }; this._fit = fit; fit(); requestAnimationFrame(fit); const tt = this.wrap.querySelector('.sstt'); if (tt) tt.style.transform = `translateX(${this.wrap.scrollLeft}px)`; }
+    if (this.hbar) { const fzW = cols.filter(c => c.fz).reduce((s, c) => s + c.w, 0), tot = cols.reduce((s, c) => s + c.w, 0); this.hbar.style.marginLeft = this.hbarTop.style.marginLeft = fzW + 'px'; const fit = () => { if (!this.hbar || !this.wrap.isConnected) return; for (const b of [this.hbar, this.hbarTop]) { b.firstChild.style.width = Math.max(0, this.wrap.scrollWidth - this.wrap.clientWidth + b.clientWidth) + 'px'; if (b.scrollLeft !== this.wrap.scrollLeft) b.scrollLeft = this.wrap.scrollLeft; } }; this._fit = fit; fit(); requestAnimationFrame(fit); const tt = this.wrap.querySelector('.sstt'); if (tt) tt.style.transform = `translateX(${this.wrap.scrollLeft}px)`; }
   }
   clamp() { const s = this.sel, R = this.rows.length - 1, C = this.cols.length - 1; for (const k of ['r', 'ar']) s[k] = Math.max(0, Math.min(R, s[k])); for (const k of ['c', 'ac']) s[k] = Math.max(0, Math.min(C, s[k])); }
   rect() { const s = this.sel; return { r0: Math.min(s.r, s.ar), r1: Math.max(s.r, s.ar), c0: Math.min(s.c, s.ac), c1: Math.max(s.c, s.ac) }; }
@@ -6825,13 +6920,13 @@ class SimpleSheet {
   }
   edit(initial) {
     const row = this.rows[this.sel.r], col = this.cols[this.sel.c]; if (!row || !col) return;
-    if (!this.canEdit(row, col)) { toast(col.roMsg || 'Kolumna wyliczana automatycznie'); return; }
+    if (!this.canEdit(row, col)) { toast(row && row.lbl ? 'To pasek grupy – wpisuj w wierszach pojazdów' : (col.roMsg || 'Kolumna wyliczana automatycznie')); return; }
     if (this.cfg.editHook && this.cfg.editHook(row, col, initial, this)) return;
     const td = this.tds[this.sel.r][this.sel.c]; this.vis();
     const wr = this.wrap.getBoundingClientRect(), tr = td.getBoundingClientRect();
     const inp = h('input', { class: 'editor', spellcheck: 'false', autocomplete: 'off', style: `left:${tr.left - wr.left + this.wrap.scrollLeft}px;top:${tr.top - wr.top + this.wrap.scrollTop}px;width:${Math.max(tr.width, 90)}px;height:${tr.height}px;font:600 13px Arial` });
     inp.value = initial != null ? initial : this.val(row, col);
-    this.wrap.append(inp); inp.focus(); if (initial == null) inp.select();
+    this.wrap.append(inp); inp.focus(); if (initial == null) { const L = inp.value.length; try { inp.setSelectionRange(L, L); } catch (e) { } }
     this.ed = { inp, row, col, quick: initial != null, items: [], i: -1, ac: null, t0: performance.now() };
     const isList = !!col.list; let first = true;
     const acUpd = () => {
@@ -6861,6 +6956,7 @@ class SimpleSheet {
       if (E.ac && (k === 'PageDown' || k === 'PageUp')) { e.preventDefault(); E.i = Math.max(0, Math.min(E.items.length - 1, E.i + (k === 'PageDown' ? 10 : -10))); E.paintAc(); return; }
       if (!E.ac && col.list && (k === 'ArrowDown' && e.altKey || k === 'F4')) { e.preventDefault(); first = true; acUpd(); return; }
       if (E.ac && (k === 'Enter' || k === 'Tab') && E.i >= 0) { inp.value = E.items[E.i].v; E.ac.remove(); E.ac = null; }
+      if (k === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); const v = inp.value.trim(); const cs = this.cells().filter(x => this.canEdit(x.row, x.col)); if (cs.length > 1) { this.cancel(); this._last = v; const n = this.set(cs.map(x => ({ row: x.row, col: x.col, v })), this.cfg.name + ': wpis do zaznaczenia'); toast(`Wpisano do ${n || cs.length} kom. (Ctrl+Z cofa)`, 'ok'); } else this.commit(); return; }
       if (k === 'Enter') { e.preventDefault(); this.commit([e.shiftKey ? -1 : 1, 0]); }
       else if (k === 'Tab') { e.preventDefault(); this.commit([0, e.shiftKey ? -1 : 1]); }
       else if (k === 'Escape') { e.preventDefault(); this.cancel(); }
@@ -6870,7 +6966,7 @@ class SimpleSheet {
     acUpd();
   }
   commit(move) {
-    const e = this.ed; if (!e) return; this.ed = null; const v = e.inp.value.trim(); e.inp.remove(); e.ac && e.ac.remove();
+    const e = this.ed; if (!e) return; this.ed = null; const v = e.inp.value.trim(); this._last = v; e.inp.remove(); e.ac && e.ac.remove();
     let r = this.sel.r; const c = this.sel.c; this.lastCreated = null;
     if (v !== String(this.val(e.row, e.col))) this.set([{ row: e.row, col: e.col, v }], `${this.cfg.name}: ${e.col.date ? plDate(e.col.date) : String(e.col.t).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}`);
     // kursor podąża za rekordem (nowy wiersz / zmiana kolejności po dacie i godzinie)
@@ -6882,13 +6978,15 @@ class SimpleSheet {
   cells() { const { r0, r1, c0, c1 } = this.rect(); const o = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) o.push({ row: this.rows[r], col: this.cols[c], r, c }); return o; }
   tsv() { const { r0, r1, c0, c1 } = this.rect(); const L = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) a.push(this.val(this.rows[r], this.cols[c])); L.push(a.join('\t')); } return L.join('\n'); }
   paste(t) {
-    const data = t.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t')); const { r0, c0 } = this.rect(); const ch = [];
+    if (t == null || !String(t).replace(/[\r\n\t]/g, '').trim()) { toast('Schowek jest pusty – nic nie wklejono', 'warn'); return; }
+    const data = ssParseTsv(String(t)); const { r0, c0 } = this.rect(); const ch = [];
     if (data.length === 1 && data[0].length === 1) for (const x of this.cells()) ch.push({ row: x.row, col: x.col, v: data[0][0].trim() });
     else { const R0 = this.rows; data.forEach((line, i) => line.forEach((v, j) => { let row = R0[r0 + i]; const col = this.cols[c0 + j]; if (this.cfg.newRow && (!row || row._new)) row = { _new: true, _k: i }; if (row && col) ch.push({ row, col, v: v.trim() }); })); }
-    toast(`Wklejono ${this.set(ch, this.cfg.name + ': wklejenie')} kom.`);
+    const lost = ch.filter(x => x.row && x.row.lbl).length; const ch2 = ch.filter(x => !(x.row && x.row.lbl));
+    toast(`Wklejono ${this.set(ch2, this.cfg.name + ': wklejenie')} kom.${lost ? ` (pominięto ${lost} na pasku grupy – wklej poniżej)` : ''}`);
   }
   key(e) {
-    if (this.ed || $('.uiov,.modal-bg')) return; const k = e.key, ctrl = e.ctrlKey || e.metaKey, sh = e.shiftKey;
+    if (this.ed || uiModalOpen()) return; const k = e.key, ctrl = e.ctrlKey || e.metaKey, sh = e.shiftKey;
     if (k.length === 1 && ((e.getModifierState && e.getModifierState('AltGraph')) || (e.ctrlKey && e.altKey && /^[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ€]$/.test(k)))) { e.preventDefault(); e.stopPropagation(); this.edit(k); return; } // polskie litery (AltGr)
     if (e.altKey && k === 'ArrowDown' && this.cols[this.sel.c] && this.cols[this.sel.c].list) { e.preventDefault(); this.edit(); return; }
     const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
@@ -6905,6 +7003,9 @@ class SimpleSheet {
     if (ctrl && k === 'Delete' && this.cfg.delRow) { e.preventDefault(); this.cfg.delRow(this.rows[this.sel.r]); return; }
     if (ctrl && k === 'Insert' && this.cfg.addRow) { e.preventDefault(); this.cfg.addRow(this.sel.r); return; }
     if (e.altKey && this.cfg.altKeys && this.cfg.altKeys[k.toLowerCase()]) { e.preventDefault(); e.stopPropagation(); this.cfg.altKeys[k.toLowerCase()](this); return; }
+    if (k === ' ' && (sh || ctrl)) { e.preventDefault(); e.stopPropagation(); if (sh && !ctrl) Object.assign(this.sel, { ar: this.sel.r, ac: 0, c: this.cols.length - 1 }); else Object.assign(this.sel, { ar: 0, ac: this.sel.c, r: this.rows.length - 1 }); this.paint(); return; }
+    if (k === 'Escape') { if (this.sel.ar !== this.sel.r || this.sel.ac !== this.sel.c) { e.preventDefault(); this.setSel(this.sel.r, this.sel.c); } return; }
+    if (ctrl && (k === ';' || k === ':' || e.code === 'Semicolon')) { e.preventDefault(); e.stopPropagation(); const now = new Date(); this.edit(sh ? `${pad(now.getHours())}:${pad(now.getMinutes())}` : `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`); return; }
     if (k.length === 1 && !ctrl && !e.altKey) { e.preventDefault(); e.stopPropagation(); this.edit(k); }
   }
   ctx(x, y) {
@@ -6918,6 +7019,7 @@ class SimpleSheet {
 function months() {
   const set = new Set(); for (const p of S.prace) for (const d of pracaDates(p)) set.add(d.slice(0, 7));
   for (const f of S.fuel) set.add(f.date.slice(0, 7));
+  try { for (const d of sytuDays()) if (!(S.sytu[d] && S.sytu[d]._auto)) set.add(d.slice(0, 7)); for (const d of lkDays()) if (!(S.lk[d] && S.lk[d]._auto)) set.add(d.slice(0, 7)); } catch (e) { }
   return [...set].sort();
 }
 const monName = m => MONTHS[+m.slice(5) - 1];
@@ -6926,7 +7028,7 @@ function sheetTabsAll() {
   const ms = months(); const tabs = []; const dupM = m => ms.some(x => x !== m && x.slice(5) === m.slice(5)); const yy = m => dupM(m) ? ' ' + m.slice(0, 4) : '';
   const pm = p => p.from.slice(0, 7);
   for (const p of S.prace.filter(p => pm(p) < ms[0])) tabs.push({ key: 'p:' + p.id, t: dupM(pm(p)) ? p.name : p.name.replace(/ \d{4}/, ''), title: `${p.name} · ${plDate(p.from)}–${plDate(p.to)}`, kind: 'praca' });
-  for (const m of ms) { for (const p of S.prace.filter(p => pm(p) === m)) tabs.push({ key: 'p:' + p.id, t: dupM(pm(p)) ? p.name : p.name.replace(/ \d{4}/, ''), title: `${p.name} · ${plDate(p.from)}–${plDate(p.to)}`, kind: 'praca' }); tabs.push({ key: 'f:' + m, t: 'PALIWO ' + monName(m) + yy(m), title: `Ewidencja paliwa ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'paliwo' }); tabs.push({ key: 'k:' + m, t: 'PK+PH ' + monName(m) + yy(m), title: `Przeglądy PK (kontrolny) i PH (hamulca) ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'pkph' }); }
+  for (const m of ms) { for (const p of S.prace.filter(p => pm(p) === m)) tabs.push({ key: 'p:' + p.id, t: dupM(pm(p)) ? p.name : p.name.replace(/ \d{4}/, ''), title: `${p.name} · ${plDate(p.from)}–${plDate(p.to)}`, kind: 'praca' }); tabs.push({ key: 'f:' + m, t: 'PALIWO ' + monName(m) + yy(m), title: `Ewidencja paliwa ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'paliwo' }); tabs.push({ key: 'k:' + m, t: 'PK+PH ' + monName(m) + yy(m), title: `Przeglądy PK (kontrolny) i PH (hamulca) ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'pkph' }); for (const d of lkDays().filter(d => d.slice(0, 7) === m)) tabs.push({ key: 'l:' + d, t: 'LICZNIKI ' + lkLabel(d), title: `Liczniki km i motogodziny na godz. 6:00 – ${lkLabel(d)}.${d.slice(0, 4)}`, kind: 'lk' }); for (const d of sytuDays().filter(d => d.slice(0, 7) === m)) tabs.push({ key: 'y:' + d, t: 'SYTUACJA ' + sytuLabel(d), title: `Sytuacja taborowa PRS Gdynia ${sytuLabel(d)}.${addDays(d, 1).slice(0, 4)}`, kind: 'sytu' }); }
   return tabs;
 }
 function curTabKey() { if (S.tab && S.tab.startsWith('m:')) S.tab = 'k:' + S.tab.slice(2); return S.tab || ('p:' + S.cur); }
@@ -6939,11 +7041,11 @@ function renderMonthSel() {
   const el = $('#monSel'); if (!el) return; const cur = curMonth(); const now = todayIso().slice(0, 7);
   el.innerHTML = '';
   for (const m of months()) el.append(h('button', { class: 'mbtn' + (m === cur ? ' on' : '') + (m === now ? ' now' : ''), title: `${monName(m)} ${m.slice(0, 4)} – Praca (D), (C), PALIWO, PK+PH${m === now ? ' · bieżący miesiąc' : ''}`, onclick: () => selectMonth(m) }, `${monName(m)} ${m.slice(0, 4)}`));
-  const on = el.querySelector('.mbtn.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (el._m !== cur) { el._m = cur; requestAnimationFrame(() => { const on = el.querySelector('.mbtn.on'); if (!on) return; const l = on.offsetLeft, r = l + on.offsetWidth; if (l < el.scrollLeft) el.scrollLeft = l - 8; else if (r > el.scrollLeft + el.clientWidth) el.scrollLeft = r - el.clientWidth + 8; }); }
   const pi = $('#pracaInfo'); if (pi) pi.style.visibility = curTabKey().startsWith('p:') ? '' : 'hidden';
 }
 function selectMonth(m) {
-  if (m === curMonth() && S.view === 'grid') return;
+  if (m === curMonth() && S.view === 'grid') return; try { sytuAutoMonth(m); } catch (e) { }
   const k = curTabKey(); const cp = k.startsWith('p:') ? S.prace.find(x => x.id === k.slice(2)) : null;
   const tabs = sheetTabsAll().filter(x => monthOfKey(x.key) === m);
   // ten sam rodzaj arkusza w nowym miesiącu: (D)→(D), (C)→(C), PALIWO→PALIWO, PK+PH→PK+PH
@@ -6960,11 +7062,13 @@ function renderSheetTabs() {
   renderMonthSel();
   const bar = $('#sheettabs'); bar.innerHTML = '';
   const cur = curTabKey();
-  const ic = { praca: 'grid', paliwo: 'fuel', pkph: 'wrench', kmpk: 'route' };
+  const ic = { praca: 'grid', paliwo: 'fuel', pkph: 'wrench', kmpk: 'route', sytu: 'calendar', lk: 'clock' };
   for (const t of sheetTabs()) bar.append(h('button', { class: `stab ${t.kind}${t.key === cur ? ' on' : ''}`, title: t.title + '  (Alt+PgUp / Alt+PgDn)', onclick: () => openTab(t.key), html: `<span class="stab-ic">${icon(ic[t.kind], 13)}</span>${esc(t.t)}` }));
+  bar.append(h('button', { class: 'stab stabadd', title: 'Nowa zakładka SYTUACJA na następny dzień (kopia ostatniej – jak kopiowanie arkusza w Excelu)', onclick: () => sytuNew() }, '＋ Sytuacja'), h('button', { class: 'stab stabadd', title: 'Nowa zakładka LICZNIKI (km, motogodziny – raz w miesiącu)', onclick: () => lkNew() }, '＋ Liczniki'));
   bar.append(h('span', { class: 'muted', style: 'margin-left:auto;padding:0 10px;font-size:11px' }, 'Alt+PgUp / Alt+PgDn – poprzednia / następna zakładka'));
 }
 function openTab(key) {
+  try { const m0 = monthOfKey(key); if (m0 && m0 !== monthOfKey(curTabKey())) sytuAutoMonth(m0); } catch (e) { }
   const tabs = sheetTabs(); const dir = tabs.findIndex(t => t.key === key) >= tabs.findIndex(t => t.key === curTabKey()) ? 1 : -1;
   S.tab = key; save();
   const was = S.view === 'grid';
@@ -6981,7 +7085,7 @@ function renderSheet() {
   $('#sheethost').style.display = isP ? 'none' : 'flex';
   if (isP) { renderGrid(); $('#gridwrap').focus({ preventScroll: true }); return; }
   const m = key.slice(2); $('#sheethost').style.flexDirection = '';
-  if (key.startsWith('f:')) renderFuelSheet(m); else renderPkphSheet(m);
+  if (key.startsWith('f:')) renderFuelSheet(m); else if (key.startsWith('y:')) renderSytuSheet(key.slice(2)); else if (key.startsWith('l:')) renderLkSheet(key.slice(2)); else renderPkphSheet(m);
 }
 
 /* ---------- PALIWO ---------- */
@@ -7418,6 +7522,830 @@ function kmpkDlg(focusId, at) {
   if (focusId) setTimeout(() => { const r = box.querySelector('tr.kzr.open'); if (r) r.scrollIntoView({ block: 'center' }); }, 0);
 }
 
+/* start: sytuacja 13/14.12.2026 (z ostatniego dnia pliku dyspozytora 09/10.12) i liczniki 30.11-01.12.2026 – tylko nasze jednostki */
+const SYTU_FMT = {"s|SYTU 2026-12-13|EN57-1185|lp":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1185|ser":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1185|nr":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1185|pd":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|EN57-1185|pg":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|EN57-1185|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57-1185|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57-1185|pr":{"b":true},"s|SYTU 2026-12-13|EN57-1185|uw":{"b":true},"s|SYTU 2026-12-13|EN57-1247|lp":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1247|ser":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1247|nr":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1247|pd":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|EN57-1247|pg":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|EN57-1247|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57-1247|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57-1247|pr":{"b":true},"s|SYTU 2026-12-13|EN57-1247|uw":{"b":true},"s|SYTU 2026-12-13|EN57-1250|pd":{"b":true},"s|SYTU 2026-12-13|EN57-1250|pg":{"bg":"#ffe289","b":true},"s|SYTU 2026-12-13|EN57-1250|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57-1250|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57-1250|pr":{"b":true},"s|SYTU 2026-12-13|EN57-1250|uw":{"b":true},"s|SYTU 2026-12-13|EN57-1266|lp":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|EN57-1266|ser":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|EN57-1266|nr":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|EN57-1266|pd":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|EN57-1266|pg":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|EN57-1266|p2":{"bg":"#e0e0e0","fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57-1266|puc":{"bg":"#e0e0e0","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57-1266|pr":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|EN57-1266|pol":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|EN57-1266|uw":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|EN57-1280|pd":{"b":true},"s|SYTU 2026-12-13|EN57-1280|pg":{"b":true},"s|SYTU 2026-12-13|EN57-1280|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57-1280|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57-1280|pr":{"b":true},"s|SYTU 2026-12-13|EN57-1280|uw":{"b":true},"s|SYTU 2026-12-13|EN57-1367|lp":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1367|ser":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1367|nr":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1367|pd":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|EN57-1367|pg":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|EN57-1367|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57-1367|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57-1367|pr":{"b":true},"s|SYTU 2026-12-13|EN57-1367|uw":{"fc":"#ff0000","b":true},"s|SYTU 2026-12-13|EN57-1380|pd":{"b":true},"s|SYTU 2026-12-13|EN57-1380|pg":{"b":true},"s|SYTU 2026-12-13|EN57-1380|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57-1380|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57-1380|pr":{"b":true},"s|SYTU 2026-12-13|EN57-1380|uw":{"b":true},"s|SYTU 2026-12-13|EN57-1392|lp":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1392|ser":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1392|nr":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1392|pd":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|EN57-1392|pg":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|EN57-1392|p2":{"bg":"#fff59d","fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57-1392|puc":{"bg":"#fff59d","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57-1392|pr":{"b":true},"s|SYTU 2026-12-13|EN57-1392|uw":{"b":true},"s|SYTU 2026-12-13|EN57-1450|pd":{"b":true},"s|SYTU 2026-12-13|EN57-1450|pg":{"b":true},"s|SYTU 2026-12-13|EN57-1450|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57-1450|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57-1450|pr":{"b":true},"s|SYTU 2026-12-13|EN57-1450|uw":{"b":true},"s|SYTU 2026-12-13|EN57-1482|lp":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1482|ser":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1482|nr":{"bg":"#fff59d"},"s|SYTU 2026-12-13|EN57-1482|pd":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|EN57-1482|pg":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|EN57-1482|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57-1482|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57-1482|pr":{"b":true},"s|SYTU 2026-12-13|EN57-1482|uw":{"b":true},"s|SYTU 2026-12-13|EN57AP-1603|pd":{"b":true},"s|SYTU 2026-12-13|EN57AP-1603|pg":{"b":true},"s|SYTU 2026-12-13|EN57AP-1603|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57AP-1603|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57AP-1603|pr":{"b":true},"s|SYTU 2026-12-13|EN57AP-1603|uw":{"fc":"#ff0000","b":true},"s|SYTU 2026-12-13|EN57AP-1618|pd":{"b":true},"s|SYTU 2026-12-13|EN57AP-1618|pg":{"b":true},"s|SYTU 2026-12-13|EN57AP-1618|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57AP-1618|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57AP-1618|pr":{"b":true},"s|SYTU 2026-12-13|EN57AP-1618|uw":{"b":true},"s|SYTU 2026-12-13|EN57ALd-2208|lp":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2208|ser":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2208|nr":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2208|pd":{"bg":"#cce8ef","b":true},"s|SYTU 2026-12-13|EN57ALd-2208|pg":{"bg":"#cce8ef","b":true},"s|SYTU 2026-12-13|EN57ALd-2208|p2":{"bg":"#cce8ef","fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57ALd-2208|puc":{"bg":"#cce8ef","b":true},"s|SYTU 2026-12-13|EN57ALd-2208|pr":{"bg":"#cce8ef","b":true},"s|SYTU 2026-12-13|EN57ALd-2208|pol":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2208|uw":{"bg":"#cce8ef","fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57ALd-2209|lp":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2209|ser":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2209|nr":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2209|pd":{"bg":"#cce8ef","b":true},"s|SYTU 2026-12-13|EN57ALd-2209|pg":{"bg":"#cce8ef","b":true},"s|SYTU 2026-12-13|EN57ALd-2209|p2":{"bg":"#cce8ef","fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57ALd-2209|puc":{"bg":"#cce8ef","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57ALd-2209|pr":{"bg":"#cce8ef","b":true},"s|SYTU 2026-12-13|EN57ALd-2209|pol":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2209|uw":{"bg":"#cce8ef","fc":"#ff0000","b":true},"s|SYTU 2026-12-13|EN57ALd-2224|lp":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2224|ser":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2224|nr":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2224|pd":{"bg":"#cce8ef","b":true},"s|SYTU 2026-12-13|EN57ALd-2224|pg":{"bg":"#cce8ef","b":true},"s|SYTU 2026-12-13|EN57ALd-2224|p2":{"bg":"#cce8ef","fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57ALd-2224|puc":{"bg":"#cce8ef","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57ALd-2224|pr":{"bg":"#cce8ef","b":true},"s|SYTU 2026-12-13|EN57ALd-2224|pol":{"bg":"#cce8ef"},"s|SYTU 2026-12-13|EN57ALd-2224|uw":{"bg":"#cce8ef","fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57ALd-2233|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|EN57ALd-2233|pg":{"b":true},"s|SYTU 2026-12-13|EN57ALd-2233|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|EN57ALd-2233|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|EN57ALd-2233|pr":{"b":true},"s|SYTU 2026-12-13|EN57ALd-2233|uw":{"b":true},"s|SYTU 2026-12-13|36WEhb-005|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|36WEhb-005|pg":{"b":true},"s|SYTU 2026-12-13|36WEhb-005|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|36WEhb-005|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|36WEhb-005|pr":{"b":true},"s|SYTU 2026-12-13|36WEhb-005|uw":{"b":true},"s|SYTU 2026-12-13|36WEhb-006|lp":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|36WEhb-006|ser":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|36WEhb-006|nr":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|36WEhb-006|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|36WEhb-006|pg":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|36WEhb-006|p2":{"bg":"#e0e0e0","fc":"#c00000","b":true},"s|SYTU 2026-12-13|36WEhb-006|puc":{"bg":"#e0e0e0","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|36WEhb-006|pr":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|36WEhb-006|pol":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|36WEhb-006|uw":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|36WEhb-007|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|36WEhb-007|pg":{"b":true},"s|SYTU 2026-12-13|36WEhb-007|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|36WEhb-007|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|36WEhb-007|pr":{"b":true},"s|SYTU 2026-12-13|36WEhb-007|uw":{"b":true},"s|SYTU 2026-12-13|36WEhb-008|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|36WEhb-008|pg":{"b":true},"s|SYTU 2026-12-13|36WEhb-008|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|36WEhb-008|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|36WEhb-008|pr":{"b":true},"s|SYTU 2026-12-13|36WEhb-008|uw":{"fc":"#ff0000","b":true},"s|SYTU 2026-12-13|SA133-029|lp":{"bg":"#dbeef4"},"s|SYTU 2026-12-13|SA133-029|ser":{"bg":"#dbeef4"},"s|SYTU 2026-12-13|SA133-029|nr":{"bg":"#dbeef4"},"s|SYTU 2026-12-13|SA133-029|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|SA133-029|pg":{"bg":"#dbeef4","b":true},"s|SYTU 2026-12-13|SA133-029|p2":{"bg":"#dbeef4","b":true},"s|SYTU 2026-12-13|SA133-029|puc":{"bg":"#dbeef4","b":true},"s|SYTU 2026-12-13|SA133-029|pr":{"bg":"#dbeef4","b":true},"s|SYTU 2026-12-13|SA133-029|pol":{"bg":"#dbeef4"},"s|SYTU 2026-12-13|SA133-029|uw":{"bg":"#dbeef4","b":true},"s|SYTU 2026-12-13|SA133-030|lp":{"bg":"#dbeef4"},"s|SYTU 2026-12-13|SA133-030|ser":{"bg":"#dbeef4"},"s|SYTU 2026-12-13|SA133-030|nr":{"bg":"#dbeef4"},"s|SYTU 2026-12-13|SA133-030|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|SA133-030|pg":{"bg":"#dbeef4","fc":"#002060","b":true},"s|SYTU 2026-12-13|SA133-030|p2":{"bg":"#dbeef4","fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA133-030|puc":{"bg":"#dbeef4","b":true},"s|SYTU 2026-12-13|SA133-030|pr":{"bg":"#dbeef4","b":true},"s|SYTU 2026-12-13|SA133-030|pol":{"bg":"#dbeef4"},"s|SYTU 2026-12-13|SA133-030|uw":{"bg":"#dbeef4","b":true},"s|SYTU 2026-12-13|SA136-013|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|SA136-013|pg":{"bg":"#fff59d","fc":"#002060","b":true},"s|SYTU 2026-12-13|SA136-013|p2":{"bg":"#fff59d","fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA136-013|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA136-013|pr":{"b":true},"s|SYTU 2026-12-13|SA136-013|uw":{"b":true},"s|SYTU 2026-12-13|SA136-014|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|SA136-014|pg":{"b":true},"s|SYTU 2026-12-13|SA136-014|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA136-014|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA136-014|pr":{"b":true},"s|SYTU 2026-12-13|SA136-014|uw":{"b":true},"s|SYTU 2026-12-13|SA136-015|lp":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|SA136-015|ser":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|SA136-015|nr":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|SA136-015|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|SA136-015|pg":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|SA136-015|p2":{"bg":"#e0e0e0","fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA136-015|puc":{"bg":"#e0e0e0","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA136-015|pr":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|SA136-015|pol":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|SA136-015|uw":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|SA136-016|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|SA136-016|pg":{"b":true},"s|SYTU 2026-12-13|SA136-016|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA136-016|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA136-016|pr":{"b":true},"s|SYTU 2026-12-13|SA136-016|uw":{"b":true},"s|SYTU 2026-12-13|SA136-017|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|SA136-017|pg":{"b":true},"s|SYTU 2026-12-13|SA136-017|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA136-017|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA136-017|pr":{"b":true},"s|SYTU 2026-12-13|SA136-017|uw":{"b":true},"s|SYTU 2026-12-13|SA136-018|lp":{"bg":"#fff59d"},"s|SYTU 2026-12-13|SA136-018|ser":{"bg":"#fff59d"},"s|SYTU 2026-12-13|SA136-018|nr":{"bg":"#fff59d"},"s|SYTU 2026-12-13|SA136-018|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|SA136-018|pg":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|SA136-018|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA136-018|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA136-018|pr":{"b":true},"s|SYTU 2026-12-13|SA136-018|uw":{"b":true},"s|SYTU 2026-12-13|SA136-019|pd":{"bg":"#e3ddeb","b":true},"s|SYTU 2026-12-13|SA136-019|pg":{"fc":"#002060","b":true},"s|SYTU 2026-12-13|SA136-019|p2":{"fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA136-019|puc":{"fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA136-019|pr":{"b":true},"s|SYTU 2026-12-13|SA136-019|uw":{"b":true},"s|SYTU 2026-12-13|SA137-006|lp":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA137-006|ser":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA137-006|nr":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA137-006|pd":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA137-006|pg":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA137-006|p2":{"bg":"#f2dcdb","fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA137-006|puc":{"bg":"#f2dcdb","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA137-006|pr":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA137-006|pol":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA137-006|uw":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA137-009|lp":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA137-009|ser":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA137-009|nr":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA137-009|pd":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA137-009|pg":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA137-009|p2":{"bg":"#f2dcdb","fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA137-009|puc":{"bg":"#f2dcdb","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA137-009|pr":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA137-009|pol":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA137-009|uw":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-001|lp":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA138-001|ser":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA138-001|nr":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA138-001|pd":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-001|pg":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-001|p2":{"bg":"#f2dcdb","fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA138-001|puc":{"bg":"#f2dcdb","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA138-001|pr":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-001|pol":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA138-001|uw":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-002|lp":{"bg":"#fff59d"},"s|SYTU 2026-12-13|SA138-002|ser":{"bg":"#fff59d"},"s|SYTU 2026-12-13|SA138-002|nr":{"bg":"#fff59d"},"s|SYTU 2026-12-13|SA138-002|pd":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|SA138-002|pg":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|SA138-002|p2":{"bg":"#f2dcdb","fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA138-002|puc":{"bg":"#f2dcdb","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA138-002|pr":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-002|pol":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA138-002|uw":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-003|lp":{"bg":"#fff59d"},"s|SYTU 2026-12-13|SA138-003|ser":{"bg":"#fff59d"},"s|SYTU 2026-12-13|SA138-003|nr":{"bg":"#fff59d"},"s|SYTU 2026-12-13|SA138-003|pd":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|SA138-003|pg":{"bg":"#fff59d","b":true},"s|SYTU 2026-12-13|SA138-003|p2":{"bg":"#f2dcdb","fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA138-003|puc":{"bg":"#f2dcdb","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA138-003|pr":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-003|pol":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA138-003|uw":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-004|lp":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|SA138-004|ser":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|SA138-004|nr":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|SA138-004|pd":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|SA138-004|pg":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|SA138-004|p2":{"bg":"#e0e0e0","fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA138-004|puc":{"bg":"#e0e0e0","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA138-004|pr":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|SA138-004|pol":{"bg":"#e0e0e0"},"s|SYTU 2026-12-13|SA138-004|uw":{"bg":"#e0e0e0","b":true},"s|SYTU 2026-12-13|SA138-005|lp":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA138-005|ser":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA138-005|nr":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA138-005|pd":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-005|pg":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-005|p2":{"bg":"#f2dcdb","fc":"#c00000","b":true},"s|SYTU 2026-12-13|SA138-005|puc":{"bg":"#f2dcdb","fc":"#0070c0","b":true},"s|SYTU 2026-12-13|SA138-005|pr":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|SA138-005|pol":{"bg":"#f2dcdb"},"s|SYTU 2026-12-13|SA138-005|uw":{"bg":"#f2dcdb","b":true},"s|SYTU 2026-12-13|H:I-1|ser":{"bg":"#c0ecfb","b":true},"s|SYTU 2026-12-13|H:II-1|ser":{"bg":"#c0ecfb","b":true},"s|SYTU 2026-12-13|H:III-1|ser":{"bg":"#c0ecfb","b":true},"s|LK 2026-12-01|EN57-1185|lp":{"b":true},"s|LK 2026-12-01|EN57-1185|pol":{"b":true},"s|LK 2026-12-01|EN57-1185|km":{"b":true},"s|LK 2026-12-01|EN57-1185|ma":{"b":true},"s|LK 2026-12-01|EN57-1185|mb":{"b":true},"s|LK 2026-12-01|EN57-1185|uw":{"b":true},"s|LK 2026-12-01|EN57-1247|lp":{"b":true},"s|LK 2026-12-01|EN57-1247|pol":{"b":true},"s|LK 2026-12-01|EN57-1247|km":{"b":true},"s|LK 2026-12-01|EN57-1247|ma":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1247|mb":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1247|uw":{"b":true},"s|LK 2026-12-01|EN57-1250|lp":{"b":true},"s|LK 2026-12-01|EN57-1250|pol":{"b":true},"s|LK 2026-12-01|EN57-1250|km":{"b":true},"s|LK 2026-12-01|EN57-1250|ma":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1250|mb":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1250|uw":{"b":true},"s|LK 2026-12-01|EN57-1266|lp":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57-1266|veh":{"bg":"#cce8ef"},"s|LK 2026-12-01|EN57-1266|pol":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57-1266|km":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57-1266|ma":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57-1266|mb":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57-1266|uw":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57-1280|lp":{"b":true},"s|LK 2026-12-01|EN57-1280|pol":{"b":true},"s|LK 2026-12-01|EN57-1280|km":{"b":true},"s|LK 2026-12-01|EN57-1280|ma":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1280|mb":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1280|uw":{"b":true},"s|LK 2026-12-01|EN57-1367|lp":{"b":true},"s|LK 2026-12-01|EN57-1367|pol":{"b":true},"s|LK 2026-12-01|EN57-1367|km":{"b":true},"s|LK 2026-12-01|EN57-1367|ma":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1367|mb":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1367|uw":{"b":true},"s|LK 2026-12-01|EN57-1380|lp":{"b":true},"s|LK 2026-12-01|EN57-1380|pol":{"b":true},"s|LK 2026-12-01|EN57-1380|km":{"b":true},"s|LK 2026-12-01|EN57-1380|ma":{"b":true},"s|LK 2026-12-01|EN57-1380|mb":{"b":true},"s|LK 2026-12-01|EN57-1380|uw":{"b":true},"s|LK 2026-12-01|EN57-1392|lp":{"b":true},"s|LK 2026-12-01|EN57-1392|pol":{"b":true},"s|LK 2026-12-01|EN57-1392|km":{"b":true},"s|LK 2026-12-01|EN57-1392|ma":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1392|mb":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1392|uw":{"b":true},"s|LK 2026-12-01|EN57-1450|lp":{"b":true},"s|LK 2026-12-01|EN57-1450|pol":{"b":true},"s|LK 2026-12-01|EN57-1450|km":{"b":true},"s|LK 2026-12-01|EN57-1450|ma":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1450|mb":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1450|uw":{"b":true},"s|LK 2026-12-01|EN57-1482|lp":{"b":true},"s|LK 2026-12-01|EN57-1482|pol":{"b":true},"s|LK 2026-12-01|EN57-1482|km":{"b":true},"s|LK 2026-12-01|EN57-1482|ma":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1482|mb":{"fc":"#002060"},"s|LK 2026-12-01|EN57-1482|uw":{"b":true},"s|LK 2026-12-01|EN57AP-1603|lp":{"bg":"#dce6f2","b":true},"s|LK 2026-12-01|EN57AP-1603|veh":{"bg":"#dce6f2"},"s|LK 2026-12-01|EN57AP-1603|pol":{"bg":"#dce6f2","b":true},"s|LK 2026-12-01|EN57AP-1603|km":{"bg":"#dce6f2","b":true},"s|LK 2026-12-01|EN57AP-1603|ma":{"bg":"#dce6f2","fc":"#002060"},"s|LK 2026-12-01|EN57AP-1603|mb":{"bg":"#dce6f2","fc":"#002060"},"s|LK 2026-12-01|EN57AP-1603|uw":{"bg":"#dce6f2","b":true},"s|LK 2026-12-01|EN57AP-1618|lp":{"b":true},"s|LK 2026-12-01|EN57AP-1618|pol":{"b":true},"s|LK 2026-12-01|EN57AP-1618|km":{"b":true},"s|LK 2026-12-01|EN57AP-1618|ma":{"fc":"#002060"},"s|LK 2026-12-01|EN57AP-1618|mb":{"fc":"#002060"},"s|LK 2026-12-01|EN57AP-1618|uw":{"b":true},"s|LK 2026-12-01|EN57ALd-2208|lp":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2208|veh":{"bg":"#cce8ef"},"s|LK 2026-12-01|EN57ALd-2208|pol":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2208|km":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2208|ma":{"bg":"#cce8ef","fc":"#002060"},"s|LK 2026-12-01|EN57ALd-2208|mb":{"bg":"#cce8ef","fc":"#002060"},"s|LK 2026-12-01|EN57ALd-2208|uw":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2209|lp":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2209|veh":{"bg":"#cce8ef"},"s|LK 2026-12-01|EN57ALd-2209|pol":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2209|km":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2209|ma":{"bg":"#cce8ef","fc":"#002060"},"s|LK 2026-12-01|EN57ALd-2209|mb":{"bg":"#cce8ef","fc":"#002060"},"s|LK 2026-12-01|EN57ALd-2209|uw":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2224|lp":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2224|veh":{"bg":"#cce8ef"},"s|LK 2026-12-01|EN57ALd-2224|pol":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2224|km":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2224|ma":{"bg":"#cce8ef","fc":"#002060"},"s|LK 2026-12-01|EN57ALd-2224|mb":{"bg":"#cce8ef","fc":"#002060"},"s|LK 2026-12-01|EN57ALd-2224|uw":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|EN57ALd-2233|lp":{"b":true},"s|LK 2026-12-01|EN57ALd-2233|pol":{"b":true},"s|LK 2026-12-01|EN57ALd-2233|km":{"b":true},"s|LK 2026-12-01|EN57ALd-2233|ma":{"fc":"#002060"},"s|LK 2026-12-01|EN57ALd-2233|mb":{"fc":"#002060"},"s|LK 2026-12-01|EN57ALd-2233|uw":{"b":true},"s|LK 2026-12-01|36WEhb-005|lp":{"b":true},"s|LK 2026-12-01|36WEhb-005|pol":{"b":true},"s|LK 2026-12-01|36WEhb-005|km":{"b":true},"s|LK 2026-12-01|36WEhb-005|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|36WEhb-005|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|36WEhb-005|uw":{"b":true},"s|LK 2026-12-01|36WEhb-006|lp":{"b":true},"s|LK 2026-12-01|36WEhb-006|pol":{"b":true},"s|LK 2026-12-01|36WEhb-006|km":{"b":true},"s|LK 2026-12-01|36WEhb-006|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|36WEhb-006|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|36WEhb-006|uw":{"b":true},"s|LK 2026-12-01|36WEhb-007|lp":{"b":true},"s|LK 2026-12-01|36WEhb-007|pol":{"b":true},"s|LK 2026-12-01|36WEhb-007|km":{"b":true},"s|LK 2026-12-01|36WEhb-007|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|36WEhb-007|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|36WEhb-007|uw":{"b":true},"s|LK 2026-12-01|36WEhb-008|lp":{"b":true},"s|LK 2026-12-01|36WEhb-008|pol":{"b":true},"s|LK 2026-12-01|36WEhb-008|km":{"b":true},"s|LK 2026-12-01|36WEhb-008|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|36WEhb-008|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|36WEhb-008|uw":{"fc":"#ff0000","b":true},"s|LK 2026-12-01|SA133-029|lp":{"b":true},"s|LK 2026-12-01|SA133-029|pol":{"b":true},"s|LK 2026-12-01|SA133-029|km":{"b":true},"s|LK 2026-12-01|SA133-029|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA133-029|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA133-029|uw":{"fc":"#ff0000","b":true},"s|LK 2026-12-01|SA133-030|lp":{"b":true},"s|LK 2026-12-01|SA133-030|pol":{"b":true},"s|LK 2026-12-01|SA133-030|km":{"b":true},"s|LK 2026-12-01|SA133-030|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA133-030|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA133-030|uw":{"b":true},"s|LK 2026-12-01|SA136-013|lp":{"b":true},"s|LK 2026-12-01|SA136-013|pol":{"b":true},"s|LK 2026-12-01|SA136-013|km":{"b":true},"s|LK 2026-12-01|SA136-013|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-013|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-013|uw":{"b":true},"s|LK 2026-12-01|SA136-014|lp":{"b":true},"s|LK 2026-12-01|SA136-014|pol":{"b":true},"s|LK 2026-12-01|SA136-014|km":{"b":true},"s|LK 2026-12-01|SA136-014|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-014|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-014|uw":{"b":true},"s|LK 2026-12-01|SA136-015|lp":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|SA136-015|veh":{"bg":"#cce8ef"},"s|LK 2026-12-01|SA136-015|pol":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|SA136-015|km":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|SA136-015|ma":{"bg":"#cce8ef","fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-015|mb":{"bg":"#cce8ef","fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-015|uw":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|SA136-016|lp":{"b":true},"s|LK 2026-12-01|SA136-016|pol":{"b":true},"s|LK 2026-12-01|SA136-016|km":{"b":true},"s|LK 2026-12-01|SA136-016|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-016|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-016|uw":{"fc":"#ff0000","b":true},"s|LK 2026-12-01|SA136-017|lp":{"b":true},"s|LK 2026-12-01|SA136-017|pol":{"b":true},"s|LK 2026-12-01|SA136-017|km":{"b":true},"s|LK 2026-12-01|SA136-017|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-017|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-017|uw":{"b":true},"s|LK 2026-12-01|SA136-018|lp":{"b":true},"s|LK 2026-12-01|SA136-018|pol":{"b":true},"s|LK 2026-12-01|SA136-018|km":{"b":true},"s|LK 2026-12-01|SA136-018|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-018|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-018|uw":{"b":true},"s|LK 2026-12-01|SA136-019|lp":{"b":true},"s|LK 2026-12-01|SA136-019|pol":{"b":true},"s|LK 2026-12-01|SA136-019|km":{"b":true},"s|LK 2026-12-01|SA136-019|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-019|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA136-019|uw":{"b":true},"s|LK 2026-12-01|SA137-006|lp":{"b":true},"s|LK 2026-12-01|SA137-006|pol":{"b":true},"s|LK 2026-12-01|SA137-006|km":{"b":true},"s|LK 2026-12-01|SA137-006|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA137-006|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA137-006|uw":{"b":true},"s|LK 2026-12-01|SA137-009|lp":{"b":true},"s|LK 2026-12-01|SA137-009|pol":{"b":true},"s|LK 2026-12-01|SA137-009|km":{"b":true},"s|LK 2026-12-01|SA137-009|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA137-009|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA137-009|uw":{"b":true},"s|LK 2026-12-01|SA138-001|lp":{"b":true},"s|LK 2026-12-01|SA138-001|pol":{"b":true},"s|LK 2026-12-01|SA138-001|km":{"b":true},"s|LK 2026-12-01|SA138-001|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA138-001|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA138-001|uw":{"b":true},"s|LK 2026-12-01|SA138-002|lp":{"b":true},"s|LK 2026-12-01|SA138-002|pol":{"b":true},"s|LK 2026-12-01|SA138-002|km":{"b":true},"s|LK 2026-12-01|SA138-002|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA138-002|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA138-002|uw":{"b":true},"s|LK 2026-12-01|SA138-003|lp":{"b":true},"s|LK 2026-12-01|SA138-003|pol":{"b":true},"s|LK 2026-12-01|SA138-003|km":{"b":true},"s|LK 2026-12-01|SA138-003|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA138-003|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA138-003|uw":{"b":true},"s|LK 2026-12-01|SA138-004|lp":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|SA138-004|veh":{"bg":"#cce8ef"},"s|LK 2026-12-01|SA138-004|pol":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|SA138-004|km":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|SA138-004|ma":{"bg":"#cce8ef","fc":"#c00000","b":true},"s|LK 2026-12-01|SA138-004|mb":{"bg":"#cce8ef","fc":"#c00000","b":true},"s|LK 2026-12-01|SA138-004|uw":{"bg":"#cce8ef","b":true},"s|LK 2026-12-01|SA138-005|lp":{"b":true},"s|LK 2026-12-01|SA138-005|pol":{"b":true},"s|LK 2026-12-01|SA138-005|km":{"b":true},"s|LK 2026-12-01|SA138-005|ma":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA138-005|mb":{"fc":"#c00000","b":true},"s|LK 2026-12-01|SA138-005|uw":{"b":true}};
+const SYTU_SEED = {"sy":{"2026-12-13":{"EN57-1185":{"pd":"12.12.2026","pg":"14:30","pr":"55403","pol":"SMĘTOWO","uw":"PK"},"EN57-1247":{"pd":"10.12.2026","pg":"15:15","pr":"55286","pol":"SMĘTOWO","uw":"PK"},"EN57-1250":{"pd":"16.12.2026","puc":"07.12.2026","pr":"MYCIE OKRESOWE po P2","pol":"GDYNIA CIS."},"EN57-1266":{"pr":"WYŁĄCZONA Z RUCHU DN. 16.10.2026r.","pol":"GDYNIA CIS.","uw":"ZDEMONTOWANY ZESTAW KOŁOWY NR 5"},"EN57-1280":{"pd":"14.12.2026","pg":"12:30","pr":"50673","pol":"MALBORK"},"EN57-1367":{"pd":"15.12.2026","pg":"10:30","p2":"12.12.2026","puc":"13.12.2026","pr":"50691","pol":"MALBORK","uw":"210 KM ODSTAWIĆ NA P2"},"EN57-1380":{"pd":"14.12.2026","pg":"13:30","pr":"50673","pol":"MALBORK"},"EN57-1392":{"pd":"15.12.2026","pg":"17:10","p2":"09.12.2026","puc":"10.12.2026","pr":"P2","pol":"GDYNIA CIS.","uw":"P2"},"EN57-1450":{"pd":"13.12.2026","pg":"18:00","pr":"55405","pol":"SMĘTOWO"},"EN57-1482":{"pd":"10.12.2026","pg":"15:15","pr":"55286","pol":"SMĘTOWO","uw":"PK LEKKIE STUKI POD KABINĄ RA"},"EN57AP-1603":{"pd":"12.12.2026","pg":"18:15","puc":"08.12.2026","pr":"MYCIE OKRESOWE po P2","pol":"GDYNIA CIS.","uw":"ZDEMONTOWANY DŁAWIK - JAZDA TYLKO W PARZE"},"EN57AP-1618":{"pd":"14.12.2026","pg":"14:30","pr":"55407","pol":"SMĘTOWO","uw":"ZDEMONTOWANO TABLICE SIP ZEWNĘTRZNĄ WAGON S LEWA STRONA DO NAPRAWY"},"EN57ALd-2208":{"pr":"P4","pol":"SŁUPSK"},"EN57ALd-2209":{"pr":"P4","pol":"SŁUPSK"},"EN57ALd-2224":{"pr":"P4","pol":"SŁUPSK"},"EN57ALd-2233":{"pr":"55291","pol":"MALBORK"},"36WEhb-006":{"pr":"WYŁĄCZONA Z RUCHU DN. 05.12.2026r.","pol":"GDYNIA CIS.","uw":"REKLAMACJA - USZKODZONY SILNIK SPALINOWY CZŁON B"},"36WEhb-008":{"uw":"DNIA 14.12.2026 DO BYDGOSZCZ EMILIANOWO"},"SA133-029":{"uw":"ZDEMONTOWANO MONITOR PODGLĄDU KABINA B DO NAPRAWY"},"SA133-030":{"p2":"12.12.2026"},"SA136-013":{"p2":"09.12.2026","pol":"GDYNIA CIS."},"SA136-014":{"uw":"ZDEMONTOWANO MONITOR PODGLĄDU MONITORINGU W KABINIE A"},"SA136-015":{"pr":"WYMIANA ZESTAWÓW KOŁOWYCH","pol":"BYDGOSZCZ EMILIANOWO","uw":"ZDEMONTOWANO REJESTRATOR MONITORINGU W KABINIE B, ZDEMONTOWANO TABLICĘ LCD W CZŁONIE C"},"SA136-017":{"uw":"ZDEMONTOWANO REJESTRATOR MONITORINGU DO NAPRAWY"},"SA136-018":{"uw":"PH"},"SA137-006":{"pd":"14.12.2026","pg":"18:00","pol":"GDYNIA POST.","uw":"ZDEMONTOWANO TABLICĘ BOCZNĄ WAGON A DO NAPRAWY"},"SA137-009":{"pd":"13.12.2026","pg":"10:00"},"SA138-001":{"pd":"11.12.2026","pg":"12:30","uw":"AWARIA DRZWI NR.2 USZKODZONY WIESZAK SPRZĘGU PRZEWODU ZASILAJĄCEGO, USZKODZONA MALATURA OSŁONY BATERII - CZŁON B PRAWA STRONA"},"SA138-002":{"pd":"09.12.2026","pg":"09:00","pr":"PK","pol":"GDYNIA CIS.","uw":"NIESPRAWNE OGRZEWANIE CZŁON A"},"SA138-003":{"pd":"10.12.2026","pg":"12:45","pr":"PK","pol":"GDYNIA CIS.","uw":"PK"},"SA138-004":{"pr":"POJAZD WYŁĄCZONY DECYZJĄ UTK","pol":"CHOJNICE","uw":"WYŁĄCZONY DECYZJĄ UTK ZGODNIE Z PISMEM DPN - WPOA 511.29.2026 1 DK"},"SA138-005":{"pd":"15.12.2026","pg":"14:30"}}},"lk":{"2026-12-01":{"od":"2026-11-30","rows":{"EN57-1185":{"pol":"MALBORK","km":"109981"},"EN57-1247":{"pol":"SMĘTOWO","km":"33027"},"EN57-1250":{"pol":"SMĘTOWO","km":"65747"},"EN57-1266":{"pol":"GDYNIA CIS.","uw":"WYŁĄCZONA Z RUCHU"},"EN57-1280":{"pol":"SMĘTOWO","km":"260970"},"EN57-1367":{"pol":"GDYNIA CIS.","km":"379031"},"EN57-1380":{"pol":"MALBORK","km":"129263"},"EN57-1392":{"pol":"SMĘTOWO","km":"285462"},"EN57-1450":{"pol":"MALBORK","km":"34743"},"EN57-1482":{"pol":"SMĘTOWO","km":"13472"},"EN57AP-1603":{"pol":"GDYNIA CIS.","uw":"WYŁĄCZONY"},"EN57AP-1618":{"pol":"SMĘTOWO","km":"232423"},"EN57ALd-2208":{"pol":"SŁUPSK","km":"XXX","uw":"P4"},"EN57ALd-2209":{"pol":"SŁUPSK","km":"XXX","uw":"P4"},"EN57ALd-2224":{"pol":"SŁUPSK","km":"XXX","uw":"P4"},"EN57ALd-2233":{"pol":"GDYNIA CIS.","km":"807311"},"36WEhb-005":{"pol":"KARTUZY","km":"263080","ma":"6144","mb":"2253"},"36WEhb-006":{"pol":"GDYNIA POST.","km":"313028","ma":"7259","mb":"7292"},"36WEhb-007":{"pol":"KARTUZY","km":"293752","ma":"6824","mb":"6843"},"36WEhb-008":{"pol":"GDYNIA POST.","km":"231651","ma":"7285","mb":"5314"},"SA133-029":{"pol":"GDYNIA POST.","km":"232973","ma":"55473","mb":"52362"},"SA133-030":{"pol":"GDYNIA POST.","km":"234362","ma":"51595","mb":"52441"},"SA136-013":{"pol":"SOMONINO","km":"305103","ma":"58528","mb":"54528"},"SA136-014":{"pol":"GDYNIA POST.","km":"376511","ma":"55234","mb":"56892"},"SA136-015":{"uw":"WYMIANA ZESTAWÓW KOŁOWYCH"},"SA136-016":{"pol":"GDYNIA POST.","km":"360525","ma":"61234","mb":"60071"},"SA136-017":{"pol":"GDYNIA CIS.","km":"376130","ma":"30664","mb":"60742"},"SA136-018":{"pol":"GDYNIA POST.","km":"333272","ma":"58235","mb":"55351"},"SA136-019":{"pol":"GDYNIA POST.","km":"321772","ma":"60736","mb":"60400"},"SA137-006":{"pol":"GDYNIA CIS.","km":"PK"},"SA137-009":{"pol":"GDYNIA POST.","km":"427324","ma":"17354","mb":"17319"},"SA138-001":{"pol":"WŁADYSŁAWOWO","km":"975593","ma":"41337","mb":"40510"},"SA138-002":{"pol":"HEL","km":"66428","ma":"41439","mb":"40546"},"SA138-003":{"pol":"GDYNIA POST.","km":"34419","ma":"42416","mb":"42387"},"SA138-004":{"pol":"CHOJNICE","uw":"WYŁĄCZONA Z RUCHU"},"SA138-005":{"pol":"HEL","km":"571432","ma":"24134","mb":"24046"}}}}};
+
+/* ====================== SYTUACJA TABOROWA + LICZNIKI ======================
+   Jak w pliku dyspozytora: każdy dzień = osobna zakładka „SYTUACJA 13/14.12” (tworzone ręcznie przyciskiem „+ Sytuacja”,
+   nowa = kopia poprzedniej, jak kopiowanie arkusza w Excelu), raz w miesiącu zakładka „LICZNIKI 30.11-01.12”
+   (km i motogodziny na godz. 6:00). Tylko nasze jednostki: EZT od najniższego numeru, hybrydy 36WEhb, szynobusy SA.
+   Ten sam arkusz co Praca / PALIWO / PK+PH: formatowanie, Excel, Ctrl+Z, kopiuj-wklej. Puste pole = podpowiedź (szara). */
+const SYTU_F = ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'], LK_F = ['pol', 'km', 'ma', 'mb', 'uw'];
+const SYTU_HALA = ['I', 'II', 'III'];
+function sytuInit() {
+  if (!S.sytu) S.sytu = {}; if (!S.lk) S.lk = {};
+  if (!S.sytuInit) { S.sytuInit = 1; if (typeof SYTU_SEED !== 'undefined') { for (const [d, v] of Object.entries(SYTU_SEED.sy)) if (!S.sytu[d]) { S.sytu[d] = JSON.parse(JSON.stringify(v)); for (const [id, o] of Object.entries(S.sytu[d])) { if (id.startsWith('_') || !o || typeof o !== 'object') continue; const x = {}; if (o.pr) x.pr = 1; if (o.pol) x.pol = 1; if (Object.keys(x).length) o._s = x; } } for (const [d, v] of Object.entries(SYTU_SEED.lk)) if (!S.lk[d]) S.lk[d] = JSON.parse(JSON.stringify(v)); }
+    if (typeof SYTU_FMT !== 'undefined') { const st = fmtStore(); for (const [k, v] of Object.entries(SYTU_FMT)) if (!st[k]) st[k] = { ...v }; } }
+}
+const sytuDays = () => { sytuInit(); return Object.keys(S.sytu).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort(); };
+const lkDays = () => { sytuInit(); return Object.keys(S.lk).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort(); };
+const sytuLabel = d => { const n = addDays(d, 1); return `${d.slice(8)}/${n.slice(8)}.${n.slice(5, 7)}`; };
+const lkLabel = d => { const o = (S.lk[d] && S.lk[d].od) || addDays(d, -1); return `${o.slice(8)}.${o.slice(5, 7)}-${d.slice(8)}.${d.slice(5, 7)}`; };
+const sytuNum = id => { const m = String(id).match(/-(\d+)$/); return m ? +m[1] : 0; };
+const sytuSer = id => String(id).replace(/-\d+$/, '');
+function sytuGrp(f) { return isElecVeh(f.id) ? 0 : /^36WE/i.test(f.id) ? 1 : 2; }
+function sytuFleet() { return S.fleet.slice().sort((a, b) => sytuGrp(a) - sytuGrp(b) || (sytuGrp(a) === 2 ? sytuSer(a.id).localeCompare(sytuSer(b.id)) : 0) || sytuNum(a.id) - sytuNum(b.id) || a.id.localeCompare(b.id)); }
+const SY_GRP_LBL = ['ELEKTRYCZNE ZESPOŁY TRAKCYJNE – EZT', 'HYBRYDOWE ZESPOŁY TRAKCYJNE – 36WEhb', 'SPALINOWE ZESPOŁY TRAKCYJNE – SA'];
+let _syRC = null, _syRK = '';
+function sytuRows(day) {
+  const key = (day || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(','); if (_syRC && _syRK === key) return _syRC;
+  const out = []; let lp = 0, g = -1;
+  for (const f of sytuFleet()) { if (day && MECH.avail(f.id, day) === 'CH') continue; /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */ const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: SY_GRP_LBL[gg], grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg }); }
+  for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: `${hz} RZUT – HALA`, grp: 'H' + hz }); for (let n = 1; n <= 3; n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
+  _syRK = key; return (_syRC = out);
+}
+let _lkRC = null, _lkRK = '';
+function lkRows(d) {
+  const key = (d || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.map(f => f.id).join(','); if (_lkRC && _lkRK === key) return _lkRC;
+  const out = []; let lp = 0, g0 = -1;
+  for (const f of sytuFleet()) { if (d && MECH.avail(f.id, d) === 'CH') continue; const g = sytuGrp(f); if (g !== g0) { g0 = g; lp = 0; out.push({ id: g === 2 ? 'L:SZYNOBUSY' : 'L:G' + g, lbl: SY_GRP_LBL[g], grp: g }); } out.push({ id: f.id, f, lp: ++lp, grp: g }); }
+  _lkRK = key; return (_lkRC = out);
+}
+/* ---- dane ---- */
+function sytuGet(day, r, k) {
+  if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
+  const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
+  if (v && !(o._s && o._s[k])) return v; /* wpis ręczny ma pierwszeństwo */
+  const a = sytuAuto(day, r.id); return (a && a[k]) || v;
+}
+/* skąd jest wartość: 'auto' (z Pracy), 'man' (wpis ręczny), '' */
+function sytuSrc(day, r, k) { if (r.lbl || r.hala) return ''; const D = S.sytu[day]; const o = D && D[r.id]; const v = o && o[k]; if (v && !(o._s && o._s[k])) return 'man'; const a = (k === 'pr' || k === 'pol') && sytuAuto(day, r.id); return a && a[k] ? 'auto' : ''; }
+const SY_ST = [[/^GDYNIA CISOWA\b/, 'GDYNIA CIS.'], [/^GDYNIA CHYLONIA\b/, 'GDYNIA CHYL.'], [/^GDYNIA GŁÓWNA\b/, 'GDYNIA GŁ.'], [/^GDYNIA POSTOJOWA\b/, 'GDYNIA POST.'], [/^GDAŃSK GŁÓWNY\b/, 'GDAŃSK GŁ.']];
+function sytuSt(s) { let t = String(s || '').toUpperCase().replace(/\s+/g, ' ').trim(); for (const [re, v] of SY_ST) if (re.test(t)) return v; return t; }
+const syMin = t => { const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); if (!m) return 0; const x = +m[1] * 60 + +m[2]; return x < 180 ? x + 1440 : x; };
+let _syAU = null, _syAC = new Map();
+/* sytuacja „d/d+1”: położenie = stacja końcowa ostatniego kursu pojazdu w dniu d (gdzie nocuje),
+   praca = pierwszy pociąg pojazdu w dniu d+1; bez kursów w d – położenie = stacja startu w d+1 */
+function sytuAuto(day, id) {
+  const U = fleetUsage(); if (U !== _syAU) { _syAU = U; _syAC = new Map(); }
+  const ck = day + '|' + id; if (_syAC.has(ck)) return _syAC.get(ck);
+  const o = U.get(id) || {}; const srt = L => (L || []).filter(x => x.r && !x.r.strike).slice().sort((a, b) => syMin(a.r.odj) - syMin(b.r.odj));
+  const A = srt((o[day] || {}).rows), B = srt((o[addDays(day, 1)] || {}).rows); let res = null;
+  if (A.length || B.length) {
+    res = { pr: '', pol: '', src: [] };
+    if (A.length) { const l = A[A.length - 1].r; res.pol = sytuSt(l.do); res.src.push(`${plDate(day)}: ostatni kurs ${l.nr || ''} → ${l.do || ''} (obieg ${A[A.length - 1].ob.id})`); }
+    if (B.length) { const tr = B.find(x => x.r.nr && !/MAN/i.test(x.r.rodz)) || B.find(x => x.r.nr) || B[0]; res.pr = String(tr.r.nr || ''); if (!A.length) res.pol = sytuSt(B[0].r.od); res.src.push(`${plDate(addDays(day, 1))}: pierwszy pociąg ${tr.r.nr || ''} ${tr.r.od || ''} ${tr.r.odj || ''} (obieg ${tr.ob.id})`); }
+  }
+  _syAC.set(ck, res); return res;
+}
+function sytuSet(day, r, k, v) {
+  if (r.lbl) return;
+  const D = S.sytu[day] = S.sytu[day] || {}; v = String(v ?? '').replace(/\s+/g, ' ').trim();
+  let box, key; if (r.hala) { box = D._hala = D._hala || {}; key = `${r.hala}-${r.n}`; } else { box = D; key = r.id; }
+  delete D._auto; const o = box[key] = box[key] || {}; if (v) o[k] = v; else delete o[k];
+  if (o._s) { delete o._s[k]; if (!Object.keys(o._s).length) delete o._s; }
+  if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala;
+}
+function lkGet(d, r, k) { const L = S.lk[d]; const o = L && L.rows && L.rows[r.id]; return (o && o[k]) || ''; }
+const lkNoMg = (r, k) => (k === 'ma' || k === 'mb') && !!r && isElecVeh(r.id);
+function lkSet(d, r, k, v) { if (lkNoMg(r, k)) return; const L = S.lk[d] = S.lk[d] || { od: addDays(d, -1), rows: {} }; delete L._auto; L.rows = L.rows || {}; v = String(v ?? '').replace(/\s+/g, ' ').trim(); const o = L.rows[r.id] = L.rows[r.id] || {}; if (v) o[k] = v; else delete o[k]; if (!Object.keys(o).length) delete L.rows[r.id]; }
+const sytuPrev = day => sytuDays().filter(d => d < day).pop() || null;
+/* podpowiedź dla pustego pola sytuacji: { v, src } */
+function sytuHint(day, r, k, prev) {
+  if (r.hala || r.lbl) return null;
+  const id = r.id; const av = MECH.avail(id, day);
+  const calc = () => {
+    if (k === 'pd') { const st = MECH.status(id, 'P1', day); if (st && st.dniLeft != null) return { v: plDate(addDays(day, st.dniLeft)), src: 'program: termin P1 wg dni cyklu' };
+      if (typeof kmpkVeh === 'function' && kmpkVeh(r.f)) { const x = kmpkNow(id, day); if (x.used != null) return { v: NF0.format(Math.round(x.used)) + ' km od PK', src: 'program: km od PK z obiegów w Pracy' }; } return null; }
+    if (k === 'pr') { if (av === 'X' || av === 'UTK') return { v: av === 'UTK' ? 'POJAZD WYŁĄCZONY DECYZJĄ UTK' : 'WYŁĄCZONY', src: 'program: dostępność w PK+PH' }; return null; }
+    if (k === 'pol' && av === 'CH') return { v: 'CHOJNICE', src: 'program: lokalizacja w PK+PH' };
+    return null;
+  };
+  const pv = prev ? sytuGet(prev, r, k) : '';
+  if (k === 'pr') return calc() || (pv ? { v: pv, src: 'z sytuacji ' + sytuLabel(prev) } : null);
+  if (k === 'pol' && av === 'CH') return calc();
+  return pv ? { v: pv, src: 'z sytuacji ' + sytuLabel(prev) } : calc();
+}
+/* ---- cofanie operacji na całych zakładkach ---- */
+function sytuUndoable(label, fn, after) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return false; }
+  const fsub = () => { const o = {}; for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|(SYTU|LK) /.test(k)) o[k] = v; return o; };
+  const snap = () => JSON.stringify({ s: S.sytu, l: S.lk, tab: S.tab, f: fsub() });
+  const before = snap(); fn(); const afterS = snap(); if (before === afterS) return false;
+  const put = js => { const o = JSON.parse(js); S.sytu = o.s; S.lk = o.l; const st = fmtStore(); for (const k of Object.keys(st)) if (/^s\|(SYTU|LK) /.test(k)) delete st[k]; Object.assign(st, o.f || {}); if (o.tab && (sheetTabsAll().some(t => t.key === o.tab))) S.tab = o.tab; else if (!sheetTabsAll().some(t => t.key === S.tab)) S.tab = null; save(); renderSheet(); };
+  undoStack.push({ label, custom: true, snap: true, undo: () => put(before), redo: () => put(afterS), view: S.view }); redoStack.length = 0; save(); if (after) after(); else renderSheet(); return true;
+}
+function sytuNew(day) {
+  sytuInit(); const all = sytuDays(); let d = day || (all.length ? addDays(all[all.length - 1], 1) : todayIso()); while (S.sytu[d]) d = addDays(d, 1);
+  const prev = sytuPrev(d);
+  sytuUndoable(`Nowa sytuacja ${sytuLabel(d)}`, () => { S.sytu[d] = prev ? sytuSoften(JSON.parse(JSON.stringify(S.sytu[prev]))) : {}; delete S.sytu[d]._auto; if (prev) sytuFmtCopy('SYTU ' + prev, 'SYTU ' + d, false); S.tab = 'y:' + d; }, () => openTab('y:' + d));
+  toast(`Nowa zakładka SYTUACJA ${sytuLabel(d)}${prev ? ' – skopiowana z ' + sytuLabel(prev) : ''} (Ctrl+Z cofa)`, 'ok');
+}
+function lkNew(d) {
+  sytuInit(); d = d || todayIso(); while (S.lk[d]) d = addDays(d, 1);
+  sytuUndoable(`Nowe liczniki ${lkLabel(d)}`, () => { S.lk[d] = { od: addDays(d, -1), rows: {} }; const pl = lkDays().filter(x => x < d).pop(); if (pl) sytuFmtCopy('LK ' + pl, 'LK ' + d, false, k => !/\|(km|ma|mb)$/.test(k)); S.tab = 'l:' + d; }, () => openTab('l:' + d));
+  toast(`Nowa zakładka LICZNIKI ${lkLabel(d)} – wpisz stany na godz. 6:00 (szare = podpowiedź programu)`, 'ok');
+}
+function sytuDelTab(key) {
+  const k = key.slice(2); const t = key[0] === 'y' ? 'SYTUACJA ' + sytuLabel(k) : 'LICZNIKI ' + lkLabel(k);
+  const tabs = sheetTabs(); const i = tabs.findIndex(x => x.key === key); const nx = tabs[i - 1] || tabs[i + 1];
+  sytuUndoable('Usunięcie zakładki ' + t, () => { if (key[0] === 'y') delete S.sytu[k]; else delete S.lk[k]; sytuFmtCopy((key[0] === 'y' ? 'SYTU ' : 'LK ') + k, null, true); S.tab = nx && nx.key !== key ? nx.key : null; }, () => { if (S.tab) openTab(S.tab); else renderSheet(); });
+  toast(`Usunięto zakładkę ${t} (Ctrl+Z przywraca)`, 'warn');
+}
+function sytuMove(key, nd) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(nd)) return; const k = key.slice(2); if (nd === k) return; const box = key[0] === 'y' ? S.sytu : S.lk;
+  if (box[nd]) { toast('Zakładka na ten dzień już istnieje', 'warn'); renderSheet(); return; }
+  sytuUndoable('Zmiana dnia zakładki', () => { box[nd] = box[k]; delete box[k]; if (key[0] === 'l') { const gap = box[nd].od ? Math.round((Date.parse(k) - Date.parse(box[nd].od)) / 864e5) : 1; box[nd].od = addDays(nd, -(gap > 0 && gap < 40 ? gap : 1)); } const pf = key[0] === 'y' ? 'SYTU ' : 'LK '; sytuFmtCopy(pf + k, pf + nd, true); S.tab = key[0] + ':' + nd; }, () => openTab(key[0] + ':' + nd));
+}
+function sytuFmtCopy(from, to, move, filt) { const st = fmtStore(); const pa = 's|' + from + '|'; for (const k of Object.keys(st)) { if (!k.startsWith(pa) || (filt && !filt(k))) continue; if (to) st['s|' + to + '|' + k.slice(pa.length)] = { ...st[k] }; if (move) delete st[k]; } }
+/* kolory z pliku Excel → nasze, łagodniejsze odcienie (te same znaczenia, bez „krzyczących” barw) */
+const XL_TH = ['FFFFFF', '000000', 'EEECE1', '1F497D', '4F81BD', 'C0504D', '9BBB59', '8064A2', '4BACC6', 'F79646'];
+function xlTheme(wb) { try { const x = wb._themes && (wb._themes.theme1 || Object.values(wb._themes)[0]); if (!x) return XL_TH; const g = n => { const m = String(x).match(new RegExp('<a:' + n + '>[\\s\\S]*?(?:val|lastClr)="([0-9A-Fa-f]{6})"')); return m ? m[1].toUpperCase() : null; }; const L = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6'].map(g); return L.every(Boolean) ? L : XL_TH; } catch (e) { return XL_TH; } }
+function xlTint(hex, t) { let r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, b = parseInt(hex.slice(4, 6), 16) / 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0, l = (mx + mn) / 2; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+  l = t < 0 ? l * (1 + t) : l * (1 - t) + t; const f = (p, q, x) => { if (x < 0) x += 1; if (x > 1) x -= 1; return x < 1 / 6 ? p + (q - p) * 6 * x : x < .5 ? q : x < 2 / 3 ? p + (q - p) * (2 / 3 - x) * 6 : p; }; let R2, G2, B2; if (!s) R2 = G2 = B2 = l; else { const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; R2 = f(p, q, h + 1 / 3); G2 = f(p, q, h); B2 = f(p, q, h - 1 / 3); } return [R2, G2, B2].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('').toUpperCase(); }
+function xlColor(c, TH) { if (!c) return null; if (c.argb) return String(c.argb).slice(-6).toUpperCase(); if (c.theme != null && TH[c.theme]) return xlTint(TH[c.theme], c.tint || 0); return null; }
+function xlModernBg(hex) { if (!hex) return null; if (hex === 'FFFF00') return '#fff59d'; let [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); const L = .299 * r + .587 * g + .114 * b; if (L > .97) return null; if (L < .86) { const a = (.88 - L) / (1 - L); [r, g, b] = [r, g, b].map(x => x + (1 - x) * a); } return '#' + [r, g, b].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); }
+function xlModernFc(hex) { if (!hex) return null; const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)); if (Math.max(r, g, b) - Math.min(r, g, b) < 40 && Math.max(r, g, b) < 90) return null; return '#' + hex.toLowerCase(); }
+function xlCellFmt(cell, TH, noBold) { const o = {}; const fl = cell && cell.fill; if (fl && fl.type === 'pattern' && fl.pattern === 'solid') { const m = xlModernBg(xlColor(fl.fgColor, TH)); if (m) o.bg = m; } const ft = cell && cell.font; if (ft) { const m = xlModernFc(xlColor(ft.color, TH)); if (m) o.fc = m; if (ft.bold && !noBold) o.b = true; } return Object.keys(o).length ? o : null; }
+/* ---- wspólny wygląd wierszy (jak PK+PH) ---- */
+const syAv = (r, day) => r.f ? MECH.avail(r.id, day) : 'GD';
+const syLoc = av => av === 'CH' ? ' loc-CH' : av === 'X' || av === 'UTK' ? ' loc-X' : ' loc-GD';
+function sytuTitleBtns(key, extra) {
+  return `<button class="btn sm cykbtn" data-act="sy-new" title="Nowa zakładka sytuacji na następny dzień – kopia ostatniej (jak kopiowanie arkusza w Excelu)">＋ Sytuacja</button>
+    <button class="btn sm cykbtn" data-act="lk-new" title="Nowa zakładka liczników (km, motogodziny na godz. 6:00) – raz w miesiącu">＋ Liczniki</button>${extra || ''}
+    <button class="btn sm cykbtn" data-act="sy-imp" title="Wczytaj plik Excel z sytuacją taborową / licznikami – tylko nasze jednostki">📥 Wczytaj z Excela</button>
+    <button class="btn sm cykbtn pri" data-act="sy-dl" title="Pobierz na komputer (np. na pulpit) jako PDF albo Excel – ta zakładka albo cały miesiąc (wszystkie sytuacje + liczniki), np. do wysłania mailem">⬇ Pobierz PDF / Excel</button>
+    <button class="btn sm cykbtn" data-act="sy-print" title="Drukuj tę zakładkę na jednej stronie A4 pionowo (Ctrl+P)">🖨 Drukuj A4</button>
+    <button class="btn sm cykbtn" data-act="sy-del" data-key="${key}" title="Usuń tę zakładkę (Ctrl+Z przywraca)">🗑</button>`;
+}
+function renderSytuSheet(day) {
+  const host = $('#sheethost'); host.innerHTML = ''; const prev = sytuPrev(day); const nd = addDays(day, 1);
+  const COLS = [
+    { k: 'lp', t: 'Lp', w: 64, cls: 'c', fz: 1 },
+    { k: 'ser', t: 'Seria', w: 150, cls: 'b c', fz: 1 },
+    { k: 'nr', t: 'Numer', w: 110, cls: 'b c vid', fz: 1 },
+    { k: 'pd', t: 'Termin „PK”<br>Dzień', w: 190, cls: 'c', htitle: 'Termin PK – dzień. Dla pojazdów na km program podpowiada km od PK, dla 7-dniowych termin z cyklu' },
+    { k: 'pg', t: '„PK”<br>Godz.', w: 110, cls: 'c' },
+    { k: 'p2', t: '„P2”', w: 170, cls: 'c' },
+    { k: 'puc', t: 'Mycie<br>„PUC4”', w: 170, cls: 'c' },
+    { k: 'pr', t: 'PRACA / USTERKA /<br>REZERWA / PO', w: 380, cls: 'c sywr', htitle: 'Pociąg / usterka / rezerwa / przegląd. Pierwszy pociąg nazajutrz wpisuje się sam z Pracy; wpis ręczny ma pierwszeństwo' },
+    { k: 'pol', t: 'Położenie', w: 230, cls: 'c', htitle: 'Gdzie pojazd nocuje – wpisuje się samo z Pracy (stacja końcowa ostatniego kursu); wpis ręczny ma pierwszeństwo' },
+    { k: 'uw', t: 'UWAGI', w: 760, cls: 'sywr' },
+  ];
+  let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
+  const key = 'y:' + day;
+  const sheet = new SimpleSheet(host, {
+    name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true,
+    title: () => `SYTUACJA TABOROWA PRS GDYNIA <span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>
+      <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
+      <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz podpowiedzi</button>
+      ${sytuTitleBtns(key)}
+      <span class="sub">szare = podpowiedź – Alt+P wpisuje</span>`,
+    rows: () => sytuRows(day), cols: () => COLS,
+    rowCls: (r, ri) => { const L = sytuRows(day); const p = L[ri - 1]; return 'pkr syr' + (r.lbl ? ' sylbl' : (r.hala ? ' syh' : '') + syLoc(syAv(r, day))) + (p && p.lbl ? ' afl' : ''); },
+    readonly: (r, c) => !!r.lbl || c.k === 'lp' || c.k === 'ser' || c.k === 'nr',
+    cell: (r, c) => {
+      if (r.lbl) return c.k === 'lp' ? { html: `<span class="sylt">${esc(r.lbl)}</span>`, cls: 'sylc' } : { text: '' };
+      if (c.k === 'lp') return { text: String(r.lp) };
+      if (c.k === 'ser') return r.hala ? { text: '' } : { text: sytuSer(r.id) };
+      if (c.k === 'nr') return r.hala ? { text: '' } : { text: r.id.replace(/^.*-/, ''), title: r.id };
+      const v = sytuGet(day, r, c.k);
+      if (v && (c.k === 'pr' || c.k === 'pol') && !r.hala) { const a = sytuAuto(day, r.id); const sr = sytuSrc(day, r, c.k);
+        if (sr === 'auto') return { text: v, raw: v, cls: 'syau', title: 'Automatycznie z Pracy:\n' + a.src.join('\n') + '\nZmienia się sama, gdy zmienisz Pracę. Wpisz wartość, żeby ją nadpisać.' };
+        if (a && a[c.k] && a[c.k] !== v) return { text: v, raw: v, cls: 'sydf', title: `Wpis ręczny. W Pracy: ${a[c.k]}\n${a.src.join('\n')}\nUsuń wpis (Delete), żeby wróciła wartość z Pracy.` };
+        return { text: v, raw: v }; }
+      if (v) return { text: v, raw: v };
+      const hn = sytuHint(day, r, c.k, prev);
+      return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz wartość albo Alt+P, żeby ją przepisać' } : { text: '', raw: '' };
+    },
+    setVal: (r, c, v) => { if (SYTU_F.includes(c.k) && !r.lbl) sytuSet(day, r, c.k, v); },
+    altKeys: { p: s => sytuFill(s, day) },
+    ctxExtra: s => [{ t: 'Wpisz podpowiedzi w zaznaczeniu', k: 'Alt+P', f: () => sytuFill(s, day) }, { sep: 1 }, { t: 'Nowa sytuacja (następny dzień)', k: '', f: () => sytuNew() }, { t: 'Nowe liczniki', k: '', f: () => lkNew() }, { t: 'Usuń tę zakładkę', k: '', f: () => sytuDelTab(key) }, { sep: 1 }, { t: 'Wczytaj z Excela…', k: '', f: () => sytuImportPick() }, { t: 'Eksport miesiąca do Excela', k: '', f: () => sytuExport(day.slice(0, 7)) }, { t: 'Eksport tej zakładki do Excela (A4)', k: '', f: () => sytuExport(day.slice(0, 7), ['y', day]) }, { t: 'Drukuj A4 pionowo', k: 'Ctrl+P', f: () => sytuPrint('y', day) }],
+  });
+  VR._sytuSheet = sheet; if (sheet.rows[0] && sheet.rows[0].lbl && sheet.sel.r === 0) { sheet.sel.r = sheet.sel.ar = 1; sheet.paint(); } sheet.wrap.focus({ preventScroll: true });
+}
+function sytuFill(s, day) {
+  const prev = sytuPrev(day); let cs = s.cells().filter(x => SYTU_F.includes(x.col.k));
+  if (cs.length <= 1) { cs = []; for (const r of s.rows) for (const c of s.cols) if (SYTU_F.includes(c.k)) cs.push({ row: r, col: c }); }
+  const ch = []; for (const x of cs) { if (sytuGet(day, x.row, x.col.k)) continue; const hn = sytuHint(day, x.row, x.col.k, prev); if (hn) ch.push({ row: x.row, col: x.col, v: hn.v }); }
+  if (!ch.length) { toast('Brak podpowiedzi do wpisania', 'warn'); return; }
+  s.set(ch, 'Sytuacja: wpisanie podpowiedzi'); toast(`Wpisano ${plN(ch.length, 'pole', 'pola', 'pól')} z podpowiedzi (Ctrl+Z cofa)`, 'ok');
+}
+function renderLkSheet(d) {
+  const host = $('#sheethost'); host.innerHTML = ''; const L = S.lk[d] || { od: addDays(d, -1) }; const od = L.od || addDays(d, -1);
+  const COLS = [
+    { k: 'lp', t: 'Lp', w: 64, cls: 'c', fz: 1 },
+    { k: 'veh', t: 'Pojazd', w: 230, cls: 'b c vid', fz: 1 },
+    { k: 'pol', t: 'Położenie', w: 250, cls: 'c' },
+    { k: 'km', t: 'KILOMETRY', w: 200, cls: 'r mono', htitle: 'Stan licznika km na godz. 6:00. Szare = podpowiedź programu (licznik z przeglądów + km z obiegów)' },
+    { k: 'ma', t: 'MOTOGODZ.<br>CZŁON A', w: 190, cls: 'r mono', htitle: 'Motogodziny silnika spalinowego – tylko pojazdy spalinowe (SA) i hybrydowe 36WEhb' },
+    { k: 'mb', t: 'MOTOGODZ.<br>CZŁON B', w: 190, cls: 'r mono' },
+    { k: 'uw', t: 'UWAGI', w: 640, cls: 'sywr' },
+  ];
+  let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
+  const key = 'l:' + d; const lastSy = sytuDays().filter(x => x <= d).pop() || null;
+  const sheet = new SimpleSheet(host, {
+    name: 'LICZNIKI ' + lkLabel(d), fmtName: 'LK ' + d, hbar: true,
+    title: () => `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="sytd">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>
+      <input type="date" class="inp sm sydate" value="${d}" data-act="sy-date" data-key="${key}" title="Dzień spisu (godz. 6:00)">
+      <button class="btn sm cykbtn" data-act="lk-prog" title="Przepisz wpisane KILOMETRY do licznika programu (kolumna „Licznik dziś” w PK+PH i km od przeglądów) – Ctrl+Z cofa">⇢ Do licznika programu</button>
+      ${sytuTitleBtns(key)}
+      <span class="sub">szare = podpowiedź – Alt+P wpisuje</span>`,
+    rows: () => lkRows(d), cols: () => COLS,
+    rowCls: (r, ri) => { const R = lkRows(d); const p = R[ri - 1]; return 'pkr syr' + (r.lbl ? ' sylbl' : syLoc(syAv(r, d))) + (p && p.lbl ? ' afl' : ''); },
+    readonly: (r, c) => !!r.lbl || c.k === 'lp' || c.k === 'veh' || lkNoMg(r, c.k),
+    cell: (r, c) => {
+      if (r.lbl) return c.k === 'lp' ? { html: `<span class="sylt">${esc(r.lbl)}</span>`, cls: 'sylc' } : { text: '' };
+      if (c.k === 'lp') return { text: r.lp + '.' };
+      if (c.k === 'veh') return { text: sytuSer(r.id) + ' - ' + r.id.replace(/^.*-/, ''), title: r.id };
+      if (lkNoMg(r, c.k)) return { html: '<span class="syna">—</span>', raw: '', cls: 'syna', title: 'Jednostka elektryczna – bez motogodzin (brak silnika spalinowego). Motogodziny tylko dla SA i 36WEhb.' };
+      const v = lkGet(d, r, c.k);
+      if (v) return { text: /^\d+$/.test(v) && (c.k === 'km' || c.k === 'ma' || c.k === 'mb') ? NF0.format(+v) : v, raw: v };
+      let hn = null;
+      if (c.k === 'km') { const cv = MECH.counter(r.id, addDays(d, -1)); if (cv != null) hn = { v: NF0.format(Math.round(cv)), src: 'program: licznik z przeglądów + km z obiegów' }; }
+      if (c.k === 'pol') { const au = sytuAuto((S.lk[d] && S.lk[d].od) || addDays(d, -1), r.id); if (au && au.pol) hn = { v: au.pol, src: 'z Pracy: ' + au.src.join('; ') }; }
+      if (c.k === 'pol' && !hn && lastSy) { const pv = sytuGet(lastSy, r, 'pol'); if (pv) hn = { v: pv, src: 'z sytuacji ' + sytuLabel(lastSy) }; else if (syAv(r, d) === 'CH') hn = { v: 'CHOJNICE', src: 'program: lokalizacja' }; }
+      return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz odczyt albo Alt+P' } : { text: '', raw: '' };
+    },
+    setVal: (r, c, v) => { if (!LK_F.includes(c.k) || r.lbl) return; let s = String(v ?? '').trim(); if ((c.k === 'km' || c.k === 'ma' || c.k === 'mb') && /^[\d\s.,]+$/.test(s)) { const z = s.replace(/\s/g, ''); const n = /^\d{1,3}([.,]\d{3})+$/.test(z) ? +z.replace(/[.,]/g, '') : parseFloat(z.replace(',', '.')); if (isFinite(n)) s = String(Math.round(n)); } lkSet(d, r, c.k, s); },
+    altKeys: { p: s => lkFill(s, d) },
+    ctxExtra: s => [{ t: 'Wpisz podpowiedzi w zaznaczeniu', k: 'Alt+P', f: () => lkFill(s, d) }, { t: 'Przepisz KILOMETRY do licznika programu', k: '', f: () => lkToProg(d) }, { sep: 1 }, { t: 'Nowa sytuacja', k: '', f: () => sytuNew() }, { t: 'Nowe liczniki', k: '', f: () => lkNew() }, { t: 'Usuń tę zakładkę', k: '', f: () => sytuDelTab(key) }, { sep: 1 }, { t: 'Eksport miesiąca do Excela', k: '', f: () => sytuExport(d.slice(0, 7)) }, { t: 'Eksport tej zakładki do Excela (A4)', k: '', f: () => sytuExport(d.slice(0, 7), ['l', d]) }, { t: 'Drukuj A4 pionowo', k: 'Ctrl+P', f: () => sytuPrint('l', d) }],
+  });
+  VR._lkSheet = sheet; if (sheet.rows[0] && sheet.rows[0].lbl && sheet.sel.r === 0) { sheet.sel.r = sheet.sel.ar = 1; sheet.paint(); } sheet.wrap.focus({ preventScroll: true });
+}
+function lkFill(s, d) {
+  let cs = s.cells().filter(x => LK_F.includes(x.col.k) && !x.row.lbl);
+  if (cs.length <= 1) { cs = []; for (const r of s.rows) if (!r.lbl) for (const c of s.cols) if (LK_F.includes(c.k)) cs.push({ row: r, col: c }); }
+  const ch = []; for (const x of cs) { if (lkGet(d, x.row, x.col.k)) continue; const el = s.cfg.cell(x.row, x.col); if (el && el.html && /syhint/.test(el.html)) { const v = el.html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s/g, x.col.k === 'pol' ? ' ' : ''); if (v) ch.push({ row: x.row, col: x.col, v }); } }
+  if (!ch.length) { toast('Brak podpowiedzi do wpisania', 'warn'); return; }
+  s.set(ch, 'Liczniki: wpisanie podpowiedzi'); toast(`Wpisano ${plN(ch.length, 'pole', 'pola', 'pól')} (Ctrl+Z cofa)`, 'ok');
+}
+function lkToProg(d) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
+  const L = S.lk[d]; if (!L || !L.rows) { toast('Brak wpisanych kilometrów', 'warn'); return; }
+  const at = addDays(d, -1); const ch = [], bad = [];
+  for (const f of S.fleet) { const v = L.rows[f.id] && L.rows[f.id].km; if (!v || !/^\d+$/.test(v)) continue; const km = +v; const prog = MECH.counter(f.id, at);
+    if (prog != null && Math.abs(km - prog) > 30000) { bad.push(`${f.id}: ${NF0.format(km)} (program ${NF0.format(Math.round(prog))})`); continue; }
+    if (prog != null && Math.round(prog) === km) continue;
+    ch.push([f, km, prog]); }
+  if (bad.length) toast(`Pominięto ${bad.length} poj. – odczyt różni się od programu o ponad 30 000 km (sprawdź, np. przekręcony licznik): ${bad.slice(0, 4).join(' · ')}${bad.length > 4 ? ' …' : ''}`, 'warn');
+  if (!ch.length) { if (!bad.length) toast('Nic do przepisania – liczniki programu są zgodne z odczytem', 'ok'); return; }
+  stUndo('Liczniki ' + lkLabel(d) + ' → licznik programu', () => { for (const [f, km, prog] of ch) { if (!f.licData || at >= f.licData || prog == null) { f.lic = km; f.licData = at; } else { f.lic = Math.round((+f.lic || 0) + (km - prog)); } } }, () => renderSheet());
+  toast(`Przepisano stan licznika dla ${ch.length} poj. (stan na godz. 6:00 ${plDate(d)}) – Ctrl+Z cofa`, 'ok');
+}
+/* cofanie zmian taboru (baza, dostępność, P1, dane pojazdu) – z migawką; w trybie podglądu zablokowane */
+function stUndo(label, fn, redraw) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return false; }
+  const snap = () => JSON.stringify({ f: S.fleet, a: S.avail || {}, p: S.pkph || {} });
+  const before = snap(); fn(); const after = snap(); if (before === after) return false;
+  const put = js => { const o = JSON.parse(js); const byId = new Map(S.fleet.map(f => [f.id, f])); S.fleet = o.f.map(x => { const f = byId.get(x.id); if (f) { for (const k of Object.keys(f)) if (!(k in x)) delete f[k]; return Object.assign(f, x); } return x; }); S.avail = o.a; S.pkph = o.p; MECH.invalidate(); save(); if (redraw) redraw(); else if (S.view === 'grid') renderSheet(); else if (VR[S.view]) VR[S.view](); };
+  MECH.invalidate(); save();
+  undoStack.push({ label, custom: true, snap: true, undo: () => put(before), redo: () => put(after), view: S.view }); redoStack.length = 0; logChange(label); return true;
+}
+document.addEventListener('mousedown', e => {
+  const b = e.target.closest && e.target.closest('[data-act^="sy-"],[data-act^="lk-"]'); if (!b || b.dataset.act === 'sy-date') return;
+  e.preventDefault(); e.stopImmediatePropagation(); const a = b.dataset.act; const key = curTabKey(); const day = key.slice(2);
+  if (a === 'sy-new') sytuNew(); else if (a === 'lk-new') lkNew(); else if (a === 'sy-del') sytuDelTab(b.dataset.key || key);
+  else if (a === 'sy-fill' && VR._sytuSheet) sytuFill(VR._sytuSheet, day); else if (a === 'lk-prog') lkToProg(day);
+  else if (a === 'sy-imp') sytuImportPick(); else if (a === 'sy-dl') sytuDlDialog(key); else if (a === 'sy-exp1') sytuExport(day.slice(0, 7), [key[0], day]); else if (a === 'sy-print') sytuPrint(key[0], day); else if (a === 'sy-exp') sytuExport((/^\d{4}-\d\d/.test(day) ? day : curMonth()).slice(0, 7));
+}, true);
+document.addEventListener('change', e => { const i = e.target.closest && e.target.closest('[data-act="sy-date"]'); if (i && i.value) sytuMove(i.dataset.key, i.value); }, true);
+
+/* ---------- import pliku „Sytuacja taborowa” (ExcelJS) ---------- */
+function sytuImportPick() {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
+  const inp = h('input', { type: 'file', accept: '.xlsx,.xlsm', style: 'display:none' }); document.body.append(inp);
+  inp.onchange = async () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) await sytuImport(f); }; inp.click();
+}
+function sytuCellVal(c) {
+  let v = c && c.value; if (v == null) return '';
+  if (typeof v === 'object' && !(v instanceof Date)) v = v.result ?? v.text ?? (v.richText ? v.richText.map(x => x.text).join('') : '');
+  if (v instanceof Date) { const y = v.getUTCFullYear(); if (y < 1901) return `${pad(v.getUTCHours())}:${pad(v.getUTCMinutes())}`; return `${pad(v.getUTCDate())}.${pad(v.getUTCMonth() + 1)}.${y}`; }
+  const s = String(v).replace(/\s+/g, ' ').trim(); if (/^[.…\s]*$/.test(s) || /^km$/i.test(s)) return ''; return s;
+}
+function sytuDateFrom(s) {
+  const n = (String(s).match(/\d+/g) || []).map(Number); const ok = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
+  const iso = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`; let a, b = null;
+  if (n.length >= 5) { const [d, m, d2, m2, y] = n; if (!ok(y, m2, d2)) return null; b = iso(y, m2, d2); const y1 = m > m2 ? y - 1 : y; if (!ok(y1, m, d)) return null; a = iso(y1, m, d); }
+  else if (n.length === 4) { const [d, d2, m, y] = n; if (!ok(y, m, d2)) return null; b = iso(y, m, d2); if (d < d2) { if (!ok(y, m, d)) return null; a = iso(y, m, d); } else { const pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y; if (!ok(py, pm, d)) return null; a = iso(py, pm, d); } }
+  else if (n.length === 3) { const [d, m, y] = n; if (!ok(y, m, d)) return null; a = iso(y, m, d); }
+  else return null;
+  return { a, b };
+}
+function sytuIdOf(ids, ser, num) { const n = +num; const id = `${String(ser).replace(/\s+/g, '')}-${n < 1000 ? String(n).padStart(3, '0') : n}`; return ids.has(id) ? id : [...ids].find(x => x.toLowerCase() === id.toLowerCase()) || null; }
+async function sytuParse(buf) {
+  if (!window.ExcelJS) throw new Error('Brak biblioteki ExcelJS');
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
+  const ids = new Set(S.fleet.map(f => f.id)); const sy = {}, lk = {}, fmt = {}; const skipped = new Set(); const TH = xlTheme(wb);
+  const own = wb.getWorksheet('_dyspozytor'); let ownFmt = null; if (own) { try { let js = ''; for (let r = 1; r <= own.rowCount; r++) js += String(own.getCell(r, 1).value || ''); ownFmt = JSON.parse(js || '{}'); } catch (e) { ownFmt = null; } }
+  wb.eachSheet(ws => {
+    if (ws.name === '_dyspozytor') return;
+    const t = String(sytuCellVal(ws.getCell(1, 1)));
+    if (/PRZYPISANEGO/i.test(t)) { // liczniki
+      const dt = sytuDateFrom(t.replace(/^[^0-9]*6:00/, '')); if (!dt) return; const d = dt.b || addDays(dt.a, 1); const rows = {};
+      const hdr = {}; for (let c = 1; c <= 30; c++) { const x = String(sytuCellVal(ws.getCell(2, c))).toUpperCase(); if (/KILOMETRY/.test(x)) hdr.km = c; else if (/CZŁON A/.test(x)) hdr.ma = c; else if (/CZŁON B/.test(x)) hdr.mb = c; else if (/UWAGI/.test(x)) hdr.uw = c; else if (/POŁOŻENIE/.test(x)) hdr.pol = c; }
+      for (let r = 3; r <= Math.min(ws.rowCount, 400); r++) { const p = String(sytuCellVal(ws.getCell(r, 2))); const m = p.match(/^(\S+?)\s*-\s*(\d+)$/); if (!m) continue; const id = sytuIdOf(ids, m[1], m[2]); if (!id) { skipped.add(p); continue; } const rec = {}; for (const [k, c] of Object.entries(hdr)) { const v = sytuCellVal(ws.getCell(r, c)); if (v && v !== '—' && !((k === 'ma' || k === 'mb') && isElecVeh(id))) rec[k] = v; const fo = xlCellFmt(ws.getCell(r, c), TH); if (fo) (fmt['LK ' + d] = fmt['LK ' + d] || {})[id + '|' + k] = fo; } for (const [k, c] of [['lp', 1], ['veh', 2]]) { const fo = xlCellFmt(ws.getCell(r, c), TH, k === 'veh'); if (fo) (fmt['LK ' + d] = fmt['LK ' + d] || {})[id + '|' + k] = fo; } if (Object.keys(rec).length) rows[id] = rec; }
+      lk[d] = { od: dt.a, rows }; return;
+    }
+    if (!/SYTUACJA TABOROWA/i.test(t)) return;
+    let ds = ''; for (let c = 2; c <= 14 && !ds; c++) { const x = String(sytuCellVal(ws.getCell(1, c))); if (/\d{1,2}.*\d{4}/.test(x)) ds = x; }
+    const dt = sytuDateFrom(ds); if (!dt) return; const day = dt.a; const D = {}; let hz = null;
+    for (let r = 4; r <= Math.min(ws.rowCount, 400); r++) {
+      const a = String(sytuCellVal(ws.getCell(r, 1))), b = String(sytuCellVal(ws.getCell(r, 2))), c = String(sytuCellVal(ws.getCell(r, 3)));
+      const hm = a.match(/^(I{1,3})\s*RZUT/i); if (hm) { hz = hm[1].toUpperCase(); const fo = xlCellFmt(ws.getCell(r, 1), TH, true); if (fo) (fmt['SYTU ' + day] = fmt['SYTU ' + day] || {})[`H:${hz}-1|ser`] = fo; continue; }
+      if (hz && /^\d$/.test(a)) { const rec = {}; if (b) rec.pr = b; [['pd', 4], ['pg', 5], ['p2', 6], ['puc', 7], ['pr', 8], ['pol', 9], ['uw', 10]].forEach(([k, i]) => { const v = sytuCellVal(ws.getCell(r, i)); if (v && v !== b) rec[k] = v; }); if (Object.keys(rec).length) (D._hala = D._hala || {})[`${hz}-${a}`] = rec; continue; }
+      if (!b || !/^\d+$/.test(c)) continue; hz = null;
+      const id = sytuIdOf(ids, b, c); if (!id) { skipped.add(b + '-' + c); continue; }
+      const F = fmt['SYTU ' + day] = fmt['SYTU ' + day] || {}; ['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'].forEach((k, i) => { const fo = xlCellFmt(ws.getCell(r, i + 1), TH, k === 'ser' || k === 'nr'); if (fo) F[id + '|' + k] = fo; });
+      const rec = {}; [['pd', 4], ['pg', 5], ['p2', 6], ['puc', 7], ['pr', 8], ['pol', 9], ['uw', 10]].forEach(([k, i]) => { const v = sytuCellVal(ws.getCell(r, i)); if (v) rec[k] = v; }); if (rec.pr || rec.pol) { rec._s = {}; if (rec.pr) rec._s.pr = 1; if (rec.pol) rec._s.pol = 1; }
+      if (Object.keys(rec).length) D[id] = rec;
+    }
+    sy[day] = D;
+  });
+  if (ownFmt) { for (const k of Object.keys(fmt)) delete fmt[k]; for (const [k, v] of Object.entries(ownFmt)) { const m = k.match(/^s\|((?:SYTU|LK) \d{4}-\d\d-\d\d)\|(.+)$/); if (m) (fmt[m[1]] = fmt[m[1]] || {})[m[2]] = v; } for (const d of Object.keys(sy)) fmt['SYTU ' + d] = fmt['SYTU ' + d] || {}; for (const d of Object.keys(lk)) fmt['LK ' + d] = fmt['LK ' + d] || {}; }
+  return { sy, lk, fmt, skipped: [...skipped] };
+}
+async function sytuImport(file) {
+  let res; try { res = await sytuParse(await file.arrayBuffer()); } catch (e) { toast('Nie udało się odczytać pliku: ' + (e.message || e), 'err'); return; }
+  const a = Object.keys(res.sy).sort(), b = Object.keys(res.lk).sort(); if (!a.length && !b.length) { toast('W pliku nie ma arkuszy sytuacji taborowej ani liczników', 'warn'); return; }
+  const last = a.length ? 'y:' + a[a.length - 1] : 'l:' + b[b.length - 1];
+  sytuUndoable(`Import sytuacji z Excela (${a.length} dni, ${b.length} liczn.)`, () => { sytuInit(); for (const d of a) S.sytu[d] = res.sy[d]; for (const d of b) S.lk[d] = res.lk[d]; const st = fmtStore(); for (const [sh, cells] of Object.entries(res.fmt || {})) { sytuFmtCopy(sh, null, true); for (const [k, v] of Object.entries(cells)) st['s|' + sh + '|' + k] = v; } S.tab = last; }, () => openTab(last));
+  logChange(`Import sytuacji taborowej: ${a.length} dni, liczniki: ${b.length}`);
+  toast(`Wczytano: ${plN(a.length, 'zakładkę sytuacji', 'zakładki sytuacji', 'zakładek sytuacji')}${b.length ? ', ' + plN(b.length, 'zakładkę liczników', 'zakładki liczników', 'zakładek liczników') : ''}${res.skipped.length ? ` · pominięto ${res.skipped.length} jednostek spoza naszego taboru` : ''} – Ctrl+Z cofa`, 'ok');
+}
+
+/* ---------- eksport do Excela: zakładki miesiąca, układ jak w oryginale ---------- */
+async function sytuExportOrig(m, only) {
+  if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
+  let sd = sytuDays().filter(d => d.slice(0, 7) === m), ld = lkDays().filter(d => d.slice(0, 7) === m);
+  if (only) { sd = only[0] === 'y' ? [only[1]] : []; ld = only[0] === 'l' ? [only[1]] : []; }
+  if (!sd.length && !ld.length) { toast('Brak zakładek sytuacji / liczników w tym miesiącu', 'warn'); return; }
+  const wb = new ExcelJS.Workbook(); const B = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+  const HF = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8EEF6' } };
+  const fmtCellX = (cell, key) => { const f = S.fmt && S.fmt[key]; if (!f) return; if (f.bg && /^#[0-9a-f]{6}$/i.test(f.bg)) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + f.bg.slice(1).toUpperCase() } }; const ft = { ...(cell.font || {}) }; if (f.fc && /^#[0-9a-f]{6}$/i.test(f.fc)) ft.color = { argb: 'FF' + f.fc.slice(1).toUpperCase() }; if (f.b) ft.bold = true; if (f.i) ft.italic = true; if (f.u) ft.underline = true; if (f.s) ft.strike = true; if (f.fs) ft.size = Math.round(+f.fs * 0.75); cell.font = ft; };
+  for (const [kind, d] of [...ld.map(d => ['l', d]), ...sd.map(d => ['y', d])].sort((a, b) => a[1].localeCompare(b[1]) || (a[0] === 'l' ? -1 : 1))) {
+    if (kind === 'l') {
+      const L = S.lk[d] || {}; const ws = wb.addWorksheet(lkLabel(d)); [7, 22, 24, 15, 18, 18, 54].forEach((w, i) => ws.getColumn(i + 1).width = w);
+      ws.addRow([`SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA - na godz. 6:00 dnia ${lkLabel(d)}.${d.slice(0, 4)}r.`]); ws.mergeCells('A1:G1'); ws.getCell('A1').font = { bold: true, size: 14 }; ws.getCell('A1').alignment = { horizontal: 'center' };
+      ws.addRow(['Lp', 'Pojazd', 'Położenie', 'KILOMETRY', 'MOTOGODZ. CZŁON A', 'MOTOGODZ. CZŁON B', 'UWAGI']); ws.addRow([]); ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(c => ws.mergeCells(`${c}2:${c}3`));
+      for (const r of [2, 3]) ws.getRow(r).eachCell({ includeEmpty: true }, c => { c.font = { bold: true }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; c.border = B; c.fill = HF; });
+      for (const r of lkRows(d)) {
+        if (r.lbl) { const x = ws.addRow([r.lbl]); ws.mergeCells(`A${x.number}:G${x.number}`); x.getCell(1).font = { bold: true }; x.getCell(1).alignment = { horizontal: 'center' }; continue; }
+        const g = k => (lkNoMg(r, k) ? '' : (L.rows && L.rows[r.id] && L.rows[r.id][k]) || ''); const num = k => /^\d+$/.test(g(k)) ? +g(k) : g(k);
+        const x = ws.addRow([r.lp + '.', sytuSer(r.id) + ' - ' + r.id.replace(/^.*-/, ''), g('pol'), num('km'), num('ma'), num('mb'), g('uw')]);
+        x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.alignment = { horizontal: i >= 4 && i <= 6 ? 'right' : i === 7 ? 'left' : 'center', vertical: 'middle' }; if (i >= 4 && i <= 6) c.numFmt = '#,##0'; if ((i === 5 || i === 6) && isElecVeh(r.id)) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF1F5' } }; fmtCellX(c, `s|LK ${d}|${r.id}|${['lp', 'veh', 'pol', 'km', 'ma', 'mb', 'uw'][i - 1]}`); });
+        x.getCell(2).font = { ...(x.getCell(2).font || {}), bold: true }; x.height = 20; x.getCell(7).alignment = { ...x.getCell(7).alignment, wrapText: true };
+      }
+      ws.views = [{ state: 'frozen', ySplit: 3 }]; ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, horizontalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }; ws.pageSetup.printTitlesRow = '2:3';
+    } else {
+      const ws = wb.addWorksheet(d.slice(8) + (sd.filter(x => x.slice(8) === d.slice(8)).length > 1 ? '.' + d.slice(5, 7) : '')); [5, 12, 10, 13, 8, 13, 13, 50, 20, 90].forEach((w, i) => ws.getColumn(i + 1).width = w);
+      const nd = addDays(d, 1); ws.getCell('A1').value = 'SYTUACJA TABOROWA PRS GDYNIA'; ws.getCell('A1').font = { bold: true, size: 16 };
+      ws.getCell('J1').value = `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r`; ws.getCell('J1').font = { bold: true, size: 14 }; ws.getCell('J1').alignment = { horizontal: 'right' };
+      ws.addRow(['Lp', 'Pojazd', '', 'Termin "PK"', '', '"P2"', 'Mycie  "PUC4"', 'PRACA / USTERKA / REZERWA / PO', 'Położenie', 'UWAGI']); ws.addRow(['', 'Seria', 'Numer', 'Dzień', 'Godz', '', '', '', '', '']); ws.addRow(['', 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      ws.mergeCells('B2:C2'); ws.mergeCells('D2:E2'); ['A', 'F', 'G', 'H', 'I', 'J'].forEach(c => ws.mergeCells(`${c}2:${c}3`));
+      for (const r of [2, 3, 4]) ws.getRow(r).eachCell({ includeEmpty: true }, c => { c.font = { bold: true }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; c.border = B; c.fill = HF; });
+      let g = -1;
+      for (const r of sytuRows(d)) {
+        if (r.lbl) continue;
+        if (r.hala) { if (r.n === 1) { const x = ws.addRow([`${r.hala} RZUT - HALA`]); ws.mergeCells(`A${x.number}:J${x.number}`); x.getCell(1).font = { bold: true }; x.getCell(1).alignment = { horizontal: 'center' }; }
+          const txt = SYTU_F.map(k => sytuGet(d, r, k)).filter(Boolean).join(' · '); const x = ws.addRow([r.n, txt]); ws.mergeCells(`B${x.number}:J${x.number}`); x.eachCell({ includeEmpty: true }, c => c.border = B); continue; }
+        if (r.grp !== g && g !== -1) ws.addRow([]); g = r.grp;
+        const v = k => sytuGet(d, r, k); const num = r.id.replace(/^.*-/, '');
+        const x = ws.addRow([r.lp, sytuSer(r.id), /^\d+$/.test(num) ? +num : num, v('pd'), v('pg'), v('p2'), v('puc'), v('pr'), v('pol'), v('uw')]);
+        x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i >= 8 }; fmtCellX(c, `s|SYTU ${d}|${r.id}|${['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'][i - 1]}`); }); x.height = 26;
+        if (!x.getCell(2).font || !x.getCell(2).font.color) x.getCell(2).font = x.getCell(3).font = { bold: true, ...(MECH.avail(r.id, d) === 'CH' ? { color: { argb: 'FFD4001A' } } : {}) };
+      }
+      ws.views = [{ state: 'frozen', ySplit: 4 }]; ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, horizontalCentered: true, margins: { left: 0.2, right: 0.2, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }; ws.pageSetup.printTitlesRow = '2:4';
+    }
+  }
+  const buf = await wb.xlsx.writeBuffer();
+  const ok = await saveBlob(only ? `${only[0] === 'l' ? 'Liczniki_' + lkLabel(only[1]) : 'Sytuacja_taborowa_' + sytuLabel(only[1])}.xlsx`.replace(/[\/:]/g, '-') : plAscii(`Sytuacja_taborowa_${monName(m)}_${m.slice(0, 4)}.xlsx`), new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  if (ok) { toast(`Zapisano do Excela: ${plN(sd.length, 'sytuacja', 'sytuacje', 'sytuacji')}${ld.length ? ', ' + plN(ld.length, 'zakładka liczników', 'zakładki liczników', 'zakładek liczników') : ''}`, 'ok'); logChange('Eksport sytuacji taborowej'); }
+}
+
+/* ---------- druk sytuacji / liczników: 1 strona A4 pionowo ---------- */
+function sytuPrintHtml(kind, d) {
+  const E = x => esc(String(x ?? ''));
+  const st = (fk, extra) => { const f = S.fmt && S.fmt[fk]; let z = extra || ''; if (f) { if (f.bg) z += `background:${f.bg};`; if (f.fc) z += `color:${f.fc};`; if (f.b) z += 'font-weight:700;'; if (f.i) z += 'font-style:italic;'; if (f.u || f.s) z += `text-decoration:${f.u ? 'underline ' : ''}${f.s ? 'line-through' : ''};`; } return z ? ` style="${z}"` : ''; };
+  let head, body = '', cols, title;
+  if (kind === 'l') {
+    const L = S.lk[d] || {}; const od = L.od || addDays(d, -1); const fn = 'LK ' + d;
+    title = `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ${plDate(od).slice(0, 5)}-${plDate(d)}r.`;
+    cols = [5, 17, 17, 13, 12, 12, 24];
+    head = '<tr><th>Lp</th><th>Pojazd</th><th>Położenie</th><th>KILOMETRY</th><th>MOTOGODZ.<br>CZŁON A</th><th>MOTOGODZ.<br>CZŁON B</th><th>UWAGI</th></tr>';
+    for (const r of lkRows(d)) {
+      if (r.lbl) { body += `<tr class="lbl"><td colspan="7">${E(r.lbl)}</td></tr>`; continue; }
+      const g = k => lkNoMg(r, k) ? '' : lkGet(d, r, k); const n = k => /^\d+$/.test(g(k)) ? NF0.format(+g(k)) : E(g(k));
+      const fk = k => `s|${fn}|${r.id}|${k}`; const ch = MECH.avail(r.id, d) === 'CH' ? 'color:#d4001a;' : '';
+      body += `<tr><td class="c"${st(fk('lp'))}>${r.lp}.</td><td class="c b"${st(fk('veh'), ch)}>${E(sytuSer(r.id) + ' - ' + r.id.replace(/^.*-/, ''))}</td><td class="c"${st(fk('pol'))}>${E(g('pol'))}</td><td class="r"${st(fk('km'))}>${n('km')}</td>` +
+        ['ma', 'mb'].map(k => lkNoMg(r, k) ? '<td class="na"></td>' : `<td class="r"${st(fk(k))}>${n(k)}</td>`).join('') + `<td${st(fk('uw'))}>${E(g('uw'))}</td></tr>`;
+    }
+  } else {
+    const nd = addDays(d, 1); const fn = 'SYTU ' + d;
+    title = `SYTUACJA TABOROWA PRS GDYNIA <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+    cols = [3.5, 7, 6, 8, 5, 8, 8, 21, 11, 22.5];
+    head = '<tr><th rowspan="2">Lp</th><th colspan="2">Pojazd</th><th colspan="2">Termin „PK”</th><th rowspan="2">„P2”</th><th rowspan="2">Mycie „PUC4”</th><th rowspan="2">PRACA / USTERKA / REZERWA / PO</th><th rowspan="2">Położenie</th><th rowspan="2">UWAGI</th></tr><tr><th>Seria</th><th>Numer</th><th>Dzień</th><th>Godz.</th></tr>';
+    let g = -1;
+    for (const r of sytuRows(d)) {
+      if (r.lbl) { body += `<tr class="lbl"><td colspan="10">${E(r.lbl)}</td></tr>`; g = r.grp; continue; }
+      if (r.hala) { body += `<tr><td class="c">${r.n}</td><td colspan="9">${E(SYTU_F.map(k => sytuGet(d, r, k)).filter(Boolean).join(' · '))}</td></tr>`; continue; }
+      const fk = k => `s|${fn}|${r.id}|${k}`; const ch = MECH.avail(r.id, d) === 'CH' ? 'color:#d4001a;' : '';
+      body += `<tr><td class="c"${st(fk('lp'))}>${r.lp}</td><td class="c b"${st(fk('ser'), ch)}>${E(sytuSer(r.id))}</td><td class="c b"${st(fk('nr'), ch)}>${E(r.id.replace(/^.*-/, ''))}</td>` +
+        ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'].map(k => `<td class="${k === 'uw' || k === 'pr' ? 'w' : 'c'}"${st(fk(k))}>${E(sytuGet(d, r, k))}</td>`).join('') + '</tr>';
+    }
+  }
+  return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${kind === 'l' ? 'Liczniki ' + lkLabel(d) : 'Sytuacja ' + sytuLabel(d)}</title><style>
+@page{size:A4 portrait;margin:7mm}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Calibri,'Segoe UI',Arial,sans-serif}
+#pg{width:196mm;transform-origin:0 0}
+h1{font-size:13pt;margin:0 0 2mm;text-align:center;font-weight:800;letter-spacing:.2px}
+h1 .dt{display:inline-block;margin-left:8px;padding:0 8px;border-radius:5px;background:#d4001a;color:#fff}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7.6pt;line-height:1.15}
+th{background:#e8eef6;font-weight:800;border:.6pt solid #555;padding:1px 2px;text-align:center;vertical-align:middle}
+td{border:.5pt solid #777;padding:0 2px;vertical-align:middle;overflow-wrap:anywhere;height:var(--rh,5mm)}
+tbody tr{height:var(--rh,5mm);page-break-inside:avoid;break-inside:avoid}
+td>.x{height:calc(var(--rh,5mm) - 1px);display:flex;align-items:center;justify-content:flex-start;overflow:hidden;line-height:1.08}
+td>.x{justify-content:center;text-align:center}
+td>.x>span{display:block;max-width:100%}
+td,td.c,td.r,td.w{text-align:center}td.b{font-weight:700}
+td.na{background:#eef1f5}
+tr.lbl td{background:#f2f4f7;font-weight:800;text-align:center}
+tr.gap{height:1.6mm}tr.gap td{border-left:0;border-right:0;height:1.6mm;padding:0}
+.foot{margin-top:1.5mm;font-size:6.5pt;color:#666;text-align:right}
+</style></head><body><div id="pg"><h1>${title}</h1><table><colgroup>${cols.map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div><script>(function(){
+var MM=96/25.4;
+function fit(){
+  var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows);
+  var gaps=rows.filter(function(r){return r.className==='gap'}).length,n=rows.length-gaps;
+  var used=pg.querySelector('h1').offsetHeight+pg.querySelector('thead').offsetHeight+pg.querySelector('.foot').offsetHeight+3*MM;
+  var avail=276*MM-used,rh=Math.max(3.6*MM,Math.min(6.2*MM,(avail-gaps*1.6*MM)/n));
+  document.documentElement.style.setProperty('--rh',rh.toFixed(2)+'px');
+  rows.forEach(function(r){if(r.className==='gap')return;[].forEach.call(r.cells,function(td){
+    var x=td.firstChild;if(!x||x.className!=='x'){x=document.createElement('div');x.className='x';var sp=document.createElement('span');while(td.firstChild)sp.appendChild(td.firstChild);x.appendChild(sp);td.appendChild(x);}
+    var sp=x.firstChild,fs=parseFloat(getComputedStyle(td).fontSize);sp.style.fontSize='';
+    for(var i=0;i<14&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.92;sp.style.fontSize=fs.toFixed(2)+'px';}
+  });});
+}
+fit();window.addEventListener('beforeprint',fit);})();<\/script></body></html>`;
+}
+function sytuPrint(kind, d) {
+  if (!d) return; if (curTabKey() !== kind + ':' + d) { openTab(kind + ':' + d); }
+  const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; let html = null;
+  try { if (sh && sh.wrap && sh.wrap.isConnected) { const nd = addDays(d, 1); const od = (S.lk[d] || {}).od || addDays(d, -1);
+    const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `SYTUACJA TABOROWA PRS GDYNIA <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+    html = ssPrintSnapshot(sh, t, kind === 'l' ? 'Liczniki ' + lkLabel(d) : 'Sytuacja ' + sytuLabel(d)); } } catch (e) { html = null; }
+  if (!html) html = sytuPrintHtml(kind, d);
+  const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1';
+  document.body.append(fr); const doc = fr.contentDocument; doc.open(); doc.write(html); doc.close();
+  const go = () => {
+    try {
+      const back = () => { const sh = SimpleSheet.active; if (document.activeElement === fr || document.activeElement === document.body || !document.activeElement) { if (sh && sh.wrap && sh.wrap.isConnected) sh.wrap.focus({ preventScroll: true }); else if (typeof refocus === 'function') refocus(); } };
+      try { fr.contentWindow.addEventListener('afterprint', () => setTimeout(() => { back(); fr.remove(); }, 50)); } catch (e) { }
+      fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(back, 0);
+    } catch (e) { toast('Drukowanie zablokowane w tym oknie – użyj „📤 Excel (ta zakładka)” i drukuj z Excela', 'warn'); }
+    setTimeout(() => { if (fr.isConnected) fr.remove(); }, 60000);
+  };
+  setTimeout(go, 120); logChange('Druk ' + (kind === 'l' ? 'liczników ' + lkLabel(d) : 'sytuacji ' + sytuLabel(d)));
+}
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p' && S.view === 'grid') { const k = curTabKey(); if (/^[yl]:/.test(k)) { e.preventDefault(); e.stopPropagation(); sytuPrint(k[0], k.slice(2)); } } }, true);
+
+/* nowy miesiąc → automatycznie zakładki SYTUACJA (kopia ostatniej) i LICZNIKI (na 1. dzień, z podpowiedziami) */
+function sytuAutoMonth(m) {
+  if (!/^\d{4}-\d\d$/.test(m) || (typeof LIVE !== 'undefined' && LIVE.mode === 'view')) return false;
+  sytuInit(); let ch = false; const d = m + '-01';
+  if (!S.prace.some(p => pracaDates(p).some(x => x.startsWith(m)))) return false;
+  const sd = sytuDays(); if (!sd.some(x => x.startsWith(m))) { const prev = sd.filter(x => x < d).pop(); if (prev && prev.slice(0, 7) < m) { S.sytu[d] = sytuSoften(JSON.parse(JSON.stringify(S.sytu[prev]))); S.sytu[d]._auto = 1; sytuFmtCopy('SYTU ' + prev, 'SYTU ' + d, false); ch = true; } }
+  const ld = lkDays(); if (!ld.some(x => x.startsWith(m))) { const pl = ld.filter(x => x < d).pop(); if (pl && pl.slice(0, 7) < m) { S.lk[d] = { od: addDays(d, -1), rows: {}, _auto: 1 }; sytuFmtCopy('LK ' + pl, 'LK ' + d, false, k => !/\|(km|ma|mb)$/.test(k)); ch = true; } }
+  if (ch) { save(); toast(`${monName(m)}: dodano zakładki SYTUACJA i LICZNIKI (przeniesione z poprzedniego miesiąca – 🗑 usuwa)`, 'ok'); logChange('Sytuacja/liczniki – nowy miesiąc ' + m); }
+  return ch;
+}
+
+/* ---------- wydruk = wierne odwzorowanie arkusza z programu (te same czcionki, kolory, pogrubienia, wyśrodkowanie, równe wiersze) ---------- */
+function ssPrintSnapshot(sheet, titleHtml, docTitle) {
+  const tbl = sheet.wrap.querySelector('table.grid'); if (!tbl) return null;
+  const HL = ['insel', 'cur', 'colhl', 'rowhl', 'colhov', 'rowhov', 'xlfp', 'srch', 'hit', 'syau', 'sydf'];
+  const saved = []; for (const el of tbl.querySelectorAll('td,th')) { const cl = HL.filter(c => el.classList.contains(c)); if (cl.length) { saved.push([el, cl]); el.classList.remove(...cl); } }
+  const trs = [...tbl.querySelectorAll('tr')]; const rowsOn = trs.map(tr => tr.classList.contains('rowhl') || tr.classList.contains('cur'));
+  trs.forEach(tr => tr.classList.remove('rowhl', 'cur'));
+  const colW = [...tbl.querySelectorAll('colgroup col')].map(c => parseFloat(c.style.width) || 0); const totW = colW.reduce((a, b) => a + b, 0) || 1;
+  const k = (191 * 96 / 25.4) / totW; // skala: szerokość arkusza → szerokość kartki A4 (196 mm)
+  const st = (el, isTh) => { const c = getComputedStyle(el); const fs = parseFloat(c.fontSize) || 14;
+    const bd = side => { const w = parseFloat(c['border' + side + 'Width']) || 0; return w ? `border-${side.toLowerCase()}:${Math.max(0.6, w * k * 1.6).toFixed(2)}px solid ${c['border' + side + 'Color']};` : ''; };
+    let bg = c.backgroundColor; if (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = isTh ? '#e4e8ee' : '#fff';
+    return { css: `font-family:${c.fontFamily.replace(/"/g, "'")};font-weight:${c.fontWeight};font-style:${c.fontStyle};color:${c.color};background:${bg};text-decoration:${c.textDecorationLine === 'none' ? 'none' : c.textDecorationLine};${bd('Top')}${bd('Bottom')}${bd('Left')}${bd('Right')}`, fs }; };
+  let head = '';
+  for (const tr of tbl.querySelectorAll('thead tr')) { if (tr.classList.contains('h0')) continue;
+    head += '<tr>' + [...tr.cells].map(th => { const x = st(th, true); return `<th${th.colSpan > 1 ? ` colspan="${th.colSpan}"` : ''}${th.rowSpan > 1 ? ` rowspan="${th.rowSpan}"` : ''} data-fs="${x.fs}" style="${x.css}">${th.innerHTML.replace(/<(?!br\b)[^>]+>/gi, '')}</th>`; }).join('') + '</tr>'; }
+  let body = '', n = 0;
+  for (const tr of tbl.querySelectorAll('tbody tr')) { n++;
+    if (tr.classList.contains('sylbl')) { const t = (tr.querySelector('.sylt') || tr).textContent.trim(); body += `<tr class="glbl"><td colspan="${colW.length}" data-fs="22"><div class="x"><span>${esc(t)}</span></div></td></tr>`; continue; }
+    body += '<tr>' + [...tr.cells].map(td => { const x = st(td, false); const hint = td.querySelector('.syhint'); const txt = hint ? '' : (td.querySelector('.syna') ? '—' : td.textContent.replace(/▾/g, '').trim());
+      return `<td${td.colSpan > 1 ? ` colspan="${td.colSpan}"` : ''} data-fs="${x.fs}" style="${x.css}"><div class="x"><span>${esc(txt)}</span></div></td>`; }).join('') + '</tr>'; }
+  const rowH = parseFloat(getComputedStyle(tbl.querySelector('tbody tr td') || tbl).height) || 40;
+  const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').trim(); const wmCss = /^url\(/.test(wm) && !/<\/style/i.test(wm) ? `.tw::after{content:"";position:absolute;inset:0;pointer-events:none;background:${wm} center 52%/62% no-repeat;opacity:.08;mix-blend-mode:multiply}` : '';
+  for (const [el, cl] of saved) el.classList.add(...cl); trs.forEach((tr, i) => { if (rowsOn[i]) tr.classList.add('rowhl'); });
+  return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>
+@page{size:A4 portrait;margin:7mm}
+*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{margin:0;padding:0;background:#fff}
+#pg{width:196mm;border:2.4px solid #1d2b3e;border-radius:2mm;padding:1.6mm 1.6mm 0}
+table{outline:1.8px solid #1d2b3e;outline-offset:-1px}
+.tw{position:relative}
+${wmCss}
+h1{margin:0 0 2.2mm;text-align:center;font:800 13pt "Segoe UI",Arial,sans-serif;color:#006600;letter-spacing:.2px}
+h1 .dt{display:inline-block;margin-left:8px;padding:0 9px;border-radius:6px;background:#d4001a;color:#fff}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{text-align:center!important;vertical-align:middle!important;padding:0 1.5px;overflow:hidden}
+th{line-height:1.1;padding:1px 1.5px}
+tbody tr{page-break-inside:avoid;break-inside:avoid}
+td>.x{display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;line-height:1.08}
+td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
+.foot{margin-top:1.5mm;font:6.5pt "Segoe UI",Arial,sans-serif;color:#777;text-align:right}
+tr.glbl td{background:#dfe6f0;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:2.2px solid #33435a}
+</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
+<script>(function(){var K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
+function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
+ [].forEach.call(pg.querySelectorAll('th'),function(th){th.style.fontSize=(parseFloat(th.dataset.fs)*K*1.35).toFixed(2)+'px';});
+ var used=pg.querySelector('h1').offsetHeight+pg.querySelector('thead').offsetHeight+pg.querySelector('.foot').offsetHeight+6*MM;
+ var rh=Math.max(3.4*MM,(279*MM-used)/n),f=Math.min(K*1.5,rh/RH*1.55);
+ rows.forEach(function(r){r.style.height=rh.toFixed(2)+'px';[].forEach.call(r.cells,function(td){var x=td.firstChild,sp=x.firstChild,fs=parseFloat(td.dataset.fs)*f;td.style.height=rh.toFixed(2)+'px';x.style.height=(rh-1).toFixed(2)+'px';sp.style.fontSize=fs.toFixed(2)+'px';
+  for(var i=0;i<16&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.92;sp.style.fontSize=fs.toFixed(2)+'px';}});});
+}
+fit();window.addEventListener('beforeprint',fit);})();<\/script></body></html>`;
+}
+
+/* ====================== ARKUSZE: dodatkowe funkcje jak w Excelu ======================
+   Ctrl+H znajdź i zamień · Ctrl+F znajdź · Ctrl+R wypełnij w prawo · F4 powtórz ostatni wpis
+   Ctrl+Enter wpis do zaznaczenia · uchwyt wypełniania (kwadracik w rogu) · szerokość kolumn (przeciągnij krawędź nagłówka, dwuklik = domyślna) */
+const ssKind = sh => String((sh.cfg && (sh.cfg.fmtName || sh.cfg.name)) || '').replace(/\s+\d{4}-\d\d(-\d\d)?$/, '').trim();
+function ssApplyW(sh) {
+  const W = (S.ssW || {})[ssKind(sh)] || {}; const cols = sh.cols; if (!cols) return;
+  for (const c of cols) { if (c._w0 == null) c._w0 = c.w; c.w = W[c.k] ? W[c.k] : c._w0; }
+  let left = 0; for (const c of cols) if (c.fz) { c.left = left; left += c.w; }
+}
+async function ssReplace(sh, findOnly) {
+  const what = await uiPrompt(findOnly ? 'Znajdź:' : 'Znajdź (w zaznaczeniu, a gdy zaznaczona jest jedna komórka – w całym arkuszu):', SimpleSheet._find || ''); if (!what) return;
+  SimpleSheet._find = what; const re = new RegExp(what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  if (findOnly) {
+    const R0 = sh.rows, C0 = sh.cols, N = R0.length * C0.length; let i0 = sh.sel.r * C0.length + sh.sel.c;
+    for (let s = 1; s <= N; s++) { const i = (i0 + s) % N, r = Math.floor(i / C0.length), c = i % C0.length; const x = sh.cfg.cell(R0[r], C0[c], r) || {}; const t = x.text != null ? String(x.text) : String(x.html || '').replace(/<[^>]+>/g, ''); if (x.html && /syhint/.test(x.html)) continue; re.lastIndex = 0; if (re.test(t)) { sh.setSel(r, c); if (sh.vis) sh.vis(); toast(`Znaleziono „${what}” (Ctrl+F – dalej)`); return; } }
+    toast(`Nie znaleziono „${what}”`, 'warn'); return;
+  }
+  const to = await uiPrompt(`Zamień „${what}” na:`, ''); if (to == null) return;
+  let cs = sh.cells(); if (cs.length <= 1) { cs = []; sh.rows.forEach((row, r) => sh.cols.forEach((col, c) => cs.push({ row, col, r, c }))); }
+  const ch = []; for (const x of cs) { if (!sh.canEdit(x.row, x.col)) continue; const cur = String(sh.val(x.row, x.col) ?? ''); re.lastIndex = 0; if (!cur || !re.test(cur)) continue; re.lastIndex = 0; ch.push({ row: x.row, col: x.col, v: cur.replace(re, () => to) }); }
+  const n = ch.length ? sh.set(ch, `${sh.cfg.name}: zamień „${what}” → „${to}”`) : 0; toast(ch.length ? `Zamieniono w ${n || ch.length} kom. (Ctrl+Z cofa)` : `Nie znaleziono „${what}”`, ch.length ? 'ok' : 'warn');
+}
+function ssFillHandle(sh) {
+  if (!sh.wrap || !sh.wrap.isConnected) return; let el = sh._fh;
+  if (!el) { el = sh._fh = h('div', { class: 'ssfh', title: 'Przeciągnij, aby wypełnić (jak w Excelu)' }); el.addEventListener('mousedown', e => ssFillStart(sh, e)); }
+  const tbl = sh.wrap.querySelector('table.grid'); if (!tbl) { el.remove(); return; }
+  if (el.parentNode !== sh.wrap) sh.wrap.append(el);
+  const { r1, c1 } = sh.rect(); const td = sh.tds && sh.tds[r1] && sh.tds[r1][c1]; if (!td || sh.ed) { el.style.display = 'none'; return; }
+  el.style.display = 'block'; el.style.left = (td.offsetLeft + td.offsetWidth - 5) + 'px'; el.style.top = (td.offsetTop + td.offsetHeight - 5) + 'px';
+}
+function ssFillStart(sh, ev) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return;
+  ev.preventDefault(); ev.stopPropagation(); const src = sh.rect(); let tgt = { ...src };
+  const mark = () => { $$('.ssfp', sh.wrap).forEach(x => x.classList.remove('ssfp')); for (let r = tgt.r0; r <= tgt.r1; r++) for (let c = tgt.c0; c <= tgt.c1; c++) sh.tds[r]?.[c]?.classList.add('ssfp'); };
+  const mv = e => { const td = document.elementFromPoint(e.clientX, e.clientY); const t = td && td.closest && td.closest('td[data-r]'); if (!t || !sh.wrap.contains(t)) return; const r = +t.dataset.r, c = +t.dataset.c;
+    const dr = r > src.r1 ? r - src.r1 : r < src.r0 ? r - src.r0 : 0, dc = c > src.c1 ? c - src.c1 : c < src.c0 ? c - src.c0 : 0;
+    tgt = { ...src }; if (Math.abs(dr) >= Math.abs(dc)) { if (dr > 0) tgt.r1 = r; else if (dr < 0) tgt.r0 = r; } else { if (dc > 0) tgt.c1 = c; else if (dc < 0) tgt.c0 = c; } mark(); };
+  const up = () => { document.removeEventListener('mousemove', mv, true); document.removeEventListener('mouseup', up, true); $$('.ssfp', sh.wrap).forEach(x => x.classList.remove('ssfp'));
+    if (tgt.r0 === src.r0 && tgt.r1 === src.r1 && tgt.c0 === src.c0 && tgt.c1 === src.c1) return;
+    const H = src.r1 - src.r0 + 1, Wd = src.c1 - src.c0 + 1, ch = [];
+    for (let r = tgt.r0; r <= tgt.r1; r++) for (let c = tgt.c0; c <= tgt.c1; c++) { if (r >= src.r0 && r <= src.r1 && c >= src.c0 && c <= src.c1) continue;
+      const sr = src.r0 + (((r - src.r0) % H) + H) % H, sc = src.c0 + (((c - src.c0) % Wd) + Wd) % Wd; const row = sh.rows[r], col = sh.cols[c]; if (!row || !col || !sh.canEdit(row, col)) continue; ch.push({ row, col, v: sh.val(sh.rows[sr], sh.cols[sc]) }); }
+    Object.assign(sh.sel, { ar: tgt.r0, ac: tgt.c0, r: tgt.r1, c: tgt.c1 });
+    if (ch.length) { const n = sh.set(ch, sh.cfg.name + ': wypełnienie'); toast(`Wypełniono ${n || ch.length} kom. (Ctrl+Z cofa)`, 'ok'); } else sh.paint(); };
+  document.addEventListener('mousemove', mv, true); document.addEventListener('mouseup', up, true);
+}
+(function () {
+  const P = SimpleSheet.prototype; const _key = P.key, _render = P.render, _paint = P.paint, _build = P.build;
+  P.render = function () { ssApplyW(this); _render.apply(this, arguments); ssFillHandle(this); };
+  P.paint = function () { _paint.apply(this, arguments); ssFillHandle(this); };
+  P.key = function (e) {
+    if (!this.ed && !uiModalOpen()) {
+      const ctrl = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
+      if (ctrl && !e.altKey && !e.shiftKey && k === 'h') { e.preventDefault(); e.stopPropagation(); ssReplace(this); return; }
+      if (ctrl && !e.altKey && !e.shiftKey && k === 'f') { e.preventDefault(); e.stopPropagation(); ssReplace(this, true); return; }
+      if (ctrl && !e.altKey && !e.shiftKey && k === 'r') { e.preventDefault(); e.stopPropagation(); const { r0, r1, c0, c1 } = this.rect(); const ch = []; for (let r = r0; r <= r1; r++) { const src = this.val(this.rows[r], this.cols[c0]); for (let c = c0 + 1; c <= c1; c++) if (this.canEdit(this.rows[r], this.cols[c])) ch.push({ row: this.rows[r], col: this.cols[c], v: src }); } if (ch.length) this.set(ch, this.cfg.name + ': wypełnij w prawo'); return; }
+      if (e.key === 'F4' && this._last != null) { e.preventDefault(); e.stopPropagation(); const cs = this.cells().filter(x => this.canEdit(x.row, x.col)); if (cs.length) { const n = this.set(cs.map(x => ({ row: x.row, col: x.col, v: this._last })), this.cfg.name + ': powtórz wpis'); toast(`Powtórzono „${this._last}” w ${n || cs.length} kom.`, 'ok'); } return; }
+    }
+    return _key.apply(this, arguments);
+  };
+  P.build = function () {
+    _build.apply(this, arguments); const sh = this;
+    // szerokość kolumn: przeciągnij prawą krawędź nagłówka; dwuklik = szerokość domyślna
+    const edge = e => { const th = e.target.closest && e.target.closest('th[data-hc]'); if (!th) return null; const b = th.getBoundingClientRect(); return e.clientX > b.right - 7 ? th : (e.clientX < b.left + 5 && th.previousElementSibling && th.previousElementSibling.dataset.hc != null ? th.previousElementSibling : null); };
+    this.wrap.addEventListener('mousemove', e => { if (sh._rs) return; sh.wrap.classList.toggle('ssrs', !!edge(e)); });
+    this.wrap.addEventListener('mousedown', e => { const th = e.button === 0 && edge(e); if (!th) return; e.preventDefault(); e.stopPropagation(); const ci = +th.dataset.hc, col = sh.cols[ci]; if (!col) return; const x0 = e.clientX, w0 = col.w; const tbl = sh.wrap.querySelector('table.grid'); const cg = tbl && tbl.querySelectorAll('colgroup col')[ci]; const tw0 = tbl ? parseFloat(tbl.style.width) || 0 : 0; sh._rs = 1;
+      const mv = ev => { const w = Math.max(30, Math.round(w0 + (ev.clientX - x0))); col.w = w; if (cg) cg.style.width = w + 'px'; if (tbl && tw0) tbl.style.width = (tw0 + w - w0) + 'px'; };
+      const up = () => { document.removeEventListener('mousemove', mv, true); document.removeEventListener('mouseup', up, true); sh._rs = 0; S.ssW = S.ssW || {}; const K = ssKind(sh); S.ssW[K] = S.ssW[K] || {}; S.ssW[K][col.k] = col.w; save(); sh.render(); toast(`Szerokość kolumny: ${col.w} px (dwuklik na krawędzi – domyślna)`); };
+      document.addEventListener('mousemove', mv, true); document.addEventListener('mouseup', up, true); }, true);
+    this.wrap.addEventListener('dblclick', e => { const th = edge(e); if (!th) return; e.preventDefault(); e.stopPropagation(); const col = sh.cols[+th.dataset.hc]; const K = ssKind(sh); if (S.ssW && S.ssW[K] && col) { delete S.ssW[K][col.k]; save(); sh.render(); toast('Szerokość domyślna'); } }, true);
+  };
+})();
+
+/* ====================== POBIERANIE: PDF / Excel (ta zakładka albo cały miesiąc) ====================== */
+function sytuDlDialog(key) {
+  const kind = key[0], d = key.slice(2), m = d.slice(0, 7);
+  const sd = sytuDays().filter(x => x.startsWith(m)), ld = lkDays().filter(x => x.startsWith(m));
+  const lbl = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d);
+  const prevFocus = document.activeElement; let ov;
+  const close = () => { ov.remove(); try { prevFocus && prevFocus.focus({ preventScroll: true }); } catch (e) { } };
+  const B = (t, sub, f) => h('button', { class: 'btn sydlb', onclick: () => { close(); f(); } }, h('b', {}, t), h('small', {}, sub));
+  const box = h('div', { class: 'uidlg sydlg', tabindex: '-1' },
+    h('div', { class: 'uimsg' }, h('b', {}, 'Pobierz sytuację taborową'), h('div', { class: 'sub' }, 'Plik zapisze się na komputerze (np. na pulpicie / w Pobranych) – możesz go wysłać mailem.')),
+    h('div', { class: 'sydlgrid' },
+      B('📄 PDF – ta zakładka', lbl + ' · 1 strona A4 pionowo', () => sytuPdf([key], (kind === 'l' ? 'Liczniki_' + lkLabel(d) : 'Sytuacja_taborowa_' + sytuLabel(d)))),
+      B('📄 PDF – cały miesiąc', `${monName(m)} ${m.slice(0, 4)}: ${sd.length} sytuacji + ${ld.length} liczniki · każda zakładka na osobnej stronie A4`, () => sytuPdf(sytuMonthKeys(m), `Sytuacja_taborowa_${monName(m)}_${m.slice(0, 4)}`)),
+      B('📊 Excel – ta zakładka', lbl + ' · ustawiony do druku A4 pionowo', () => sytuExport(m, [kind, d])),
+      B('📊 Excel – cały miesiąc', `${monName(m)} ${m.slice(0, 4)}: wszystkie zakładki sytuacji + liczniki w jednym pliku`, () => sytuExport(m))),
+    h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: close }, 'Anuluj')));
+  ov = h('div', { class: 'uiov' }, box);
+  ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } });
+  ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+  document.body.append(ov); setTimeout(() => { const f = box.querySelector('.sydlb'); f && f.focus(); }, 0);
+}
+function sytuMonthKeys(m) {
+  return [...lkDays().filter(d => d.startsWith(m)).map(d => 'l:' + d), ...sytuDays().filter(d => d.startsWith(m)).map(d => 'y:' + d)]
+    .sort((a, b) => a.slice(2).localeCompare(b.slice(2)) || (a[0] === 'l' ? -1 : 1));
+}
+function sytuSnapHtml(key) {
+  const kind = key[0], d = key.slice(2);
+  if (curTabKey() !== key) openTab(key);
+  const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) return null;
+  const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
+  const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `SYTUACJA TABOROWA PRS GDYNIA <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+  return ssPrintSnapshot(sh, t, kind === 'l' ? 'Liczniki ' + lkLabel(d) : 'Sytuacja ' + sytuLabel(d));
+}
+// strona A4 (794×1123 px) → obraz JPEG przez SVG foreignObject (bez internetu, bez bibliotek)
+async function a4PageJpeg(html, scale) {
+  const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true');
+  fr.style.cssText = 'position:fixed;left:-3000px;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none';
+  document.body.append(fr);
+  try {
+    const doc = fr.contentDocument; doc.open(); doc.write(html.replace('<body>', '<body style="padding:7mm;width:210mm;height:297mm;overflow:hidden">')); doc.close();
+    await new Promise(r => setTimeout(r, 60)); try { await doc.fonts.ready; } catch (e) { }
+    try { fr.contentWindow.dispatchEvent(new Event('beforeprint')); } catch (e) { }
+    for (const sc of doc.querySelectorAll('script')) sc.remove();
+    const xml = new XMLSerializer().serializeToString(doc.documentElement);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><foreignObject x="0" y="0" width="794" height="1123">${xml}</foreignObject></svg>`;
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
+    const c = document.createElement('canvas'); c.width = Math.round(794 * scale); c.height = Math.round(1123 * scale);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height };
+  } finally { fr.remove(); }
+}
+// minimalny PDF: każda strona = obraz JPEG na całym A4 (595×842 pt)
+function pdfFromJpegs(pages, title) {
+  const enc = new TextEncoder(); const parts = []; let len = 0; const off = [];
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, body) => { off[n] = len; put(`${n} 0 obj\n`); for (const b of [].concat(body)) put(b); put('\nendobj\n'); };
+  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  const N = pages.length, kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
+  obj(1, `<< /Type /Catalog /Pages 2 0 R >>`);
+  obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${N} >>`);
+  pages.forEach((p, i) => { const pn = 3 + i * 3, cn = pn + 1, im = pn + 2; const cs = `q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
+    obj(pn, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${cn} 0 R >>`);
+    obj(cn, [`<< /Length ${cs.length} >>\nstream\n`, cs, '\nendstream']);
+    obj(im, [`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`, p.bytes, '\nendstream']); });
+  const info = 3 + N * 3; const tt = String(title || '').replace(/[()\\]/g, '').replace(/[^\x20-\x7e]/g, c => ({ 'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z', 'Ą': 'A', 'Ć': 'C', 'Ę': 'E', 'Ł': 'L', 'Ń': 'N', 'Ó': 'O', 'Ś': 'S', 'Ź': 'Z', 'Ż': 'Z' }[c] || ''));
+  obj(info, `<< /Title (${tt}) /Producer (Dyspozytor Trakcji PRS Gdynia) >>`);
+  const xref = len; let x = `xref\n0 ${info + 1}\n0000000000 65535 f \n`; for (let n = 1; n <= info; n++) x += String(off[n]).padStart(10, '0') + ' 00000 n \n';
+  put(x + `trailer\n<< /Size ${info + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function sytuPdf(keys, name) {
+  if (!keys || !keys.length) { toast('Brak zakładek sytuacji / liczników do zapisania', 'warn'); return; }
+  const back = curTabKey(); const pages = []; const slow = keys.length > 3;
+  try {
+    for (let i = 0; i < keys.length; i++) {
+      if (slow) toast(`PDF: strona ${i + 1} z ${keys.length}…`);
+      const html = sytuSnapHtml(keys[i]); if (!html) continue;
+      pages.push(await a4PageJpeg(html, 2.2)); await new Promise(r => setTimeout(r, 0));
+    }
+  } catch (e) { toast('Nie udało się utworzyć PDF: ' + (e && e.message || e) + ' – użyj „🖨 Drukuj A4” → Zapisz jako PDF', 'err'); return; }
+  finally { if (curTabKey() !== back) openTab(back); }
+  if (!pages.length) { toast('Brak stron do zapisania', 'warn'); return; }
+  const ok = await saveBlob(plAscii(String(name)).replace(/[\\/:*?"<>|\s]/g, '-') + '.pdf', pdfFromJpegs(pages, name));
+  if (ok) { toast(`Zapisano PDF: ${pages.length} ${pages.length === 1 ? 'strona' : 'stron'} A4`, 'ok'); logChange('PDF sytuacji taborowej: ' + name); }
+}
+
+const plAscii = t => String(t).replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, c => 'acelnoszzACELNOSZZ'['ąćęłńóśźżĄĆĘŁŃÓŚŹŻ'.indexOf(c)]);
+
+/* ====================== EKSPORT DO EXCELA = wierne odwzorowanie arkusza z programu ======================
+   te same kolumny, kolory, pogrubienia, czcionki, wyśrodkowanie, paski grup, ramka, równe wiersze; 1 strona A4 pionowo.
+   Ukryty arkusz „_dyspozytor” przechowuje formatowanie programu – ponowny import odtwarza je 1:1. */
+const cssArgb = c => { const m = String(c || '').match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/); if (!m) return null; if (m[4] != null && +m[4] < 0.05) return null; return 'FF' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join('').toUpperCase(); };
+function xlSheetFromView(wb, sh, wsName, titleRuns) {
+  const tbl = sh.wrap.querySelector('table.grid'); if (!tbl) return null;
+  const HL = ['insel', 'cur', 'colhl', 'rowhl', 'colhov', 'rowhov', 'ssfp', 'syau', 'sydf']; const saved = [];
+  for (const el of tbl.querySelectorAll('td,th,tr')) { const cl = HL.filter(c => el.classList.contains(c)); if (cl.length) { saved.push([el, cl]); el.classList.remove(...cl); } }
+  try {
+    const cols = sh.cols, N = cols.length; const fs0 = parseFloat(getComputedStyle(tbl.querySelector('tbody td') || tbl).fontSize) || 16; const sc = 11 / (fs0 * 0.75); // skala: zwykła czcionka ≈ 11 pt
+    const ws = wb.addWorksheet(wsName.slice(0, 31), { properties: { defaultRowHeight: 15 }, views: [{ state: 'frozen', ySplit: 2, xSplit: cols.filter(c => c.fz).length, showGridLines: false }] });
+    cols.forEach((c, i) => ws.getColumn(i + 1).width = Math.max(3, Math.round(c.w * sc / 7 * 10) / 10));
+    const font = (cs, extra) => { const fam = String(cs.fontFamily || '').split(',')[0].replace(/["']/g, '').trim() || 'Calibri'; const f = { name: fam, size: Math.max(6, Math.round(parseFloat(cs.fontSize) * 0.75 * sc * 2) / 2), bold: +cs.fontWeight >= 600, italic: cs.fontStyle === 'italic' }; const col = cssArgb(cs.color); if (col) f.color = { argb: col }; if (/underline/.test(cs.textDecorationLine)) f.underline = true; if (/line-through/.test(cs.textDecorationLine)) f.strike = true; return Object.assign(f, extra || {}); };
+    const bside = (cs, side) => { const w = parseFloat(cs['border' + side + 'Width']) || 0; if (!w) return undefined; const col = cssArgb(cs['border' + side + 'Color']) || 'FF7D8796'; return { style: w >= 3 ? 'thick' : w >= 2 ? 'medium' : 'thin', color: { argb: col } }; };
+    const styleCell = (cell, el, fillDef) => { const cs = getComputedStyle(el); cell.font = font(cs); const bg = cssArgb(cs.backgroundColor) || fillDef; if (bg) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } }; cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; cell.border = { top: bside(cs, 'Top'), bottom: bside(cs, 'Bottom'), left: bside(cs, 'Left') || { style: 'thin', color: { argb: 'FF7D8796' } }, right: bside(cs, 'Right') || { style: 'thin', color: { argb: 'FF7D8796' } } }; };
+    // tytuł (jak w programie: zielony napis + czerwona data)
+    ws.mergeCells(1, 1, 1, N); const t = ws.getCell(1, 1); t.value = { richText: titleRuns.map(r => ({ text: r.t, font: { name: 'Segoe UI', size: 14, bold: true, color: { argb: r.red ? 'FFD4001A' : 'FF006600' } } })) };
+    t.alignment = { horizontal: 'center', vertical: 'middle' }; t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF4EA' } }; ws.getRow(1).height = 30;
+    // nagłówek kolumn
+    const hr = tbl.querySelector('thead tr.h2s'); let r = 2;
+    if (hr) { [...hr.cells].forEach((th, i) => { const c = ws.getCell(r, i + 1); c.value = th.innerHTML.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim(); styleCell(c, th, 'FFE4E8EE'); c.font = { ...c.font, bold: true }; }); ws.getRow(r).height = Math.round(parseFloat(getComputedStyle(hr.cells[0]).height) * 0.75 * sc) || 30; }
+    const trs = [...tbl.querySelectorAll('tbody tr')]; const rowH = Math.max(15, Math.round(parseFloat(getComputedStyle(trs.find(x => !x.classList.contains('sylbl')) || trs[0] || tbl).height) * 0.75 * sc));
+    trs.forEach((tr, ri) => {
+      r++; const row = sh.rows[ri]; const xr = ws.getRow(r);
+      if (tr.classList.contains('sylbl')) { ws.mergeCells(r, 1, r, N); const c = ws.getCell(r, 1); c.value = (tr.querySelector('.sylt') || tr).textContent.trim(); c.font = { name: 'Segoe UI', size: 11, bold: true, color: { argb: 'FF1D2B3E' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDFE6F0' } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = { top: { style: 'medium', color: { argb: 'FF33435A' } }, bottom: { style: 'thin', color: { argb: 'FF55657C' } } }; xr.height = Math.round(rowH * 0.7); return; }
+      [...tr.cells].forEach((td, ci) => { const col = cols[ci]; const c = ws.getCell(r, ci + 1); let v;
+        if (td.querySelector('.syhint')) v = ''; else if (td.querySelector('.syna')) v = '—'; else { const raw = row && col && !(sh.cfg.readonly && sh.cfg.readonly(row, col)) ? sh.val(row, col) : null; v = raw != null && raw !== '' ? String(raw) : td.textContent.replace(/▾/g, '').trim(); }
+        if (col && /^(km|ma|mb)$/.test(col.k) && /^\d+$/.test(v)) { c.value = +v; c.numFmt = '#,##0'; } else c.value = v;
+        styleCell(c, td, 'FFFFFFFF'); });
+      xr.height = rowH;
+    });
+    // ramka wokół całej tabeli
+    const last = r; for (let rr = 1; rr <= last; rr++) for (const cc of [1, N]) { const c = ws.getCell(rr, cc); c.border = { ...(c.border || {}), [cc === 1 ? 'left' : 'right']: { style: 'thick', color: { argb: 'FF1D2B3E' } } }; }
+    for (let cc = 1; cc <= N; cc++) { const a = ws.getCell(1, cc), b = ws.getCell(last, cc); a.border = { ...(a.border || {}), top: { style: 'thick', color: { argb: 'FF1D2B3E' } } }; b.border = { ...(b.border || {}), bottom: { style: 'thick', color: { argb: 'FF1D2B3E' } } }; }
+    ws.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, horizontalCentered: true, verticalCentered: false, margins: { left: 0.2, right: 0.2, top: 0.25, bottom: 0.25, header: 0.1, footer: 0.1 } };
+    ws.headerFooter = { oddFooter: '&R&8Dyspozytor Trakcji PRS Gdynia · &D' };
+    return ws;
+  } finally { for (const [el, cl] of saved) el.classList.add(...cl); }
+}
+async function sytuExport(m, only) {
+  if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
+  const keys = only ? [only[0] + ':' + only[1]] : sytuMonthKeys(m); if (!keys.length) { toast('Brak zakładek sytuacji / liczników w tym miesiącu', 'warn'); return; }
+  const back = curTabKey(); const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date(); const used = new Set(); const fmtOut = {};
+  // znak wodny jak w programie (tło arkusza w Excelu – widoczne na ekranie)
+  let wmId = null; try { const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').match(/data:image\/(png|jpe?g);base64,([^"')]+)/); if (wm) wmId = wb.addImage({ base64: wm[2], extension: wm[1] === 'png' ? 'png' : 'jpeg' }); } catch (e) { }
+  let n = 0;
+  try {
+    for (const key of keys) {
+      const kind = key[0], d = key.slice(2); if (curTabKey() !== key) openTab(key);
+      const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) continue;
+      const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
+      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d); name = name.replace(/[\\/*?:\[\]]/g, '.'); while (used.has(name)) name += '_'; used.add(name);
+      const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: 'SYTUACJA TABOROWA PRS GDYNIA   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
+      const ws = xlSheetFromView(wb, sh, name, runs); if (!ws) continue; n++;
+      if (wmId != null) try { ws.addBackgroundImage(wmId); } catch (e) { }
+      const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
+    }
+  } finally { if (curTabKey() !== back) openTab(back); }
+  if (!n) { toast('Brak zakładek do zapisania', 'warn'); return; }
+  // ukryty arkusz z formatowaniem programu (ponowny import 1:1)
+  const hid = wb.addWorksheet('_dyspozytor', { state: 'veryHidden' }); const js = JSON.stringify(fmtOut); for (let i = 0, r = 1; i < js.length; i += 30000, r++) hid.getCell(r, 1).value = js.slice(i, i + 30000);
+  const buf = await wb.xlsx.writeBuffer();
+  const fn = only ? (only[0] === 'l' ? 'Liczniki_' + lkLabel(only[1]) : 'Sytuacja_taborowa_' + sytuLabel(only[1])) : `Sytuacja_taborowa_${monName(m)}_${m.slice(0, 4)}`;
+  const ok = await saveBlob(plAscii(fn).replace(/[\\/:*?"<>|\s]/g, '-') + '.xlsx', new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  if (ok) { toast(`Zapisano do Excela: ${n} ${n === 1 ? 'zakładka' : 'zakładek'} – wygląd jak w programie, druk A4 pionowo`, 'ok'); logChange('Eksport sytuacji taborowej do Excela'); }
+}
+
+/* TSV z Excela: komórki w cudzysłowie mogą zawierać tabulatory i nowe linie */
+function ssParseTsv(t) {
+  t = t.replace(/\r\n?/g, '\n'); if (t.endsWith('\n')) t = t.slice(0, -1);
+  if (!t.includes('"')) return t.split('\n').map(l => l.split('\t'));
+  const rows = [[]]; let cell = '', q = false, i = 0, start = true;
+  while (i < t.length) { const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i += 2; continue; } q = false; i++; continue; } cell += ch; i++; continue; }
+    if (ch === '"' && start) { q = true; start = false; i++; continue; }
+    if (ch === '\t') { rows[rows.length - 1].push(cell); cell = ''; start = true; i++; continue; }
+    if (ch === '\n') { rows[rows.length - 1].push(cell); rows.push([]); cell = ''; start = true; i++; continue; }
+    cell += ch; start = false; i++; }
+  rows[rows.length - 1].push(cell); return rows;
+}
+/* suma / średnia / licznik zaznaczenia na pasku stanu (jak w Excelu) */
+function ssSelStat(sh) {
+  const el = $('#stSel'); if (!el || !sh.wrap || !sh.wrap.isConnected) return; const cs = sh.cells();
+  if (cs.length <= 1) { const col = sh.cols[sh.sel.c]; el.innerHTML = col ? `${colName(sh.sel.c)}${sh.sel.r + 1} · ${esc(String(col.t || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())}` : ''; return; }
+  let n = 0, cnt = 0, sum = 0, mn = Infinity, mx = -Infinity;
+  for (const x of cs) { const v = String(sh.val(x.row, x.col) ?? '').trim(); if (!v) continue; cnt++; const z = v.replace(/\s/g, ''); if (/^-?\d+([.,]\d+)?$/.test(z)) { const k = +z.replace(',', '.'); n++; sum += k; mn = Math.min(mn, k); mx = Math.max(mx, k); } }
+  const f = v => NFA.format(Math.round(v * 100) / 100); const { r0, r1, c0, c1 } = sh.rect();
+  el.innerHTML = `Zaznaczono: <b>${r1 - r0 + 1}×${c1 - c0 + 1}</b> · Licznik: <b>${cnt}</b>` + (n ? ` · <span class="selsum">Suma: <b>${f(sum)}</b> · Średnia: <b>${f(sum / n)}</b> · Min: <b>${f(mn)}</b> · Maks: <b>${f(mx)}</b></span>` : '');
+}
+(function () {
+  const P = SimpleSheet.prototype; const _paint = P.paint, _build = P.build, _set = P.set;
+  P.paint = function () { _paint.apply(this, arguments); try { ssSelStat(this); } catch (e) { } };
+  P.build = function () {
+    _build.apply(this, arguments); const sh = this;
+    // klik w nagłówek kolumny = zaznacz kolumnę (Shift – rozszerz)
+    this.wrap.addEventListener('click', e => { if (sh.wrap.classList.contains('ssrs')) return; const th = e.target.closest && e.target.closest('th[data-hc]'); if (!th || e.target.closest('button,input,a')) return; const c = +th.dataset.hc; if (e.shiftKey) Object.assign(sh.sel, { c, r: sh.rows.length - 1 }); else Object.assign(sh.sel, { ar: 0, ac: c, r: sh.rows.length - 1, c }); sh.paint(); sh.wrap.focus({ preventScroll: true }); });
+    // przeciąganie zaznaczenia poza krawędź – automatyczne przewijanie
+    let dragging = false, lastY = 0, lastX = 0, iv = 0;
+    this.wrap.addEventListener('mousedown', e => { if (e.button === 0 && e.target.closest && e.target.closest('td[data-r]')) { dragging = true; clearInterval(iv); iv = setInterval(() => { if (!dragging || !sh.wrap.isConnected) { clearInterval(iv); return; } const b = sh.wrap.getBoundingClientRect(); let dy = lastY > b.bottom - 24 ? 1 : lastY < b.top + 90 && lastY ? -1 : 0, dx = lastX > b.right - 24 ? 1 : 0; if (!dy && !dx) return; if (dy) sh.wrap.scrollTop += dy * 40; if (dx) sh.wrap.scrollLeft += dx * 60; const t = document.elementFromPoint(Math.min(Math.max(lastX, b.left + 5), b.right - 30), Math.min(Math.max(lastY, b.top + 95), b.bottom - 30)); const td = t && t.closest && t.closest('td[data-r]'); if (td && sh.wrap.contains(td)) { sh.sel.r = +td.dataset.r; sh.sel.c = +td.dataset.c; sh.paint(); } }, 70); } });
+    document.addEventListener('mousemove', e => { if (dragging) { lastY = e.clientY; lastX = e.clientX; } }, true);
+    window.addEventListener('mouseup', () => { dragging = false; clearInterval(iv); });
+    // Ctrl+kółko – powiększenie arkusza
+    this.wrap.addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); const now = performance.now(); if (now - (SimpleSheet._wt || 0) < 120) return; SimpleSheet._wt = now; if (typeof setGfs === 'function') setGfs(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  };
+  // zmiana zapamiętana z zakładką – Ctrl+Z wraca na właściwą zakładkę
+  P.set = function () { const r = _set.apply(this, arguments); return r; };
+})();
+// każda operacja cofania pamięta zakładkę, na której ją wykonano
+(function () { const _push = undoStack.push; undoStack.push = function (...a) { for (const o of a) if (o && o.tab === undefined) o.tab = (typeof S !== 'undefined' && S && S.view === 'grid' && typeof curTabKey === 'function') ? curTabKey() : null; return _push.apply(this, a); }; })();
+
+function sytuSoften(D) {
+  for (const [id, o] of Object.entries(D || {})) { if (id.startsWith('_') || !o || typeof o !== 'object') continue;
+    if (o.pr && /^\d{3,6}(\s*\/\s*\d+)?(\s*[-–,]\s*\d{3,6}(\s*\/\s*\d+)?)*$/.test(String(o.pr).trim())) delete o.pr;
+    const s = {}; if (o.pr) s.pr = 1; if (o.pol) s.pol = 1; if (Object.keys(s).length) o._s = s; else delete o._s;
+    if (!Object.keys(o).length) delete D[id]; }
+  return D;
+}
+
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
    czcionka, rozmiar, B/I/U/S, kolor tekstu, wypełnienie, wyrównanie,
@@ -7462,7 +8390,7 @@ function fmtTarget() {
   if (S.view !== 'grid') return null;
   const sh = fmtSheetOn();
   if (sh) {
-    const cells = sh.cells().filter(x => x.row && !x.row._new && !x.row._sum);
+    const cells = sh.cells().filter(x => x.row && !x.row._new && !x.row._sum && !x.row.lbl);
     return { pos: cells.map(x => [x.r, x.c]), keys: cells.map(x => sh.fmtKey(x.row, x.col)), cur: sh.rows[sh.sel.r] && !sh.rows[sh.sel.r]._new ? sh.fmtKey(sh.rows[sh.sel.r], sh.cols[sh.sel.c]) : null, refresh: () => sh.render() };
   }
   const p = curPraca(); if (!p) return null;
@@ -7478,17 +8406,18 @@ function fmtApply(label, fn) {
   const news = t.keys.map((k, i) => { const n = fn(olds[i] ? { ...olds[i] } : {}, t.pos ? t.pos[i] : null, t); if (!n) return null; for (const x in n) if (n[x] == null || n[x] === '' || n[x] === false) delete n[x]; return Object.keys(n).length ? n : null; });
   const put = arr => { const st = fmtStore(); t.keys.forEach((k, i) => { if (arr[i]) st[k] = arr[i]; else delete st[k]; }); save(); t.refresh(); fmtSync(); };
   put(news);
-  undoStack.push({ label: 'Formatowanie: ' + label, custom: true, undo: () => put(olds), redo: () => put(news), view: S.view }); redoStack.length = 0;
+  undoStack.push({ label: 'Formatowanie: ' + label, custom: true, snap: true, undo: () => put(olds), redo: () => put(news), view: S.view }); redoStack.length = 0;
 }
 function fmtCurrent() { const t = fmtTarget(); return (t && t.cur && S.fmt && S.fmt[t.cur]) || {}; }
 // przełącznik: włączony, gdy aktywna komórka NIE ma cechy → ustaw we wszystkich; inaczej zdejmij
 function fmtToggle(prop, label) {
-  const on = !fmtCurrent()[prop];
+  const cf = fmtCurrent(); let on = !cf[prop];
+  if (prop === 'b' && cf.b == null) { const sh = fmtSheetOn(); const td = sh && sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; if (td && +getComputedStyle(td).fontWeight >= 600) { fmtApply('pogrubienie ✗', f => { f.b = 0; return f; }); return; } }
   fmtApply(label + (on ? ' ✓' : ' ✗'), f => { if (prop === 'b') f.b = on ? 1 : null; else f[prop] = on ? 1 : null; return f; });
 }
 const fmtSet = (prop, v, label) => fmtApply(label, f => { f[prop] = v; return f; });
 function fmtSize(step) {
-  const base = fmtCurrent().fs || Math.round(14 * (+(S.settings.gfs || 1)));
+  let base = fmtCurrent().fs; if (!base) { const sh = fmtSheetOn(); const td = sh && sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; const px = td ? parseFloat(getComputedStyle(td).fontSize) : 0; base = px ? Math.round(px) : Math.round(14 * (+(S.settings.gfs || 1))); }
   let i = FMT_SIZES.findIndex(s => s >= base); if (i < 0) i = FMT_SIZES.length - 1;
   if (step > 0) i = FMT_SIZES[i] > base ? i : Math.min(FMT_SIZES.length - 1, i + 1); else i = Math.max(0, (FMT_SIZES[i] >= base ? i - 1 : i));
   fmtSet('fs', FMT_SIZES[i], 'rozmiar ' + FMT_SIZES[i]);
@@ -7570,7 +8499,7 @@ function fmtSync() {
 }
 // skróty klawiszowe (gdy fokus w rozkładzie/arkuszu i nie trwa edycja)
 document.addEventListener('keydown', e => {
-  if (S == null || S.view !== 'grid' || $('.uiov,.modal-bg')) return;
+  if (S == null || S.view !== 'grid' || uiModalOpen()) return;
   if (e.target.closest && (e.target.closest('input,textarea,select') || !e.target.closest('#gridwrap, .gridwrap.ss'))) return;
   if (e.key === 'Escape' && FMT.painter) { FMT.painter = null; fmtSync(); return; }
   const ctrl = e.ctrlKey || e.metaKey; if (!ctrl || e.altKey) return;
@@ -7792,6 +8721,7 @@ async function xlPasteSpecial(mode) {
 /* autofiltr */
 const XF = { on: false, f: {} }; // f: klucz kolumny → Set dozwolonych wartości
 function xfToggle(force) {
+  if (fmtSheetOn()) { toast('Autofiltr działa w arkuszach Praca (D)/(C) – tu użyj Ctrl+F (znajdź)', 'warn'); return; }
   XF.on = force != null ? force : !XF.on; if (!XF.on) XF.f = {};
   renderGrid(true); fmtSync(); toast(XF.on ? 'Autofiltr włączony – kliknij ⏷ w nagłówku kolumny' : 'Autofiltr wyłączony – pokazano wszystkie kursy');
 }
@@ -8783,7 +9713,7 @@ function editMenuItems(row) {
 }
 /* klawisze (jak w Excelu) */
 document.addEventListener('keydown', ev => {
-  if (S.view !== 'grid' || G.ed || !curTabKey().startsWith('p:') || $('.uiov,.modal-bg')) return;
+  if (S.view !== 'grid' || G.ed || !curTabKey().startsWith('p:') || uiModalOpen()) return;
   const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
   if (!$('#gridwrap').contains(a) && a !== $('#gridwrap') && a !== document.body) return;
   const k = ev.key, C = ev.ctrlKey || ev.metaKey;
@@ -8804,7 +9734,7 @@ document.addEventListener('keydown', ev => {
    • Ctrl+kółko myszy – powiększenie · Shift+F10 / klawisz menu – menu kontekstowe */
 const XL = { fill: null, drag: null, rs: null };
 const xlSelCount = () => { const { r0, r1, c0, c1 } = selRect(); return (r1 - r0 + 1) * (c1 - c0 + 1); };
-const xlGridOn = () => S && S.view === 'grid' && curTabKey().startsWith('p:') && $('#gridwrap') && $('#gridwrap').offsetParent;
+const xlGridOn = () => S && S.view === 'grid' && curTabKey().startsWith('p:') && !document.hidden && $('#gridwrap') && $('#gridwrap').style.display !== 'none';
 function xlNorm(col, v) { v = String(v == null ? '' : v).trim(); if (col.date) v = v.toUpperCase().replace(/\s*\+\s*/g, '+'); if (col.k === 'm1' || col.k === 'm2') v = v.toUpperCase(); return col.k === 'km' ? (parseFloat(v.replace(',', '.')) || 0) : v; }
 
 /* ---------- Ctrl+Enter: wpis do całego zaznaczenia ---------- */
@@ -8833,7 +9763,7 @@ async function xlReplace() {
 }
 /* ---------- Ctrl+G: przejdź do ---------- */
 async function xlGoto() {
-  if (!xlGridOn()) return;
+  if (!xlGridOn()) { if (S.view === 'grid' && typeof SimpleSheet !== 'undefined' && SimpleSheet.active) toast('Ctrl+G (przejdź do pociągu/obiegu) działa w arkuszach Pracy – tu użyj Ctrl+F (znajdź)', 'warn'); return; }
   const q0 = await uiPrompt('Przejdź do: numer pociągu (np. 90309), obieg (np. PKM 10) albo dzień miesiąca (np. 24):', ''); if (!q0) return;
   const q = q0.trim().toUpperCase(), qn = q.replace(/\s/g, '');
   const nq = normNr(q); let r = nq ? G.rows.findIndex(x => !x.sum && normNr(x.r.nr) === nq) : -1;
@@ -8938,10 +9868,10 @@ document.addEventListener('wheel', ev => {
 
 /* uchwyt podąża za zaznaczeniem */
 (function xlHook() {
-  const _p = paintSel; paintSel = function () { _p.apply(this, arguments); try { xlFillPos(); } catch (e) {} };
-  document.addEventListener('scroll', e => { if (e.target && e.target.id === 'gridwrap') xlFillPos(); }, true);
+  const _p = paintSel; let _xfRaf = 0; const xfSched = () => { if (_xfRaf) return; _xfRaf = requestAnimationFrame(() => { _xfRaf = 0; try { xlFillPos(); } catch (e) {} }); }; paintSel = function () { _p.apply(this, arguments); xfSched(); };
+  document.addEventListener('scroll', e => { if (e.target && e.target.id === 'gridwrap') xfSched(); }, true);
   window.addEventListener('resize', () => xlFillPos());
-  setInterval(() => { try { xlFillPos(); } catch (e) {} }, 700);
+  setInterval(() => { if (S && S.view === 'grid' && !document.hidden) xfSched(); else if (XL.fill) XL.fill.style.display = 'none'; }, 1500);
 })();
 
 'use strict';
@@ -9104,7 +10034,7 @@ function openPalette() {
 function showHelp() {
   const sec = (t, rows) => [h('h4', {}, t), ...rows.map(([k, d]) => h('div', {}, h('span', {}, d), h('span', { html: k.split(' ').map(x => x === '/' ? '/' : `<kbd>${esc(x)}</kbd>`).join(' ') })))];
   const body = h('div', { class: 'body keys' },
-    ...sec('Ogólne', [['Ctrl+K', 'Paleta poleceń / szybkie przejście'], ['Alt+1 … Alt+9', 'Przełączanie widoków'], ['Alt+PgUp / Alt+PgDn', 'Poprzednia / następna zakładka arkusza'], ['F8', 'Kontrola (konflikty, braki)'], ['F9', 'Gotowość na jutro (tabor, drużyny, przeglądy)'], ['Ctrl+S', 'Eksport do Excela'], ['Ctrl+P', 'Drukuj widok'], ['Ctrl+Z / Ctrl+Y', 'Cofnij / ponów'], ['F1 / ?', 'Ta pomoc'], ['Esc', 'Zamknij okno / anuluj']]),
+    ...sec('Ogólne', [['Ctrl+K', 'Paleta poleceń / szybkie przejście'], [`Alt+1 … Alt+${NAV.length}`, 'Przełączanie widoków (' + NAV.map(v => v.t || v.name || v.id).join(', ') + ')'], ['Alt+PgUp / Alt+PgDn', 'Poprzednia / następna zakładka arkusza'], ['F8', 'Kontrola (konflikty, braki)'], ['F9', 'Gotowość na jutro (tabor, drużyny, przeglądy)'], ['Ctrl+S', 'Eksport do Excela'], ['Ctrl+P', 'Drukuj widok'], ['Ctrl+Z / Ctrl+Y', 'Cofnij / ponów'], ['F1 / ?', 'Ta pomoc'], ['Esc', 'Zamknij okno / anuluj']]),
     ...sec('Poruszanie w arkuszu', [['← ↑ → ↓', 'Przejście o komórkę'], ['Shift+strzałki', 'Rozszerz zaznaczenie'], ['Ctrl+↑ / Ctrl+↓', 'Początek / koniec obiegu, kolejny obieg'], ['Ctrl+← / Ctrl+→', 'Pierwsza / ostatnia kolumna'], ['Home / End', 'Początek / koniec wiersza'], ['Ctrl+Home / Ctrl+End', 'Początek / koniec arkusza'], ['PgUp / PgDn', 'Strona w górę / w dół'], ['Shift+Alt+PgDn / PgUp', '5 dni w prawo / lewo'], ['Tab / Shift+Tab', 'Następna / poprzednia kolumna'], ['Ctrl+Spacja / Shift+Spacja', 'Zaznacz kolumnę / wiersz'], ['Alt+Shift+← / →', 'Zwiń / rozwiń obieg (grupa, jak w Excelu); przycisk −/+ przy nazwie obiegu'], ['Ctrl+A', 'Zaznacz wszystko']]),
     ...sec('Edycja', [['dowolny znak', 'Nadpisz komórkę (tryb wprowadzania)'], ['Enter / F2', 'Edytuj komórkę (zatwierdza propozycję)'], ['Enter', 'W edycji: zatwierdź i w dół'], ['Ctrl+Enter', 'Wypełnij cały obieg tym pojazdem'], ['Ctrl+D / Ctrl+R', 'Wypełnij w dół / w prawo'], ['Ctrl+Shift+D', 'Kopiuj obsadę z dnia poprzedniego'], ['Del', 'Wyczyść zaznaczenie'], ['Ctrl+C / X / V', 'Kopiuj / wytnij / wklej (zgodne z Excelem)'], ['Ctrl+E', 'Edycja kolumn rozkładu'], ['↑ ↓ Enter', 'Wybór z podpowiedzi']]),
     ...sec('Zapis i kopie', [['automatycznie', 'Każda zmiana zapisuje się sama po ułamku sekundy – zanik prądu nic nie zabiera'], ['co godzinę', 'Kopia w przeglądarce (24 ostatnie + po jednej z dnia przez 30 dni)'], ['„Zapisano …” na dole', 'Kliknij – lista kopii, Przywróć, kopia do pliku'], ['niezatwierdzony wpis', 'Po ponownym uruchomieniu program zaproponuje jego wpisanie'], ['raz na dobę', 'Przypomnienie o kopii do pliku (np. na pendrive)']]),
@@ -9112,6 +10042,9 @@ function showHelp() {
     ...sec('Jak w Excelu', [['Ctrl+Enter', 'W edycji przy zaznaczeniu wielu komórek: wpis do wszystkich'], ['F4', 'Powtórz ostatni wpis w zaznaczeniu'], ['Ctrl+H', 'Znajdź i zamień'], ['Ctrl+G', 'Przejdź do pociągu / obiegu / dnia'], ['Ctrl+F', 'Znajdź'], ['Ctrl+B / Ctrl+I / Ctrl+U', 'Pogrubienie / kursywa / podkreślenie'], ['Ctrl+kółko', 'Powiększ / pomniejsz arkusz'], ['Shift+F10', 'Menu kontekstowe'], ['kwadracik w rogu', 'Przeciągnij – wypełnij w dół / w prawo'], ['krawędź nagłówka', 'Przeciągnij – szerokość kolumny, 2× klik – automatyczna']]),
     ...sec('Adnotacje (komórki dni)', TAGS.map(t => ['Alt+' + t.alt.toUpperCase(), t.label])),
     ...sec('PK+PH i Paliwo', [['Alt+1 / Alt+2 / Alt+H', 'Wpisz P1 / P2 / PH w dniu'], ['Alt+P', 'Przyjmij prognozę przeglądu'], ['Alt+X', 'Pojazd wyłączony (X)'], ['Ctrl+Del', 'Usuń wiersz (paliwo)'], ['ostatni wiersz', 'Nowe tankowanie']]),
+    ...sec('Inne skróty', [['Ctrl+0', 'Zerówka (wpis zerowy w komórce dnia)'], ['Alt+− / Alt++', 'Mniejsza / większa czcionka arkusza (też Ctrl+kółko)'], ['Shift+F2', 'Notatka w komórce'], ['Ctrl+1', 'Formatowanie komórek'], ['Ctrl+Shift+L', 'Autofiltr (arkusze Pracy)'], ['Alt+K', 'Km od PK (EZT)'], ['Alt+C', 'Pojazd w Chojnicach'], ['F9', 'Gotowość taboru na jutro'], ['Shift+Spacja / Ctrl+Spacja', 'Zaznacz wiersz / kolumnę'], ['Ctrl+; / Ctrl+Shift+;', 'Wpisz dzisiejszą datę / godzinę'], ['Esc', 'Zwiń zaznaczenie / zamknij okno']]),
+    ...sec('Skład pociągu (Praca)', [['1450+1250', 'EZT – numery pojazdów, do 3 jednostek (EN57 + ALd/AP też)'], ['63+66+67', 'SA – skróty (np. 24 = SA138-001), także „136-013+016” lub pełne numery; do 3 jednostek, różne serie'], ['85+86', 'Hybrydy 36WEhb – tylko z hybrydami albo z SA136-007/008/009 (60/61/62)'], ['Sytuacja', 'Pociąg i położenie każdej jednostki składu wpisują się same']]),
+    ...sec('Sytuacja taborowa i Liczniki', [['＋ Sytuacja / ＋ Liczniki', 'Nowa zakładka (kopia ostatniej) – nowy miesiąc tworzy je sam'], ['szare pola', 'Podpowiedź programu – Alt+P wpisuje w zaznaczeniu'], ['⬇ Pobierz PDF / Excel', 'Ta zakładka albo cały miesiąc (sytuacje + liczniki) – np. do wysłania mailem'], ['🖨 Drukuj A4 / Ctrl+P', 'Wydruk na 1 stronie A4 pionowo, jak w programie'], ['📥 Wczytaj z Excela', 'Plik „Sytuacja taborowa” – tylko nasze jednostki'], ['⇢ Do licznika programu', 'Liczniki: przepisz km do licznika (PK+PH)'], ['🗑', 'Usuń zakładkę (Ctrl+Z przywraca)']]),
     ...sec('Mysz', [['klik', 'Wybór komórki'], ['przeciągnij', 'Zaznacz zakres'], ['Shift+klik', 'Rozszerz zaznaczenie'], ['2×klik', 'Edycja'], ['prawy', 'Menu kontekstowe'], ['klik w nagłówek dnia', 'Zaznacz cały dzień'], ['klik w obieg', 'Zaznacz obieg (Alt – cały wiersz)']]),
     ...sec('Wykres dnia / mapa', [['← / →', 'Dzień wstecz / dalej'], ['↑ / ↓', 'Poprzedni / następny kurs'], ['Enter', 'Pokaż kurs w arkuszu'], ['+ / − / 0', 'Powiększ / pomniejsz / reset'], ['WASD, Q/E, R, F', 'Kamera 3D: ruch, obrót, reset, śledź pociąg']]),
   );
@@ -9225,6 +10158,8 @@ function buildShell() {
 function prepState(s) {
   if (!s.pkph) s.pkph = {}; if (!s.avail) s.avail = {};
   s.fleet = s.fleet || []; if (!s.fleet.length || !s.fleet[0].cyk || !s.fleet3) { s.fleet = seedFleet(s.fleet); s.fleet3 = true; }
+  if (!s.sySoft1) { for (const [d, D] of Object.entries(s.sytu || {})) for (const [id, o] of Object.entries(D || {})) { if (id.startsWith('_') || !o || typeof o !== 'object') continue; const x = {}; if (o.pr) x.pr = 1; if (o.pol) x.pol = 1; if (Object.keys(x).length) o._s = x; } s.sySoft1 = true; }
+  if (!s.alias1) { for (const f of s.fleet) if (DEFAULT_ALIAS[f.id]) { const L = String(f.alias || '').split(/[,\s]+/).filter(Boolean); if (!L.includes(DEFAULT_ALIAS[f.id])) L.unshift(DEFAULT_ALIAS[f.id]); f.alias = L.join(', '); } s.alias1 = true; }
   if (!s.rawPlans) s.rawPlans = BOOT.plans;
   // usunięcie wszystkich nazwisk maszynistów + wyczyszczenie ewidencji paliwa za grudzień (jednorazowo, także w chmurze)
   if (!s.noNames1) {
@@ -9377,14 +10312,15 @@ VR.tabor = function () {
     if (ev.key === 'Enter') { ev.preventDefault(); vehicleCard(f.id); }
     else if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     else if (ev.key.toLowerCase() === 'b') { ev.preventDefault(); cycleBase(f.id, at); }
-    else if (ev.key.toLowerCase() === 'x') { ev.preventDefault(); const cur = MECH.avail(f.id, at); MECH.setBase(f.id, cur === 'X' ? 'GD' : 'X', at); toast(`${f.id}: ${cur === 'X' ? 'przywrócony (Gdynia)' : 'wyłączony z eksploatacji'} od ${plDate(at)}`, 'ok'); VR.tabor(); }
+    else if (ev.key.toLowerCase() === 'x') { ev.preventDefault(); const cur = MECH.avail(f.id, at); if (cur === 'UTK') { toast(`${f.id} – wyłączony decyzją UTK`, 'warn'); return; } if (!stUndo(`${f.id}: ${cur === 'X' ? 'przywrócony' : 'wyłączony'}`, () => MECH.setBase(f.id, cur === 'X' ? 'GD' : 'X', at))) return; toast(`${f.id}: ${cur === 'X' ? 'przywrócony (Gdynia)' : 'wyłączony z eksploatacji'} od ${plDate(at)}`, 'ok'); VR.tabor(); }
     else if (ev.key === '/') { ev.preventDefault(); $('#tvq').focus(); }
   };
   drawCards(); setTimeout(() => grid.focus(), 50);
 };
 function cycleBase(id, at) {
-  const cur = MECH.avail(id, at); const nx = cur === 'GD' ? (isElecVeh(id) ? 'X' : 'CH') : cur === 'CH' ? 'X' : 'GD';
-  MECH.setBase(id, nx, at); logChange(`${id}: baza ${MECH.availLabel[nx]} od ${plDate(at)}`);
+  const cur = MECH.avail(id, at); if (cur === 'UTK') { toast(`${id} – wyłączony decyzją UTK; zmiana bazy niemożliwa`, 'warn'); return; }
+  const nx = cur === 'GD' ? (isElecVeh(id) ? 'X' : 'CH') : cur === 'CH' ? 'X' : 'GD';
+  if (!stUndo(`${id}: baza ${MECH.availLabel[nx]} od ${plDate(at)}`, () => MECH.setBase(id, nx, at))) return;
   toast(`${id} → ${MECH.availLabel[nx]} od ${plDate(at)}${nx !== 'GD' ? ' – nie będzie podpowiadany w Gdyni' : ''}`, 'ok');
   if (S.view === 'tabor') VR.tabor();
 }
@@ -9408,10 +10344,10 @@ function vehicleCard(id) {
   const lic = h('input', { class: 'inp', type: 'number', value: f.lic ?? '', style: 'width:120px' });
   const licD = h('input', { class: 'inp', type: 'date', value: f.licData || at });
   body.append(h('h4', {}, 'Dane'), h('div', { class: 'vm-form' }, h('label', {}, 'Oznaczenia w Pracy EZT + SA ', alias), h('label', {}, 'Licznik ', lic, ' z dnia ', licD), h('label', { style: 'flex:1' }, 'Uwagi ', uw)));
-  body.querySelectorAll('.vd').forEach(x => x.onclick = () => { const d = x.dataset.d; const a = MECH.avail(id, d); const nx = a === 'GD' ? (isElecVeh(id) ? 'X' : 'CH') : a === 'CH' ? 'X' : null; MECH.setAvailDay(id, d, nx); vehicleCard(id); });
-  modal(`${id}`, body, [h('button', { class: 'btn', onclick: () => { MECH.zerowka(id, addDays(at, 1)); toast(`${id}: P1 wykonany ${plDate(at)}`, 'ok'); vehicleCard(id); } }, 'P1 wykonany dziś'),
+  body.querySelectorAll('.vd').forEach(x => x.onclick = () => { const d = x.dataset.d; const a = MECH.avail(id, d); const nx = a === 'GD' ? (isElecVeh(id) ? 'X' : 'CH') : a === 'CH' ? 'X' : null; stUndo(`${id}: dostępność ${plDate(d)}`, () => MECH.setAvailDay(id, d, nx)); vehicleCard(id); });
+  modal(`${id}`, body, [h('button', { class: 'btn', onclick: () => { if (!stUndo(`${id}: P1 wykonany ${plDate(at)}`, () => MECH.zerowka(id, addDays(at, 1)))) return; toast(`${id}: P1 wykonany ${plDate(at)}`, 'ok'); vehicleCard(id); } }, 'P1 wykonany dziś'),
     h('button', { class: 'btn', onclick: () => { cycleBase(id, at); vehicleCard(id); } }, 'Zmień bazę (B)'),
-    h('button', { class: 'btn pri', onclick: () => { f = MECH.veh(id) || f; f.alias = alias.value.trim(); f.uw = uw.value; if (lic.value !== '') { f.lic = +lic.value; f.licData = licD.value; } MECH.invalidate(); save(); closeModal(); toast('Zapisano ' + id, 'ok'); if (VR[S.view]) VR[S.view](); else if (S.view === 'grid') renderSheet(); } }, 'Zapisz')], { w: '920px', cls: 'm3d' });
+    h('button', { class: 'btn pri', onclick: () => { f = MECH.veh(id) || f; if (!stUndo('Dane pojazdu ' + id, () => { f.alias = alias.value.trim(); f.uw = uw.value; if (lic.value !== '') { f.lic = +lic.value; f.licData = licD.value; } }) && typeof LIVE !== 'undefined' && LIVE.mode === 'view') return; closeModal(); toast('Zapisano ' + id, 'ok'); if (VR[S.view]) VR[S.view](); else if (S.view === 'grid') renderSheet(); } }, 'Zapisz')], { w: '920px', cls: 'm3d' });
 }
 
 /* ---------------------- WYKRES DNIA (Gantt) ---------------------- */
@@ -10590,7 +11526,7 @@ function liveStop(keepMode) {
 function liveScheduleApply() { clearTimeout(LIVE.applyT); LIVE.applyT = setTimeout(liveApply, 150); }
 
 /* scal dane z serwera ze stanem lokalnym – zachowaj własny widok (arkusz, miesiąc, czcionka, kto przy dyżurze) */
-var LIVE_KEEP = ['view', 'tab', 'cur'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock', 'wxTown', 'wxOff', 'fx', 'fmtHide', 'zwin', 'pkAll'];
+var LIVE_KEEP = ['view', 'tab', 'cur', 'ssW'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock', 'wxTown', 'wxOff', 'fx', 'fmtHide', 'zwin', 'pkAll'];
 /* skrót treści części (do porównania po ponownym uruchomieniu – bez trzymania kopii danych) */
 const liveHash = s => { let h1 = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 16777619); } return (h1 >>> 0).toString(36) + ':' + s.length; };
 const liveSyncKey = () => 'pracasa_live_sync_' + LIVE.room;
