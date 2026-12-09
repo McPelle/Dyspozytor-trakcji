@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head>
+<head><meta name="app-ver" content="f0a081cd5450">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1066,6 +1066,9 @@ body.offline #offBadge{display:block}
 .sumside .fuelst small{grid-column:1/-1;margin:-2px 0 2px;font-weight:700;color:#b45309}.sumside .fuelst.err small{color:#b91c1c}
 .sumside .fuelst.unk{opacity:.55}
 .sumside h3.sec .btn{float:right;padding:0 6px}
+/* pasek nowej wersji */
+.updbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9000;display:flex;gap:10px;align-items:center;background:#1f2933;color:#fff;padding:9px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 13px Segoe UI,system-ui,sans-serif}
+@media print{.updbar{display:none}}
 </style>
 </head>
 <body>
@@ -9999,6 +10002,34 @@ function safeInit() {
   // pierwsza kopia przy starcie, jeśli dawno nie było
   setTimeout(() => { if (!SAFE.lastSnap) SAFE.lastSnap = +(localStorage.getItem(SNAPT_KEY) || 0); if (!S._fresh && Date.now() - SAFE.lastSnap > SAFE.HOUR) { SAFE.lastSnap = Date.now(); snapPut('h').catch(e => console.warn(e)); } }, 5000);
 }
+
+/* ---------- AKTUALIZACJE: ten sam link, nowa wersja programu ----------
+   Co 10 min (i po powrocie do karty) program sprawdza, czy na serwerze jest nowsza wersja.
+   Podgląd na żywo odświeża się sam; edytor dostaje pasek „Odśwież” (dane są zapisane, nic nie ginie). */
+const APP_VER = (document.querySelector('meta[name="app-ver"]') || {}).content || '';
+let UPD_SHOWN = false;
+async function updCheck() {
+  if (UPD_SHOWN || !APP_VER || !/^https?:$/.test(location.protocol) || /claude/.test(location.hostname) || !navigator.onLine) return;
+  try {
+    const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const t = await r.text(); const m = /<meta name="app-ver" content="([^"]+)"/.exec(t.slice(0, 3000));
+    if (m && m[1] !== APP_VER) updFound();
+  } catch (e) { }
+}
+function updReload() { try { save(); } catch (e) { } location.reload(); }
+function updFound() {
+  UPD_SHOWN = true;
+  const busy = () => (typeof G !== 'undefined' && G.ed) || (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed) || $('.uiov,.modal-bg');
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { // podgląd: tylko ogląda – odśwież sam
+    toast('Nowa wersja programu – odświeżam…', 'ok'); setTimeout(updReload, 4000); return;
+  }
+  const bar = h('div', { class: 'updbar' }, h('span', {}, '🔄 Jest nowa wersja programu.'),
+    h('button', { class: 'btn sm pri', onclick: () => { if (busy()) { toast('Najpierw zakończ wpis / zamknij okno', 'warn'); return; } updReload(); } }, 'Odśwież teraz'),
+    h('button', { class: 'btn sm', title: 'Przypomnę za godzinę', onclick: () => { bar.remove(); setTimeout(() => { UPD_SHOWN = false; updCheck(); }, 3600e3); } }, 'Później'));
+  document.body.append(bar);
+}
+setTimeout(updCheck, 30e3); setInterval(updCheck, 600e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck(); });
 
 'use strict';
 /* ======================================================================

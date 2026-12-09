@@ -9,7 +9,7 @@
     "secrets": {
       "$room": {
         ".read": false,
-        ".write": "auth != null && newData.isString() && newData.val().length >= 16 && ((!data.exists() && !root.child('rooms').child($room).exists()) || root.child('owners').child($room).val() === auth.uid)"
+        ".write": "auth != null && newData.isString() && newData.val().length >= 16 && ((!data.exists() && !root.child('owners').child($room).exists()) || root.child('owners').child($room).val() === auth.uid)"
       }
     },
     "owners": {
