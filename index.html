@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="d88cb1d13dbc">
+<head><meta name="app-ver" content="a7c484b7dbe1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -193,7 +193,10 @@ h3.sec{margin:16px 0 8px;font-size:14px;color:var(--brand)}
 @media print{
   @page{size:A4 landscape;margin:10mm}
   html,body{overflow:visible;height:auto;background:#fff}
-  #app,.tip,.toasts,.modal-bg,.ctx,#xlFill,.uiov,.fmtpal,.updbar{display:none!important}
+  #app,.tip,.toasts,.modal-bg,.ctx,#xlFill,.uiov,.fmtpal,.updbar,.bknote,#offBadge,#liveOv{display:none!important}
+  #print .prnview *{max-height:none!important}
+  #print .prnview .gantt3d{overflow:visible!important}
+  #print svg.gsvg{max-width:100%;height:auto}
   #print .prnview{position:static!important;display:block!important;overflow:visible!important;height:auto!important}
   #print{display:block}
   #print table{border-collapse:collapse;width:100%;font-size:10.5px}
@@ -4525,9 +4528,9 @@ const MECH = {
         if (byKm || byDni) {
           const pd = addDays(d, -1);
           const why = byKm ? `${NF0.format(Math.round(used))} km od ${typ} + ${NF0.format(Math.round(kmD))} km w dniu ${plDate(d)} > ${NF0.format(cyc.km)} km` : `${daysBetween(last, d)} dni od ${typ} (cykl ${cyc.dni} dni)`;
-          if (pd >= t0) add(pd, { k: 'due', txt: `${typ} najpóźniej po zjeździe ${plDate(pd)} (przed wyjazdem ${plDate(d)}) – ${why}` });
+          if (pd >= t0) add(pd, { k: 'due', run: d, txt: `${typ} najpóźniej po zjeździe ${plDate(pd)} (przed wyjazdem ${plDate(d)}) – ${why}` });
           else if ((cyc.km && used != null && used + kmD > limKm) || (cyc.dni && last && daysBetween(last, d) > limD)) add(d, { k: 'late', txt: `${typ} PO TERMINIE – pojazd jedzie ${plDate(d)} bez ${typ}: ${why}` });
-          else add(d, { k: 'due', txt: `${typ} w tolerancji – pojazd jedzie ${plDate(d)} bez ${typ}, zrób przegląd jak najszybciej: ${why}` });
+          else add(d, { k: 'due', run: d, txt: `${typ} w tolerancji – pojazd jedzie ${plDate(d)} bez ${typ}, zrób przegląd jak najszybciej: ${why}` });
           used = cyc.km ? 0 : null; last = pd;
         }
         if (used != null) used += kmD;
@@ -4894,13 +4897,13 @@ function rebuildPrace(s) {
     for (const ob of op.obiegi) for (const r of ob.rows) old.set(key(ob, r), r);
     for (const ob of np.obiegi) for (const r of ob.rows) {
       const o = old.get(key(ob, r)); if (!o) continue;
-      if (op.cells[o.uid]) np.cells[r.uid] = op.cells[o.uid];
+      if (op.cells[o.uid]) np.cells[r.uid] = op.cells[o.uid]; if (o.uid) r.uid = o.uid; if (o.strike) r.strike = o.strike; if (o.edited) r.edited = o.edited;
       if (!o.carry && (o.sl || o.m1 || o.m2)) { r.sl = o.sl; r.m1 = o.m1; r.m2 = o.m2; r.carry = false; r.inferred = false; }
       if (o.uw) r.uw = o.uw; if (o.mx) r.mx = o.mx;
     }
     const oo = new Map(op.obiegi.map(o => [o.id, o])); for (const ob of np.obiegi) if (oo.get(ob.id) && oo.get(ob.id).prop === undefined) delete ob.prop;
   }
-  s.prace = fresh; return s;
+  s.prace = [...fresh, ...s.prace.filter(p => !fresh.some(n => n.name === p.name))]; return s;
 }
 function bootstrapState() {
   const prace = buildPrace();
@@ -5244,7 +5247,7 @@ function validate(p) {
   // 1b. Pojazd niedostępny w Gdyni (Chojnice / wyłączony / UTK)
   for (const d of dates) for (const ob of p.obiegi) for (const r of ob.rows) {
     if (!runsOn(r, d) || r.strike) continue; const v = getCell(p, r.uid, d); if (!v) continue;
-    for (const t of vehTokens(v)) { const vid = resolveVeh2(t); if (!vid) continue; const av = MECH.avail(vid, d); if (av !== 'GD') { flag(r.uid, d, 'err'); if (r === ob.rows.find(x => runsOn(x, d) && vehTokens(getCell(p, x.uid, d)).includes(t))) issues.push({ lv: 'err', cat: 'Pojazd niedostępny', d, u: r.uid, txt: `${ob.id}: ${vid} jest ${av === 'CH' ? 'w Chojnicach' : MECH.availLabel[av]} – nie może jechać w Gdyni` }); } }
+    for (const t of vehTokens(v)) { const vid = resolveVeh2(t); if (!vid) continue; const av = MECH.avail(vid, d); if (av !== 'GD') { flag(r.uid, d, 'err'); if (r === ob.rows.find(x => runsOn(x, d) && !x.strike && vehTokens(getCell(p, x.uid, d)).includes(t))) issues.push({ lv: 'err', cat: 'Pojazd niedostępny', d, u: r.uid, txt: `${ob.id}: ${vid} jest ${av === 'CH' ? 'w Chojnicach' : MECH.availLabel[av]} – nie może jechać w Gdyni` }); } }
   }
   // 2. Brak obsady taborowej
   const today = todayIso();
@@ -5275,7 +5278,7 @@ function validate(p) {
   try { const t0 = todayIso(), lim = addDays(t0, 1); const seen = new Set();
     for (const [vid, days] of fleetUsage()) { if (!MECH.veh(vid)) continue; const F = MECH.forecast(vid);
       for (const [d, L] of Object.entries(F.by)) { if (d > lim) continue; for (const x of L) { const key = vid + x.typ + d; if (seen.has(key)) continue; seen.add(key);
-        const dRun = x.k === 'late' ? d : addDays(d, 1); const u0 = days[dRun] && days[dRun].rows.find(q => q.p === p); if (!u0) continue;
+        const dRun = x.run || (x.k === 'late' ? d : addDays(d, 1)); const u0 = days[dRun] && days[dRun].rows.find(q => q.p === p); if (!u0) continue;
         if (x.k === 'late') flag(u0.r.uid, dRun, 'err');
         issues.push({ lv: x.k === 'late' ? 'err' : 'warn', cat: 'Przegląd ' + x.typ, d: dRun, u: u0.r.uid, txt: `${vid}: ${x.txt}` }); } } } } catch (e) { console.warn('prognoza', e); }
   // 1d. Paliwo (szacunek): pojazd spalinowy jedzie dziś–jutro, a stan zbiornika spadnie poniżej rezerwy
@@ -5449,7 +5452,7 @@ function obZwin(id, on, all) {
 function buildRows(p) {
   const out = [];
   for (const ob of p.obiegi) {
-    const o = depotOrder(ob.rows); if (o.rows.some((r, i) => r !== ob.rows[i])) ob.rows = o.rows.slice(); // dane w tej samej kolejności co na ekranie (wstawianie, przesuwanie, służba w dół)
+    const o = ob.manual ? { rows: ob.rows } : depotOrder(ob.rows); if (o.rows.some((r, i) => r !== ob.rows[i])) ob.rows = o.rows.slice(); // dane w tej samej kolejności co na ekranie (wstawianie, przesuwanie, służba w dół)
     const isEzt = ob.rows.some(r => /EN\d|\dWE/i.test(r.seria || ''));
     const zw = obZwiniety(p, ob.id) && o.rows.length > 0;
     if (zw) { // obieg zwinięty (jak grupa w Excelu): sam wiersz podsumowania albo pierwszy kurs
@@ -5776,8 +5779,10 @@ function refreshCells(batch) {
   for (const k of flagKeys) if (oldFlags[k] !== G.flags[k]) touchedRows.add(k.split('|')[0]);
   const proposalsTouched = new Set(); const _fitL = [];
   const tDates = new Set((batch || []).filter(b => String(b.f).startsWith('d:')).map(b => b.f.slice(2)));
+  const bDate = new Map(); for (const b of batch || []) if (String(b.f).startsWith('d:')) { const d = b.f.slice(2); if (!bDate.has(d)) bDate.set(d, new Set()); bDate.get(d).add(b.u); }
+  const propHit = new Map(); const obProp = ob => { if (!propHit.has(ob)) { const s = bDate.get(ob.prop.date); propHit.set(ob, !!(s && ob.rows.some(x => s.has(x.uid)))); } return propHit.get(ob); };
   G.rows.forEach((row, ri) => {
-    const full = touchedRows.has(row.r.uid) || (row.ob.prop && batch && batch.some(b => b.f === 'd:' + row.ob.prop.date && row.ob.rows.some(x => x.uid === b.u)));
+    const full = touchedRows.has(row.r.uid) || (row.ob.prop && batch && obProp(row.ob));
     if (!full && !tDates.size) return;
     G.cols.forEach((c, ci) => {
       if (!full && !(c.date && tDates.has(c.date))) return;
@@ -6130,6 +6135,7 @@ function pasteTSV(text, mode) { // mode: undefined = wszystko, 'values' = tylko 
       keys.push(gridFmtKey(p, row, col)); news.push(f ? { ...f } : null);
     }
     const st = fmtStore(); const olds = keys.map(k => st[k] ? { ...st[k] } : null);
+    news.forEach((f, i) => { const o = olds[i]; let n = f ? { ...f } : {}; delete n.nt; if (o && o.nt) n.nt = o.nt; news[i] = Object.keys(n).length ? n : null; });
     if (keys.some((k, i) => JSON.stringify(olds[i]) !== JSON.stringify(news[i]))) fop = { keys, olds, news };
   }
   const n = applyChanges(ch, 'Wklejenie');
@@ -6302,14 +6308,14 @@ function initGridEvents() {
   document.addEventListener('paste', ev => { if (S.view !== 'grid' || G.ed || $('.uiov,.modal-bg') || $('#gridwrap').style.display === 'none' || (document.activeElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable))) return; ev.preventDefault(); pasteTSV(ev.clipboardData.getData('text/plain')); });
   afterChangeHooks.push(batch => {
     const p = curPraca(); const resized = G.cols.some(c => c.date && dayWidth(p, c.date) !== c.w);
-    if (resized || (batch || []).some(b => b.f === 'uw')) renderGrid(true); else refreshCells(batch);
+    if (resized || (batch || []).some(b => ['uw', 'od', 'do', 'rodz', 'seria', 'kurs'].includes(b.f))) renderGrid(true); else refreshCells(batch);
   });
 }
 function gridKey(ev) {
-  if (G.ed || document.querySelector('.uiov')) return;
+  if (G.ed || document.querySelector('.uiov,.modal-bg')) return;
   const k = ev.key, ctrl = ev.ctrlKey || ev.metaKey, sh = ev.shiftKey;
   // AltGr (Ł, Ś, Ą…) na polskiej klawiaturze = Ctrl+Alt – ma zaczynać wpisywanie jak zwykła litera
-  if (k.length === 1 && ((ev.getModifierState && ev.getModifierState('AltGraph')) || (ev.ctrlKey && ev.altKey && /^[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ€]$/.test(k)))) { ev.preventDefault(); startEdit(k); return; }
+  if (k.length === 1 && ((ev.getModifierState && ev.getModifierState('AltGraph')) || (ev.altKey && /^[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ€]$/.test(k)))) { ev.preventDefault(); startEdit(k); return; }
   const page = Math.max(5, Math.floor($('#gridwrap').clientHeight / 23) - 4);
   const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
   if (mv && ev.altKey && sh && !ctrl && (k === 'ArrowLeft' || k === 'ArrowRight')) { ev.preventDefault(); const row = G.rows[G.sel.r]; if (row) obZwin(row.ob.id, k === 'ArrowLeft'); return; } // grupowanie jak w Excelu
@@ -6375,7 +6381,7 @@ function gridContextMenu(x, y) {
   const items = [
     { hd: `${row.ob.id} · ${row.r.nr}${col.date ? ' · ' + shortDate(col.date) : ''}` },
     { t: 'Edytuj komórkę', k: 'F2 / Enter', f: () => startEdit(null, { acceptProp: true }) },
-    { t: 'Maszynista tylko w tym kursie (wyjątek)', k: 'Alt+Enter', f: () => { G.sel.c = G.cols.findIndex(c => c.k === 'm1'); paintSel(); startEdit(null, { single: true }); }, dis: row.sum },
+    { t: 'Maszynista tylko w tym kursie (wyjątek)', k: 'Alt+Enter', f: () => { G.sel.c = G.cols.findIndex(c => c.k === 'm1'); paintSel(); startEdit(null, { single: true }); }, dis: row.sum || G.cols.findIndex(c => c.k === 'm1') < 0 },
     { t: 'Wypełnij cały obieg tym pojazdem', k: 'Ctrl+Enter', f: fillObieg, dis: !col.date || row.sum },
     { t: 'Zerówka – wyjazd po P1 (0 km)', k: 'Ctrl+0', f: zerowkaHere, dis: !col.date },
     { t: 'Kopiuj obsadę z dnia poprzedniego', k: 'Ctrl+Shift+D', f: copyPrevDay, dis: !col.date },
@@ -6637,11 +6643,11 @@ class SimpleSheet {
     if (this.cfg.newRow) ch = ch.map(x => { if (!x.row._new) return x; const k = x.row._k ?? 0; if (!nmap.has(k)) { const r = this.cfg.newRow(); nmap.set(k, r); created.push(r); } return { ...x, row: nmap.get(k) }; });
     else ch = ch.filter(x => !x.row._new);
     const olds = ch.map(x => created.includes(x.row) ? '' : this.cfg.oldVal ? this.cfg.oldVal(x.row, x.col) ?? this.val(x.row, x.col) : this.val(x.row, x.col));
-    const xBefore = pkSnap(); let xAfter = null;
+    const xBefore = pkSnap(); let xAfter = null; const init = created.map(r => ({ ...r }));
     const res = r => this.cfg.resolve ? this.cfg.resolve(r) : r;
     const apply0 = (useOld) => {
       if (useOld) { if (created.length) created.forEach(r => this.cfg.dropRow(r)); ch.forEach((x, i) => { if (!created.includes(x.row)) this.cfg.setVal(res(x.row), x.col, olds[i]); }); }
-      else { if (created.length && this._redo) created.forEach(r => this.cfg.reAddRow(r)); ch.forEach((x, i) => this.cfg.setVal(res(x.row), x.col, x.v)); }
+      else { if (created.length && this._redo) created.forEach((r, i) => { for (const k of Object.keys(r)) delete r[k]; Object.assign(r, init[i]); this.cfg.reAddRow(r); }); ch.forEach((x, i) => this.cfg.setVal(res(x.row), x.col, x.v)); }
       this._redo = true; save(); this._paint();
     };
     // dostępność (CH/X) i historia bazy zmieniane przy okazji wpisu – cofane razem z nim
@@ -6779,7 +6785,7 @@ function selectMonth(m) {
   // Wykres dnia, Dyspozycja, Tabor – na dzień wybranego miesiąca (dziś, jeśli to ten miesiąc)
   const ds = S.prace.flatMap(pracaDates).filter(d => d.startsWith(m)).sort(); const t0 = todayIso();
   const dd = t0.startsWith(m) ? t0 : (ds[0] || m + '-01');
-  for (const v of [typeof GV !== 'undefined' ? GV : null, typeof DV !== 'undefined' ? DV : null]) if (v && !(v.date || '').startsWith(m)) v.date = dd;
+  for (const v of [typeof GV !== 'undefined' ? GV : null, typeof DV !== 'undefined' ? DV : null, typeof DRV !== 'undefined' ? DRV : null]) if (v && !(v.date || '').startsWith(m)) v.date = dd;
   if (S.view !== 'grid') { if (t) { S.tab = t.key; if (t.key.startsWith('p:')) S.cur = t.key.slice(2); save(); } renderMonthSel(); if (VR[S.view]) VR[S.view](); toast(`${monName(m)} ${m.slice(0, 4)}`); return; }
   if (t) openTab(t.key); else renderMonthSel();
 }
@@ -6814,6 +6820,7 @@ function renderSheet() {
 /* ---------- PALIWO ---------- */
 function crewAt(vid, date, time) {
   // pojazd -> kurs (w danym dniu) najbliższy godzinie -> służba + maszyniści
+  { const t0 = tmin(time); if (t0 != null && t0 < 120) date = addDays(date, -1); }
   const U = fleetUsage().get(vid); if (!U || !U[date]) return null;
   const t = tmin(time); let best = null, bd = 1e9;
   for (const x of U[date].rows) { const sp = rowSpan(x.r, date); if (!sp) continue; const tt = t == null ? sp[0] : (t < 120 ? t + 1440 : t); const dd = tt >= sp[0] && tt <= sp[1] + 30 ? 0 : Math.min(Math.abs(tt - sp[0]), Math.abs(tt - sp[1])); if (dd < bd) { bd = dd; best = x; } }
@@ -6902,7 +6909,7 @@ function renderFuelSheet(m) {
       return { text: r[c.k] ?? '' };
     },
     setVal: (r, c, v) => {
-      if (c.k === 'day') { const d = parseInt(v); if (d >= 1 && d <= fnd) r.date = `${m}-${pad(d)}`; else toast(`${monName(m)} ma ${fnd} dni`, 'warn'); }
+      if (c.k === 'day') { const d = parseInt(v); FUEL_D0.delete(r); if (d >= 1 && d <= fnd) r.date = `${m}-${pad(d)}`; else toast(`${monName(m)} ma ${fnd} dni`, 'warn'); }
       else if (c.k === 'time') {
         let t = String(v).trim().replace(/[.,;\s]/, ':'); if (/^\d{3,4}$/.test(t)) t = t.slice(0, -2) + ':' + t.slice(-2);
         t = /^\d{1,2}$/.test(t) ? pad(+t) + ':00' : /^\d{1,2}:\d{2}$/.test(t) ? t.padStart(5, '0') : t;
@@ -6912,7 +6919,7 @@ function renderFuelSheet(m) {
         if (wasEmpty && /^\d{2}:\d{2}$/.test(t)) {
           const L = S.fuel.filter(x => x !== r && x.date.startsWith(m) && x.time).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)); const last = L[L.length - 1];
           const mn = x => +x.slice(0, 2) * 60 + +x.slice(3, 5);
-          if (last && last.date === r.date && mn(t) < 6 * 60 && mn(last.time) >= 18 * 60) { const nd = addDays(r.date, 1); if (nd.startsWith(m)) { FUEL_D0.set(r, r.date); r.date = nd; toast(`Zasada 24 h: tankowanie po północy → ${plDate(nd)}`); } }
+          if (last && last.date === r.date && mn(t) < 6 * 60 && mn(last.time) >= 18 * 60) { const nd = addDays(r.date, 1); if (nd.startsWith(m)) { FUEL_D0.set(r, r.date); r.date = nd; toast(`Zasada 24 h: tankowanie po północy → ${plDate(nd)}`); } else toast(`Zasada 24 h: tankowanie po północy należy do ${plDate(nd)} – wpisz je w arkuszu PALIWO następnego miesiąca`, 'warn'); }
         }
       }
       else if (c.k === 'l') r.l = parseFloat(String(v).replace(/\s/g, '').replace(',', '.')) || 0;
@@ -7004,7 +7011,7 @@ function renderPkphSheet(m) {
       if (c.date) { const row = S.pkph[m][r.id] = S.pkph[m][r.id] || {}; v = String(v).toUpperCase().trim(); if (v === 'CH' || v === 'X') { MECH.setAvailDay(r.id, c.date, v === 'CH' ? 'CH' : 'X'); delete row[+c.date.slice(8)]; } else { if (v) row[+c.date.slice(8)] = v; else if (row[+c.date.slice(8)]) delete row[+c.date.slice(8)]; else { if (S.avail && S.avail[r.id]) delete S.avail[r.id][c.date]; } } MECH.invalidate(); }
       else if (c.k === 'lic') { const sv = String(v); if (/^\{"lic"/.test(sv)) { try { const o = JSON.parse(sv); if (o.lic == null) delete r.lic; else r.lic = o.lic; if (o.licData == null) delete r.licData; else r.licData = o.licData; } catch (e) { } MECH.invalidate(); return; }
         const n = parseFloat(sv.replace(/\s/g, '').replace(',', '.')); if (sv.trim() === '' || !isFinite(n)) return; r.lic = Math.round(n); r.licData = addDays(todayIso(), -1); MECH.invalidate(); } // stan na rano: dzisiejsze km z obiegów doliczają się
-      else if (c.k === 'baza') { const map = { G: 'GD', GD: 'GD', GDYNIA: 'GD', C: 'CH', CH: 'CH', CHOJNICE: 'CH', X: 'X', W: 'X', UTK: 'UTK' }; const b = map[String(v).toUpperCase()] || 'GD'; MECH.setBase(r.id, b, at); }
+      else if (c.k === 'baza') { if (!String(v).trim()) return; const map = { G: 'GD', GD: 'GD', GDYNIA: 'GD', C: 'CH', CH: 'CH', CHOJNICE: 'CH', X: 'X', W: 'X', UTK: 'UTK' }; const b = map[String(v).toUpperCase()] || 'GD'; MECH.setBase(r.id, b, at); }
       else r[c.k] = v;
     },
     altKeys: { '1': s => mark(s, 'P1'), '2': s => mark(s, 'P2'), h: s => mark(s, 'PH'), p: s => fcAccept(s), c: s => avail(s, 'CH'), x: s => avail(s, 'X') },
@@ -7013,13 +7020,14 @@ function renderPkphSheet(m) {
       return [{ t: 'Cykle przeglądów (km, dni, tolerancje)…', k: '', f: () => cykleDlg() }, { t: 'Wpisz przeglądy z prognozy (zaznaczone dni)', k: 'Alt+P', f: () => fcAccept(s) }, { t: S.settings.pkAll ? 'Pokaż tylko spalinowe (SA, 36WEhb)' : 'Pokaż też EZT (elektryczne)', k: '', f: () => pkToggleAll() }, { t: 'Wpisz P1 (przegląd kontrolny)', k: 'Alt+1', f: () => mark(s, 'P1') }, { t: 'Wpisz P2 (przegląd okresowy)', k: 'Alt+2', f: () => mark(s, 'P2') }, { t: 'Wpisz PH (przegląd hamulca)', k: 'Alt+H', f: () => mark(s, 'PH') },
         { sep: 1 }, { hd: 'Dostępność ' + r.id },
         { t: 'W Chojnicach w zaznaczonych dniach', k: 'Alt+C', f: () => avail(s, 'CH') }, { t: 'Wyłączony w zaznaczonych dniach', k: 'Alt+X', f: () => avail(s, 'X') },
-        { t: `Przenieś do Chojnic od ${plDate(at)}`, k: '', f: () => { pkUndo('Baza Chojnice ' + r.id, () => MECH.setBase(r.id, 'CH', at), () => s.render()); s.render(); toast(`${r.id} – baza Chojnice od ${plDate(at)}`); } },
-        { t: `Przywróć do Gdyni od ${plDate(at)}`, k: '', f: () => { pkUndo('Baza Gdynia ' + r.id, () => MECH.setBase(r.id, 'GD', at), () => s.render()); s.render(); toast(`${r.id} – baza Gdynia od ${plDate(at)}`); } },
+        { t: `Przenieś do Chojnic od ${plDate(at)}`, k: '', f: () => { pkUndo('Baza Chojnice ' + r.id, () => MECH.setBase(r.id, 'CH', at), () => s._paint()); s.render(); toast(`${r.id} – baza Chojnice od ${plDate(at)}`); } },
+        { t: `Przywróć do Gdyni od ${plDate(at)}`, k: '', f: () => { pkUndo('Baza Gdynia ' + r.id, () => MECH.setBase(r.id, 'GD', at), () => s._paint()); s.render(); toast(`${r.id} – baza Gdynia od ${plDate(at)}`); } },
         { t: 'Karta pojazdu…', k: '', f: () => vehicleCard(r.id) }];
     },
   });
   function mark(s, tag) {
-    const ch = s.cells().filter(x => x.col.date).map(x => { const cur = s.val(x.row, x.col) || ''; const has = cur.split('+').includes(tag); const parts = cur ? cur.split('+').filter(p => p && p !== tag) : []; if (!has) parts.push(tag); parts.sort((a, b) => ['P1', 'P2', 'PH'].indexOf(a) - ['P1', 'P2', 'PH'].indexOf(b)); return { ...x, v: parts.join('+') }; });
+    const cs = s.cells().filter(x => x.col.date); const all = cs.length && cs.every(x => String(s.val(x.row, x.col) || '').split('+').includes(tag));
+    const ch = cs.map(x => { const cur = s.val(x.row, x.col) || ''; const has = all; const parts = cur ? cur.split('+').filter(p => p && p !== tag) : []; if (!has) parts.push(tag); parts.sort((a, b) => ['P1', 'P2', 'PH'].indexOf(a) - ['P1', 'P2', 'PH'].indexOf(b)); return { ...x, v: parts.join('+') }; });
     s.set(ch, `Przeglądy: ${tag}`);
   }
   function fcAccept(s) {
@@ -7029,7 +7037,7 @@ function renderPkphSheet(m) {
   }
   function avail(s, v) {
     const cells = s.cells().filter(x => x.col.date); const allSet = cells.every(x => MECH.avail(x.row.id, x.col.date) === v);
-    pkUndo(allSet ? 'Przywrócenie dostępności' : 'Dostępność ' + v, () => { for (const x of cells) MECH.setAvailDay(x.row.id, x.col.date, allSet ? '' : v); }, () => s.render());
+    pkUndo(allSet ? 'Przywrócenie dostępności' : 'Dostępność ' + v, () => { for (const x of cells) MECH.setAvailDay(x.row.id, x.col.date, allSet ? '' : v); }, () => s._paint());
     s.render(); afterChange([]); toast(allSet ? 'Przywrócono dostępność' : (v === 'CH' ? 'Oznaczono: w Chojnicach (niedostępny dla Gdyni)' : 'Oznaczono: wyłączony'));
   }
   VR._pkSheet = sheet;
@@ -7217,7 +7225,7 @@ function fmtPainter(sticky) {
 document.addEventListener('mouseup', e => {
   if (!FMT.painter) return;
   if (!e.target.closest('#gridwrap, .gridwrap.ss')) return;
-  setTimeout(() => { const P = FMT.painter; if (!P) return; fmtApply('malarz formatów', () => Object.keys(P.f).length ? { ...P.f } : null); if (!P.sticky) { FMT.painter = null; fmtSync(); } }, 30);
+  setTimeout(() => { const P = FMT.painter; if (!P) return; fmtApply('malarz formatów', o => { const n = { ...P.f }; delete n.nt; if (o && o.nt) n.nt = o.nt; return Object.keys(n).length ? n : null; }); if (!P.sticky) { FMT.painter = null; fmtSync(); } }, 30);
 }, true);
 
 /* --- paleta kolorów (jak w Excelu: motyw + odcienie + standardowe + więcej) --- */
@@ -7982,7 +7990,7 @@ function genAfterApply(opt, p, before, curBefore) {
   const after = JSON.stringify(S.prace); const curAfter = S.cur;
   const put = (js, cur) => { S.prace = JSON.parse(js); S.cur = cur; if (S.tab && /^p:/.test(S.tab) && !S.prace.some(q => 'p:' + q.id === S.tab)) S.tab = 'p:' + cur; save(); MECH.invalidate(); renderAll(); };
   undoStack.push({ label, custom: true, snap: true, undo: () => put(before, curBefore), redo: () => put(after, curAfter) }); redoStack.length = 0;
-  logChange(label); renderAll(); showView('grid');
+  S.tab = 'p:' + S.cur; logChange(label); renderAll(); showView('grid');
   if (!opt.quiet) toast(label + ' – gotowe (Ctrl+Z cofa)', 'ok');
   if (typeof mapAutoAfterImport === 'function') setTimeout(() => mapAutoAfterImport(), 800);
 }
@@ -8003,7 +8011,7 @@ function genApplySelfFixes() {
   save(); MECH.invalidate();
   const after = JSON.stringify(S.prace); const put = js => { S.prace = JSON.parse(js); save(); MECH.invalidate(); renderAll(); };
   undoStack.push({ label: 'Generator: poprawki Pracy', custom: true, snap: true, undo: () => put(before), redo: () => put(after) }); redoStack.length = 0;
-  logChange(`Generator: ${n} poprawek w „${p.name}”`); renderAll(); showView('grid'); toast(`Naniesiono ${n} poprawek (Ctrl+Z cofa)`, 'ok');
+  S.tab = 'p:' + p.id; logChange(`Generator: ${n} poprawek w „${p.name}”`); renderAll(); showView('grid'); toast(`Naniesiono ${n} poprawek (Ctrl+Z cofa)`, 'ok');
 }
 
 /* ---------- wgranie plików ---------- */
@@ -8078,6 +8086,8 @@ function genRender() {
   }
   host.append(act, tabs, body); show(R.self ? 'fix' : 'diff');
 }
+addEventListener('dragover', e => { if (e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => { if (e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files')) e.preventDefault(); });
 function genView(el) {
   const card = h('div', { class: 'dcard gen' });
   const inp = h('input', { type: 'file', multiple: true, accept: '.xlsx,.xlsm,.pdf,.csv,.txt,.json', style: 'display:none', onchange: e => { if (e.target.files.length) genLoad([...e.target.files]); e.target.value = ''; } });
@@ -8121,7 +8131,7 @@ async function genPdfGrids(file) {
     for (let li = 0; li < (hi >= 0 ? hi : 0); li++) cells.push(cellsOf(lines[li]).map(p => p.s));
     if (!hdr) { for (const L of lines) cells.push(cellsOf(L).map(p => p.s)); continue; }
     // nagłówek: komórki; jeżeli PDF skleił nagłówek, rozbij go na słowa wg wzorców kolumn
-    let H = hdr.cells; if (H.length < 4 && hi >= 0) { const W = words(lines[hi]); const out = []; for (const w of W) { const last = out[out.length - 1]; const joined = last ? norm(last.s + ' ' + w.s) : ''; if (last && (GEN_HDR.some(([, re]) => re.test(joined)) && !GEN_HDR.some(([, re]) => re.test(norm(w.s))) || /^(poc\.?|poci[ąa]gu|odjazdu|przyjazdu|\[km\]|taboru|obiegu)$/i.test(w.s))) { last.s += ' ' + w.s; last.w = w.x + w.w - last.x; } else out.push({ ...w }); } H = out; }
+    let H = hdr.cells; if (H.length < 4 && hi >= 0) { const W = words(lines[hi]); const out = []; for (const w of W) { const last = out[out.length - 1]; const joined = last ? norm(last.s + ' ' + w.s) : ''; if (last && (GEN_HDR.some(([, re]) => re.test(joined)) && !GEN_HDR.some(([, re]) => re.test(norm(w.s))) || /^(poc\.?|poci[ąa]gu|odjazdu|przyjazdu|\[km\]|taboru|obiegu)$/i.test(w.s))) { last.s += ' ' + w.s; last.w = w.x + w.w - last.x; } else out.push({ ...w }); } H = out; hdr.cells = H; }
     if (hi >= 0) cells.push(H.map(p => p.s));
     // kolumny z danych: pionowe „szczeliny” bez tekstu we wszystkich wierszach tabeli
     const data = lines.slice(hi + 1).filter(L => L.items.length > 1);
@@ -8374,7 +8384,7 @@ function mapxRender() {
   } else host.append(h('p', { class: 'ok' }, '✔ Wszystkie stacje z planów są na mapie.'));
   host.append(h('pre', { id: 'mapxLog', class: 'mapxlog' }, MAPX.log.join('\n')));
 }
-function mapxReloadAsk(n) { toast(`Mapa rozbudowana o ${n} stacji/przystanków – odświeżam widok mapy`, 'ok'); setTimeout(() => { S.view = 'mapa'; save(true); location.reload(); }, 1500); }
+function mapxReloadAsk(n) { toast(`Mapa rozbudowana o ${n} stacji/przystanków – nowe stacje pokażą się na mapie po odświeżeniu strony (Ctrl+F5).`, 'ok'); }
 /* po naniesieniu nowego planu – automatyczne sprawdzenie */
 async function mapAutoAfterImport() {
   const U = [...mapUnknown().values()]; if (!U.length) return;
@@ -8450,8 +8460,8 @@ async function renameObieg(row) {
   row = row || G.rows[G.sel.r]; if (!row) return; let p = curPraca(); const old = row.ob.id;
   const nw = (await uiPrompt(`Nowy numer / nazwa obiegu „${old}”:`, old) || '').trim(); if (!nw || nw === old) return;
   { const x = edReOb(p.id, old); if (!x) return; p = x.p; row = { ...row, ob: x.ob }; }
-  if (p.obiegi.some(o => o.id === nw && o !== row.ob)) { if (!(await uiConfirm(`Obieg „${nw}” już istnieje. Połączyć oba obiegi?`))) return; { const x = edReOb(p.id, old); if (!x || !x.p.obiegi.some(o => o.id === nw)) return; p = x.p; row = { ...row, ob: x.ob }; } structEdit(`Połączenie obiegu ${old} z ${nw}`, () => { const t = p.obiegi.find(o => o.id === nw); t.rows.push(...row.ob.rows); p.obiegi = p.obiegi.filter(o => o !== row.ob); }); return; }
-  structEdit(`Zmiana numeru obiegu ${old} → ${nw}`, () => { row.ob.id = nw; });
+  if (p.obiegi.some(o => o.id === nw && o !== row.ob)) { if (!(await uiConfirm(`Obieg „${nw}” już istnieje. Połączyć oba obiegi?`))) return; { const x = edReOb(p.id, old); if (!x || !x.p.obiegi.some(o => o.id === nw)) return; p = x.p; row = { ...row, ob: x.ob }; } structEdit(`Połączenie obiegu ${old} z ${nw}`, () => { const t = p.obiegi.find(o => o.id === nw); t.rows.push(...row.ob.rows); p.obiegi = p.obiegi.filter(o => o !== row.ob); const z = S.settings.zwin && S.settings.zwin[p.id]; if (z) { const i = z.indexOf(old); if (i >= 0) z.splice(i, 1); } }); return; }
+  structEdit(`Zmiana numeru obiegu ${old} → ${nw}`, () => { row.ob.id = nw; const z = S.settings.zwin && S.settings.zwin[p.id]; if (z) { const i = z.indexOf(old); if (i >= 0) z[i] = nw; } if (typeof XF !== 'undefined' && XF.f && XF.f.ob && XF.f.ob.has(old)) XF.f.ob.add(nw); });
 }
 async function newObieg() {
   let p = curPraca(); let row = G.rows[G.sel.r]; const id = (await uiPrompt('Numer / nazwa nowego obiegu:', '') || '').trim(); if (!id) return;
@@ -8539,7 +8549,7 @@ async function xlReplace() {
   const what = await uiPrompt('Znajdź (w zaznaczeniu, a gdy zaznaczona jest jedna komórka – w całym arkuszu):', G.lastFind || ''); if (!what) return;
   const to = await uiPrompt(`Zamień „${what}” na:`, ''); if (to == null) return;
   G.lastFind = what; const p = curPraca(); const all = xlSelCount() <= 1;
-  const cells = []; if (all) G.rows.forEach((row, r) => G.cols.forEach((col, c) => { if (isEditable(row, col)) cells.push({ row, col }); })); else cells.push(...selectedCells());
+  const cells = []; if (all) { for (const ob of p.obiegi) for (const rr of ob.rows) { const row = { ob, r: rr }; G.cols.forEach(col => { if (isEditable(row, col)) cells.push({ row, col }); }); } } else cells.push(...selectedCells());
   const re = new RegExp(what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'); const ch = [];
   for (const x of cells) { if (x.row.sum) continue; const cur = String(cellText(x.row, x.col, p) || ''); if (!cur || cur === 'X' || !re.test(cur)) continue; re.lastIndex = 0; const nv = cur.replace(re, () => to); re.lastIndex = 0; ch.push({ u: x.row.r.uid, f: fieldOf(x.col), v: xlNorm(x.col, nv) }); }
   const n = applyChanges(ch, `Zamień „${what}” → „${to}”`); toast(n ? `Zamieniono w ${n} kom. (Ctrl+Z cofa)` : `Nie znaleziono „${what}”`, n ? 'ok' : 'warn');
@@ -8549,7 +8559,7 @@ async function xlGoto() {
   if (!xlGridOn()) return;
   const q0 = await uiPrompt('Przejdź do: numer pociągu (np. 90309), obieg (np. PKM 10) albo dzień miesiąca (np. 24):', ''); if (!q0) return;
   const q = q0.trim().toUpperCase(), qn = q.replace(/\s/g, '');
-  let r = G.rows.findIndex(x => !x.sum && normNr(x.r.nr) === normNr(q));
+  const nq = normNr(q); let r = nq ? G.rows.findIndex(x => !x.sum && normNr(x.r.nr) === nq) : -1;
   if (r < 0) r = G.rows.findIndex(x => !x.sum && String(x.r.nr || '').replace(/\s/g, '').toUpperCase().includes(qn) && qn.length >= 3);
   if (r < 0) r = G.rows.findIndex(x => x.ob.id.replace(/\s/g, '').toUpperCase() === qn);
   if (r >= 0) { setSel(r, G.sel.c); toast(`${G.rows[r].ob.id} · ${G.rows[r].r.nr}`); return; }
@@ -8831,7 +8841,7 @@ function showHelp() {
 }
 /* ---------- wyszukiwanie ---------- */
 function openSearch() { if (S.view !== 'grid') showView('grid'); if (!curTabKey().startsWith('p:')) openTab('p:' + S.cur); const s = $('#search'); s.classList.add('on'); const i = $('#searchInp'); i.focus(); i.select(); }
-function closeSearch() { $('#search').classList.remove('on'); G.hits = []; applyHits(); gridFocus(); }
+function closeSearch() { $('#search').classList.remove('on'); $('#searchInp').value = ''; G.hits = []; applyHits(); gridFocus(); }
 
 /* ---------- globalne skróty ---------- */
 document.addEventListener('keydown', ev => { // w polu edycji / oknie: nie otwieraj okien przeglądarki (zapis strony, wydruk, źródło, pomoc)
@@ -8882,11 +8892,14 @@ function tickClock() {
   $('#liveCnt').textContent = list.length;
 }
 /* ---------- druk ---------- */
+let PRN_OWN = false;
+function printFill() { const pr = $('#print'); pr.innerHTML = ''; const fn = VIEW_PRINT[S.view] || VIEW_PRINT._any; try { fn(pr); } catch (e) { console.warn('print', e); } }
 function printView() {
-  const pr = $('#print'); pr.innerHTML = '';
-  const fn = VIEW_PRINT[S.view] || VIEW_PRINT._any; try { fn(pr); } catch (e) { console.warn('print', e); }
+  printFill(); PRN_OWN = true;
   setTimeout(() => window.print(), 50);
 }
+addEventListener('beforeprint', () => { if (PRN_OWN) { PRN_OWN = false; return; } printFill(); });
+addEventListener('afterprint', () => { PRN_OWN = false; const pr = $('#print'); if (pr) pr.innerHTML = ''; });
 const VIEW_PRINT = {};
 function backupSave() {
   const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
@@ -9130,7 +9143,7 @@ VR.gantt = function () {
   const T = dayTrains(d); const obs = []; const seen = new Map();
   for (const t of T) { const k = t.p.id + '|' + t.ob.id; if (!seen.has(k)) { seen.set(k, obs.length); obs.push({ p: t.p, ob: t.ob, list: [] }); } obs[seen.get(k)].list.push(t); }
   const t0 = 120, t1 = 27 * 60, LW = 150, W = 1500, RH = 46, px = m => LW + (m - t0) / (t1 - t0) * (W - LW - 10);
-  let svg = `<svg width="${W}" height="${obs.length * RH + 40}" class="gsvg">`;
+  let svg = `<svg width="${W}" height="${obs.length * RH + 40}" viewBox="0 0 ${W} ${obs.length * RH + 40}" class="gsvg">`;
   for (let hh = 2; hh <= 27; hh++) { const x = px(hh * 60); svg += `<line x1="${x}" y1="24" x2="${x}" y2="${obs.length * RH + 30}" class="gl${hh % 6 ? '' : ' gl6'}"/><text x="${x}" y="16" class="gh">${pad(hh % 24)}:00</text>`; }
   const sel = []; let idx = 0;
   obs.forEach((o, i) => {
@@ -9348,7 +9361,7 @@ VR.ust = function () {
     h('div', { class: 'dcard' }, h('h3', {}, 'Wygląd'),
       h('label', { class: 'ufield' }, h('span', {}, 'Przejście między widokami'), h('select', { class: 'inp', onchange: e => { st.fx = e.target.value; save(); }, html: ['cube', 'flip', 'depth', 'slide'].map(x => `<option ${st.fx === x ? 'selected' : ''}>${x}</option>`).join('') })),
       h('label', { class: 'ufield' }, h('span', {}, 'Wiersz Σ km od P1 na końcu obiegu'), h('input', { type: 'checkbox', checked: st.sumRows !== false, onchange: e => { st.sumRows = e.target.checked; save(); } })),
-      h('label', { class: 'ufield' }, h('span', {}, 'Logo (PNG/SVG)'), h('input', { type: 'file', accept: 'image/*', onchange: e => { const r = new FileReader(); r.onload = () => { st.logo = r.result; save(); toast('Logo zapisane – odśwież', 'ok'); }; r.readAsDataURL(e.target.files[0]); } }))),
+      h('label', { class: 'ufield' }, h('span', {}, 'Logo (PNG/SVG)'), h('input', { type: 'file', accept: 'image/*', onchange: e => { const fl = e.target.files[0]; e.target.value = ''; if (!fl) return; if (!/^image\/(png|jpeg|gif|svg\+xml|webp)$/.test(fl.type)) { toast('Logo: wybierz plik PNG, JPG, GIF, SVG lub WEBP', 'err'); return; } if (fl.size > 300 * 1024) { toast('Logo za duże (maks. 300 KB) – zmniejsz obrazek', 'err'); return; } const r = new FileReader(); r.onload = () => { st.logo = r.result; save(); toast('Logo zapisane – odśwież', 'ok'); }; r.readAsDataURL(fl); } }))),
     h('div', { class: 'dcard' }, h('h3', {}, 'Dyspozytorzy – kolory'),
       ...dyspList().map(n => h('label', { class: 'ufield' }, h('span', { html: dyspSpan(n) }), h('input', { type: 'color', value: dyspColor(n), onchange: e => { (st.dyspCol ||= {})[n.toUpperCase()] = e.target.value; save(); $('#dyspName').style.background = dyspColor(st.dyspozytor); toast('Kolor zapisany', 'ok'); } }))),
       h('label', { class: 'ufield' }, h('span', {}, 'Dodaj dyspozytora'), h('input', { class: 'inp', placeholder: 'NAZWISKO + Enter', onkeydown: e => { if (e.key === 'Enter' && e.target.value.trim()) { (st.dyspozytorzy ||= []).push(e.target.value.trim().toUpperCase()); save(); toast('Dodano', 'ok'); showView('ust'); } } }))),
@@ -9358,7 +9371,7 @@ VR.ust = function () {
       h('button', { class: 'btn', onclick: backupSave }, 'Kopia zapasowa (JSON)'), ' ',
       h('button', { class: 'btn', onclick: () => showBackups() }, 'Kopie automatyczne / przywróć'), ' ',
       h('button', { class: 'btn', onclick: () => showLive() }, '● Praca na żywo'), ' ',
-      h('label', { class: 'btn' }, 'Wczytaj kopię', h('input', { type: 'file', accept: '.json', style: 'display:none', onchange: e => { const r = new FileReader(); r.onload = async () => { let x; try { x = JSON.parse(r.result); } catch (er) { } if (!okBackup(x)) { toast('To nie jest kopia Pracy EZT + SA', 'err'); return; } if (!(await liveReplaceOk())) return; try { await snapPut('r', 'stan sprzed wczytania kopii z pliku'); } catch (e) { } try { applyLoadedState(x); save(true); toast('Wczytano kopię zapasową', 'ok'); } catch (er) { toast('Nie udało się wczytać kopii: ' + (er && er.message || er), 'err'); } }; r.readAsText(e.target.files[0]); } })), ' ',
+      h('label', { class: 'btn' }, 'Wczytaj kopię', h('input', { type: 'file', accept: '.json', style: 'display:none', onchange: e => { const r = new FileReader(); r.onload = async () => { let x; try { x = JSON.parse(r.result); } catch (er) { } if (!okBackup(x)) { toast('To nie jest kopia Pracy EZT + SA', 'err'); return; } if (!(await liveReplaceOk())) return; try { await snapPut('r', 'stan sprzed wczytania kopii z pliku'); } catch (e) { } try { applyLoadedState(x); save(true); toast('Wczytano kopię zapasową', 'ok'); } catch (er) { toast('Nie udało się wczytać kopii: ' + (er && er.message || er), 'err'); } }; const fl = e.target.files[0]; e.target.value = ''; if (fl) r.readAsText(fl); } })), ' ',
       h('button', { class: 'btn', onclick: async () => { if (await uiConfirm('Przywrócić stan początkowy? Wszystkie wpisy zostaną usunięte.\n(Obecny stan trafi do Kopii zapasowych.)') && await liveReplaceOk()) { try { await snapPut('r', 'stan sprzed resetu danych'); } catch (e) { } applyLoadedState(bootstrapState()); save(true); toast('Przywrócono stan początkowy', 'ok'); } } }, 'Reset danych')),
     h('div', { class: 'dcard' }, h('h3', {}, 'Cykle przeglądowe'), h('div', { html: `<table class="tbl"><tr><th>cykl</th><th>P1</th><th>P2</th><th>PH</th></tr>${Object.entries(CYKLE).map(([k, c]) => `<tr><td><b>${esc(k)}</b></td>${['P1', 'P2', 'PH'].map(t => `<td>${c[t] ? [c[t].km ? kmI0(c[t].km) + ' km' + (c[t].kmTol ? ' +' + c[t].kmTol + '%' : '') + (c[t].twardy ? ' twardo' : '') : '', c[t].dni ? c[t].dni + ' dni' + (c[t].tolH ? ' ±' + c[t].tolH + 'h' : '') : ''].filter(Boolean).join(' / ') : '—'}</td>`).join('')}</tr>`).join('')}</table>` })));
   el.append(box);
@@ -9803,8 +9816,8 @@ async function cloudInit() {
         if (prace.length && prace.length === (core.praceIds || []).length) {
           try { if (typeof snapPut === 'function') await snapPut('r', 'stan sprzed wczytania z konta'); } catch (e) { }
           const ns = { ...core, prace }; delete ns.praceIds;
-          applyLoadedState(ns);
-          toast('Wczytano dane z Twojego konta', 'ok');
+          if (!(typeof LIVE !== 'undefined' && LIVE.mode !== 'off')) { applyLoadedState(ns);
+          toast('Wczytano dane z Twojego konta', 'ok'); }
         }
       }
     }
@@ -10206,18 +10219,21 @@ function liveParts() {
   return parts;
 }
 /* złóż stan z części (M: klucz → json); null, gdy czegoś brakuje */
-function liveBuild(M) { try { return liveBuild_(M); } catch (e) { console.warn('live build', e); return null; } }
+let LIVE_USED_TMP = null;
+function liveBuild(M) { LIVE_USED_TMP = new Set(); try { const b = liveBuild_(M); if (b && typeof LIVE !== 'undefined') LIVE.used = LIVE_USED_TMP; return b; } catch (e) { console.warn('live build', e); return null; } }
+const liveUse = k => { if (LIVE_USED_TMP) LIVE_USED_TMP.add(k); };
+function liveObCells(o, cells, seen) { const ob = o.ob; ob.rows = (ob.rows || []).filter(r => r && !seen.has(r.uid)); for (const r of ob.rows) { seen.add(r.uid); if (o.cells && o.cells[r.uid]) cells[r.uid] = o.cells[r.uid]; } return ob; }
 function liveBuild_(M) {
   if (!M['c~praceIds']) return null;
-  const core = {}; for (const k in M) if (k.startsWith('c~') && k !== 'c~praceIds') { try { core[k.slice(2)] = JSON.parse(M[k]); } catch (e) { return null; } }
+  const core = {}; for (const k in M) if (k.startsWith('c~') && k !== 'c~praceIds') { try { core[k.slice(2)] = JSON.parse(M[k]); } catch (e) { return null; } liveUse(k); } liveUse('c~praceIds');
   const ids = JSON.parse(M['c~praceIds']); const prace = [];
   for (const id of ids) {
     const pk = fbk(id); if (!M['p~' + pk]) return null;
-    const head = JSON.parse(M['p~' + pk]); const obiegi = []; const cells = { ...(head.cells || {}) };
+    const head = JSON.parse(M['p~' + pk]); liveUse('p~' + pk); const obiegi = []; const cells = { ...(head.cells || {}) }; const seen = new Set();
     if (Array.isArray(head.obIds)) { // kolejność wg numerów obiegów; brakująca / przesunięta część nie blokuje całej synchronizacji
-      const by = new Map(); for (const k in M) { if (!k.startsWith('o~' + pk + '~') || !M[k]) continue; const sfx = k.slice(pk.length + 3); let o; try { o = JSON.parse(M[k]); } catch (e) { continue; } if (!o || !o.ob) continue; const id = String(o.ob.id); const good = o.ob.k && fbk(o.ob.k) === sfx; const prev = by.get(id); if (!prev || (good && !prev.good)) by.set(id, { good, o }); }
-      for (const id of head.obIds) { const x = by.get(id); if (!x) continue; obiegi.push(x.o.ob); Object.assign(cells, x.o.cells || {}); }
-    } else for (let i = 0; i < (head.obN || 0); i++) { const x = M['o~' + pk + '~' + i]; if (!x) continue; const o = JSON.parse(x); obiegi.push(o.ob); Object.assign(cells, o.cells || {}); }
+      const by = new Map(); for (const k in M) { if (!k.startsWith('o~' + pk + '~') || !M[k]) continue; const sfx = k.slice(pk.length + 3); let o; try { o = JSON.parse(M[k]); } catch (e) { continue; } if (!o || !o.ob) continue; const id = String(o.ob.id); const good = !!(o.ob.k && fbk(o.ob.k) === sfx); const L = by.get(id) || []; L.push({ good, o, k }); by.set(id, L); }
+      for (const id of new Set(head.obIds.map(String))) { const L = by.get(id); if (!L) continue; const G = L.filter(x => x.good); for (const x of (G.length ? G : L.slice(0, 1))) { obiegi.push(liveObCells(x.o, cells, seen)); liveUse(x.k); } }
+    } else for (let i = 0; i < (head.obN || 0); i++) { const x = M['o~' + pk + '~' + i]; if (!x) continue; const o = JSON.parse(x); if (!o || !o.ob) continue; obiegi.push(liveObCells(o, cells, seen)); liveUse('o~' + pk + '~' + i); }
     const P = {}; for (const k in head) if (k !== 'obN' && k !== 'obIds' && k !== 'cells') P[k] = head[k]; P.obiegi = obiegi; P.cells = cells; prace.push(P);
   }
   return { ...core, prace };
@@ -10238,15 +10254,15 @@ async function liveFlush() {
     const parts = liveParts(), body = {}, now = Date.now(), by = S.settings.dyspozytor || '';
     const waitK = k => LIVE.pend && LIVE.remote[k] && LIVE.remote[k].json != null && LIVE.remote[k].json !== LIVE.last[k]; // część z niescaloną cudzą zmianą – poczekaj
     for (const [k, json] of Object.entries(parts)) if (LIVE.last[k] !== json && !waitK(k)) body[k] = { json, t: now, by, c: LIVE.cid };
-    for (const k of Object.keys(LIVE.last)) if (!(k in parts) && !LIVE.pend) body[k] = null;
+    for (const k of Object.keys(LIVE.last)) if (!(k in parts) && !LIVE.pend && ((LIVE.used && LIVE.used.has(k)) || (LIVE.mineK && LIVE.mineK.has(k)))) body[k] = null;
     for (const k of Object.keys(LIVE.remote || {})) if (!(k in parts) && !/^[cpo]~/.test(k)) body[k] = null; // stary format – sprzątanie
     const keys = Object.keys(body);
     if (keys.length) {
-      liveInd('● NA ŻYWO · wysyłam…', 'wait');
+      liveInd('● NA ŻYWO · wysyłam…', 'wait'); const rem0 = { ...LIVE.remote };
       let r = await liveFetch(livePartsUrl(liveTokenNow()), { method: 'PATCH', body: JSON.stringify(body) });
       if (r.status === 401 && LIVE.sec) { await liveRegister(true); r = await liveFetch(livePartsUrl(liveTokenNow()), { method: 'PATCH', body: JSON.stringify(body) }); } // token wygasł / komputer niezarejestrowany – zaloguj, zarejestruj i ponów
       if (!r.ok) { const tx = await r.text().catch(() => ''); throw new Error(r.status === 401 || /Permission denied/i.test(tx) ? (LIVE.sec ? 'serwer nie pozwala na zapis – otwórz aktualny link EDYCJI od dyspozytora (sekret mógł się zmienić) albo sprawdź, czy w Firebase włączone jest logowanie anonimowe' : 'serwer nie pozwala na zapis – ten komputer nie ma sekretu edycji: otwórz aktualny link EDYCJI') : 'HTTP ' + r.status); }
-      for (const k of keys) { if (body[k]) { LIVE.last[k] = body[k].json; const ex = LIVE.remote[k]; if (!(ex && ex.c && ex.c !== LIVE.cid && (ex.t || 0) >= now)) LIVE.remote[k] = body[k]; } else { delete LIVE.last[k]; delete LIVE.remote[k]; } }
+      for (const k of keys) { if (body[k]) { LIVE.last[k] = body[k].json; (LIVE.mineK ||= new Set()).add(k); const ex = LIVE.remote[k]; if (ex === rem0[k] || (ex && ex.c === LIVE.cid)) LIVE.remote[k] = body[k]; } else { delete LIVE.last[k]; delete LIVE.remote[k]; } }
       liveSyncStore();
     }
     LIVE.retry = 0;
@@ -10291,7 +10307,7 @@ function liveListen() {
 function liveStop(keepMode) {
   if (LIVE.es) { try { LIVE.es.close(); } catch (e) { } LIVE.es = null; }
   clearTimeout(LIVE.t); clearTimeout(LIVE.applyT);
-  if (!keepMode) { LIVE.mode = 'off'; LIVE.got = false; LIVE.remote = {}; LIVE.last = {}; }
+  if (!keepMode) { LIVE.mode = 'off'; LIVE.got = false; LIVE.remote = {}; LIVE.last = {}; LIVE.resumeH = null; LIVE.pend = false; LIVE.pend0 = 0; LIVE.used = null; LIVE.mineK = null; }
 }
 function liveScheduleApply() { clearTimeout(LIVE.applyT); LIVE.applyT = setTimeout(liveApply, 150); }
 
@@ -10303,12 +10319,12 @@ const liveSyncKey = () => 'pracasa_live_sync_' + LIVE.room;
 function liveSyncStore() { if (LIVE.mode !== 'edit' || !LIVE.room) return; const o = {}; for (const k in LIVE.last) if (LIVE.last[k] && LIVE.last[k] !== '\u0000') o[k] = liveHash(LIVE.last[k]); try { localStorage.setItem(liveSyncKey(), JSON.stringify(o)); } catch (e) { } }
 /* scalenie komórek obiegu: moje zmiany względem ostatniej synchronizacji nakładane na wersję z serwera */
 function liveMergeObRows(b, m, t) {
-  const js = x => JSON.stringify(x); if (js(m) === js(b)) return t; if (!t || js(t) === js(b) || js(t) === js(m)) return m; if (!b || !m) return m;
+  const js = x => JSON.stringify(x); if (js(m) === js(b)) return t; if (!t || js(t) === js(b) || js(t) === js(m)) return m; if (!m) return m; const nob = !b; if (nob) b = { rows: [] };
   const strip = o => { const x = { ...o }; delete x.rows; return x; };
   const head = JSON.parse(liveMergeObj(js(strip(b)), js(strip(m)), js(strip(t))));
   const R = (o, u) => (o.rows || []).find(r => r.uid === u);
   const bu = new Set((b.rows || []).map(r => r.uid)), mu = new Set((m.rows || []).map(r => r.uid));
-  const rows = (t.rows || []).filter(r => !(bu.has(r.uid) && !mu.has(r.uid))).map(r => { const br = R(b, r.uid), mr = R(m, r.uid); return br && mr ? JSON.parse(liveMergeObj(js(br), js(mr), js(r))) : (mr && !br ? mr : r); });
+  const rows = (t.rows || []).filter(r => !(bu.has(r.uid) && !mu.has(r.uid))).map(r => { const br = R(b, r.uid), mr = R(m, r.uid); return br && mr ? JSON.parse(liveMergeObj(js(br), js(mr), js(r))) : mr && nob ? JSON.parse(liveMergeObj('{}', js(mr), js(r))) : (mr && !br ? mr : r); });
   const have = new Set(rows.map(r => r.uid)); (m.rows || []).forEach((r, i) => { if (bu.has(r.uid) || have.has(r.uid)) return; const prev = i > 0 ? m.rows[i - 1].uid : null; const at = prev ? rows.findIndex(x => x.uid === prev) + 1 : 0; rows.splice(at > 0 ? at : (prev ? rows.length : 0), 0, r); have.add(r.uid); });
   return { ...head, rows };
 }
@@ -10318,6 +10334,7 @@ function liveMergeOb(base, mine, theirs) {
     const out = { ob: liveMergeObRows(B.ob, M.ob, T.ob), cells: JSON.parse(JSON.stringify(T.cells || {})) };
     const us = new Set([...Object.keys(B.cells || {}), ...Object.keys(M.cells || {})]);
     for (const u of us) { const b = (B.cells || {})[u] || {}, m = (M.cells || {})[u] || {}; for (const d of new Set([...Object.keys(b), ...Object.keys(m)])) if ((b[d] || '') !== (m[d] || '')) { out.cells[u] = out.cells[u] || {}; if (m[d]) out.cells[u][d] = m[d]; else delete out.cells[u][d]; } }
+    if (out.ob && Array.isArray(out.ob.rows)) { const keep = new Set(out.ob.rows.map(r => r.uid)); for (const u of Object.keys(out.cells)) if (!keep.has(u)) delete out.cells[u]; }
     return JSON.stringify(out);
   } catch (e) { return mine; }
 }
@@ -10329,7 +10346,7 @@ function liveMergeObj(base, mine, theirs) {
     const isO = x => x && typeof x === 'object' && !Array.isArray(x);
     const prim = a => Array.isArray(a) && a.every(x => x == null || typeof x !== 'object');
     const mgArr = (b, m, t) => { const B = new Set(b || []), Mm = new Set(m); const out = t.filter(x => !(B.has(x) && !Mm.has(x))); m.forEach((x, i) => { if (out.includes(x)) return; const prev = i > 0 ? m[i - 1] : undefined; const at = prev !== undefined ? out.indexOf(prev) + 1 : 0; out.splice(at > 0 ? at : (prev !== undefined ? out.length : 0), 0, x); }); return out; };
-    const mg = (b, m, t) => { if (js(m) === js(b)) return t; if (js(t) === js(b) || js(t) === js(m)) return m; if (prim(m) && prim(t) && (b === undefined || prim(b))) return mgArr(b, m, t); if (!isO(b) || !isO(m) || !isO(t)) return m; const o = {}; for (const k of new Set([...Object.keys(b), ...Object.keys(m), ...Object.keys(t)])) { const v = mg(b[k], m[k], t[k]); if (v !== undefined) o[k] = v; } return o; };
+    const mg = (b, m, t) => { if (js(m) === js(b)) return t; if (js(t) === js(b) || js(t) === js(m)) return m; if (prim(m) && prim(t) && (b === undefined || prim(b))) return mgArr(b, m, t); if (b === undefined && isO(m) && isO(t)) b = {}; if (!isO(b) || !isO(m) || !isO(t)) return m; const o = {}; for (const k of new Set([...Object.keys(b), ...Object.keys(m), ...Object.keys(t)])) { const v = mg(b[k], m[k], t[k]); if (v !== undefined) o[k] = v; } return o; };
     if (!isO(B) || !isO(M) || !isO(T)) return mine; return JSON.stringify(mg(B, M, T));
   } catch (e) { return mine; }
 }
@@ -10363,8 +10380,8 @@ function liveApply() {
   const mine = (LIVE.mode === 'edit' && (!first || RH)) ? liveParts() : null;
   const dirty = k => !!(mine && mine[k] !== undefined && (RH ? liveHash(mine[k]) !== RH[k] : mine[k] !== LIVE.last[k]));
   const M = {}; const changed = []; let anyDirty = false;
-  for (const k in R) { const j = R[k] && R[k].json; if (j == null) continue; if (dirty(k)) { const canM = !RH && LIVE.last[k] && LIVE.last[k] !== '\u0000' && j !== LIVE.last[k]; const isArr = k === 'c~fuel' || k === 'c~praceIds' || k === 'c~fleet';
-    const resM = RH && RH[k] && liveHash(j) !== RH[k]; // obie strony zmieniły – bazy brak: suma zmian, nic nie usuwamy
+  for (const k in R) { const j = R[k] && R[k].json; if (j == null) continue; if (dirty(k)) { const canM = !RH && LIVE.last[k] && LIVE.last[k] !== '\u0000' && j !== LIVE.last[k]; const isArr = k === 'c~fuel' || k === 'c~praceIds' || k === 'c~fleet' || k === 'c~drivers';
+    const resM = RH && (!RH[k] || liveHash(j) !== RH[k]); // obie strony zmieniły – bazy brak: suma zmian, nic nie usuwamy
     const base = canM ? LIVE.last[k] : resM ? (k.startsWith('o~') ? '{"ob":null,"cells":{}}' : isArr ? '[]' : '{}') : null;
     M[k] = base == null ? mine[k] : k.startsWith('o~') ? liveMergeOb(base, mine[k], j) : isArr ? liveMergeArr(base, mine[k], j) : (k.startsWith('c~') || k.startsWith('p~')) ? liveMergeObj(base, mine[k], j) : mine[k]; anyDirty = true; if (M[k] !== mine[k]) changed.push(k); continue; } M[k] = j; if (j !== LIVE.last[k]) changed.push(k); }
   if (mine) for (const k in mine) if (!(k in M) && dirty(k)) { M[k] = mine[k]; anyDirty = true; }
@@ -10474,7 +10491,7 @@ function liveRetryStart() {
 }
 /* start edytora: strategy 'mine' = wyślij moje dane (nadpisz serwer), 'server' = wczytaj z serwera, false = scal wg czasu */
 async function liveStartEdit(strategy) {
-  const r = await fetch(livePartsUrl()); if (!r.ok) throw new Error('nie mogę odczytać bazy (HTTP ' + r.status + ')');
+  const r = await liveFetch(livePartsUrl()); if (!r.ok) throw new Error('nie mogę odczytać bazy (HTTP ' + r.status + ')');
   const R = (await r.json()) || {};
   const has = liveIsNew(R);
   LIVE.mode = 'edit'; LIVE.remote = R; LIVE.last = {};
@@ -10497,13 +10514,14 @@ async function liveStartEdit(strategy) {
   if (has && strategy === 'mine') { const B = liveBuild(Object.fromEntries(Object.entries(R).map(([k, v]) => [k, v && v.json]))); if (B) try { await snapPut('r', 'praca z serwera przed zastąpieniem', { ...B, v: 1 }); } catch (e) { } }
   if (!has || strategy === 'mine') {
     // serwer pusty albo chcę nadpisać – wszystko jako „do wysłania”
-    LIVE.got = true; if (strategy === 'mine') for (const k of Object.keys(R)) LIVE.last[k] = R[k] && R[k].json; // klucze do usunięcia, jeśli moich prac brak
+    LIVE.got = true; if (strategy === 'mine') { LIVE.used = new Set(Object.keys(R || {})); for (const k of Object.keys(R)) LIVE.last[k] = R[k] && R[k].json; } // klucze do usunięcia, jeśli moich prac brak
     for (const k of Object.keys(LIVE.last)) LIVE.last[k] = '\u0000'; // wymuś wysłanie wszystkiego
     liveSaveCfg(); await liveFlush(); liveListen(); return;
   }
   if (strategy === false) {
     // ponowne uruchomienie: moje lokalne zmiany nowsze niż serwer → wyślij, inaczej → wczytaj
     let H = null; try { H = JSON.parse(localStorage.getItem(liveSyncKey()) || 'null'); } catch (e) { }
+    if (H && Object.keys(H).some(k => /^o~[^~]+~\d+$/.test(k))) H = null; // skróty ze starej wersji (numery części) – wczytaj z serwera
     if (H && Object.keys(H).length) { try { await snapPut('l', 'stan sprzed ponownego połączenia z pracą na żywo'); } catch (e) { } LIVE.resumeH = H; LIVE.got = false; liveSaveCfg(); liveApply(); liveListen(); return; }
   }
   try { await snapPut('l', 'stan sprzed wczytania pracy na żywo'); } catch (e) { }
@@ -10562,7 +10580,7 @@ function showLive(opt = {}) {
         if (!LIVE.room) LIVE.room = cfg.room || liveRoomNew();
         if (!LIVE.sec && cfg.room === LIVE.room) LIVE.sec = cfg.sec || '';
         if (strategy == null) {
-          const r = await fetch(livePartsUrl()); const R = r.ok ? await r.json() : null;
+          const r = await liveFetch(livePartsUrl()); const R = r.ok ? await r.json() : null;
           if (liveIsNew(R)) {
             close();
             const srv0 = await uiChoice(`Na serwerze jest już praca (ostatnia zmiana ${fmtWhen(Math.max(...Object.values(R).map(x => (x && x.t) || 0)))}).\n\nWCZYTAJ – pracujesz na pracy z serwera (zalecane; Twój obecny stan trafi do kopii zapasowej).\nZASTĄP – Twoja praca zastąpi pracę na serwerze u WSZYSTKICH (kopia serwera zostanie zapisana).`, [{ t: 'Anuluj', v: null }, { t: 'Zastąp serwer moją pracą', v: 'mine', danger: true }, { t: 'Wczytaj z serwera', v: 'server', pri: true }]);

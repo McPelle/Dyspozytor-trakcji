@@ -1,7 +1,7 @@
 /* Dyspozytor Trakcji PRS Gdynia – praca bez internetu.
    Program: najpierw sieć (zawsze najnowsza wersja), bez sieci – ostatnia zapamiętana kopia.
    Zdjęcia: z pamięci, w tle odświeżane. Baza na żywo, pogoda i inne usługi – bez zmian (zawsze sieć). */
-const CACHE = 'dyspozytor-v2', IMG = 'dyspozytor-img-v2', IMG_MAX = 300;
+const CACHE = 'dyspozytor-v3', IMG = 'dyspozytor-img-v2', IMG_MAX = 300;
 const PAGE = './index.html';
 
 self.addEventListener('install', e => {
@@ -14,7 +14,7 @@ self.addEventListener('activate', e => {
 
 function pageFromNetwork(req) {
   return fetch(req, { cache: 'no-cache' }).then(res => {
-    if (res && res.ok && /text\/html/.test(res.headers.get('content-type') || '')) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(PAGE, cp)).catch(() => { }); }
+    if (res && res.ok && !res.redirected && /text\/html/.test(res.headers.get('content-type') || '')) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(PAGE, cp)).catch(() => { }); }
     return res;
   });
 }
