@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="f0a081cd5450">
+<head><meta name="app-ver" content="3da83b83b9f3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1069,6 +1069,7 @@ body.offline #offBadge{display:block}
 /* pasek nowej wersji */
 .updbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9000;display:flex;gap:10px;align-items:center;background:#1f2933;color:#fff;padding:9px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 13px Segoe UI,system-ui,sans-serif}
 @media print{.updbar{display:none}}
+.uidlg:focus{outline:none}
 </style>
 </head>
 <body>
@@ -1081,7 +1082,7 @@ body.offline #offBadge{display:block}
     <span id="pracaInfo" class="dysp"></span>
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
-    <span class="dysp">Dyspozytor: <b id="dyspName"></b></span>
+    <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
     <span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
@@ -4762,7 +4763,7 @@ let BOOT_LS_T = null; // czas zapisu wczytanego przy starcie z pamięci przeglą
 let BOOT; // dane startowe (wstrzykiwane)
 function defaultSettings() {
   return {
-    dyspozytor: 'Ropela', jednostka: 'PRS GDYNIA', przyg: 30, zdanie: 15, maxPraca: 12 * 60, minNawrot: 4,
+    dyspozytor: '', jednostka: 'PRS GDYNIA', przyg: 30, zdanie: 15, maxPraca: 12 * 60, minNawrot: 4,
     dyspozytorzy: ['CIEMIŃSKI', 'GÓRSKI', 'MISZTALEWSKA', 'ROPELA', 'ROSADA'], p1Dni: 3, phDni: 7, kontrolaCiaglosci: true, ukryte: [], firstRun: true,
   };
 }
@@ -4926,6 +4927,7 @@ function load(raw) {
   try { const s = raw || JSON.parse(localStorage.getItem(LS_KEY)); if (!raw) BOOT_LS_T = (s && s._t) || 0; if (s && s.v === 1) {
       s.settings = { ...defaultSettings(), ...s.settings };
       { const L = s.settings.dyspozytorzy ||= []; if (!L.some(x => /^CIEMI[NŃ]SKI$/i.test(x))) L.push('CIEMIŃSKI'); }
+      if (!s.settings.dyspAnon) { if (/^ropela$/i.test(String(s.settings.dyspozytor || '').trim())) s.settings.dyspozytor = ''; s.settings.dyspAnon = 1; }
       if (!s.onlyDec2) { // jednorazowo: zostaw tylko grudzień (D, C, PALIWO, PK+PH)
         s.prace = s.prace.filter(p => !/^STYCZEŃ 2027/.test(p.name)); s.fuel = (s.fuel || []).filter(f => f.date.startsWith('2026-12') && !(/^SA$/i.test(f.veh) && !f.l));
         if (!s.prace.some(p => p.id === s.cur)) s.cur = s.prace[0].id; s.tab = null; s.onlyDec2 = true;
@@ -6234,6 +6236,7 @@ function nextHit(dir = 1) {
 }
 function gotoRowUid(uidv, date) {
   if (S.view !== 'grid') showView('grid');
+  if (curTabKey() !== 'p:' + S.cur) openTab('p:' + S.cur);
   let ri = G.rows.findIndex(x => x.r.uid === uidv);
   if (ri < 0) { const p = curPraca(); const ob = p.obiegi.find(o => o.rows.some(r => r.uid === uidv));
     if (ob && typeof obZwiniety === 'function' && obZwiniety(p, ob.id)) obZwin(ob.id, false);
@@ -6476,7 +6479,8 @@ function fleetUsage() {
   const U = new Map();
   // dwie Prace tego samego kalendarza na ten sam dzień (np. nowa z generatora) – liczy się nowsza, bez podwójnego km
   const seen = new Set(); const plan = [];
-  for (const p of [...S.prace].reverse()) for (const d of pracaDates(p)) { const obs = p.obiegi.filter(ob => { const k = d + '|' + p.cal + '|' + ob.id; if (seen.has(k)) return false; seen.add(k); return true; }); if (obs.length) plan.push([p, d, obs]); }
+  const newest = S.prace.map((p, i) => [p, i]).sort((a, b) => String(b[0].created || '').localeCompare(String(a[0].created || '')) || b[1] - a[1]).map(x => x[0]);
+  for (const p of newest) for (const d of pracaDates(p)) { const obs = p.obiegi.filter(ob => { const k = d + '|' + p.cal + '|' + ob.id; if (seen.has(k)) return false; seen.add(k); return true; }); if (obs.length) plan.push([p, d, obs]); }
   for (const [p, d, obs] of plan) for (const ob of obs) for (const r of ob.rows) {
     if (!runsOn(r, d) || r.strike) continue;
     const v = getCell(p, r.uid, d); if (!v) continue;
@@ -6488,7 +6492,7 @@ function fleetUsage() {
     }
   }
   // podmiany jednostek w ciągu dnia: dolicz zjazd / wyjazd do GP lub Cisowej
-  for (const [p, d] of plan) { let sw = []; try { sw = daySwaps(p, d); } catch (e) { } for (const x of sw) { const vid = resolveVeh2(x.t) || x.t; if (!U.has(vid)) U.set(vid, {}); const day = U.get(vid)[d] || (U.get(vid)[d] = { km: 0, obiegi: new Set(), rows: [] }); day.km += x.km; (day.swaps ||= []).push(x); } }
+  for (const [p, d, obs] of plan) { let sw = []; try { sw = daySwaps(p, d).filter(x => !x.ob || obs.includes(x.ob)); } catch (e) { } for (const x of sw) { const vid = resolveVeh2(x.t) || x.t; if (!U.has(vid)) U.set(vid, {}); const day = U.get(vid)[d] || (U.get(vid)[d] = { km: 0, obiegi: new Set(), rows: [] }); day.km += x.km; (day.swaps ||= []).push(x); } }
   return (_usageCache = U);
 }
 /* wykonane przeglądy: z arkusza PK+PH (komórki z „PK”/„PH”), z adnotacji w Pracy EZT + SA i z wpisów ręcznych */
@@ -6707,7 +6711,9 @@ class SimpleSheet {
     toast(`Wklejono ${this.set(ch, this.cfg.name + ': wklejenie')} kom.`);
   }
   key(e) {
-    if (this.ed) return; const k = e.key, ctrl = e.ctrlKey || e.metaKey, sh = e.shiftKey;
+    if (this.ed || $('.uiov,.modal-bg')) return; const k = e.key, ctrl = e.ctrlKey || e.metaKey, sh = e.shiftKey;
+    if (k.length === 1 && ((e.getModifierState && e.getModifierState('AltGraph')) || (e.ctrlKey && e.altKey && /^[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ€]$/.test(k)))) { e.preventDefault(); e.stopPropagation(); this.edit(k); return; } // polskie litery (AltGr)
+    if (e.altKey && k === 'ArrowDown' && this.cols[this.sel.c] && this.cols[this.sel.c].list) { e.preventDefault(); this.edit(); return; }
     const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
     if (mv) { e.preventDefault(); if (ctrl) this.setSel(mv[0] ? (mv[0] > 0 ? this.rows.length - 1 : 0) : this.sel.r, mv[1] ? (mv[1] > 0 ? this.cols.length - 1 : 0) : this.sel.c, sh); else this.setSel(this.sel.r + mv[0], this.sel.c + mv[1], sh); return; }
     if (k === 'PageDown' || k === 'PageUp') { e.preventDefault(); this.setSel(this.sel.r + (k === 'PageDown' ? 15 : -15), this.sel.c, sh); return; }
@@ -6715,7 +6721,7 @@ class SimpleSheet {
     if (k === 'End') { e.preventDefault(); this.setSel(ctrl ? this.rows.length - 1 : this.sel.r, this.cols.length - 1, sh); return; }
     if (k === 'Tab') { e.preventDefault(); this.setSel(this.sel.r, this.sel.c + (sh ? -1 : 1)); return; }
     if (k === 'Enter' || k === 'F2') { e.preventDefault(); this.edit(); return; }
-    if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); const n = this.set(this.cells().map(x => ({ ...x, v: '' })), this.cfg.name + ': wyczyszczenie'); if (n) toast(`Wyczyszczono ${n} kom.`); return; }
+    if (!ctrl && (k === 'Delete' || k === 'Backspace')) { e.preventDefault(); const n = this.set(this.cells().map(x => ({ ...x, v: '' })), this.cfg.name + ': wyczyszczenie'); if (n) toast(`Wyczyszczono ${n} kom.`); return; }
     if (ctrl && k.toLowerCase() === 'd') { e.preventDefault(); const { r0, r1, c0, c1 } = this.rect(); const ch = []; for (let c = c0; c <= c1; c++) { const src = this.val(this.rows[r0], this.cols[c]); for (let r = r0 + 1; r <= r1; r++) ch.push({ row: this.rows[r], col: this.cols[c], v: src }); } this.set(ch, this.cfg.name + ': wypełnij w dół'); return; }
     if (ctrl && k.toLowerCase() === 'a') { e.preventDefault(); Object.assign(this.sel, { ar: 0, ac: 0, r: this.rows.length - 1, c: this.cols.length - 1 }); this.paint(); return; }
     if (ctrl && e.shiftKey && (k === '+' || k === '=') && this.cfg.ctxExtra) { const it = this.cfg.ctxExtra(this).find(x => /^Wstaw/.test(x.t || '')); if (it) { e.preventDefault(); it.f(); return; } }
@@ -6880,7 +6886,7 @@ function renderFuelSheet(m) {
     cell: (r, c) => {
       if (r._new) return { text: c.k === 'day' ? '+' : '', cls: 'muted' };
       const auto = fuelCrew(r);
-      if (c.k === 'day') return { html: `<b>${r.date.slice(8)}</b> <small>${DOW_S[dow(r.date)]}</small>`, raw: r.date.slice(8) };
+      if (c.k === 'day') return { html: `<b>${esc(r.date.slice(8))}</b> <small>${DOW_S[dow(r.date)]}</small>`, raw: r.date.slice(8) };
       if (c.k === 'dsum') { const L = recs(); const i = L.indexOf(r); if (i > 0 && L[i - 1].date === r.date) return { text: '' }; const t = L.filter(x => x.date === r.date).reduce((a, x) => a + (+x.l || 0), 0); return { text: t ? Math.round(t).toLocaleString('pl-PL') + ' L' : '' }; }
       if (c.k === 'masz' && r.masz) return { html: `<span class="nm fmasz">${esc(r.masz.toUpperCase())}</span>`, raw: r.masz };
       if (c.k === 'dysp' && r.dysp) return { html: dyspSpan(r.dysp), raw: r.dysp };
@@ -6913,7 +6919,7 @@ function renderFuelSheet(m) {
     resolve: r => (r && r.id && S.fuel.find(x => x.id === r.id)) || r,
     dropRow: r => { S.fuel = S.fuel.filter(x => x !== r && x.id !== r.id); },
     reAddRow: r => { if (!S.fuel.some(x => x === r || x.id === r.id)) S.fuel.push(r); },
-    delRow: async r => { if (r._new) return; if (!(await uiConfirm(`Usunąć tankowanie ${r.veh} ${plDate(r.date)} ${r.time}?`))) return; fuelStruct('Paliwo: usunięcie wiersza', () => { S.fuel = S.fuel.filter(x => x !== r); }); },
+    delRow: async r => { if (r._new) return; if (!(await uiConfirm(`Usunąć tankowanie ${r.veh} ${plDate(r.date)} ${r.time}?`))) return; const id = r.id; fuelStruct('Paliwo: usunięcie wiersza', () => { S.fuel = S.fuel.filter(x => x !== r && !(id && x.id === id)); }); },
     after: () => { MECH.invalidate(); sumUpd(); },
     ctxExtra: s => [
       { t: 'Wstaw wiersz (ten sam dzień)', k: 'Ctrl+Shift++', f: () => { const r = s.rows[s.sel.r]; const d = r && r.date ? r.date : (m + '-01'); fuelStruct('Paliwo: wstawienie wiersza', () => { S.fuel.push({ id: uid(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }); }); } },
@@ -7034,7 +7040,7 @@ function cykleDlg() {
   const val = (k, t, f) => { const o = work[k] && work[k][t]; if (o && f in o) return o[f]; const d = CYKLE[k] && CYKLE[k][t]; return d ? d[f] : undefined; };
   const set = (k, t, f, v) => { work[k] = work[k] || {}; work[k][t] = work[k][t] || {}; work[k][t][f] = v; };
   const F = [['P1', 'km', 'P1 km'], ['P1', 'kmTol', 'tol. %'], ['P1', 'dni', 'P1 dni'], ['P1', 'tolH', 'tol. h'], ['P1', 'twardy', 'twardy'], ['P2', 'km', 'P2 km'], ['P2', 'kmTol', 'tol. %'], ['P2', 'dni', 'P2 dni'], ['P2', 'tolDni', 'tol. dni'], ['PH', 'dni', 'PH dni']];
-  const box = h('div', { class: 'uidlg cykdlg' }); const ov = h('div', { class: 'uiov cykov' }, box); const close = () => ov.remove();
+  const box = h('div', { class: 'uidlg cykdlg', tabindex: '-1' }); const ov = h('div', { class: 'uiov cykov' }, box); const close = () => ov.remove();
   ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); });
   ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
   const tb = h('table', { class: 'tbl cyktbl' }, h('tr', {}, h('th', {}, 'Seria / cykl'), ...F.map(([, , t]) => h('th', {}, t))));
@@ -7092,7 +7098,7 @@ function fuelCfgDlg() {
   for (const x of $$('.fcfgov')) x.remove();
   const sers = [...new Set(S.fleet.filter(f => isFuelVeh(f.id)).map(f => vSeries(f.id)))];
   const work = JSON.parse(JSON.stringify(S.settings.fuelCfg || {}));
-  const box = h('div', { class: 'uidlg cykdlg' }); const ov = h('div', { class: 'uiov fcfgov' }, box); const close = () => ov.remove();
+  const box = h('div', { class: 'uidlg cykdlg', tabindex: '-1' }); const ov = h('div', { class: 'uiov fcfgov' }, box); const close = () => ov.remove();
   ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); });
   ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
   const res = h('input', { class: 'inp', type: 'number', min: '0', max: '90', value: String(S.settings.fuelRes != null ? S.settings.fuelRes : 20) });
@@ -7115,7 +7121,7 @@ function fuelPanelHtml() {
   return `<h3 class="sec">Stan paliwa – szacunek <button class="btn sm" data-act="fcfg" title="Pojemność zbiorników, spalanie, rezerwa">⚙</button></h3>` + L.map(({ id, s }) => {
     if (s.unk) return `<div class="fuelst unk" title="Brak tankowania w arkuszu PALIWO – wpisz tankowanie, żeby liczyć stan"><span>${esc(id)}</span><em></em><b>?</b></div>`;
     const cls = s.late ? 'err' : s.need && daysBetween(todayIso(), s.need) <= 1 ? 'warn' : s.pct < 40 ? 'mid' : 'ok';
-    return `<div class="fuelst ${cls}" title="${esc(id)}: ok. ${NF0.format(s.lvl)} L z ${NF0.format(s.tank)} L (${s.pct}%)\nOstatnie tankowanie: ${plDate(s.ref.date)} ${esc(s.ref.time || '')} · ${NF0.format(+s.ref.l)} L · potem ${NF0.format(s.km)} km\nZasięg do rezerwy: ok. ${NF0.format(s.kmLeft)} km${s.need ? '\nTankować najpóźniej przed wyjazdem ' + plDate(s.need) : ''}"><span>${esc(id)}</span><em><i style="width:${Math.max(2, Math.min(100, s.pct))}%"></i></em><b>${s.pct}%</b>${s.need ? `<small>${s.late ? 'TANKOWAĆ!' : 'do ' + plDate(s.need).slice(0, 5)}</small>` : ''}</div>`;
+    return `<div class="fuelst ${cls}" title="${esc(id)}: ok. ${NF0.format(s.lvl)} L z ${NF0.format(s.tank)} L (${s.pct}%)\nOstatnie tankowanie: ${esc(plDate(s.ref.date))} ${esc(s.ref.time || '')} · ${NF0.format(+s.ref.l)} L · potem ${NF0.format(s.km)} km\nZasięg do rezerwy: ok. ${NF0.format(s.kmLeft)} km${s.need ? '\nTankować najpóźniej przed wyjazdem ' + plDate(s.need) : ''}"><span>${esc(id)}</span><em><i style="width:${Math.max(2, Math.min(100, s.pct))}%"></i></em><b>${s.pct}%</b>${s.need ? `<small>${s.late ? 'TANKOWAĆ!' : 'do ' + plDate(s.need).slice(0, 5)}</small>` : ''}</div>`;
   }).join('');
 }
 document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-act="fcfg"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); fuelCfgDlg(); }, true);
@@ -7144,7 +7150,7 @@ function fmtCss(f) {
   const td = [f.u && 'underline', f.s && 'line-through'].filter(Boolean).join(' ');
   if (td) s += `text-decoration:${td}!important;`;
   if (f.fs && +f.fs > 0) s += `font-size:${+f.fs}px!important;`;
-  if (f.ff) s += `font-family:"${String(f.ff).replace(/["'<>;{}\\]/g, "")}",sans-serif!important;`;
+  if (f.ff) s += `font-family:'${String(f.ff).replace(/["'<>;{}\\&]/g, "")}',sans-serif!important;`;
   if (/^(left|center|right|justify)$/.test(f.al)) s += `text-align:${f.al}!important;`;
   if (/^(top|middle|bottom)$/.test(f.va)) s += `vertical-align:${f.va}!important;`;
   if (f.wr) s += 'white-space:normal!important;overflow-wrap:anywhere;text-overflow:clip!important;line-height:1.15!important;';
@@ -7420,7 +7426,7 @@ function cfDialog() {
     });
   };
   const PAL = [['#ffeb3b', '#000000'], ['#c8f7c5', '#0b5d1e'], ['#ffd6d6', '#9c0006'], ['#d6e6ff', '#0b3d91'], ['#ffe0b2', '#8a4b00']];
-  const box = h('div', { class: 'uidlg xlfmt cfdlg' },
+  const box = h('div', { class: 'uidlg xlfmt cfdlg', tabindex: '-1' },
     h('h3', {}, 'Formatowanie warunkowe'),
     h('div', { class: 'muted', style: 'margin:-4px 0 8px' }, 'Komórki spełniające warunek dostają wybrane kolory – na wszystkich zakładkach Pracy. Pierwsza pasująca reguła (od góry) wygrywa. Np. „dni · zawiera · 1250” podświetli tę jednostkę we wszystkich obiegach.'),
     list,
@@ -7450,7 +7456,7 @@ function fmtDialog() {
   const colorRow = (lbl, k, none) => { const inp = h('input', { type: 'color', value: f[k] || (k === 'fc' ? '#000000' : '#ffffff'), oninput: e => { f[k] = e.target.value; upd(); } }); return h('div', { class: 'xlrow' }, h('span', {}, lbl), inp, h('button', { class: 'btn sm', onclick: () => { f[k] = null; upd(); } }, none)); };
   const bdSide = (k, lbl) => sel([['', 'brak'], [1, 'cienka'], [2, 'gruba'], [3, 'podwójna']], f.bd[k], v => { if (v) f.bd[k] = +v; else delete f.bd[k]; upd(); });
   const nt = h('textarea', { class: 'inp', rows: 3, placeholder: 'Notatka do komórki (widoczna po najechaniu myszą)' }, f.nt || ''); nt.addEventListener('input', () => { f.nt = nt.value.trim() || null; });
-  const box = h('div', { class: 'uidlg xlfmt' },
+  const box = h('div', { class: 'uidlg xlfmt', tabindex: '-1' },
     h('h3', {}, 'Formatuj komórki' + (t.keys.length > 1 ? ` (${t.keys.length})` : '')),
     h('div', { class: 'xlgrid' },
       h('fieldset', {}, h('legend', {}, 'Czcionka'),
@@ -7567,9 +7573,10 @@ document.addEventListener('keydown', e => {
   const go = f => { e.preventDefault(); e.stopImmediatePropagation(); f(); };
   if (ctrl && !e.altKey && !e.shiftKey && (e.key === '1' || e.code === 'Digit1')) return go(fmtDialog);
   if (e.key === 'F2' && e.shiftKey && !ctrl) return go(() => fmtNote());
-  if (ctrl && e.shiftKey && e.key.toLowerCase() === 'l') return go(() => xfToggle());
-  if (ctrl && e.altKey && e.key.toLowerCase() === 'v') return go(() => xlPasteSpecial());
-  if (ctrl && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') return go(() => xlPasteSpecial('values'));
+  const onP = curTabKey().startsWith('p:'); // PALIWO / PK+PH mają własne wklejanie
+  if (onP && ctrl && e.shiftKey && e.key.toLowerCase() === 'l') return go(() => xfToggle());
+  if (onP && ctrl && e.altKey && e.key.toLowerCase() === 'v') return go(() => xlPasteSpecial());
+  if (onP && ctrl && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') return go(() => xlPasteSpecial('values'));
   if (ctrl && e.shiftKey && (e.key === '&' || e.code === 'Digit7')) return go(() => fmtBorder('out'));
 }, true);
 
@@ -8049,7 +8056,7 @@ function genRender() {
     const autoInfo = h('div', { class: 'muted gauto' });
     const upd = () => { const t = fr.value && to.value && to.value >= fr.value ? genPlanTabs(R, fr.value, to.value) : []; autoInfo.textContent = cal.value === 'AUTO' ? (t.length ? 'Powstaną zakładki: ' + t.map(x => x.name + ` (${plDate(x.from).slice(0, 5)}–${plDate(x.to).slice(0, 5)})`).join(', ') : 'W tym okresie żaden kurs z pliku nie kursuje') : ''; };
     void auto;
-    const tg = h('select', { class: 'inp', onchange: e => { target = e.target.value; show('diff'); }, html: S.prace.map(p => `<option value="${p.id}"${p.id === target ? ' selected' : ''}>${esc(p.name)}</option>`).join('') });
+    const tg = h('select', { class: 'inp', onchange: e => { target = e.target.value; show('diff'); }, html: S.prace.map(p => `<option value="${esc(p.id)}"${p.id === target ? ' selected' : ''}>${esc(p.name)}</option>`).join('') });
     const delC = h('input', { type: 'checkbox' }), addC = h('input', { type: 'checkbox', checked: true }), mulC = h('input', { type: 'checkbox', checked: true });
     act.append(
       h('div', { class: 'gmode' }, h('h4', {}, '① Dodatek do istniejącej Pracy'), h('p', { class: 'muted' }, 'Zmienia godziny, relacje i serie wg pliku; dodaje nowe kursy (z ciągłością służby), zachowuje tabor w dniach, służby, maszynistów i formatowanie.'),
@@ -8405,9 +8412,13 @@ function duplicateRows() {
   structEdit(`Powielenie ${sel.length} kursów`, p => { for (const row of sel.slice().reverse()) { const L = row.ob.rows; const i = L.indexOf(row.r); const c = { ...JSON.parse(JSON.stringify(row.r)), uid: uid() }; L.splice(i + 1, 0, c); if (p.cells[row.r.uid]) p.cells[c.uid] = { ...p.cells[row.r.uid] }; last = last || c.uid; } });
   if (last) { const i = G.rows.findIndex(r => r.r.uid === last); if (i >= 0) { G.sel.r = G.sel.ar = i; paintSel(); } }
 }
+/* po oknie (await) stan mógł się zmienić przez pracę na żywo – odszukaj Pracę, obieg i kursy na nowo */
+function edChanged() { toast('Arkusz zmienił się w międzyczasie (praca na żywo) – operację przerwano, spróbuj ponownie', 'warn'); return null; }
+function edReSel(sel, pid) { const p = curPraca(); if (!p || p.id !== pid) return edChanged(); const out = []; for (const s of sel) for (const ob of p.obiegi) { const r = ob.rows.find(x => x.uid === s.r.uid); if (r) { out.push({ ...s, ob, r }); break; } } return out.length === sel.length ? out : edChanged(); }
+function edReOb(pid, obId) { const p = curPraca(); if (!p || p.id !== pid) return edChanged(); const ob = p.obiegi.find(o => o.id === obId); return ob ? { p, ob } : edChanged(); }
 async function deleteRows() {
-  const sel = edSelRows(); if (!sel.length) { toast('Zaznacz wiersz (kurs) do usunięcia', 'warn'); return; }
-  if (sel.length > 3 && !(await uiConfirm(`Usunąć ${sel.length} wierszy (kursów) z obiegów? Ctrl+Z przywraca.`))) return;
+  let sel = edSelRows(); if (!sel.length) { toast('Zaznacz wiersz (kurs) do usunięcia', 'warn'); return; }
+  if (sel.length > 3) { const pid = curPraca().id; if (!(await uiConfirm(`Usunąć ${sel.length} wierszy (kursów) z obiegów? Ctrl+Z przywraca.`))) return; sel = edReSel(sel, pid); if (!sel) return; }
   structEdit(`Usunięcie ${sel.length} kursów`, p => {
     for (const row of sel) { const L = row.ob.rows; const i = L.indexOf(row.r); if (i >= 0) L.splice(i, 1); delete p.cells[row.r.uid]; }
     p.obiegi = p.obiegi.filter(o => o.rows.length);
@@ -8429,26 +8440,30 @@ function strikeRows() {
   toast(on ? `Wykreślono ${sel.length} – kurs zostaje widoczny, przekreślony` : 'Przywrócono', 'ok');
 }
 async function renameObieg(row) {
-  row = row || G.rows[G.sel.r]; if (!row) return; const p = curPraca(); const old = row.ob.id;
+  row = row || G.rows[G.sel.r]; if (!row) return; let p = curPraca(); const old = row.ob.id;
   const nw = (await uiPrompt(`Nowy numer / nazwa obiegu „${old}”:`, old) || '').trim(); if (!nw || nw === old) return;
-  if (p.obiegi.some(o => o.id === nw && o !== row.ob)) { if (!(await uiConfirm(`Obieg „${nw}” już istnieje. Połączyć oba obiegi?`))) return; structEdit(`Połączenie obiegu ${old} z ${nw}`, () => { const t = p.obiegi.find(o => o.id === nw); t.rows.push(...row.ob.rows); p.obiegi = p.obiegi.filter(o => o !== row.ob); }); return; }
+  { const x = edReOb(p.id, old); if (!x) return; p = x.p; row = { ...row, ob: x.ob }; }
+  if (p.obiegi.some(o => o.id === nw && o !== row.ob)) { if (!(await uiConfirm(`Obieg „${nw}” już istnieje. Połączyć oba obiegi?`))) return; { const x = edReOb(p.id, old); if (!x || !x.p.obiegi.some(o => o.id === nw)) return; p = x.p; row = { ...row, ob: x.ob }; } structEdit(`Połączenie obiegu ${old} z ${nw}`, () => { const t = p.obiegi.find(o => o.id === nw); t.rows.push(...row.ob.rows); p.obiegi = p.obiegi.filter(o => o !== row.ob); }); return; }
   structEdit(`Zmiana numeru obiegu ${old} → ${nw}`, () => { row.ob.id = nw; });
 }
 async function newObieg() {
-  const p = curPraca(); const row = G.rows[G.sel.r]; const id = (await uiPrompt('Numer / nazwa nowego obiegu:', '') || '').trim(); if (!id) return;
+  let p = curPraca(); let row = G.rows[G.sel.r]; const id = (await uiPrompt('Numer / nazwa nowego obiegu:', '') || '').trim(); if (!id) return;
+  { const x = curPraca(); if (!x || x.id !== p.id) return edChanged(); p = x; if (row) { const o = p.obiegi.find(o => o.id === row.ob.id); row = o ? { ...row, ob: o } : null; } }
   if (p.obiegi.some(o => o.id === id)) { toast(`Obieg „${id}” już istnieje`, 'warn'); return; }
   const r = edBlankRow(null); r.kurs = p.cal || 'D';
   structEdit(`Nowy obieg ${id}`, () => { const i = row ? p.obiegi.indexOf(row.ob) + 1 : p.obiegi.length; p.obiegi.splice(i, 0, { id, rows: [r] }); }, r.uid);
   const c = G.cols.findIndex(c => c.k === 'nr'); if (c >= 0) { G.sel.c = G.sel.ac = c; paintSel(); }
 }
 async function deleteObieg() {
-  const row = G.rows[G.sel.r]; if (!row) return; const p = curPraca();
+  let row = G.rows[G.sel.r]; if (!row) return; let p = curPraca();
   if (!(await uiConfirm(`Usunąć cały obieg „${row.ob.id}” (${row.ob.rows.length} kursów)? Ctrl+Z przywraca.`))) return;
+  { const x = edReOb(p.id, row.ob.id); if (!x) return; p = x.p; row = { ...row, ob: x.ob }; }
   structEdit(`Usunięcie obiegu ${row.ob.id}`, () => { for (const r of row.ob.rows) delete p.cells[r.uid]; p.obiegi = p.obiegi.filter(o => o !== row.ob); });
 }
 async function moveRowsToObieg() {
-  const sel = edSelRows(); if (!sel.length) return; const p = curPraca();
+  let sel = edSelRows(); if (!sel.length) return; let p = curPraca();
   const id = (await uiPrompt(`Przenieś ${sel.length} kurs(ów) do obiegu (numer):\n` + p.obiegi.map(o => o.id).join(', '), '') || '').trim(); if (!id) return;
+  sel = edReSel(sel, p.id); if (!sel) return; p = curPraca();
   structEdit(`Przeniesienie ${sel.length} kursów do obiegu ${id}`, () => {
     let t = p.obiegi.find(o => o.id === id); if (!t) { t = { id, rows: [] }; p.obiegi.push(t); }
     for (const row of sel) { const L = row.ob.rows; const i = L.indexOf(row.r); if (i >= 0) L.splice(i, 1); t.rows.push(row.r); }
@@ -8675,7 +8690,9 @@ function showContext(x, y, items) {
   });
   ctxEl.focus();
 }
-function closeContext() { if (ctxEl) { ctxEl.remove(); ctxEl = null; const w = $('#gridwrap'); if (S.view === 'grid') w.focus({ preventScroll: true }); } }
+/* fokus do widocznego arkusza: Praca (siatka) albo PALIWO / PK+PH */
+function gridFocus() { if (S.view !== 'grid') return; const k = curTabKey(); if (k.startsWith('p:')) $('#gridwrap').focus({ preventScroll: true }); else if (SimpleSheet.active && SimpleSheet.active.wrap) SimpleSheet.active.wrap.focus({ preventScroll: true }); }
+function closeContext() { if (ctxEl) { ctxEl.remove(); ctxEl = null; gridFocus(); } }
 document.addEventListener('mousedown', ev => { if (ctxEl && !ctxEl.contains(ev.target)) closeContext(); });
 
 /* ---------- modal ---------- */
@@ -8690,7 +8707,7 @@ function modal(title, body, foot, opts = {}) {
   return m;
 }
 function closeModal() { const b = $('.modal-bg'); if (b) { b.remove(); refocus(); } }
-function refocus() { if (S.view === 'grid') $('#gridwrap').focus({ preventScroll: true }); else { const f = $(`#v-${S.view} [data-focus]`); if (f) f.focus(); } }
+function refocus() { if (S.view === 'grid') gridFocus(); else { const f = $(`#v-${S.view} [data-focus]`); if (f) f.focus(); } }
 
 /* ---------- widoki ---------- */
 function showView(id) {
@@ -8708,7 +8725,7 @@ function showView(id) {
 function renderAll() {
   const sel = $('#pracaSel'); sel.innerHTML = '';
   for (const p of S.prace) sel.append(h('option', { value: p.id, selected: p.id === S.cur }, p.name));
-  $('#dyspName').textContent = S.settings.dyspozytor; $('#dyspName').style.cssText = `background:${dyspColor(S.settings.dyspozytor)};color:#fff;padding:1px 8px;border-radius:4px`;
+  { const n = String(S.settings.dyspozytor || '').trim(), el = $('#dyspName'); el.textContent = n; el.style.cssText = n ? `background:${dyspColor(n)};color:#fff;padding:1px 8px;border-radius:4px;margin-left:6px` : 'display:none'; }
   showView(S.view || 'grid'); try { renderMonthSel(); } catch (e) {}
 }
 function switchPraca(dir) {
@@ -8796,21 +8813,25 @@ function showHelp() {
     ...sec('Praca na żywo', [['● na górze', 'Kliknij – udostępnij pracę innym komputerom, kopiuj link'], ['link PODGLĄDU', 'Inni dyspozytorzy widzą wszystko na żywo, bez możliwości zmian'], ['link EDYCJI', 'Dyspozytorzy trakcji – pracują razem na tej samej pracy'], ['bez kont', 'Nikt się nie loguje – wystarczy link']]),
     ...sec('Jak w Excelu', [['Ctrl+Enter', 'W edycji przy zaznaczeniu wielu komórek: wpis do wszystkich'], ['F4', 'Powtórz ostatni wpis w zaznaczeniu'], ['Ctrl+H', 'Znajdź i zamień'], ['Ctrl+G', 'Przejdź do pociągu / obiegu / dnia'], ['Ctrl+F', 'Znajdź'], ['Ctrl+B / Ctrl+I / Ctrl+U', 'Pogrubienie / kursywa / podkreślenie'], ['Ctrl+kółko', 'Powiększ / pomniejsz arkusz'], ['Shift+F10', 'Menu kontekstowe'], ['kwadracik w rogu', 'Przeciągnij – wypełnij w dół / w prawo'], ['krawędź nagłówka', 'Przeciągnij – szerokość kolumny, 2× klik – automatyczna']]),
     ...sec('Adnotacje (komórki dni)', TAGS.map(t => ['Alt+' + t.alt.toUpperCase(), t.label])),
-    ...sec('PK+PH i Paliwo', [['Alt+K / Alt+H', 'Wpisz PK / PH w dniu'], ['Alt+X', 'Pojazd wyłączony (X)'], ['Ctrl+Del', 'Usuń wiersz (paliwo)'], ['ostatni wiersz', 'Nowe tankowanie']]),
+    ...sec('PK+PH i Paliwo', [['Alt+1 / Alt+2 / Alt+H', 'Wpisz P1 / P2 / PH w dniu'], ['Alt+P', 'Przyjmij prognozę przeglądu'], ['Alt+X', 'Pojazd wyłączony (X)'], ['Ctrl+Del', 'Usuń wiersz (paliwo)'], ['ostatni wiersz', 'Nowe tankowanie']]),
     ...sec('Mysz', [['klik', 'Wybór komórki'], ['przeciągnij', 'Zaznacz zakres'], ['Shift+klik', 'Rozszerz zaznaczenie'], ['2×klik', 'Edycja'], ['prawy', 'Menu kontekstowe'], ['klik w nagłówek dnia', 'Zaznacz cały dzień'], ['klik w obieg', 'Zaznacz obieg (Alt – cały wiersz)']]),
     ...sec('Wykres dnia / mapa', [['← / →', 'Dzień wstecz / dalej'], ['↑ / ↓', 'Poprzedni / następny kurs'], ['Enter', 'Pokaż kurs w arkuszu'], ['+ / − / 0', 'Powiększ / pomniejsz / reset'], ['WASD, Q/E, R, F', 'Kamera 3D: ruch, obrót, reset, śledź pociąg']]),
   );
   modal('Skróty klawiszowe i obsługa myszy', body, [h('button', { class: 'btn pri', onclick: closeModal }, 'OK')], { w: 'min(980px,96vw)' });
 }
 /* ---------- wyszukiwanie ---------- */
-function openSearch() { if (S.view !== 'grid') showView('grid'); const s = $('#search'); s.classList.add('on'); const i = $('#searchInp'); i.focus(); i.select(); }
-function closeSearch() { $('#search').classList.remove('on'); G.hits = []; applyHits(); $('#gridwrap').focus({ preventScroll: true }); }
+function openSearch() { if (S.view !== 'grid') showView('grid'); if (!curTabKey().startsWith('p:')) openTab('p:' + S.cur); const s = $('#search'); s.classList.add('on'); const i = $('#searchInp'); i.focus(); i.select(); }
+function closeSearch() { $('#search').classList.remove('on'); G.hits = []; applyHits(); gridFocus(); }
 
 /* ---------- globalne skróty ---------- */
 document.addEventListener('keydown', ev => {
   const k = ev.key, ctrl = ev.ctrlKey || ev.metaKey;
   if ($('.modal-bg')) { if (k === 'Escape') closeModal(); return; }
-  { const uo = $$('.uiov'); const top = uo[uo.length - 1]; if (top && !top.contains(document.activeElement)) { ev.preventDefault(); const f = top.querySelector('.btn.pri,button,input,select,textarea,[tabindex]'); if (f) f.focus(); if (k === 'Escape') top.remove(); return; } }
+  { const uo = $$('.uiov'); const top = uo[uo.length - 1]; if (top && !top.contains(document.activeElement)) { // okno otwarte, fokus poza nim – klawisze nie trafiają do arkusza
+    if ((ctrl && k.toLowerCase() === 'c') || k === 'F5') return;
+    ev.preventDefault(); const f = top.querySelector('input,select,textarea,.btn.pri,button,[tabindex]'); if (f) f.focus();
+    if (k === 'Escape') (f || top).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); // zamknięcie przez samo okno (rozwiązuje oczekiwanie)
+    return; } }
   if (ctrl && k.toLowerCase() === 'k') { ev.preventDefault(); openPalette(); return; }
   if (ctrl && k.toLowerCase() === 's') { ev.preventDefault(); exportExcel(); return; }
   if (ctrl && k.toLowerCase() === 'p') { ev.preventDefault(); printView(); return; }
@@ -8826,6 +8847,7 @@ document.addEventListener('keydown', ev => {
   if (k === 'Escape' && $('#side').classList.contains('on') && !G.ed) { toggleSide(false); return; }
   // arkusz Pracy EZT + SA widoczny, a fokus „zgubiony” (np. po kliknięciu w pasek) – klawisze trafiają do arkusza
   if (S.view === 'grid' && !G.ed && document.activeElement === document.body && $('#gridwrap').offsetParent && !ev.defaultPrevented) { $('#gridwrap').focus({ preventScroll: true }); gridKey(ev); }
+  else if (S.view === 'grid' && document.activeElement === document.body && !ev.defaultPrevented && !curTabKey().startsWith('p:') && SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.offsetParent) { SimpleSheet.active.wrap.focus({ preventScroll: true }); SimpleSheet.active.key(ev); }
 });
 
 /* ---------- zegar + "teraz w ruchu" ---------- */
@@ -8848,7 +8870,7 @@ function tickClock() {
 /* ---------- druk ---------- */
 function printView() {
   const pr = $('#print'); pr.innerHTML = '';
-  const fn = VIEW_PRINT[S.view] || VIEW_PRINT.grid; fn(pr);
+  const fn = VIEW_PRINT[S.view] || VIEW_PRINT._any; try { fn(pr); } catch (e) { console.warn('print', e); }
   setTimeout(() => window.print(), 50);
 }
 const VIEW_PRINT = {};
@@ -9111,11 +9133,11 @@ VR.gantt = function () {
   GV.i = Math.min(GV.i || 0, sel.length - 1);
   const paint = () => { box.querySelectorAll('.bar').forEach(b => b.classList.toggle('sel', +b.dataset.i === GV.i)); const t = sel[GV.i]; if (!t) return; const b = box.querySelector(`.bar[data-i="${GV.i}"]`); b && b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); info.innerHTML = `<b>${esc(t.ob.id)} · ${esc(t.r.rodz)} ${esc(t.r.nr)}</b> ${esc(t.r.od)} ${esc(t.r.odj)} → ${esc(t.r.do)} ${esc(t.r.prz)} · ${Math.round(t.r.km || 0)} km · <span class="sl">${esc(crewLabel(t.r))}</span> · pojazd <b>${esc(t.veh || '—')}</b>`; };
   box.onclick = ev => { const b = ev.target.closest('.bar'); if (b) { GV.i = +b.dataset.i; paint(); } };
-  box.ondblclick = ev => { const b = ev.target.closest('.bar'); if (b) { const t = sel[+b.dataset.i]; S.cur = t.p.id; S.tab = 'p:' + t.p.id; showView('grid'); setTimeout(() => gotoRowUid(t.r.uid, d), 300); } };
+  box.ondblclick = ev => { const b = ev.target.closest('.bar'); if (b) { const t = sel[+b.dataset.i]; S.cur = t.p.id; showView('grid'); openTab('p:' + t.p.id); setTimeout(() => gotoRowUid(t.r.uid, d), 300); } };
   box.onkeydown = ev => {
     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); GV.date = addDays(d, ev.key === 'ArrowLeft' ? -1 : 1); VR.gantt(); return; }
     if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); GV.i = Math.max(0, Math.min(sel.length - 1, GV.i + (ev.key === 'ArrowDown' ? 1 : -1))); paint(); }
-    if (ev.key === 'Enter' && sel[GV.i]) { const t = sel[GV.i]; S.cur = t.p.id; S.tab = 'p:' + t.p.id; showView('grid'); setTimeout(() => gotoRowUid(t.r.uid, d), 300); }
+    if (ev.key === 'Enter' && sel[GV.i]) { const t = sel[GV.i]; S.cur = t.p.id; showView('grid'); openTab('p:' + t.p.id); setTimeout(() => gotoRowUid(t.r.uid, d), 300); }
   };
   paint(); setTimeout(() => box.focus(), 50);
 };
@@ -9134,7 +9156,7 @@ VR.dysp = function () {
       <div class="dc-v">${veh}${[...inf.tags].map(t => `<span class="tagc">${esc(t)}</span>`).join('')}</div>
       <div class="dc-s">${sl.map(r => `<div><b>sł. ${esc(r.sl)}</b> ${esc([r.m1, r.m2].filter(x => x && x !== 'X').join(' / ') || '— brak maszynisty —')}</div>`).join('') || '<div class="err">brak służby</div>'}</div>
       <div class="dc-r">${esc(inf.first ? inf.first.r.od : '')} → ${esc(inf.last ? inf.last.r.do : '')}</div>`;
-    c.ondblclick = () => { S.cur = p.id; S.tab = 'p:' + p.id; showView('grid'); setTimeout(() => gotoRowUid(ob.rows[0].uid, d), 300); };
+    c.ondblclick = () => { S.cur = p.id; showView('grid'); openTab('p:' + p.id); setTimeout(() => gotoRowUid(ob.rows[0].uid, d), 300); };
     box.append(c);
   }
   if (!box.children.length) box.append(h('div', { class: 'empty' }, 'Brak Pracy EZT + SA na ten dzień.'));
@@ -9225,7 +9247,7 @@ function mapTick() {
   } }
   MV.list = L;
   if (MV.ctl) { try { MV.ctl.setClock(m); MV.ctl.update(L); { const dl = depotList(d0, L); const dk = JSON.stringify(dl); if (MV._depK !== dk) { MV._depK = dk; MV.ctl.setDepot(dl); } } } catch (e) { console.warn(e); } }
-  if (MV.ctl && typeof wxTick === 'function') { try { wxTick(d, m); } catch (e) { console.warn('pogoda', e); } }
+  if (MV.ctl && typeof wxTick === 'function') { try { wxTick(d0, m); } catch (e) { console.warn('pogoda', e); } }
   const ck = $('#mvclock'); if (ck) ck.textContent = `${plDate(d0)} ${tfmt(Math.floor(m))}`;
   const side = $('#m3side');
   if (side) {
@@ -9406,6 +9428,36 @@ function readyPrint(d, box) {
   w.document.write(`<!doctype html><meta charset="utf-8"><title>Gotowość ${plDate(d)}</title><style>body{font:13px system-ui,sans-serif;margin:18px}details{margin:6px 0}summary{font-weight:700}.rdi{padding:2px 0 2px 10px;border-left:3px solid #f59e0b;margin:2px 0}.rdi.err{border-color:#dc2626}.rdtiles{display:flex;gap:16px;margin:8px 0}.rdt b{font-size:18px;margin-right:4px}button{display:none}</style>${html}`);
   w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
 }
+
+/* ---------- WYDRUK (Ctrl+P): arkusz Pracy / PALIWO / PK+PH jako tabela, inne widoki – kopia widoku ---------- */
+function prnTable(t) {
+  const out = document.createElement('table');
+  for (const tr of t.querySelectorAll('tr')) {
+    if (tr.style.display === 'none' || tr.classList.contains('newrow')) continue;
+    const o = document.createElement('tr');
+    for (const c of tr.children) {
+      const n = document.createElement(c.tagName === 'TH' ? 'th' : 'td');
+      if (c.colSpan > 1) n.colSpan = c.colSpan; if (c.rowSpan > 1) n.rowSpan = c.rowSpan;
+      n.textContent = (c.innerText || c.textContent || '').trim(); o.append(n);
+    }
+    out.append(o);
+  }
+  return out;
+}
+VIEW_PRINT.grid = pr => {
+  const k = curTabKey(), isP = k.startsWith('p:');
+  const t = isP ? $('#gridwrap table.gmain') : (SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.querySelector('table.ss'));
+  const title = isP ? (curPraca() || {}).name : (SimpleSheet.active ? SimpleSheet.active.cfg.name : '');
+  const hd = document.createElement('h1'); hd.textContent = (title || '') + ' · wydruk ' + plDate(todayIso());
+  pr.append(hd); if (t) pr.append(prnTable(t)); else pr.append(document.createTextNode('Brak danych do wydruku'));
+};
+VIEW_PRINT._any = pr => {
+  const v = $('#v-' + S.view); if (!v) return;
+  const c = v.cloneNode(true); c.removeAttribute('id');
+  const src = v.querySelectorAll('canvas'), dst = c.querySelectorAll('canvas');
+  dst.forEach((cv, i) => { try { const im = document.createElement('img'); im.src = src[i].toDataURL('image/png'); im.style.maxWidth = '100%'; cv.replaceWith(im); } catch (e) { cv.remove(); } });
+  pr.append(c);
+};
 
 /* =====================================================================
    POGODA NA MAPIE 3D – dane online (Open-Meteo, bez klucza, CORS)
@@ -9677,7 +9729,7 @@ async function importPlan_(file) {
     for (const f of sel) for (const r of f.rows) { if (!obMap.has(r.ob)) obMap.set(r.ob, []); const c = crew.get(normNr(r.nr) + '|' + cal); obMap.get(r.ob).push({ uid: uid(), ...r, sl: c ? c.sl : '', m1: c ? c.m1 : '', m2: c ? c.m2 : '', carry: !!c, uw: '' }); }
     const obiegi = [...obMap.entries()].map(([id, rows]) => { const ob = { id, rows }; propagateCrew(ob); return ob; });
     const name = `${MONTHS[+from.slice(5, 7) - 1]} ${from.slice(0, 4)} w (${cal}) – import`;
-    const p = { id: uid(), name, from, to, cal, obiegi, cells: {}, source: file.name };
+    const p = { id: uid(), name, from, to, cal, obiegi, cells: {}, source: file.name, created: new Date().toISOString() };
     S.prace.push(p); S.cur = p.id; S.tab = 'p:' + p.id; save(); MECH.invalidate();
     toast(`Utworzono „${name}”: ${obiegi.length} obiegów, ${obiegi.reduce((a, o) => a + o.rows.length, 0)} pociągów`, 'ok'); logChange('Import planu: ' + file.name);
     renderAll(); showView('grid');
@@ -9807,7 +9859,7 @@ function uiDialog(msg, withInput, def) {
     const close = v => { ov.remove(); res(v); try { prevFocus && prevFocus.focus({ preventScroll: true }); } catch (e) { } };
     const ok = h('button', { class: 'btn pri', onclick: () => close(withInput ? inp.value : true) }, 'OK');
     const no = h('button', { class: 'btn', onclick: () => close(withInput ? null : false) }, 'Anuluj');
-    const box = h('div', { class: 'uidlg' }, h('div', { class: 'uimsg' }, msg), inp || '', h('div', { class: 'uibtn' }, no, ok));
+    const box = h('div', { class: 'uidlg', tabindex: '-1' }, h('div', { class: 'uimsg' }, msg), inp || '', h('div', { class: 'uibtn' }, no, ok));
     const ov = h('div', { class: 'uiov' }, box);
     ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(withInput ? null : false); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); ok.click(); } });
     ov.addEventListener('mousedown', e => { if (e.target === ov) close(withInput ? null : false); });
@@ -9820,7 +9872,7 @@ const uiPrompt = (msg, def) => uiDialog(msg, true, def);
 function uiChoice(msg, buttons) {
   return new Promise(res => {
     const close = v => { ov.remove(); res(v); };
-    const box = h('div', { class: 'uidlg' }, h('div', { class: 'uimsg' }, msg), h('div', { class: 'uibtn' }, ...buttons.map(b => h('button', { class: 'btn' + (b.pri ? ' pri' : '') + (b.danger ? ' danger' : ''), onclick: () => close(b.v) }, b.t))));
+    const box = h('div', { class: 'uidlg', tabindex: '-1' }, h('div', { class: 'uimsg' }, msg), h('div', { class: 'uibtn' }, ...buttons.map(b => h('button', { class: 'btn' + (b.pri ? ' pri' : '') + (b.danger ? ' danger' : ''), onclick: () => close(b.v) }, b.t))));
     const ov = h('div', { class: 'uiov' }, box);
     ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(null); } });
     ov.addEventListener('mousedown', e => { if (e.target === ov) close(null); });
@@ -9910,7 +9962,7 @@ async function showBackups() {
       try { await snapPut('r', 'stan sprzed przywrócenia ' + fmtWhen(s.t)); const x = JSON.parse(s.json); if (!okBackup(x)) throw new Error('uszkodzona kopia'); applyLoadedState(x); save(true); close(); toast('Przywrócono kopię z ' + fmtWhen(s.t), 'ok'); }
       catch (e) { toast('Nie udało się przywrócić: ' + (e && e.message || e), 'err'); }
     } }, 'Przywróć')))) : [h('tr', {}, h('td', { colspan: 5, class: 'muted' }, 'Brak kopii – pierwsza powstanie automatycznie przy najbliższej zmianie.'))];
-  const box = h('div', { class: 'uidlg bkdlg' },
+  const box = h('div', { class: 'uidlg bkdlg', tabindex: '-1' },
     h('h3', {}, 'Kopie zapasowe'),
     h('div', { class: 'uimsg' }, 'Program zapisuje każdą zmianę od razu. Dodatkowo co godzinę robi kopię w tej przeglądarce (24 ostatnie + po jednej z każdego dnia przez 30 dni). Kopia w pliku chroni także przed awarią komputera.'),
     h('div', { class: 'bklist' }, h('table', { class: 'tbl' }, h('tr', {}, h('th', {}, 'kiedy'), h('th', {}, 'rodzaj'), h('th', {}, 'opis'), h('th', {}, 'rozmiar'), h('th', {}, '')), ...rows)),
@@ -10007,13 +10059,14 @@ function safeInit() {
    Co 10 min (i po powrocie do karty) program sprawdza, czy na serwerze jest nowsza wersja.
    Podgląd na żywo odświeża się sam; edytor dostaje pasek „Odśwież” (dane są zapisane, nic nie ginie). */
 const APP_VER = (document.querySelector('meta[name="app-ver"]') || {}).content || '';
-let UPD_SHOWN = false;
+let UPD_SHOWN = false, UPD_T = 0;
 async function updCheck() {
   if (UPD_SHOWN || !APP_VER || !/^https?:$/.test(location.protocol) || /claude/.test(location.hostname) || !navigator.onLine) return;
   try {
-    const r = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
-    const t = await r.text(); const m = /<meta name="app-ver" content="([^"]+)"/.exec(t.slice(0, 3000));
-    if (m && m[1] !== APP_VER) updFound();
+    UPD_T = Date.now();
+    const r = await fetch(new URL('ver.txt', location.href).pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const v = (await r.text()).trim();
+    if (/^[0-9a-f]{6,40}$/.test(v) && v !== APP_VER) updFound();
   } catch (e) { }
 }
 function updReload() { try { save(); } catch (e) { } location.reload(); }
@@ -10029,7 +10082,7 @@ function updFound() {
   document.body.append(bar);
 }
 setTimeout(updCheck, 30e3); setInterval(updCheck, 600e3);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - UPD_T > 600e3) updCheck(); });
 
 'use strict';
 /* ======================================================================
@@ -10119,7 +10172,7 @@ function liveSaveCfg() { liveCfgSet({ mode: LIVE.mode === 'edit' ? 'edit' : 'off
 /* ---------- części stanu ---------- */
 /* dane dzielone na małe części – przy zmianie jednej komórki leci tylko jej obieg (kilka KB), a nie cały arkusz */
 const fbk = x => String(x).replace(/[.#$\[\]\/~]/g, '_');
-function liveSetOut(s) { const o = { ...(s || {}) }; for (const k of LIVE_KEEP_SET) if (k !== 'dyspozytor') delete o[k]; return o; }
+function liveSetOut(s) { const o = { ...(s || {}) }; for (const k of LIVE_KEEP_SET) delete o[k]; return o; }
 function liveParts() {
   const parts = {};
   for (const k in S) { if (k === 'prace' || k === 'rawPlans' || k[0] === '_' || S[k] === undefined || LIVE_KEEP.includes(k)) continue; parts['c~' + fbk(k)] = JSON.stringify(k === 'log' ? (S.log || []).slice(0, 120) : k === 'settings' ? liveSetOut(S.settings) : S[k]); }
@@ -10127,7 +10180,7 @@ function liveParts() {
   for (const p of S.prace) {
     const pk = fbk(p.id); const inOb = new Set(); const head = {};
     for (const k in p) if (k !== 'obiegi' && k !== 'cells') head[k] = p[k];
-    head.obN = p.obiegi.length;
+    head.obN = p.obiegi.length; head.obIds = p.obiegi.map(o => String(o.id));
     p.obiegi.forEach((ob, i) => { const cells = {}; for (const r of ob.rows) { inOb.add(r.uid); if (p.cells && p.cells[r.uid]) cells[r.uid] = p.cells[r.uid]; } parts['o~' + pk + '~' + i] = JSON.stringify({ ob, cells }); });
     const rest = {}; for (const u in (p.cells || {})) if (!inOb.has(u)) rest[u] = p.cells[u];
     head.cells = rest; parts['p~' + pk] = JSON.stringify(head);
@@ -10143,8 +10196,11 @@ function liveBuild_(M) {
   for (const id of ids) {
     const pk = fbk(id); if (!M['p~' + pk]) return null;
     const head = JSON.parse(M['p~' + pk]); const obiegi = []; const cells = { ...(head.cells || {}) };
-    for (let i = 0; i < (head.obN || 0); i++) { const x = M['o~' + pk + '~' + i]; if (!x) return null; const o = JSON.parse(x); obiegi.push(o.ob); Object.assign(cells, o.cells || {}); }
-    const P = {}; for (const k in head) if (k !== 'obN' && k !== 'cells') P[k] = head[k]; P.obiegi = obiegi; P.cells = cells; prace.push(P);
+    if (Array.isArray(head.obIds)) { // kolejność wg numerów obiegów; brakująca / przesunięta część nie blokuje całej synchronizacji
+      const by = new Map(); for (const k in M) { if (!k.startsWith('o~' + pk + '~') || !M[k]) continue; const i = +k.slice(pk.length + 3); let o; try { o = JSON.parse(M[k]); } catch (e) { continue; } if (!o || !o.ob) continue; const id = String(o.ob.id); const want = head.obIds.indexOf(id); const prev = by.get(id); if (!prev || (i === want && prev.i !== want)) by.set(id, { i, o }); }
+      for (const id of head.obIds) { const x = by.get(id); if (!x) continue; obiegi.push(x.o.ob); Object.assign(cells, x.o.cells || {}); }
+    } else for (let i = 0; i < (head.obN || 0); i++) { const x = M['o~' + pk + '~' + i]; if (!x) continue; const o = JSON.parse(x); obiegi.push(o.ob); Object.assign(cells, o.cells || {}); }
+    const P = {}; for (const k in head) if (k !== 'obN' && k !== 'obIds' && k !== 'cells') P[k] = head[k]; P.obiegi = obiegi; P.cells = cells; prace.push(P);
   }
   return { ...core, prace };
 }
@@ -10230,6 +10286,7 @@ function liveSyncStore() { if (LIVE.mode !== 'edit' || !LIVE.room) return; const
 function liveMergeOb(base, mine, theirs) {
   try {
     const B = JSON.parse(base), M = JSON.parse(mine), T = JSON.parse(theirs);
+    if (M.ob && T.ob && String(M.ob.id) !== String(T.ob.id)) return theirs; // inny obieg pod tym numerem części (ktoś dodał/usunął obieg)
     const out = { ob: JSON.stringify(M.ob) !== JSON.stringify(B.ob) ? M.ob : T.ob, cells: JSON.parse(JSON.stringify(T.cells || {})) };
     const us = new Set([...Object.keys(B.cells || {}), ...Object.keys(M.cells || {})]);
     for (const u of us) { const b = (B.cells || {})[u] || {}, m = (M.cells || {})[u] || {}; for (const d of new Set([...Object.keys(b), ...Object.keys(m)])) if ((b[d] || '') !== (m[d] || '')) { out.cells[u] = out.cells[u] || {}; if (m[d]) out.cells[u][d] = m[d]; else delete out.cells[u][d]; } }
@@ -10259,7 +10316,8 @@ function liveMergeArr(base, mine, theirs) {
 }
 function liveApply() {
   const ae = document.activeElement;
-  if ((typeof G !== 'undefined' && G.ed) || (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed) || (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.closest('.liveov,#search,.uiov'))) { LIVE.applyT = setTimeout(liveApply, 400); return; }  // nie przeszkadzaj w trakcie wpisywania
+  if ((typeof G !== 'undefined' && G.ed) || (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed) || (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.closest('.liveov,#search,.uiov') && !(LIVE.defer0 && Date.now() - LIVE.defer0 > 15e3 && ae.tagName !== 'TEXTAREA' && !ae.closest('#gridwrap,#sheethost')))) { LIVE.defer0 = LIVE.defer0 || Date.now(); LIVE.applyT = setTimeout(liveApply, 400); return; }
+  LIVE.defer0 = 0;  // nie przeszkadzaj w trakcie wpisywania
   LIVE.pend = false;
   const R = LIVE.remote; const first = !LIVE.got;
   if (!liveIsNew(R)) {
@@ -10275,7 +10333,10 @@ function liveApply() {
   const mine = (LIVE.mode === 'edit' && (!first || RH)) ? liveParts() : null;
   const dirty = k => !!(mine && mine[k] !== undefined && (RH ? liveHash(mine[k]) !== RH[k] : mine[k] !== LIVE.last[k]));
   const M = {}; const changed = []; let anyDirty = false;
-  for (const k in R) { const j = R[k] && R[k].json; if (j == null) continue; if (dirty(k)) { const canM = !RH && LIVE.last[k] && LIVE.last[k] !== '\u0000' && j !== LIVE.last[k]; M[k] = canM && k.startsWith('o~') ? liveMergeOb(LIVE.last[k], mine[k], j) : canM && (k === 'c~fuel' || k === 'c~praceIds' || k === 'c~fleet') ? liveMergeArr(LIVE.last[k], mine[k], j) : canM && (k.startsWith('c~') || k.startsWith('p~')) ? liveMergeObj(LIVE.last[k], mine[k], j) : mine[k]; anyDirty = true; if (M[k] !== mine[k]) changed.push(k); continue; } M[k] = j; if (j !== LIVE.last[k]) changed.push(k); }
+  for (const k in R) { const j = R[k] && R[k].json; if (j == null) continue; if (dirty(k)) { const canM = !RH && LIVE.last[k] && LIVE.last[k] !== '\u0000' && j !== LIVE.last[k]; const isArr = k === 'c~fuel' || k === 'c~praceIds' || k === 'c~fleet';
+    const resM = RH && RH[k] && liveHash(j) !== RH[k]; // obie strony zmieniły – bazy brak: suma zmian, nic nie usuwamy
+    const base = canM ? LIVE.last[k] : resM ? (k.startsWith('o~') ? '{"ob":null,"cells":{}}' : isArr ? '[]' : '{}') : null;
+    M[k] = base == null ? mine[k] : k.startsWith('o~') ? liveMergeOb(base, mine[k], j) : isArr ? liveMergeArr(base, mine[k], j) : (k.startsWith('c~') || k.startsWith('p~')) ? liveMergeObj(base, mine[k], j) : mine[k]; anyDirty = true; if (M[k] !== mine[k]) changed.push(k); continue; } M[k] = j; if (j !== LIVE.last[k]) changed.push(k); }
   if (mine) for (const k in mine) if (!(k in M) && dirty(k)) { M[k] = mine[k]; anyDirty = true; }
   const gone = Object.keys(RH || LIVE.last).filter(k => !(k in R) && !(mine && dirty(k)));
   if (RH && first) for (const k in mine) if (!(k in M) && !dirty(k) && !(k in R)) { /* część usunięta przez innych, gdy byłem wyłączony */ }
@@ -10287,7 +10348,8 @@ function liveApply() {
   const keepSet = {}; for (const k of LIVE_KEEP_SET) keepSet[k] = S.settings && S.settings[k];
   const ns = built;
   for (const k of LIVE_KEEP) ns[k] = keep[k];
-  ns.settings = { ...(ns.settings || {}) }; for (const k of LIVE_KEEP_SET) { if (LIVE.mode === 'view' && k === 'dyspozytor') continue; if (keepSet[k] === undefined) delete ns.settings[k]; else ns.settings[k] = keepSet[k]; } // ustawienia osobiste zawsze lokalne (także gdy u mnie nieustawione)
+  ns.settings = { ...(ns.settings || {}) }; if (LIVE.mode === 'view') { const lb = Object.values(R).filter(x => x && x.by).sort((a, b) => (b.t || 0) - (a.t || 0))[0]; if (lb) keepSet.dyspozytor = lb.by; }
+  for (const k of LIVE_KEEP_SET) { if (keepSet[k] === undefined) delete ns.settings[k]; else ns.settings[k] = keepSet[k]; } // ustawienia osobiste zawsze lokalne (także gdy u mnie nieustawione)
   for (const k of ['_e', '_t']) if (S[k] !== undefined) ns[k] = S[k];
   // otwarty arkusz mógł zniknąć
   const valid = k => !k || (k.startsWith('p:') ? prace.some(p => 'p:' + p.id === k) : true);
@@ -10437,7 +10499,7 @@ async function liveRevoke() {
 function showLive(opt = {}) {
   if ($('.liveov')) return;
   const cfg = liveCfgGet(); const close = () => ov.remove();
-  const box = h('div', { class: 'uidlg livedlg' }); const ov = h('div', { class: 'uiov liveov' }, box);
+  const box = h('div', { class: 'uidlg livedlg', tabindex: '-1' }); const ov = h('div', { class: 'uiov liveov' }, box);
   ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); });
   ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
   const copy = (txt, what) => { (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Skopiowano ' + what, 'ok'), () => { uiPrompt('Skopiuj ' + what + ' (Ctrl+C):', txt); }); };
