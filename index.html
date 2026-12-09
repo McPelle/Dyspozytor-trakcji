@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="10655f5af3e9">
+<head><meta name="app-ver" content="70cfe58ce52e">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -837,6 +837,19 @@ td.sylc .sycnt { margin-left: 14px; font-weight: 500; font-size: .8em; color: #5
 .ctx{max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;z-index:75}
 .uidlg{max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
 .uiov{overflow:auto}
+
+/* jedna zakładka SYTUACJA TABOROWA + pasek dni 1, 2, 3… */
+.sytabs{display:flex;align-items:center;gap:4px;padding:4px 10px;background:#eef2fb;border-top:1px solid #c7d2fe;overflow-x:auto;flex:0 0 auto;scrollbar-width:thin}
+.sytabs .sylbl{font-weight:800;color:#1d4ed8;font-size:12px;margin-right:6px;white-space:nowrap}
+.sytabs .syd{min-width:34px;padding:3px 9px;border:1px solid #c7d2fe;border-radius:6px;background:#fff;color:#1d4ed8;font-weight:800;font-size:13px;cursor:pointer;flex:0 0 auto}
+.sytabs .syd:hover{background:#e0e7ff}
+.sytabs .syd.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff;box-shadow:0 2px 6px rgba(29,78,216,.35)}
+.sytabs .syd.syadd{color:#0b6b3f;border-style:dashed;border-color:#0b6b3f;white-space:nowrap}
+.stab .sycnt2{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;background:#dbe3ff;color:#1d4ed8;font-size:11px}
+
+.sytabs .syd.sylk{color:#7c3aed;border-color:#ddd6fe;white-space:nowrap}
+.sytabs .syd.sylk.on{background:#7c3aed;border-color:#7c3aed;color:#fff;box-shadow:0 2px 6px rgba(124,58,237,.35)}
+.sytabs .sysep{flex:0 0 1px;align-self:stretch;background:#c7d2fe;margin:0 8px}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -4635,6 +4648,8 @@ const MECH = {
     for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza;
     return ok(b);
   },
+  // pojazd poza Gdynią (Chojnice) w danym dniu: wpis „CH” w kalendarzu albo baza Chojnice (chyba że kalendarz mówi „GD”)
+  isCH(id, date) { const o = S.avail && S.avail[id] && S.avail[id][date]; if (o === 'CH') return true; if (o === 'GD') return false; const f = MECH.veh(id); if (!f) return false; let b = f.baza || 'GD'; for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza; return b === 'CH'; },
   availLabel: { GD: 'Gdynia', CH: 'Chojnice', X: 'wyłączony', UTK: 'wyłączony decyzją UTK', NAPR: 'naprawa' },
   setBase(id, baza, od) {
     const f = MECH.veh(id); if (!f.bazaHist || !f.bazaHist.length) f.bazaHist = [{ baza: f.baza || 'GD', od: '0000-01-01' }]; // wcześniejsze dni zostają przy starej bazie
@@ -6861,14 +6876,14 @@ class SimpleSheet {
     this.hbar = this.hbarTop = null; this.host.style.flexDirection = this.cfg.hbar ? 'column' : '';
     if (this.cfg.hbar) {
       this.wrap.classList.add('hbarw'); this.hbar = h('div', { class: 'sshbar', title: 'Przewijanie w poziomie (także Shift + kółko myszy)' }, h('div', { class: 'sshin' })); this.host.append(this.hbar);
-      this.hbarTop = h('div', { class: 'sshbar sstop', title: 'Przewijanie w poziomie (także Shift + kółko myszy)' }, h('div', { class: 'sshin' })); this.host.insertBefore(this.hbarTop, this.wrap);
-      for (const b of [this.hbar, this.hbarTop]) {
+      this.hbarTop = null; // górny pasek przewijania usunięty na życzenie – zostaje dolny pasek, kółko myszy i strzałki
+      for (const b of [this.hbar, this.hbarTop].filter(Boolean)) {
         const mark = () => { b._user = Date.now(); }; for (const ev of ['pointerdown', 'wheel', 'touchstart', 'keydown']) b.addEventListener(ev, mark, { passive: true });
         b.addEventListener('pointerdown', () => { b._down = true; }); addEventListener('pointerup', () => { if (b._down) { b._down = false; b._user = Date.now(); } });
         b.addEventListener('scroll', () => { if (b._prog != null && Math.abs(b.scrollLeft - b._prog) < 1) { b._prog = null; return; } b._prog = null;
           if (!b._down && !(b._user && Date.now() - b._user < 800)) { if (b.scrollLeft !== this.wrap.scrollLeft) { b._prog = this.wrap.scrollLeft; b.scrollLeft = this.wrap.scrollLeft; } return; }
           if (this.wrap.scrollLeft !== b.scrollLeft) this.wrap.scrollLeft = b.scrollLeft; }); }
-      this.wrap.addEventListener('scroll', () => { const x = this.wrap.scrollLeft; for (const b of [this.hbar, this.hbarTop]) if (b.scrollLeft !== x) { b._prog = x; b.scrollLeft = x; } const t = this.wrap.querySelector('.sstt'); if (t) t.style.transform = `translateX(${this.wrap.scrollLeft}px)`; });
+      this.wrap.addEventListener('scroll', () => { const x = this.wrap.scrollLeft; for (const b of [this.hbar, this.hbarTop].filter(Boolean)) if (b.scrollLeft !== x) { b._prog = x; b.scrollLeft = x; } const t = this.wrap.querySelector('.sstt'); if (t) t.style.transform = `translateX(${this.wrap.scrollLeft}px)`; });
       this.wrap.addEventListener('wheel', e => { const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? this.wrap.clientWidth : 1; const horiz = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY); if (!horiz) return; const dx = (e.shiftKey ? (e.deltaY || e.deltaX) : e.deltaX) * k; if (dx) { e.preventDefault(); this.wrap.scrollLeft += dx; } }, { passive: false });
       if (typeof ResizeObserver !== 'undefined') { this._ro = new ResizeObserver(() => { if (this._fit) this._fit(); }); this._ro.observe(this.wrap); }
     }
@@ -6914,7 +6929,7 @@ class SimpleSheet {
     this.wrap.innerHTML = html;
     this.tds = []; for (const td of this.wrap.querySelectorAll('td[data-r]')) (this.tds[+td.dataset.r] = this.tds[+td.dataset.r] || [])[+td.dataset.c] = td;
     this.wrap.scrollLeft = sx; this.wrap.scrollTop = sy; this.clamp(); this.paint();
-    if (this.hbar) { const fzW = cols.filter(c => c.fz).reduce((s, c) => s + c.w, 0), tot = cols.reduce((s, c) => s + c.w, 0); this.hbar.style.marginLeft = this.hbarTop.style.marginLeft = fzW + 'px'; const fit = () => { if (!this.hbar || !this.wrap.isConnected) return; for (const b of [this.hbar, this.hbarTop]) { b.firstChild.style.width = Math.max(0, this.wrap.scrollWidth - this.wrap.clientWidth + b.clientWidth) + 'px'; if (b.scrollLeft !== this.wrap.scrollLeft) { b._prog = this.wrap.scrollLeft; b.scrollLeft = this.wrap.scrollLeft; } } }; this._fit = fit; fit(); requestAnimationFrame(fit); const tt = this.wrap.querySelector('.sstt'); if (tt) tt.style.transform = `translateX(${this.wrap.scrollLeft}px)`; }
+    if (this.hbar) { const fzW = cols.filter(c => c.fz).reduce((s, c) => s + c.w, 0), tot = cols.reduce((s, c) => s + c.w, 0); this.hbar.style.marginLeft = fzW + 'px'; if (this.hbarTop) this.hbarTop.style.marginLeft = fzW + 'px'; const fit = () => { if (!this.hbar || !this.wrap.isConnected) return; for (const b of [this.hbar, this.hbarTop].filter(Boolean)) { b.firstChild.style.width = Math.max(0, this.wrap.scrollWidth - this.wrap.clientWidth + b.clientWidth) + 'px'; if (b.scrollLeft !== this.wrap.scrollLeft) { b._prog = this.wrap.scrollLeft; b.scrollLeft = this.wrap.scrollLeft; } } }; this._fit = fit; fit(); requestAnimationFrame(fit); const tt = this.wrap.querySelector('.sstt'); if (tt) tt.style.transform = `translateX(${this.wrap.scrollLeft}px)`; }
   }
   clamp() { const s = this.sel, R = this.rows.length - 1, C = this.cols.length - 1; for (const k of ['r', 'ar']) s[k] = Math.max(0, Math.min(R, s[k])); for (const k of ['c', 'ac']) s[k] = Math.max(0, Math.min(C, s[k])); }
   rect() { const s = this.sel; return { r0: Math.min(s.r, s.ar), r1: Math.max(s.r, s.ar), c0: Math.min(s.c, s.ac), c1: Math.max(s.c, s.ac) }; }
@@ -7113,9 +7128,37 @@ function renderSheetTabs() {
   const bar = $('#sheettabs'); bar.innerHTML = '';
   const cur = curTabKey();
   const ic = { praca: 'grid', paliwo: 'fuel', pkph: 'wrench', kmpk: 'route', sytu: 'calendar', lk: 'clock' };
-  for (const t of sheetTabs()) bar.append(h('button', { class: `stab ${t.kind}${t.key === cur ? ' on' : ''}`, title: t.title + '  (Alt+PgUp / Alt+PgDn)', onclick: () => openTab(t.key), html: `<span class="stab-ic">${icon(ic[t.kind], 13)}</span>${esc(t.t)}` }));
-  bar.append(h('button', { class: 'stab stabadd', title: 'Nowa zakładka SYTUACJA na następny dzień (kopia ostatniej – jak kopiowanie arkusza w Excelu)', onclick: () => sytuNew() }, '＋ Sytuacja'), h('button', { class: 'stab stabadd', title: 'Nowa zakładka LICZNIKI (km, motogodziny – raz w miesiącu)', onclick: () => lkNew() }, '＋ Liczniki'));
+  // SYTUACJA TABOROWA: jedna zakładka na miesiąc, dni (1, 2, 3…) na osobnym pasku po wejściu w nią
+  const m = curMonth(), syT = sheetTabs().filter(t => t.kind === 'sytu'), lkT = sheetTabs().filter(t => t.kind === 'lk'), onSy = cur.startsWith('y:') || cur.startsWith('l:');
+  if (onSy) SY_LAST[cur.slice(2, 9)] = cur;
+  const syBtn = () => h('button', { class: `stab sytu${onSy ? ' on' : ''}`, title: `Sytuacja taborowa – ${monName(m).toLowerCase()} ${m.slice(0, 4)}: ${syT.length ? plN(syT.length, 'dzień', 'dni', 'dni') + ' – po wejściu wybierz dzień na pasku nad zakładkami' : 'brak – kliknij, aby utworzyć pierwszy dzień'}`, onclick: () => sytuOpenMonth(m), html: `<span class="stab-ic">${icon(ic.sytu, 13)}</span>SYTUACJA TABOROWA ${esc(monName(m))}${syT.length && !onSy ? ` <small class="sycnt2">${syT.length}</small>` : ''}` });
+  let syDone = false;
+  for (const t of sheetTabs()) { if (t.kind === 'sytu' || t.kind === 'lk') { if (!syDone) { syDone = true; bar.append(syBtn()); } continue; }
+    bar.append(h('button', { class: `stab ${t.kind}${t.key === cur ? ' on' : ''}`, title: t.title + '  (Alt+PgUp / Alt+PgDn)', onclick: () => openTab(t.key), html: `<span class="stab-ic">${icon(ic[t.kind], 13)}</span>${esc(t.t)}` })); }
+  if (!syDone) bar.append(syBtn());
+  sytuDayStrip(onSy, syT, cur, lkT);
   bar.append(h('span', { class: 'muted', style: 'margin-left:auto;padding:0 10px;font-size:11px' }, 'Alt+PgUp / Alt+PgDn – poprzednia / następna zakładka'));
+}
+const SY_LAST = {};
+function sytuOpenMonth(m) {
+  const ds = sytuDays().filter(d => d.slice(0, 7) === m); if (!ds.length) { const lk = lkDays().filter(d => d.slice(0, 7) === m); if (lk.length) { openTab('l:' + lk[lk.length - 1]); return; } sytuNew(m === todayIso().slice(0, 7) ? todayIso() : m + '-01'); return; }
+  const L = SY_LAST[m]; if (L && (L[0] === 'y' ? S.sytu : S.lk)[L.slice(2)]) { openTab(L); return; }
+  const t = todayIso(); const d = ds.includes(t) ? t : ds[ds.length - 1]; openTab('y:' + d);
+}
+/* pasek dni sytuacji taborowej (1, 2, 3… = dzień miesiąca) – widoczny tylko w zakładce SYTUACJA TABOROWA */
+function sytuDayStrip(show, syT, cur, lkT) {
+  let st = $('#sytabs'); const bar = $('#sheettabs');
+  if (!st) { if (!show || !bar) return; st = h('div', { id: 'sytabs', class: 'sytabs' }); bar.parentNode.insertBefore(st, bar); }
+  st.style.display = show ? '' : 'none'; if (!show) return;
+  st.innerHTML = ''; const m = cur.slice(2, 9);
+  st.append(h('span', { class: 'sylbl' }, `SYTUACJA TABOROWA – ${monName(m).toLowerCase()} ${m.slice(0, 4)}:`));
+  const items = [...(lkT || []).map(t => ({ t, d: t.key.slice(2), o: 0 })), ...syT.map(t => ({ t, d: t.key.slice(2), o: 1 }))].sort((a, b) => a.d.localeCompare(b.d) || a.o - b.o);
+  for (const { t, d, o } of items) st.append(o
+    ? h('button', { class: 'syd' + (t.key === cur ? ' on' : ''), title: `Sytuacja taborowa ${sytuLabel(d)}.${addDays(d, 1).slice(0, 4)} (noc ${plDate(d)} → ${plDate(addDays(d, 1))})`, onclick: () => openTab(t.key) }, d.slice(8))
+    : h('button', { class: 'syd sylk' + (t.key === cur ? ' on' : ''), title: 'LICZNIKI – ' + t.title, onclick: () => openTab(t.key) }, lkLabel(d)));
+  st.append(h('button', { class: 'syd syadd', title: 'Nowy dzień sytuacji – kopia ostatniego (Ctrl+Z cofa)', onclick: () => sytuNew() }, '＋ dzień'),
+    h('button', { class: 'syd syadd', title: 'Nowa zakładka LICZNIKI (km, motogodziny na 6:00 – raz w miesiącu)', onclick: () => lkNew() }, '＋ Liczniki'));
+  requestAnimationFrame(() => { const on = st.querySelector('.syd.on'); if (on) { const l = on.offsetLeft, r = l + on.offsetWidth; if (l < st.scrollLeft) st.scrollLeft = l - 8; else if (r > st.scrollLeft + st.clientWidth) st.scrollLeft = r - st.clientWidth + 8; } });
 }
 function openTab(key) {
   try { const m0 = monthOfKey(key); if (m0 && m0 !== monthOfKey(curTabKey())) sytuAutoMonth(m0); } catch (e) { }
@@ -7129,6 +7172,8 @@ function openTab(key) {
 }
 function cycleTab(dir) { const t = sheetTabs(); const i = t.findIndex(x => x.key === curTabKey()); openTab(t[(i + dir + t.length) % t.length].key); toast(t[(i + dir + t.length) % t.length].title); }
 function renderSheet() {
+  // zakładka dnia, który zniknął (np. Ctrl+Z po „następny dzień”) → najbliższy istniejący dzień tego miesiąca
+  { const k0 = curTabKey(); if (/^[yl]:\d{4}-\d\d-\d\d$/.test(k0) && !(k0[0] === 'y' ? S.sytu : S.lk)[k0.slice(2)]) { const all = k0[0] === 'y' ? sytuDays() : lkDays(); const same = all.filter(d => d.slice(0, 7) === k0.slice(2, 9)); const d = same.filter(x => x < k0.slice(2)).pop() || same[0] || all[all.length - 1]; S.tab = d ? k0[0] + ':' + d : 'p:' + S.cur; } }
   const key = curTabKey(); renderSheetTabs();
   const isP = key.startsWith('p:');
   $('#gridwrap').style.display = isP ? '' : 'none'; $('#gridTools').style.display = isP ? '' : 'none';
@@ -7602,7 +7647,7 @@ let _syRC = null, _syRK = '';
 function sytuRows(day) {
   const key = (day || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y'); if (_syRC && _syRK === key) return _syRC;
   const out = []; let lp = 0, g = -1;
-  for (const f of sytuFleet()) { if (day && MECH.avail(f.id, day) === 'CH') continue; /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */ const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: SY_GRP_LBL[gg], grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg }); }
+  for (const f of sytuFleet()) { if (day && MECH.isCH(f.id, day)) continue; /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */ const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: SY_GRP_LBL[gg], grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg }); }
   for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: `${hz} RZUT – HALA`, grp: 'H' + hz }); for (let n = 1; n <= 3; n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
   _syRK = key; return (_syRC = syCollFilter('y', out));
 }
@@ -7610,7 +7655,7 @@ let _lkRC = null, _lkRK = '';
 function lkRows(d) {
   const key = (d || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('l'); if (_lkRC && _lkRK === key) return _lkRC;
   const out = []; let lp = 0, g0 = -1;
-  for (const f of sytuFleet()) { if (d && MECH.avail(f.id, d) === 'CH') continue; const g = sytuGrp(f); if (g !== g0) { g0 = g; lp = 0; out.push({ id: g === 2 ? 'L:SZYNOBUSY' : 'L:G' + g, lbl: SY_GRP_LBL[g], grp: g }); } out.push({ id: f.id, f, lp: ++lp, grp: g }); }
+  for (const f of sytuFleet()) { if (d && MECH.isCH(f.id, d)) continue; const g = sytuGrp(f); if (g !== g0) { g0 = g; lp = 0; out.push({ id: g === 2 ? 'L:SZYNOBUSY' : 'L:G' + g, lbl: SY_GRP_LBL[g], grp: g }); } out.push({ id: f.id, f, lp: ++lp, grp: g }); }
   _lkRK = key; return (_lkRC = syCollFilter('l', out));
 }
 /* ---- dane ---- */
@@ -7740,7 +7785,7 @@ function renderSytuSheet(day) {
   let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
   const key = 'y:' + day;
   const sheet = new SimpleSheet(host, {
-    name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true,
+    name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
     title: () => `SYTUACJA TABOROWA PRS GDYNIA <span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz podpowiedzi</button>
@@ -7791,7 +7836,7 @@ function renderLkSheet(d) {
   let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
   const key = 'l:' + d; const lastSy = sytuDays().filter(x => x <= d).pop() || null;
   const sheet = new SimpleSheet(host, {
-    name: 'LICZNIKI ' + lkLabel(d), fmtName: 'LK ' + d, hbar: true,
+    name: 'LICZNIKI ' + lkLabel(d), fmtName: 'LK ' + d, hbar: true, fitW: { flex: { uw: 1 }, share: 0.3 },
     title: () => `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="sytd">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>
       <input type="date" class="inp sm sydate" value="${d}" data-act="sy-date" data-key="${key}" title="Dzień spisu (godz. 6:00)">
       <button class="btn sm cykbtn" data-act="lk-prog" title="Przepisz wpisane KILOMETRY do licznika programu (kolumna „Licznik dziś” w PK+PH i km od przeglądów) – Ctrl+Z cofa">⇢ Do licznika programu</button>
@@ -8133,6 +8178,7 @@ function ssApplyW(sh) {
   const W = (S.ssW || {})[ssKind(sh)] || {}; const cols = sh.cols; if (!cols) return;
   for (const c of cols) { if (c._w0 == null) c._w0 = c.w; c.w = W[c.k] ? W[c.k] : c._w0; }
   let left = 0; for (const c of cols) if (c.fz) { c.left = left; left += c.w; }
+  if (sh.cfg && sh.cfg.fitW) try { ssFitPrep(sh); } catch (e) { }
 }
 async function ssReplace(sh, findOnly) {
   const what = await uiPrompt(findOnly ? 'Znajdź:' : 'Znajdź (w zaznaczeniu, a gdy zaznaczona jest jedna komórka – w całym arkuszu):', SimpleSheet._find || ''); if (!what) return;
@@ -8409,6 +8455,7 @@ function sytuSoften(D) {
 
 /* górny pasek przewijania tuż POD wierszem z nazwami kolumn (Położenie, PRACA…) – zawsze widoczny, jak w Excelu */
 function ssPlaceTopBar(sh) {
+  { const sp = sh && sh.wrap && sh.wrap.querySelector('thead tr.ssbr'); if (sp) sp.remove(); }
   const bar = sh.hbarTop; if (!bar || !sh.wrap || !sh.wrap.isConnected) return;
   const thead = sh.wrap.querySelector('thead'); if (!thead) return;
   const hr = thead.querySelector('tr.h2s'); if (!hr) return; const n = sh.cols.length;
@@ -8502,6 +8549,34 @@ function lkNum(s, dec) {
   const n = parseFloat(z); if (!isFinite(n)) return null;
   return dec ? String(Math.round(n * 10) / 10).replace('.', ',') : String(Math.round(n));
 }
+
+/* SYTUACJA / LICZNIKI zawsze mieszczą się w szerokości ekranu (bez paska w bok):
+   najpierw zwężane są kolumny z tekstem (UWAGI, PRACA, Położenie – tekst się zawija), potem całość z czcionką */
+function ssFitPrep(sh) {
+  const cols = sh.cols, avail = sh.wrap ? sh.wrap.clientWidth - 2 : 0;
+  if (!(avail > 200)) { sh._fitK = 1; sh._fitAvail = avail; return; }
+  // jak w Excelu (arkusz „dopasuj do strony”): kolumny tekstowe (PRACA, UWAGI) dostają stały udział szerokości, reszta skaluje się z czcionką
+  const w = cols.map(c => +c.w || 0); const flex = (sh.cfg.fitW && sh.cfg.fitW.flex) || {}; const share = (sh.cfg.fitW && sh.cfg.fitW.share) || 0.5;
+  const isF = c => flex[c.k] != null; const F = cols.reduce((a, c, i) => a + (isF(c) ? 0 : w[i]), 0); const X = cols.reduce((a, c, i) => a + (isF(c) ? w[i] : 0), 0);
+  let k = 1; if (F + X > avail) k = Math.max(0.5, Math.min(1, ((1 - share) * avail) / (F || 1)));
+  const fixedW = cols.map((c, i) => isF(c) ? 0 : Math.max(20, Math.floor(w[i] * k))); const rest = Math.max(0, avail - fixedW.reduce((a, b) => a + b, 0));
+  const fsum = cols.reduce((a, c) => a + (isF(c) ? +flex[c.k] : 0), 0) || 1;
+  cols.forEach((c, i) => { c.w = isF(c) ? Math.max(60, Math.floor(rest * flex[c.k] / fsum)) : fixedW[i]; });
+  let left = 0; for (const c of cols) if (c.fz) { c.left = left; left += c.w; }
+  sh._fitK = k; sh._fitAvail = avail;
+}
+function ssFitPost(sh) {
+  const tbl = sh.wrap && sh.wrap.querySelector('table.grid.ss'); if (!tbl) return;
+  const k = sh._fitK || 1; tbl.style.setProperty('--gfs', String((+(S.settings.gfs || 1)) * k));
+  const tot = sh.cols.reduce((a, c) => a + c.w, 0); const fits = tot <= (sh._fitAvail || 0) + 1;
+  if (sh.hbar) sh.hbar.style.display = fits ? 'none' : '';
+  if (!sh._fitRaf) sh._fitRaf = requestAnimationFrame(() => { sh._fitRaf = 0; if (sh.wrap && sh.wrap.isConnected && Math.abs((sh.wrap.clientWidth - 2) - (sh._fitAvail || 0)) > 4) sh.render(); });
+}
+(function () {
+  const P = SimpleSheet.prototype; const _render = P.render;
+  P.render = function () { const r = _render.apply(this, arguments); if (this.cfg && this.cfg.fitW) try { ssFitPost(this); } catch (e) { } return r; };
+  let t = 0; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { const sh = SimpleSheet.active; if (sh && sh.cfg && sh.cfg.fitW && sh.wrap && sh.wrap.isConnected && Math.abs((sh.wrap.clientWidth - 2) - (sh._fitAvail || 0)) > 4) sh.render(); }, 120); });
+})();
 
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
