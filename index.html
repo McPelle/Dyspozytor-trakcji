@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="ebb93f1d0687">
+<head><meta name="app-ver" content="8e3fd704ccdf">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -337,6 +337,21 @@ body.xrec #fmtBar{box-shadow:inset 0 -3px 0 #c00000}
 .xsplit .gpane .gfz thead th{left:auto!important}
 .xsplit .gpane .gmain tbody td.fz{visibility:hidden}
 .xsplit .gfz{table-layout:fixed}
+/* Pasek narzędzi Szybki dostęp */
+#fmtBar .xqat{display:flex;align-items:center;gap:1px;margin-right:8px;padding:0 6px 0 2px;border-right:1px solid #d6dbe1}
+#fmtBar .xqat.below{width:100%;flex-basis:100%;order:999;border-right:0;border-top:1px solid #d6dbe1;margin:3px 0 0;padding-top:2px}
+#fmtBar .xqb{border:1px solid transparent;background:transparent;border-radius:4px;min-width:24px;height:24px;padding:0 4px;font:700 13px Segoe UI,Segoe UI Emoji,sans-serif;color:#2b4a7a;cursor:pointer;line-height:1}
+#fmtBar .xqb:hover:not(:disabled){background:#fde9a8;border-color:#e2b84b}
+#fmtBar .xqb:disabled{opacity:.35;cursor:default}
+#fmtBar .xqb.xqdd,#fmtBar .xqb.xqcfg{min-width:13px;padding:0 1px;font-size:10px;color:#556}
+#fmtBar .xqb.xqx{font:600 11px Segoe UI;color:#334}
+.xqlist{max-height:55vh;overflow:auto;border:1px solid #ccd3da;border-radius:6px;margin-top:4px;background:#fff}
+.xqlist .xqhd{position:sticky;top:0;background:#eef2f5;font:700 11px Segoe UI;padding:3px 6px;color:#556}
+.xqlist .xqrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px;border-bottom:1px solid #f0f2f4;font:12px Segoe UI}
+.xqlist .xqrow:hover{background:#fdf3d0}
+/* pasek przycisków na każdej zakładce */
+body.ssmode #gridTools .ponly, body.ssmode #gridTools .psep { display: none !important; }
+body.ssmode #sheethost .sstt .btnfmt2, body.ssmode #sheethost .title .btnfmt2, body.ssmode #sheethost [data-act$="-more"] { display: none !important; }
 /* ======================================================================
    MOTYW „POLREGIO” – jasny, czytelny jak arkusz, w barwach przewoźnika
    czerwień POLREGIO, biel, grafit; herb jako znak wodny; głębia 3D
@@ -1486,6 +1501,7 @@ body.offline #offBadge{display:block}
 @media print{.updbar{display:none}}
 .uidlg:focus{outline:none}
 </style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d4001a"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="application-name" content="Dyspozytor Trakcji PRS Gdynia">
 </head>
 <body>
 <div id="bg3d"></div>
@@ -2946,7 +2962,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   function labelTex(o) {
     const fs = o.size || 12, pad = 7, sub = o.sub || '';
     const [, m] = canvas(4, 4);
-    m.font = `${o.bold ? 700 : o.light ? 400 : 600} ${fs}px ${FONT}`;
+    m.font = `${o.w || (o.bold ? 700 : o.light ? 400 : 600)} ${fs}px ${FONT}`;
     let w = m.measureText(o.text).width;
     let ws = 0;
     if (sub) {
@@ -2985,7 +3001,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     x.textBaseline = 'middle';
     x.fillStyle = o.fg || '#1d2733';
-    x.font = `${o.bold ? 700 : o.light ? 400 : 600} ${fs}px ${FONT}`;
+    x.font = `${o.w || (o.bold ? 700 : o.light ? 400 : 600)} ${fs}px ${FONT}`;
     x.fillText(o.text, pad + bar, Hh / 2 + 0.5);
     if (sub) {
       x.font = `500 ${fs - 1}px ${FONT}`;
@@ -3826,7 +3842,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
       }
       const lp = new T.Vector3(x, y + (major ? 3.0 : 2.2), z);
-      addLabel(map.scene, s.name, lp, major ? 3 : depot ? 2 : 1, major ? { size: 13, bold: true, bg: 'rgba(255,255,255,.94)', fg: '#111827', tail: true } : depot ? { size: 12, bold: true, bg: 'rgba(51,65,85,.92)', fg: '#fff', tail: true } : s.halt ? { size: 11, light: true, bg: 'rgba(255,255,255,.86)', fg: '#374151', tail: true } : { size: 11, bold: true, bg: 'rgba(255,255,255,.9)', fg: '#111827', tail: true }, { station: s });
+      addLabel(map.scene, s.name, lp, major ? 3 : depot ? 2 : 1, major ? { size: 16, w: 900, bg: 'rgba(255,255,255,.97)', fg: '#0b1220', border: 'rgba(17,24,39,.35)', tail: true } : depot ? { size: 14, w: 800, bg: 'rgba(51,65,85,.94)', fg: '#fff', tail: true } : s.halt ? { size: 13, w: 600, bg: 'rgba(255,255,255,.95)', fg: '#111827', border: 'rgba(17,24,39,.18)', tail: true } : { size: 14, w: 800, bg: 'rgba(255,255,255,.97)', fg: '#0b1220', border: 'rgba(17,24,39,.3)', tail: true }, { station: s });
     });
     boards.forEach(b => {
       const nm = b.s.name, [c, x] = canvas(Math.min(1024, 40 + nm.length * 22), 64);
@@ -5843,13 +5859,14 @@ function save(now) {
   const go = () => { saveT = null;
     if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return; // podgląd na żywo – nic nie zapisuj lokalnie
     S._t = Date.now(); if (userActed) { S._e = S._t; delete S._fresh; }
-    let ok = false; try { localStorage.setItem(LS_KEY, JSON.stringify(S)); ok = true; } catch (e) { if (!(typeof CLOUD !== 'undefined' && CLOUD.db)) toast('Nie udało się zapisać w pamięci przeglądarki: ' + e.message, 'err'); }
+    let ok = false, js = null; try { js = JSON.stringify(S); try { localStorage.setItem(LS_KEY, js); } catch (q) { for (const k of ['prs_wx', 'prs_mapext']) try { localStorage.removeItem(k); } catch (e3) { } localStorage.setItem(LS_KEY, js); } ok = true; } catch (e) { if (js && typeof durSave === 'function') { durSave(S._t, js); js = null; ok = true; if (!window._lsFullWarn) { window._lsFullWarn = 1; toast('Pamięć przeglądarki pełna – dane zapisuję w zapasowej bazie na dysku. Zrób kopię do pliku.', 'warn'); } } else if (!(typeof CLOUD !== 'undefined' && CLOUD.db)) toast('Nie udało się zapisać w pamięci przeglądarki: ' + e.message, 'err'); }
+    if (js && typeof durSave === 'function') durSave(S._t, js);
     if (ok) { lastSaved = new Date(); updateSaveInd(); }
     if (typeof cloudSave === 'function') cloudSave();
     if (typeof safeAfterSave === 'function') safeAfterSave();
     if (typeof liveSave === 'function' && !(typeof LIVE !== 'undefined' && LIVE.applying)) liveSave();
   };
-  if (now) go(); else saveT = setTimeout(go, 400);
+  if (now) go(); else saveT = setTimeout(go, 40);
 }
 addEventListener('pagehide', () => { if (saveT) save(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) save(true); });
@@ -6304,6 +6321,7 @@ function gridCols(p) {
   const hid = new Set(S.settings.ukryte || []);
   const cols = FIXED_COLS.filter(c => !hid.has(c.k)).map(c => ({ ...c }));
   const g = +(S.settings.gfs || 1);
+  { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; } } // inne dane (import / cofnij) → szerokości od nowa
   for (const c of cols) if (G.fitW && G.fitW[c.k] > c.w) c.w = G.fitW[c.k];
   // zamrożenie adaptacyjne: na wąskim ekranie (laptop) zamrażamy tyle kolumn, ile się mieści,
   // tak aby zawsze było widać co najmniej kilka dni – reszta kolumn przewija się razem z dniami
@@ -6584,14 +6602,14 @@ function fitCols() {
     }
     const th = wrap.querySelector(`thead tr.h1 th[data-hc="${ci}"]`);
     if (th) { const cs = getComputedStyle(th); cx.font = cs.font; lastF = ''; for (const wd of th.textContent.trim().split(/\s+/)) { const w = cx.measureText(cs.textTransform === 'uppercase' ? wd.toUpperCase() : wd).width + wd.length * (parseFloat(cs.letterSpacing) || 0); if (w > need) need = w; } }
-    need = Math.ceil(need + 12);
+    need = Math.min(Math.ceil(need + 12), c.k === 'uwagi' || c.k === 'uw' ? 900 : 340); // limit – jeden zły wpis nie rozciągnie kolumny na cały ekran
     if (need > c.w) { c.w = need; for (const ce of cg[ci] || []) ce.style.width = c.w + 'px'; ch = true; (G.fitW ||= {})[c.k] = need; }
   });
   // zabezpieczenie: gdy mimo pomiaru tekst się nie mieści (inna czcionka w systemie, pogrubienie, znaczki) – kolumna rośnie wg rzeczywistej szerokości; godzina nigdy nie może być ucięta
   G.cols.forEach((c, ci) => {
     if (c.date || c.k === 'ob' || c.k === 'uw' || (c.userW && !['odj', 'prz'].includes(c.k))) return;
     let need = 0;
-    for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (!td || (G.rows[r] && G.rows[r].sum)) continue; const d = td.scrollWidth - td.clientWidth; if (d > 1) need = Math.max(need, c.w + d + 6); }
+    for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (!td || (G.rows[r] && G.rows[r].sum)) continue; const d = td.scrollWidth - td.clientWidth; if (d > 1) need = Math.max(need, c.w + d + 6); } need = Math.min(need, 340);
     if (need > c.w) { c.w = need; for (const ce of cg[ci] || []) ce.style.width = c.w + 'px'; ch = true; (G.fitW ||= {})[c.k] = need; }
   });
   return ch;
@@ -6815,7 +6833,7 @@ function commitEdit(move, single) {
 }
 function commitEdit0(move, single) {
   const e = G.ed; if (!e) return; G.ed = null; single = single || e.single;
-  if (typeof draftClear === 'function') draftClear();
+  if (typeof durClearSoon === 'function') durClearSoon(DRAFT_KEY, draftClear); else if (typeof draftClear === 'function') draftClear();
   let v = e.inp.value.trim();
   if (e.col.date) v = v.toUpperCase().replace(/\s*\+\s*/g, '+');
   if (e.col.k === 'm1' || e.col.k === 'm2') v = v.toUpperCase();
@@ -8073,9 +8091,10 @@ function renderPkphSheet(m) {
     rowCls: (r, ri) => { const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (MECH.avail(r.id, at) === 'CH' ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + ' obA'; },
     readonly: (r, c) => !(c.date || c.k === 'uw' || c.k === 'baza' || c.k === 'lic'),
     resolve: r => (r && r.id && MECH.veh(r.id)) || r,
-    oldVal: (r, c) => c.k === 'lic' ? JSON.stringify({ lic: r.lic ?? null, licData: r.licData ?? null }) : c.date && kmpkVeh(r) ? JSON.stringify({ kv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', corr: kCorr(r.id, c.date) }) : null,
+    oldVal: (r, c) => c.k === 'lic' ? JSON.stringify({ lic: r.lic ?? null, licData: r.licData ?? null, c: pkIsClr(m, r.id, '_lic') }) : c.k === 'baza' ? JSON.stringify({ bz: MECH.avail(r.id, at), c: pkIsClr(m, r.id, '_baza') }) : c.date && kmpkVeh(r) ? JSON.stringify({ kv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', corr: kCorr(r.id, c.date), c: pkIsClr(m, r.id, c.date) }) : c.date ? JSON.stringify({ pv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', c: pkIsClr(m, r.id, c.date) }) : null,
     cell: (r, c) => {
       if (c.k === 'id') return { html: `<span class="vdot ${MECH.worst(r.id, at)}"></span>${esc(r.id)}`, title: `${r.id} · cykl ${r.cyk}\nOstatni P2: ${r.p2Data ? plDate(r.p2Data) + ' (' + r.p2Typ + ')' : '—'}` };
+      if ((c.k === 'baza' || c.k === 'lic') && pkClrV(m, r.id, '_' + c.k) === pkCurV(r.id, c.k, at)) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – wpisz wartość, aby uzupełnić' };
       if (c.k === 'baza') { const a = MECH.avail(r.id, at); return { html: `<span class="base b-${a}">${MECH.availLabel[a] || a}</span>`, raw: a }; }
       if (c.k === 'lic') { const v = MECH.counter(r.id, at); return { text: v == null ? '—' : NF0.format(Math.round(v)) }; }
       if (c.k === 'k1') { const L = MECH.forecast(r.id).left.P1; if (!L) return { text: '—' }; const cy = MECH.cycle(r).P1 || {}; const lo = (L.km != null && cy.km && L.km < cy.km * .15) || (L.dni != null && L.dni <= 1); const pp = [L.km != null ? NF0.format(L.km) + ' km' : '', L.dni != null ? 'do ' + plDate(addDays(todayIso(), L.dni)).slice(0, 5) : ''].filter(Boolean); return { html: `<span class="${L.km != null && L.km < 0 || L.dni != null && L.dni < 0 ? 'fcerr' : lo ? 'fcwarn' : ''}${pp.length > 1 ? ' k1two' : ''}">${pp.join('<br>')}</span>`, title: `P1: ${cy.opis || ''}${L.km != null ? `\nZostało ${NF0.format(L.km)} km` : ''}${L.dni != null ? `\nWg dni cyklu może jeździć do ${plDate(addDays(todayIso(), L.dni))} włącznie (PK po zjeździe tego dnia)` + (L.dni >= 0 ? ` – zostało ${L.dni} dni` : ` – PO TERMINIE o ${-L.dni} dni`) + (cy.tolDni || cy.tolH ? `\nTolerancja: ${cy.tolDni ? cy.tolDni + ' dni' : ''}${cy.tolH ? cy.tolH + ' h' : ''}` : '') : ''}` }; }
@@ -8084,18 +8103,18 @@ function renderPkphSheet(m) {
         const tt = ['P1', 'P2', 'PH'].filter(t => F.next[t]).map(t => (F.by[F.next[t]] || []).filter(x => x.typ === t).map(x => x.txt).join('\n')).join('\n');
         return { html: L.join(' ') || '<span class="muted">—</span>', title: tt || 'Brak przeglądu w prognozie (120 dni) albo brak danych o ostatnim przeglądzie' }; }
       if (c.date) {
-        const v = (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '';
+        const v = (S.pkph[m][r.id] || {})[+c.date.slice(8)] || ''; const clr = !v && pkIsClr(m, r.id, c.date);
         const av = MECH.avail(r.id, c.date); const U = fleetUsage().get(r.id); const use = U && U[c.date];
         let cls = '';
         if (/P1|PK/.test(v)) cls += ' pk'; if (/P2|PU2/.test(v)) cls += ' p2'; if (/PH/.test(v)) cls += ' ph';
         if (av !== 'GD') cls += ' ' + (AV_CLS[av] || 'av-x');
         if (use && av !== 'GD') cls += ' conflict';
         const hint = av !== 'GD' ? (av === 'CH' ? 'CH' : 'X') : use ? [...use.obiegi].join(',').replace(/PKM /g, 'P') : '';
-        const fc = (MECH.forecast(r.id).by[c.date] || []).filter(x => !new RegExp('\\b' + x.typ + '\\b').test(v.replace(/PK/, 'P1')));
+        const fc = clr ? [] : (MECH.forecast(r.id).by[c.date] || []).filter(x => !new RegExp('\\b' + x.typ + '\\b').test(v.replace(/PK/, 'P1')));
         if (fc.length) cls += fc.some(x => x.k === 'late') ? ' fclate' : ' fc';
         const fcH = fc.length ? `<span class="fctag">${fc.map(x => x.typ).join('+')}?</span>` : '';
         let kmH = '', kmT = '', raw = v; if (kmpkVeh(r)) { const x = kser(r.id)[c.date]; if (x && x.used != null && (x.kmD || x.pk || x.corr || c.date === at || c.date === days[0])) { const cy = MECH.cycle(r).P1 || {}; const lv = kmpkLevel(x.used, cy); kmH = `<span class="kmh ${lv}${x.corr ? ' kcorr' : ''}">${NF0.format(Math.round(x.used))}${x.corr ? '✎' : ''}</span>`; kmT = `od PK: ${NF0.format(Math.round(x.used))} km${cy.km ? ' z ' + NF0.format(cy.km) : ''}${x.corr ? ' (korekta ręczna)' : ''}${x.pk ? ' – PK po zjeździe, od jutra 0' : ''}`; if (x.corr && !v) raw = String(Math.round(x.used)); } }
-        return { html: (v ? esc(v) : '') + fcH + (!v && !fc.length && hint ? `<span class="hint">${esc(hint)}</span>` : '') + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
+        return { html: (v ? esc(v) : '') + fcH + (!v && !clr && !fc.length && hint ? `<span class="hint">${esc(hint)}</span>` : '') + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
       }
       if (c.k === 'P1' || c.k === 'P2' || c.k === 'PH') { const s = MECH.status(r.id, c.k, at); return { html: lvChip(s, c.k), title: s ? `${c.k}: ${s.cyc.opis}\nOstatni: ${s.last ? plDate(s.last) : 'brak'}${s.due ? '\nPrognoza terminu: ' + plDate(s.due) : ''}` : 'nie dotyczy' }; }
       if (c.k === 'sw') { const ce = MECH.cert(r.id, at); return ce ? { html: `<span class="chip ${ce.lv === 'err' ? 'err' : ce.lv === 'warn' ? 'warn' : 'ok'}">${plDate(ce.d)}</span>`, title: ce.left < 0 ? `Wygasło ${-ce.left} dni temu` : `Zostało ${ce.left} dni` } : { text: '—' }; }
@@ -8104,12 +8123,14 @@ function renderPkphSheet(m) {
     },
     setVal: (r, c, v) => {
       if (c.date) { const row = S.pkph[m][r.id] = S.pkph[m][r.id] || {}; const dn = +c.date.slice(8); const sv0 = String(v ?? '').trim();
+        if (/^\{"pv"/.test(sv0)) { try { const o = JSON.parse(sv0); if (o.pv) row[dn] = o.pv; else delete row[dn]; pkClr(m, r.id, c.date, !!o.c); } catch (e) { } if (!Object.keys(row).length) delete S.pkph[m][r.id]; MECH.invalidate(); return; }
+        if (/^\{"kv"/.test(sv0)) { try { pkClr(m, r.id, c.date, !!JSON.parse(sv0).c); } catch (e) { } } else pkClr(m, r.id, c.date, sv0 === '');
         if (/^\{"kv"/.test(sv0)) { try { const o = JSON.parse(sv0); if (o.kv) row[dn] = o.kv; else delete row[dn]; kmpkSetCorr(r.id, c.date, o.corr); } catch (e) { } if (!Object.keys(row).length) delete S.pkph[m][r.id]; MECH.invalidate(); return; }
         if (kmpkVeh(r)) { if (sv0 === '') kmpkSetCorr(r.id, c.date, null); else if (/^\d[\d\s]*([.,]\d+)?$/.test(sv0)) { const n = parseFloat(sv0.replace(/\s/g, '').replace(',', '.')); kmpkSetCorr(r.id, c.date, Math.round(n)); MECH.invalidate(); return; } }
         v = String(v).toUpperCase().trim(); if (v === 'PK') v = 'P1'; if (v === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } if (v === 'CH' || v === 'X') { MECH.setAvailDay(r.id, c.date, v === 'CH' ? 'CH' : 'X'); delete row[+c.date.slice(8)]; } else { if (v) row[+c.date.slice(8)] = v; else if (row[+c.date.slice(8)]) delete row[+c.date.slice(8)]; else { if (S.avail && S.avail[r.id]) delete S.avail[r.id][c.date]; } } MECH.invalidate(); }
-      else if (c.k === 'lic') { const sv = String(v); if (/^\{"lic"/.test(sv)) { try { const o = JSON.parse(sv); if (o.lic == null) delete r.lic; else r.lic = o.lic; if (o.licData == null) delete r.licData; else r.licData = o.licData; } catch (e) { } MECH.invalidate(); return; }
+      else if (c.k === 'lic') { const sv = String(v); pkClr(m, r.id, '_lic', sv.trim() === '', pkCurV(r.id, 'lic', at)); if (/^\{"lic"/.test(sv)) { try { const o = JSON.parse(sv); pkClr(m, r.id, '_lic', !!o.c, pkCurV(r.id, 'lic', at)); if (o.lic == null) delete r.lic; else r.lic = o.lic; if (o.licData == null) delete r.licData; else r.licData = o.licData; } catch (e) { } MECH.invalidate(); return; }
         const n = parseFloat(sv.replace(/\s/g, '').replace(',', '.')); if (sv.trim() === '') return; if (!isFinite(n)) { toast(`Licznik ${r.id}: wpisz liczbę km, np. 245532`, 'warn'); return; } r.lic = Math.round(n); r.licData = addDays(todayIso(), -1); MECH.invalidate(); } // stan na rano: dzisiejsze km z obiegów doliczają się
-      else if (c.k === 'baza') { if (!String(v).trim()) return; const map = { G: 'GD', GD: 'GD', GDYNIA: 'GD', C: 'CH', CH: 'CH', CHOJNICE: 'CH', X: 'X', W: 'X', UTK: 'UTK' }; const b = map[String(v).toUpperCase()] || 'GD'; if (b === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } MECH.setBase(r.id, b, at); }
+      else if (c.k === 'baza') { const sb = String(v ?? '').trim(); if (/^\{"bz"/.test(sb)) { try { const o = JSON.parse(sb); MECH.setBase(r.id, o.bz, at); pkClr(m, r.id, '_baza', !!o.c, o.c ? pkCurV(r.id, 'baza', at) : 1); } catch (e) { } return; } pkClr(m, r.id, '_baza', !sb, pkCurV(r.id, 'baza', at)); if (!sb) return; const map = { G: 'GD', GD: 'GD', GDYNIA: 'GD', C: 'CH', CH: 'CH', CHOJNICE: 'CH', X: 'X', W: 'X', UTK: 'UTK' }; const b = map[String(v).toUpperCase()] || 'GD'; if (b === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } MECH.setBase(r.id, b, at); }
       else r[c.k] = v;
     },
     hbar: true,
@@ -8133,7 +8154,7 @@ function renderPkphSheet(m) {
     s.set(ch, `Przeglądy: ${tag}`);
   }
   function fcAccept(s) {
-    const ch = []; for (const x of s.cells().filter(x => x.col.date)) { const fc = MECH.forecast(x.row.id).by[x.col.date] || []; if (!fc.length) continue; const cur = s.val(x.row, x.col) || ''; const parts = cur ? cur.split('+') : []; for (const f of fc) if (!parts.includes(f.typ) && !(f.typ === 'P1' && parts.includes('PK'))) parts.push(f.typ); parts.sort((a, b) => ['P1', 'P2', 'PH'].indexOf(a) - ['P1', 'P2', 'PH'].indexOf(b)); if (parts.join('+') !== cur) ch.push({ ...x, v: parts.join('+') }); }
+    const ch = []; for (const x of s.cells().filter(x => x.col.date)) { if (pkIsClr(m, x.row.id, x.col.date)) continue; const fc = MECH.forecast(x.row.id).by[x.col.date] || []; if (!fc.length) continue; const cur = s.val(x.row, x.col) || ''; const parts = cur ? cur.split('+') : []; for (const f of fc) if (!parts.includes(f.typ) && !(f.typ === 'P1' && parts.includes('PK'))) parts.push(f.typ); parts.sort((a, b) => ['P1', 'P2', 'PH'].indexOf(a) - ['P1', 'P2', 'PH'].indexOf(b)); if (parts.join('+') !== cur) ch.push({ ...x, v: parts.join('+') }); }
     if (!ch.length) { toast('W zaznaczeniu nie ma prognozowanych przeglądów (P1? / P2? / PH?)', 'warn'); return; }
     s.set(ch, 'Przeglądy z prognozy'); toast(`Wpisano ${ch.length} przegląd(y) z prognozy – prognoza przeliczona dalej (Ctrl+Z cofa)`, 'ok');
   }
@@ -8463,8 +8484,15 @@ document.addEventListener('dblclick', e => {
 function syIsPurple(bg) { const m = String(bg || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i); if (!m) return false; const [r, g, b] = [1, 2, 3].map(i => parseInt(m[i], 16)); return b >= g + 6 && r >= g + 2 && b - g <= 90 && Math.min(r, b) > 150; }
 function syKmCell(day, r) { const f = S.fmt && S.fmt[`s|SYTU ${day}|${r.id}|pd`]; return !!(f && syIsPurple(f.bg)); }
 /* ---- dane ---- */
+/* komórka wyczyszczona przez użytkownika (Delete) – bez podpowiedzi i wartości automatycznych */
+function syObj(day, r) { const D = S.sytu[day]; return D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null; }
+function syIsClr(day, r, k) { if (!r || r.lbl) return false; const o = syObj(day, r); return !!(o && o._c && o._c[k]); }
+function syClr(day, r, k, on) { if (!r || r.lbl) return; const D = S.sytu[day] = S.sytu[day] || {}; let box, key; if (r.hala) { box = D._hala = D._hala || {}; key = `${r.hala}-${r.n}`; } else { box = D; key = r.id; }
+  const o = box[key] = box[key] || {}; if (on) { o._c = o._c || {}; o._c[k] = 1; } else if (o._c) { delete o._c[k]; if (!Object.keys(o._c).length) delete o._c; }
+  if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala; }
 function sytuGet(day, r, k) {
   if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
+  if (o && o._c && o._c[k]) return '';
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
   if (v && !(o._s && o._s[k])) return v; /* wpis ręczny ma pierwszeństwo */
   const a = sytuAuto(day, r.id); if (a && a[k]) return a[k];
@@ -8472,7 +8500,7 @@ function sytuGet(day, r, k) {
   return v;
 }
 /* skąd jest wartość: 'auto' (z Pracy), 'man' (wpis ręczny), '' */
-function sytuSrc(day, r, k) { if (r.lbl || r.hala) return ''; const D = S.sytu[day]; const o = D && D[r.id]; const v = o && o[k]; if (v && !(o._s && o._s[k])) return 'man'; const a = (k === 'pr' || k === 'pol') && sytuAuto(day, r.id); return a && a[k] ? 'auto' : ''; }
+function sytuSrc(day, r, k) { if (r.lbl || r.hala) return ''; const D = S.sytu[day]; const o = D && D[r.id]; if (o && o._c && o._c[k]) return ''; const v = o && o[k]; if (v && !(o._s && o._s[k])) return 'man'; const a = (k === 'pr' || k === 'pol') && sytuAuto(day, r.id); return a && a[k] ? 'auto' : ''; }
 const SY_ST = [[/^GDYNIA CISOWA\b/, 'GDYNIA CIS.'], [/^GDYNIA CHYLONIA\b/, 'GDYNIA CHYL.'], [/^GDYNIA GŁÓWNA\b/, 'GDYNIA GŁ.'], [/^GDYNIA POSTOJOWA\b/, 'GDYNIA POST.'], [/^GDAŃSK GŁÓWNY\b/, 'GDAŃSK GŁ.']];
 function sytuSt(s) { let t = String(s || '').toUpperCase().replace(/\s+/g, ' ').trim(); for (const [re, v] of SY_ST) if (re.test(t)) return v; return t; }
 const syMin = t => { const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); if (!m) return 0; const x = +m[1] * 60 + +m[2]; return x < 120 ? x + 1440 : x; };
@@ -8499,13 +8527,20 @@ function sytuSet(day, r, k, v) {
   if (o._s) { delete o._s[k]; if (!Object.keys(o._s).length) delete o._s; }
   if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala;
 }
+/* PK+PH: dzień wyczyszczony przez użytkownika (Delete) – bez podpowiedzi obiegu / prognozy */
+function pkIsClr(m, id, date) { const C = (S.settings.pkClr || {})[m]; return !!(C && C[id] && C[id][date]); }
+function pkCurV(id, k, at) { try { if (k === 'baza') return MECH.avail(id, at); const v = MECH.counter(id, at); return v == null ? '' : String(Math.round(v)); } catch (e) { return ''; } }
+function pkClrV(m, id, key) { const C = (S.settings.pkClr || {})[m]; return C && C[id] ? C[id][key] : undefined; }
+function pkClr(m, id, date, on, val) { const A = S.settings.pkClr = S.settings.pkClr || {}; const C = A[m] = A[m] || {}; if (on) { C[id] = C[id] || {}; C[id][date] = val ?? 1; } else if (C[id]) { delete C[id][date]; if (!Object.keys(C[id]).length) delete C[id]; } if (!Object.keys(C).length) delete A[m]; }
 function lkGet(d, r, k) { const L = S.lk[d]; const o = L && L.rows && L.rows[r.id]; return (o && o[k]) || ''; }
+function lkIsClr(d, r, k) { const L = S.lk[d]; const o = r && !r.lbl && L && L.rows && L.rows[r.id]; return !!(o && o._c && o._c[k]); }
+function lkClr(d, r, k, on) { if (!r || r.lbl) return; const L = S.lk[d] = S.lk[d] || { od: addDays(d, -1), rows: {} }; L.rows = L.rows || {}; const o = L.rows[r.id] = L.rows[r.id] || {}; if (on) { o._c = o._c || {}; o._c[k] = 1; } else if (o._c) { delete o._c[k]; if (!Object.keys(o._c).length) delete o._c; } if (!Object.keys(o).length) delete L.rows[r.id]; }
 const lkNoMg = (r, k) => (k === 'ma' || k === 'mb') && !!r && isElecVeh(r.id);
 function lkSet(d, r, k, v) { const L = S.lk[d] = S.lk[d] || { od: addDays(d, -1), rows: {} }; delete L._auto; L.rows = L.rows || {}; v = String(v ?? '').replace(/\s+/g, ' ').trim(); const o = L.rows[r.id] = L.rows[r.id] || {}; if (v) o[k] = v; else delete o[k]; if (!Object.keys(o).length) delete L.rows[r.id]; }
 const sytuPrev = day => sytuDays().filter(d => d < day).pop() || null;
 /* podpowiedź dla pustego pola sytuacji: { v, src } */
 function sytuHint(day, r, k, prev) {
-  if (r.hala || r.lbl) return null;
+  if (r.hala || r.lbl || syIsClr(day, r, k)) return null;
   const id = r.id; const av = MECH.avail(id, day);
   const calc = () => { if (r.x || !MECH.veh(id)) return null; // pojazd dopisany ręcznie (spoza taboru) – bez podpowiedzi z cykli
     if (k === 'pd') { const st = MECH.status(id, 'P1', day); if (st && st.dniLeft != null) return { v: plDate(addDays(day, st.dniLeft)), src: 'program: termin P1 wg dni cyklu' };
@@ -8616,20 +8651,22 @@ function renderSytuSheet(day) {
     readonly: (r, c) => !!r.lbl,
     cell: (r, c) => {
       if (r.lbl) return c.k === 'lp' ? { html: sylLblHtml('y', r), cls: 'sylc', title: 'Kliknij ▾/▸ (albo Enter) – zwiń / rozwiń grupę' } : { text: '' };
-      if (SY_ID_F.includes(c.k)) { const ov = sytuGet(day, r, c.k); const df = syIdDef(r, c.k); return ov ? { text: ov, raw: ov, title: `Wpis ręczny (domyślnie: ${df || 'puste'}) – Delete przywraca` } : { text: df, raw: df, ...(c.k === 'nr' && !r.hala ? { title: r.id } : {}) }; }
+      if (SY_ID_F.includes(c.k)) { const ov = sytuGet(day, r, c.k); const df = syIdDef(r, c.k); if (!ov && syIsClr(day, r, c.k)) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – wpisz wartość, aby uzupełnić' }; return ov ? { text: ov, raw: ov, title: `Wpis ręczny (domyślnie: ${df || 'puste'}) – Delete czyści` } : { text: df, raw: df, ...(c.k === 'nr' && !r.hala ? { title: r.id } : {}) }; }
       const v = sytuGet(day, r, c.k);
       if (v && (c.k === 'pr' || c.k === 'pol') && !r.hala) { const a = sytuAuto(day, r.id); const sr = sytuSrc(day, r, c.k);
         if (sr === 'auto') return { text: v, raw: v, cls: 'syau', title: 'Automatycznie z Pracy:\n' + a.src.join('\n') + '\nZmienia się sama, gdy zmienisz Pracę. Wpisz wartość, żeby ją nadpisać.' };
         if (a && a[c.k] && a[c.k] !== v) return { text: v, raw: v, cls: 'sydf', title: `Wpis ręczny. W Pracy: ${a[c.k]}\n${a.src.join('\n')}\nUsuń wpis (Delete), żeby wróciła wartość z Pracy.` };
         return { text: v, raw: v }; }
+      if (!v && syIsClr(day, r, c.k)) return { text: '', raw: '' };
       const kmC = c.k === 'pd' && !r.hala && syKmCell(day, r);
       if (v) return kmC && /^\d[\d\s\u00a0]*([.,]\d+)?$/.test(String(v).trim()) ? { text: String(v).trim() + ' km', raw: v, cls: 'sykmv', title: 'Pojazd rozliczany na kilometry – wpisz km' } : { text: v, raw: v };
       if (kmC) return { text: 'km', raw: '', cls: 'sykm0', title: 'Pojazd rozliczany na kilometry – wpisz km (np. 0,29 albo 12 500)' };
       const hn = sytuHint(day, r, c.k, prev);
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz wartość albo Alt+P, żeby ją przepisać' } : { text: '', raw: '' };
     },
-    oldVal: (r, c) => { if (!r.lbl && SY_ID_F.includes(c.k)) return sytuGet(day, r, c.k); if (r.lbl || r.hala || (c.k !== 'pr' && c.k !== 'pol')) return null; const o = (S.sytu[day] || {})[r.id] || {}; return '\u0001SY' + JSON.stringify({ v: o[c.k] || '', s: !!(o._s && o._s[c.k]) }); },
-    setVal: (r, c, v) => { if (r.lbl) return; if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); return; } if (!SYTU_F.includes(c.k)) return; if (typeof v === 'string' && v.startsWith('\u0001SY')) { const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } return; } sytuSet(day, r, c.k, v); },
+    oldVal: (r, c) => { if (r.lbl || (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k))) return null; const o = syObj(day, r) || {}; return '\u0001SY' + JSON.stringify({ v: o[c.k] || '', s: !!(o._s && o._s[c.k]), c: !!(o._c && o._c[c.k]) }); },
+    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001SY')) { if (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k)) return; const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s && !r.hala) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } syClr(day, r, c.k, !!x.c); return; }
+      if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === '' && c.k === 'lp'); return; } if (!SYTU_F.includes(c.k)) return; sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); },
     altKeys: { p: s => sytuFill(s, day) },
     delRow: r => syDelRow(day, r),
     ctxExtra: s => [{ t: 'Wpisz podpowiedzi w zaznaczeniu', k: 'Alt+P', f: () => sytuFill(s, day) }, { sep: 1 },
@@ -8670,18 +8707,18 @@ function renderLkSheet(d) {
     readonly: (r, c) => !!r.lbl,
     cell: (r, c) => {
       if (r.lbl) return c.k === 'lp' ? { html: sylLblHtml('l', r), cls: 'sylc', title: 'Kliknij ▾/▸ (albo Enter) – zwiń / rozwiń grupę' } : { text: '' };
-      if (LK_ID_F.includes(c.k)) { const ov = lkGet(d, r, c.k); const df = lkIdDef(r, c.k); return ov ? { text: ov, raw: ov, title: `Wpis ręczny (domyślnie: ${df}) – Delete przywraca` } : { text: df, raw: df, ...(c.k === 'veh' ? { title: r.id } : {}) }; }
+      if (LK_ID_F.includes(c.k)) { const ov = lkGet(d, r, c.k); const df = lkIdDef(r, c.k); if (!ov && lkIsClr(d, r, c.k)) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – wpisz wartość, aby uzupełnić' }; return ov ? { text: ov, raw: ov, title: `Wpis ręczny (domyślnie: ${df}) – Delete czyści` } : { text: df, raw: df, ...(c.k === 'veh' ? { title: r.id } : {}) }; }
       if (lkNoMg(r, c.k) && !lkGet(d, r, c.k)) return { html: '<span class="syna">—</span>', raw: '', cls: 'syna', title: 'Jednostka elektryczna – bez motogodzin (brak silnika spalinowego). Motogodziny tylko dla SA i 36WEhb.' };
       const v = lkGet(d, r, c.k);
       if (v) return { text: /^\d+$/.test(v) && (c.k === 'km' || c.k === 'ma' || c.k === 'mb') ? NF0.format(+v) : v, raw: v };
-      let hn = null;
+      let hn = null; if (lkIsClr(d, r, c.k)) return { text: '', raw: '' };
       if (c.k === 'km') { const cv = MECH.counter(r.id, addDays(d, -1)); if (cv != null) hn = { v: NF0.format(Math.round(cv)), src: 'program: licznik z przeglądów + km z obiegów' }; }
       if (c.k === 'pol') { const au = sytuAuto((S.lk[d] && S.lk[d].od) || addDays(d, -1), r.id); if (au && au.pol) hn = { v: au.pol, src: 'z Pracy: ' + au.src.join('; ') }; }
       if (c.k === 'pol' && !hn && lastSy) { const pv = sytuGet(lastSy, r, 'pol'); if (pv) hn = { v: pv, src: 'z sytuacji ' + sytuLabel(lastSy) }; else if (syAv(r, d) === 'CH') hn = { v: 'CHOJNICE', src: 'program: lokalizacja' }; }
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz odczyt albo Alt+P' } : { text: '', raw: '' };
     },
-    oldVal: (r, c) => !r.lbl && LK_ID_F.includes(c.k) ? lkGet(d, r, c.k) : null,
-    setVal: (r, c, v) => { if (r.lbl) return; if (LK_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); lkSet(d, r, c.k, s.replace(/\.$/, '') === lkIdDef(r, c.k).replace(/\.$/, '') ? '' : s); return; } if (!LK_F.includes(c.k)) return; let s = String(v ?? '').trim(); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') { const n = lkNum(s, c.k !== 'km'); if (n != null) s = n; } lkSet(d, r, c.k, s); },
+    oldVal: (r, c) => r.lbl || (!LK_ID_F.includes(c.k) && !LK_F.includes(c.k)) ? null : '\u0001LK' + JSON.stringify({ v: lkGet(d, r, c.k), c: lkIsClr(d, r, c.k) }),
+    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001LK')) { const x = JSON.parse(v.slice(3)); lkSet(d, r, c.k, x.v); lkClr(d, r, c.k, !!x.c); return; } lkClr(d, r, c.k, String(v ?? '').trim() === '' && (!LK_ID_F.includes(c.k) || c.k === 'lp')); if (LK_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); lkSet(d, r, c.k, s.replace(/\.$/, '') === lkIdDef(r, c.k).replace(/\.$/, '') ? '' : s); return; } if (!LK_F.includes(c.k)) return; let s = String(v ?? '').trim(); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') { const n = lkNum(s, c.k !== 'km'); if (n != null) s = n; } lkSet(d, r, c.k, s); },
     altKeys: { p: s => lkFill(s, d) },
     delRow: r => lkDelRow(d, r),
     ctxExtra: s => [{ t: 'Wpisz podpowiedzi w zaznaczeniu', k: 'Alt+P', f: () => lkFill(s, d) }, { sep: 1 }, { t: 'Wstaw wiersz (pojazd)', k: 'Ctrl+Shift++', f: () => lkAddRow(d) }, { t: 'Usuń wiersz', k: 'Ctrl+Del', f: () => lkDelRow(d, s.rows[s.sel.r]) }, { t: 'Zmień nazwę grupy…', k: 'dwuklik', f: () => syRename('l', d, s.rows[s.sel.r]) }, { t: 'Zwiń wszystkie grupy pojazdów', k: '', f: () => syCollAll('l', true) }, { t: 'Rozwiń wszystkie grupy', k: '', f: () => syCollAll('l', false) }, { t: 'Przepisz KILOMETRY do licznika programu', k: '', f: () => lkToProg(d) }, { sep: 1 }, { t: 'Nowa sytuacja', k: '', f: () => sytuNew() }, { t: 'Nowe liczniki', k: '', f: () => lkNew() }, { t: 'Usuń tę zakładkę', k: '', f: () => sytuDelTab(key) }, { sep: 1 }, { t: 'Eksport miesiąca do Excela', k: '', f: () => sytuExport(d.slice(0, 7)) }, { t: 'Eksport tej zakładki do Excela (A4)', k: '', f: () => sytuExport(d.slice(0, 7), ['l', d]) }, { t: 'Drukuj A4 pionowo', k: 'Ctrl+P', f: () => sytuPrint('l', d) }],
@@ -8863,7 +8900,7 @@ function sytuPrintHtml(kind, d) {
       if (r.lbl) { body += `<tr class="lbl"><td colspan="7">${E(r.lbl)}</td></tr>`; continue; }
       const g = k => lkGet(d, r, k); const n = k => /^\d+$/.test(g(k)) ? NF0.format(+g(k)) : E(g(k));
       const fk = k => `s|${fn}|${r.id}|${k}`; const ch = MECH.avail(r.id, d) === 'CH' ? 'color:#d4001a;' : '';
-      body += `<tr><td class="c"${st(fk('lp'))}>${E(lkGet(d, r, 'lp') || lkIdDef(r, 'lp'))}</td><td class="c b"${st(fk('veh'), ch)}>${E(lkGet(d, r, 'veh') || lkIdDef(r, 'veh'))}</td><td class="c"${st(fk('pol'))}>${E(g('pol'))}</td><td class="r"${st(fk('km'))}>${n('km')}</td>` +
+      body += `<tr><td class="c"${st(fk('lp'))}>${E(lkGet(d, r, 'lp') || (lkIsClr(d, r, 'lp') ? '' : lkIdDef(r, 'lp')))}</td><td class="c b"${st(fk('veh'), ch)}>${E(lkGet(d, r, 'veh') || (lkIsClr(d, r, 'veh') ? '' : lkIdDef(r, 'veh')))}</td><td class="c"${st(fk('pol'))}>${E(g('pol'))}</td><td class="r"${st(fk('km'))}>${n('km')}</td>` +
         ['ma', 'mb'].map(k => lkNoMg(r, k) && !g(k) ? '<td class="na"></td>' : `<td class="r"${st(fk(k))}>${n(k)}</td>`).join('') + `<td${st(fk('uw'))}>${E(g('uw'))}</td></tr>`;
     }
   } else {
@@ -8876,7 +8913,7 @@ function sytuPrintHtml(kind, d) {
       if (r.lbl) { body += `<tr class="lbl"><td colspan="10">${E(r.lbl)}</td></tr>`; g = r.grp; continue; }
       if (r.hala) { body += `<tr><td class="c">${r.n}</td><td colspan="9">${E(SYTU_F.map(k => sytuGet(d, r, k)).filter(Boolean).join(' · '))}</td></tr>`; continue; }
       const fk = k => `s|${fn}|${r.id}|${k}`; const ch = MECH.avail(r.id, d) === 'CH' ? 'color:#d4001a;' : '';
-      body += `<tr><td class="c"${st(fk('lp'))}>${E(sytuGet(d, r, 'lp') || syIdDef(r, 'lp'))}</td><td class="c b"${st(fk('ser'), ch)}>${E(sytuGet(d, r, 'ser') || syIdDef(r, 'ser'))}</td><td class="c b"${st(fk('nr'), ch)}>${E(sytuGet(d, r, 'nr') || syIdDef(r, 'nr'))}</td>` +
+      body += `<tr><td class="c"${st(fk('lp'))}>${E(sytuGet(d, r, 'lp') || (syIsClr(d, r, 'lp') ? '' : syIdDef(r, 'lp')))}</td><td class="c b"${st(fk('ser'), ch)}>${E(sytuGet(d, r, 'ser') || (syIsClr(d, r, 'ser') ? '' : syIdDef(r, 'ser')))}</td><td class="c b"${st(fk('nr'), ch)}>${E(sytuGet(d, r, 'nr') || (syIsClr(d, r, 'nr') ? '' : syIdDef(r, 'nr')))}</td>` +
         ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'].map(k => `<td class="${k === 'uw' || k === 'pr' ? 'w' : 'c'}"${st(fk(k))}>${E(sytuGet(d, r, k))}</td>`).join('') + '</tr>';
     }
   }
@@ -9409,7 +9446,7 @@ document.addEventListener('mousedown', e => {
 /* kopia sytuacji z uwzględnieniem wartości z Pracy (położenie po ostatnim kursie dnia poprzedniego) */
 function sytuCopyEff(prev) {
   const D = JSON.parse(JSON.stringify(S.sytu[prev] || {}));
-  const noLp = B => { for (const [k, o] of Object.entries(B || {})) if (k[0] !== '_' && o && typeof o === 'object' && 'lp' in o) { delete o.lp; if (!Object.keys(o).length) delete B[k]; } }; noLp(D); if (D._hala) { noLp(D._hala); if (!Object.keys(D._hala).length) delete D._hala; } // Lp zależy od miejsca w tabeli – nie przechodzi na kolejny dzień
+  const noLp = B => { for (const [k, o] of Object.entries(B || {})) if (k[0] !== '_' && o && typeof o === 'object') { if ('lp' in o) delete o.lp; delete o._c; if (!Object.keys(o).length) delete B[k]; } }; noLp(D); if (D._hala) { noLp(D._hala); if (!Object.keys(D._hala).length) delete D._hala; } // Lp zależy od miejsca w tabeli – nie przechodzi na kolejny dzień
   for (const f of S.fleet) { const r = { id: f.id, f }; const pol = sytuGet(prev, r, 'pol'); if (pol) { const o = D[f.id] = D[f.id] || {}; o.pol = pol; } }
   return D;
 }
@@ -10105,7 +10142,7 @@ const GEN_HDR = [ // [pole, wzorzec nagłówka]
   ['m1', /maszynist/],
   ['rodz', /^rodz|^kat|rodzaj/],
   ['nr', /^nr\.?\s*poc|numer poc|^poci[ąa]g$|^nr$|^nr poc/],
-  ['linia', /^linia|^lin\.?$/],
+  ['linia', /^linia|^lin\.?$|^nr linii/],
   ['okres', /^okres|wa[żz]no[śs]|^obowi[ąa]zuje|kursuje w okres|^termin kurs|^daty? kurs|^w dniach/],
   ['kurs', /kursuj|^term|^dni kurs|^kurs/],
   ['od', /^od$|^relacja od|^stacja pocz|^z stacji|^z$|^skąd|^stacja wyj/],
@@ -10206,8 +10243,9 @@ async function genReadFile(file) {
     if (!window.ExcelJS) throw new Error('Brak biblioteki Excel');
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
     wb.eachSheet(ws => {
+      if (ws.state && ws.state !== 'visible') { (GEN.skipped ||= []).push(ws.name); return; } // ukryte arkusze = stare plany, nie wczytujemy
       const cells = [];
-      ws.eachRow({ includeEmpty: true }, (row, rn) => { const a = []; for (let c = 1; c <= Math.min(ws.columnCount || 60, 120); c++) { let v = row.getCell(c).value; if (v && typeof v === 'object' && !(v instanceof Date)) v = v.result ?? v.text ?? (v.richText ? v.richText.map(x => x.text).join('') : ''); a.push(v == null ? '' : v); } cells[rn - 1] = a; });
+      ws.eachRow({ includeEmpty: true }, (row, rn) => { const a = []; for (let c = 1; c <= Math.min(ws.actualColumnCount || ws.columnCount || 60, 60); c++) { let v = row.getCell(c).value; if (v && typeof v === 'object' && !(v instanceof Date)) v = v.result ?? v.text ?? (v.richText ? v.richText.map(x => x.text).join('') : ''); a.push(v == null ? '' : v); } cells[rn - 1] = a; });
       for (let i = 0; i < cells.length; i++) cells[i] = cells[i] || [];
       grids.push({ name: ws.name, cells });
     });
@@ -10262,7 +10300,9 @@ function genParseGrid(g) {
   const C = g.cells; let hr = -1, map = null, best = 0;
   for (let r = 0; r < Math.min(25, C.length); r++) {
     const m = {}; let sc = 0;
-    (C[r] || []).forEach((v, c) => { const t = norm(String(v || '')).replace(/\s+/g, ' ').trim(); if (!t || t.length > 40) return; for (const [f, re] of GEN_HDR) if (m[f] == null && re.test(t)) { m[f] = c; sc++; break; } });
+    { const rowT = (C[r] || []).map(v => norm(String(v || '')).replace(/\s+/g, ' ').trim()); const rc = rowT.findIndex(t => /^relacja i godz|^relacja.*godz/.test(t));
+      if (rc >= 0 && rowT[rc + 1] === rowT[rc] && rowT[rc + 2] === rowT[rc] && rowT[rc + 3] === rowT[rc]) { m.od = rc; m.odj = rc + 1; m.do = rc + 2; m.prz = rc + 3; sc += 4; } } // scalona „Relacja i godziny kursowania” = stacja | godz. | stacja | godz.
+    (C[r] || []).forEach((v, c) => { const t = norm(String(v || '')).replace(/\s+/g, ' ').trim(); if (!t || t.length > 40) return; if (m.od != null && c >= m.od && c <= m.od + 3) return; for (const [f, re] of GEN_HDR) if (m[f] == null && re.test(t)) { m[f] = c; sc++; break; } });
     if (sc > best && (m.nr != null) && (m.odj != null || m.od != null)) { best = sc; hr = r; map = m; }
   }
   // układ „Szkic – Plan obiegów” bez rozpoznawalnych nagłówków
@@ -10294,12 +10334,15 @@ function genParseGrid(g) {
     if (nonEmpty.length === 1 && String(a[0] ?? '').trim() && !/\d{4,}/.test(String(a[0]).replace(/\d{1,2}\.\d{1,2}(\.\d{2,4})?/g, ''))) {
       // nagłówek obiegu, może z okresem: „Obieg 803-4 (kursuje 20.06–31.08)”
       const raw = String(a[0]); obV = genValidity(raw, ref, false); curOb = raw.replace(/\(.*\)/, '').replace(/\b(kursuje|obowi\S*|wa[żz]ny|od|do|sezon\S*)\b.*$/i, '').replace(/^obieg\s*/i, '').trim(); continue; }
+    if (nonEmpty.length > 3 && nonEmpty.every(v => /^\d{1,2}$/.test(v))) continue; // wiersz numeracji kolumn 1 2 3 …
     const nr = String(get('nr') ?? '').trim();
     if (!nr || !/\d|jazda|manewr/i.test(nr) || /σ|suma|razem/i.test(nonEmpty.join(' '))) continue;
     const row = { ob: curOb, _src: `${g.name} w.${r + 1}` };
-    for (const f of ['sl', 'm1', 'rodz', 'linia', 'kurs', 'od', 'do', 'seria', 'uwagi', 'uw', 'vmax', 'ile', 'okres']) row[f] = String(get(f) ?? '').trim();
+    for (const f of ['sl', 'm1', 'rodz', 'linia', 'kurs', 'od', 'do', 'seria', 'uwagi', 'uw', 'vmax', 'ile', 'okres']) { const v0 = get(f); row[f] = v0 instanceof Date ? (f === 'okres' ? `${v0.getUTCDate()}.${v0.getUTCMonth() + 1}.${v0.getUTCFullYear()}` : genTime(v0)) : String(v0 ?? '').trim(); }
+    // godzina w kolumnie stacji = przesunięte kolumny w pliku: godzina do „przyj.”/„odj.”, stacja zostaje pusta (do uzupełnienia), zamiast śmieci
+    for (const [f, t] of [['do', 'prz'], ['od', 'odj']]) if (/^\d{1,2}:\d{2}$/.test(row[f])) { if (map[t] == null || !String(get(t) ?? '').trim()) row['_' + t] = row[f]; row[f] = ''; }
     { const v = (row.okres && genValidity(row.okres, ref, true)) || genValidity(row.uwagi, ref, false) || obV; if (v) Object.assign(row, v); delete row.okres; }
-    row.nr = nr; row.odj = get('odj'); row.prz = get('prz'); row.km = get('km');
+    row.nr = nr; { const T = v => v instanceof Date ? genTime(v) : v; row.odj = T(get('odj')); row.prz = T(get('prz')); const k = get('km'); row.km = k instanceof Date ? '' : k; } if (row._odj && !String(row.odj ?? '').trim()) row.odj = row._odj; if (row._prz && !String(row.prz ?? '').trim()) row.prz = row._prz; delete row._odj; delete row._prz;
     for (const f of ['odj', 'prz']) { const v = row[f]; if (typeof v !== 'string') continue; const m = /^(.*?)\s*\b(\d{1,2}[:.]\d{2})\b\s*(.*)$/.exec(v.trim()); if (!m || !(m[1] + m[3]).trim() || /\d{1,2}[:.]\d{2}/.test(m[1] + m[3])) continue; const rest = [m[1], m[3]].filter(Boolean).join(' ').trim(); if (/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{3,}/.test(rest)) { const tgt = !row.do ? 'do' : (f === 'odj' && !row.od ? 'od' : null); if (tgt) { row[tgt] = rest; row[f] = m[2]; } } }
     if (!row.rodz && obRodz) row.rodz = obRodz;
     if (map.rel != null && (!row.od || !row.do)) { const p = String(get('rel')).split(/\s+[–—-]\s+/); if (p.length === 2) { row.od = row.od || p[0].trim(); row.do = row.do || p[1].trim(); } }
@@ -10445,6 +10488,7 @@ function genApplyAuto(opt) {
 }
 function genApply(opt) {
   const R = GEN.res; if (!R) return;
+  try { if (typeof snapPut === 'function') snapPut('imp', 'Przed wczytaniem rozkładu', JSON.parse(JSON.stringify(S))).catch(() => { }); } catch (e) { }
   if (opt.mode === 'new' && opt.cal === 'AUTO') return genApplyAuto(opt);
   const before = JSON.stringify(S.prace); const curBefore = S.cur;
   let p;
@@ -10549,11 +10593,14 @@ async function genLoad(files) {
 async function genLoad_(files) {
   genBusy('Wczytuję plik… (duży PDF może potrwać kilkanaście sekund)'); await new Promise(r => setTimeout(r, 30));
   const all = []; const log = []; const names = []; let meta = null;
+  GEN.skipped = [];
   for (const f of files) {
-    try { const x = await genReadFile(f); names.push(f.name); const anyHdr = x.sheets.some(s => !s.noHdr); for (const sh of x.sheets) { if (anyHdr && sh.noHdr) { log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: pominięty (brak nagłówka rozkładu)` }); continue; } if (sh.meta && new Set(x.sheets.filter(z => z.meta && !z.noHdr).map(z => z.meta.from + z.meta.to)).size > 1) for (const r of sh.rows) if (!r.vf && !r.vt && !r.vd) { r.vf = sh.meta.from; r.vt = sh.meta.to; } // kilka arkuszy z różnymi okresami (Czerwiec, Lipiec…)
+    try { const x = await genReadFile(f); names.push(f.name); const anyHdr = x.sheets.some(s => !s.noHdr); for (const sh of x.sheets) { { const okT = v => /^\d{1,2}[:.]\d{2}$/.test(String(v ?? '').trim()); const n = sh.rows.length, good = sh.rows.filter(r => (okT(r.odj) || okT(r.prz)) && (r.od || r.do)).length; if (!n || good < Math.max(3, n * 0.6)) { log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: pominięty (to nie jest tabela rozkładu: ${good}/${n} wierszy z godzinami)` }); continue; } }
+        if (anyHdr && sh.noHdr) { log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: pominięty (brak nagłówka rozkładu)` }); continue; } if (sh.meta && new Set(x.sheets.filter(z => z.meta && !z.noHdr).map(z => z.meta.from + z.meta.to)).size > 1) for (const r of sh.rows) if (!r.vf && !r.vt && !r.vd) { r.vf = sh.meta.from; r.vt = sh.meta.to; } // kilka arkuszy z różnymi okresami (Czerwiec, Lipiec…)
         if (sh.meta) meta = meta ? { from: sh.meta.from < meta.from ? sh.meta.from : meta.from, to: sh.meta.to > meta.to ? sh.meta.to : meta.to } : { ...sh.meta }; all.push(...sh.rows); log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: ${sh.rows.length} kursów${sh.headerRow ? ` (nagłówek w wierszu ${sh.headerRow})` : ''}${sh.days ? `, ${sh.days} kolumn dni` : ''}` }); } }
     catch (e) { log.push({ lv: 'err', ob: '', nr: '', txt: `${f.name}: ${e.message || e}` }); }
   }
+  if (GEN.skipped.length) log.push({ lv: 'info', ob: '', nr: '', txt: 'Pominięte ukryte arkusze (stare plany): ' + GEN.skipped.join(', ') });
   genBusy('Sprawdzam i poprawiam kursy…'); await new Promise(r => setTimeout(r, 0));
   if (!all.length) { GEN.res = { files: names, obs: new Map(), log }; genRender(); toast('Nie znaleziono kursów w pliku', 'warn'); return; }
   const obs = genFixAndCheck(all, log);
@@ -12095,6 +12142,46 @@ const TUT = [
       '<b>Coś zniknęło?</b> → kopie zapasowe (kliknij „Zapisano …” na dole).',
       'Nigdy nikomu nie podawaj swojego <b>hasła</b> – program go nie potrzebuje.'],
     show: { view: 'grid', sel: '#saveInd' } },
+  { g: 'Nowości', t: 'Ikonka programu na pulpicie (instalacja jak aplikacja)', ic: '📲', kw: 'ikonka pulpit aplikacja zainstaluj instalacja skrót herb chrome edge start',
+    s: ['Otwórz program w przeglądarce <b>Chrome</b> albo <b>Edge</b> (ten sam adres co zawsze).',
+      'Na górze, w pasku adresu po prawej stronie, kliknij ikonkę <b>⊕ / komputer ze strzałką</b> „Zainstaluj”. Albo: kliknij <b>Aa Formatowanie</b> → karta <b>Widok</b> → <b>📲 Zainstaluj aplikację</b>.',
+      'Kliknij <b>Zainstaluj</b>. Na pulpicie i w menu Start pojawi się ikonka z herbem POLREGIO: <b>Dyspozytor Trakcji PRS Gdynia</b>.',
+      'Od teraz otwierasz program dwuklikiem na ikonkę – jak każdy program. Dane są te same, nic nie trzeba przenosić. Robisz to tylko raz.'],
+    show: { view: 'grid', sel: '#btnFmt' } },
+  { g: 'Nowości', t: 'Nowy rozkład jazdy z pliku Excel – jak wczytać i jak cofnąć', ic: '📅', kw: 'rozkład import wczytaj plik excel xlsx plan obiegi nowy rozkład cofnij przywróć kopia przed wczytaniem',
+    s: ['Kliknij <b>Rozkład</b> i wybierz plik Excel z nowym planem. Poczekaj spokojnie – duży plik czyta się do pół minuty. Nie zamykaj i nie odświeżaj strony.',
+      'Program czyta <b>tylko arkusze z rozkładem</b> (np. „PKM D”, „PKM C”, „SA”). Strony tytułowe, zasady, zapotrzebowanie i <b>ukryte stare arkusze</b> pomija sam.',
+      'Program <b>tylko poprawia</b> godziny, numery pociągów, relacje i kilometry oraz <b>dokłada</b> nowe pociągi i obiegi. Wpisane służby i maszyniści zostają.',
+      'Coś poszło nie tak? Od razu naciśnij <b>Ctrl+Z</b> (Cofnij).',
+      'Jeśli strona była już odświeżona: <b>Plik → Kopie zapasowe</b>, znajdź wpis „<b>Przed wczytaniem rozkładu</b>” i kliknij <b>Przywróć</b>. Program sam robi taką kopię przed każdym wczytaniem.'],
+    show: { view: 'grid' } },
+  { g: 'Nowości', t: 'Zgasł prąd / padł komputer / nie ma internetu – co wtedy?', ic: '🔌', kw: 'prąd awaria wyłączenie komputer internet offline bez internetu zapis dane przepadły odzyskaj niezatwierdzony wpis',
+    s: ['<b>Nic nie musisz zapisywać.</b> Każda zmiana zapisuje się na komputerze sama, od razu po Enter.',
+      'Po włączeniu komputera kliknij ikonkę programu. Program otworzy się <b>nawet bez internetu</b>, na tej samej zakładce, ze wszystkimi wpisami.',
+      'Jeśli w chwili awarii coś pisałeś i nie nacisnąłeś Enter – pojawi się okienko „<b>…wpisywałeś i nie zatwierdziłeś. Wpisać to teraz?</b>”. Kliknij <b>OK</b>, a wpis wróci na miejsce.',
+      'Gdy internet wróci, program sam wyśle zmiany (praca na żywo). Nie czyść danych przeglądarki – tam są zapisane dane programu.'],
+    show: { view: 'grid', sel: '#saveInd' } },
+  { g: 'Nowości', t: 'Delete – usuwanie wpisu do końca', ic: '⌫', kw: 'delete usuń wyczyść skasuj szara podpowiedź zniknie p4 położenie',
+    s: ['Kliknij komórkę (albo zaznacz kilka) i naciśnij klawisz <b>Delete</b>.',
+      'Wpis znika całkowicie – nie zostaje żaden szary napis. Działa na każdej zakładce: Praca, PALIWO, PK+PH, Sytuacja, Liczniki, Oznaczenia.',
+      'Pomyłka? <b>Ctrl+Z</b> albo ↶ Cofnij przywraca.',
+      'Wyjątek: Seria / Numer / Pojazd (kim jest pojazd) wracają do numeru pojazdu – cały pojazd usuwasz <b>Ctrl+Delete</b> (usuń wiersz).'],
+    show: { view: 'grid', sel: '#sheettabs' } },
+  { g: 'Nowości', t: 'Pasek u góry i Aa Formatowanie na każdej zakładce', ic: '🧰', kw: 'pasek przyciski cofnij ponów szukaj zapisz do excela więcej formatowanie każda zakładka paliwo pk ph sytuacja oznaczenia kolory',
+    s: ['Na <b>każdej</b> zakładce (Praca, PALIWO, PK+PH, Sytuacja, Liczniki, Oznaczenia) i w każdym miesiącu u góry są te same przyciski: <b>↶ Cofnij, ↷ Ponów, Szukaj, 💾 Zapisz do Excela, ⋯ Więcej, Aa Formatowanie</b>.',
+      'Chcesz pokolorować komórkę? Kliknij komórkę → <b>Aa Formatowanie</b> → wybierz kolor. Nie musisz przechodzić do innej zakładki.',
+      '<b>💾 Zapisz do Excela</b> zapisuje zakładkę, którą masz otwartą. <b>⋯ Więcej</b> pokazuje pozostałe polecenia tej zakładki.',
+      'Przyciski „Z dnia poprzedniego”, „PALIWO”, „NAPRAWA” są tylko w Pracy, bo wpisują oznaczenia w dni Pracy.'],
+    show: { view: 'grid', sel: '#gridTools' } },
+  { g: 'Nowości', t: 'Pasek „Szybki dostęp” (małe przyciski nad wstążką)', ic: '⚡', kw: 'szybki dostęp pasek cofnij ponów zapisz otwórz drukuj dostosuj strzałka',
+    s: ['Kliknij <b>Aa Formatowanie</b>. Nad kartami wstążki są małe przyciski: <b>Cofnij ▾, Ponów ▾, Szybkie drukowanie, Zapisz, Otwórz</b>.',
+      'Strzałka ▾ przy Cofnij pokazuje listę ostatnich zmian – możesz cofnąć kilka naraz.',
+      'Ostatnia strzałka ▾ <b>„Dostosuj pasek narzędzi Szybki dostęp”</b>: zaznacz, które przyciski mają być widoczne (Nowy, E-mail, Pisownia, Sortuj…). <b>Więcej poleceń…</b> – dodaj dowolne polecenie. <b>Pokaż poniżej Wstążki</b> – przenosi pasek niżej.'],
+    show: { view: 'grid', sel: '#btnFmt' } },
+  { g: 'Nowości', t: 'Mapa – nazwy stacji i przystanków', ic: '🗺', kw: 'mapa nazwy stacje przystanki chałupy czcionka wyraźne',
+    s: ['Kliknij <b>Mapa 3D</b>. Duże, grube napisy to <b>stacje</b>, mniejsze to <b>przystanki osobowe</b> (np. Chałupy, Kuźnica).',
+      'Kółko myszy przybliża, przeciągnięcie przesuwa mapę.'],
+    show: { view: 'mapa' } },
 ];
 const TUTN = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/<[^>]+>/g, ' ');
 function tutOpen(start) {
@@ -13283,14 +13370,14 @@ async function safeBootCheck() {
     // zapis główny się nie zmieścił (pełna pamięć przeglądarki), a kopia bieżąca jest nowsza – przywróć ją
     // porównuj z tym, co faktycznie leży w pamięci przeglądarki (S._t zmienia się już przy pierwszym zapisie po starcie, nawet nieudanym)
     const lsT = BOOT_LS_T != null ? BOOT_LS_T : (S._t || 0);
-    if (!S._fresh && !((x._t || 0) > lsT + 500)) return; applyLoadedState(x); save(true); toast('Odtworzono dane z kopii zapasowej przeglądarki (' + fmtWhen(L.t) + ')', 'ok'); } catch (e) { console.warn(e); }
+    if (!((x._t || 0) > lsT + 500) && !(S._fresh && BOOT_LS_T == null)) return; /* tylko gdy kopia nowsza albo zapis główny nieczytelny */ applyLoadedState(x); save(true); toast('Odtworzono dane z kopii zapasowej przeglądarki (' + fmtWhen(L.t) + ')', 'ok'); } catch (e) { console.warn(e); }
 }
 const fmtWhen = t => new Date(t).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 /* okno „Kopie zapasowe” */
 async function showBackups() {
   let list = []; try { list = await snapAll(); } catch (e) { toast('Kopie w przeglądarce niedostępne: ' + (e && e.message || e), 'err'); }
-  const KIND = { h: 'automatyczna', m: 'ręczna', r: 'przed przywróceniem', l: 'przed pracą na żywo' };
+  const KIND = { h: 'automatyczna', m: 'ręczna', r: 'przed przywróceniem', l: 'przed pracą na żywo', imp: 'przed wczytaniem rozkładu' };
   const close = () => ov.remove();
   const rows = list.length ? list.map(s => h('tr', {},
     h('td', {}, fmtWhen(s.t)), h('td', {}, KIND[s.kind] || s.kind), h('td', {}, s.note || ''), h('td', { style: 'text-align:right' }, Math.round(s.size / 1024) + ' KB'),
@@ -13320,24 +13407,23 @@ function draftWrite() {
   const e = G.ed; if (!e || !e.inp) return;
   const v = e.inp.value;
   try {
-    if (v.trim() === String(e.orig || '').trim()) { localStorage.removeItem(DRAFT_KEY); return; }
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ t: Date.now(), p: curPraca().id, u: e.row.r.uid, f: e.col.date ? 'd:' + e.col.date : e.col.k, k: e.col.k || '', date: e.col.date || '', nr: e.row.r.nr || '', ob: e.row.ob ? e.row.ob.id : '', v, orig: e.orig || '' }));
+    if (v.trim() === String(e.orig || '').trim()) { localStorage.removeItem(DRAFT_KEY); if (typeof durKV === 'function') durKV(DRAFT_KEY, null); return; }
+    const dj = JSON.stringify({ t: Date.now(), p: curPraca().id, u: e.row.r.uid, f: e.col.date ? 'd:' + e.col.date : e.col.k, k: e.col.k || '', date: e.col.date || '', nr: e.row.r.nr || '', ob: e.row.ob ? e.row.ob.id : '', v, orig: e.orig || '' }); if (typeof durKV === 'function') durKV(DRAFT_KEY, dj); localStorage.setItem(DRAFT_KEY, dj);
   } catch (er) { }
 }
-function draftClear() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) { } }
+function draftClear() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) { } if (typeof durKV === 'function') durKV(DRAFT_KEY, null); }
 document.addEventListener('input', e => { if (e.target && e.target.classList && e.target.classList.contains('editor') && typeof G !== 'undefined' && G.ed && G.ed.inp === e.target) draftWrite(); }, true);
 async function draftBootCheck() {
   let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { }
   if (!d) return;
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return;
-  draftClear();
-  const p = S.prace.find(x => x.id === d.p); if (!p) return;
+  const p = S.prace.find(x => x.id === d.p); if (!p) { draftClear(); return; }
   let v = String(d.v || '').trim(); if (d.date) v = v.toUpperCase().replace(/\s*\+\s*/g, '+'); if (d.k === 'm1' || d.k === 'm2') v = v.toUpperCase();
   const cur = d.date ? getCell(p, d.u, d.date) : ((findRow(p, d.u) || {}).r || {})[d.k];
-  if (String(cur ?? '') === v) return;
+  if (String(cur ?? '') === v) { draftClear(); return; }
   const gdzie = `${p.name}, obieg ${d.ob}${d.nr ? ', poc. ' + d.nr : ''}${d.date ? ', ' + plDate(d.date) : ', kolumna ' + d.k}`;
   const ok = await uiConfirm(`Przy ostatnim zamknięciu programu (${fmtWhen(d.t)}) wpisywałeś i nie zatwierdziłeś:\n„${d.v}”\n(${gdzie})\n\nWpisać to teraz?`);
-  if (!ok) return;
+  draftClear(); if (!ok) return;
   if (curTabKey() !== 'p:' + p.id) openTab('p:' + p.id);
   applyChanges([{ u: d.u, f: d.f, v: d.k === 'km' ? (parseFloat(v.replace(',', '.')) || 0) : v }], 'przywrócony niezatwierdzony wpis');
   if (typeof gotoRowUid === 'function') try { gotoRowUid(d.u); } catch (e) { }
@@ -13621,11 +13707,11 @@ function liveStop(keepMode) {
 function liveScheduleApply() { clearTimeout(LIVE.applyT); LIVE.applyT = setTimeout(liveApply, 150); }
 
 /* scal dane z serwera ze stanem lokalnym – zachowaj własny widok (arkusz, miesiąc, czcionka, kto przy dyżurze) */
-var LIVE_KEEP = ['view', 'tab', 'cur', 'ssW'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock', 'wxTown', 'wxOff', 'fx', 'fmtHide', 'zwin', 'pkAll', 'syColl', 'ukryte', 'ssHid'];
+var LIVE_KEEP = ['view', 'tab', 'cur', 'ssW'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock', 'wxTown', 'wxOff', 'fx', 'fmtHide', 'zwin', 'pkAll', 'syColl', 'ukryte', 'ssHid', 'qat', 'qatX', 'qatBelow'];
 /* skrót treści części (do porównania po ponownym uruchomieniu – bez trzymania kopii danych) */
 const liveHash = s => { let h1 = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 16777619); } return (h1 >>> 0).toString(36) + ':' + s.length; };
 const liveSyncKey = () => 'pracasa_live_sync_' + LIVE.room;
-function liveSyncStore() { if (LIVE.mode !== 'edit' || !LIVE.room) return; const o = {}; for (const k in LIVE.last) if (LIVE.last[k] && LIVE.last[k] !== '\u0000') o[k] = liveHash(LIVE.last[k]); try { localStorage.setItem(liveSyncKey(), JSON.stringify(o)); } catch (e) { } }
+function liveSyncStore() { if (LIVE.mode !== 'edit' || !LIVE.room) return; const o = {}; for (const k in LIVE.last) if (LIVE.last[k] && LIVE.last[k] !== '\u0000') o[k] = liveHash(LIVE.last[k]); const oj = JSON.stringify(o); try { localStorage.setItem(liveSyncKey(), oj); } catch (e) { } if (typeof durKV === 'function') { DUR_SYNC = { k: liveSyncKey(), v: oj }; try { durSave(S._t, JSON.stringify(S)); } catch (e) { } const L = {}; for (const k in LIVE.last) if (LIVE.last[k] && LIVE.last[k] !== '\u0000') L[k] = LIVE.last[k]; durKV('LBASE', { room: LIVE.room, last: L }); } }
 /* scalenie komórek obiegu: moje zmiany względem ostatniej synchronizacji nakładane na wersję z serwera */
 function liveMergeObRows(b, m, t) {
   const js = x => JSON.stringify(x); if (js(m) === js(b)) return t; if (!t || js(t) === js(b) || js(t) === js(m)) return m; if (!m) return m; const nob = !b; if (nob) b = { rows: [] };
@@ -13685,20 +13771,22 @@ function liveApply() {
     return;
   }
   // edytor: moje niewysłane zmiany wygrywają (zaraz pójdą na serwer)
-  const RH = LIVE.resumeH; // po ponownym uruchomieniu: skróty stanu z ostatniej synchronizacji
+  let RH = LIVE.resumeH; // po ponownym uruchomieniu: skróty stanu z ostatniej synchronizacji
+  if (!RH && first && LIVE.mode === 'edit' && LIVE.resumeTry) { const st = Math.max(0, ...Object.values(R).map(x => (x && x.t) || 0)); if ((S._e || 0) > st) RH = {}; } // brak zapisu synchronizacji, a moje dane nowsze niż serwer – nie nadpisuj, scal
   const mine = (LIVE.mode === 'edit' && (!first || RH)) ? liveParts() : null;
   const dirty = k => !!(mine && mine[k] !== undefined && (RH ? liveHash(mine[k]) !== RH[k] : mine[k] !== LIVE.last[k]));
   const M = {}; const changed = []; let anyDirty = false;
   for (const k in R) { const j = R[k] && R[k].json; if (j == null) continue; if (dirty(k)) { const canM = !RH && LIVE.last[k] && LIVE.last[k] !== '\u0000' && j !== LIVE.last[k]; const isArr = k === 'c~fuel' || k === 'c~praceIds' || k === 'c~fleet' || k === 'c~drivers';
     const resM = RH && (!RH[k] || liveHash(j) !== RH[k]); // obie strony zmieniły – bazy brak: suma zmian, nic nie usuwamy
-    const base = canM ? LIVE.last[k] : resM ? (k.startsWith('o~') ? '{"ob":null,"cells":{}}' : isArr ? '[]' : '{}') : null;
+    const LB = (typeof DUR_LBASE !== 'undefined' && DUR_LBASE && DUR_LBASE.room === LIVE.room && DUR_LBASE.last) ? DUR_LBASE.last[k] : null; const lbOk = resM && LB && RH[k] && liveHash(LB) === RH[k];
+    const base = canM ? LIVE.last[k] : lbOk ? LB : resM ? (k.startsWith('o~') ? '{"ob":null,"cells":{}}' : isArr ? '[]' : '{}') : null;
     M[k] = base == null ? mine[k] : k.startsWith('o~') ? liveMergeOb(base, mine[k], j) : isArr ? liveMergeArr(base, mine[k], j) : (k.startsWith('c~') || k.startsWith('p~')) ? liveMergeObj(base, mine[k], j) : mine[k]; anyDirty = true; if (M[k] !== mine[k]) changed.push(k); continue; } M[k] = j; if (j !== LIVE.last[k]) changed.push(k); }
   if (mine) for (const k in mine) if (!(k in M) && dirty(k)) { M[k] = mine[k]; anyDirty = true; }
   const gone = Object.keys(RH || LIVE.last).filter(k => !(k in R) && !(mine && dirty(k)));
   if (RH && first) for (const k in mine) if (!(k in M) && !dirty(k) && !(k in R)) { /* część usunięta przez innych, gdy byłem wyłączony */ }
   if (!changed.length && !gone.length && !first) { if (LIVE.mode === 'edit' && anyDirty) liveSave(); return; }
   const built = liveBuild(M); if (!built) return; // czekaj na komplet
-  LIVE.resumeH = null;
+  LIVE.resumeH = null; LIVE.resumeTry = false;
   const prace = built.prace;
   const keep = {}; for (const k of LIVE_KEEP) keep[k] = S[k];
   const keepSet = {}; for (const k of LIVE_KEEP_SET) keepSet[k] = S.settings && S.settings[k];
@@ -13828,6 +13916,7 @@ async function liveStartEdit(strategy) {
     for (const k of Object.keys(LIVE.last)) LIVE.last[k] = '\u0000'; // wymuś wysłanie wszystkiego
     liveSaveCfg(); await liveFlush(); liveListen(); return;
   }
+  LIVE.resumeTry = strategy === false;
   if (strategy === false) {
     // ponowne uruchomienie: moje lokalne zmiany nowsze niż serwer → wyślij, inaczej → wczytaj
     let H = null; try { H = JSON.parse(localStorage.getItem(liveSyncKey()) || 'null'); } catch (e) { }
@@ -14735,13 +14824,13 @@ function x2Track(on) { S.settings.track = on == null ? !S.settings.track : !!on;
 (function () { // zapis zmian do S.track (Praca + arkusze)
   const oA = applyChanges; applyChanges = function (changes, label) { const p = curPraca(); const pre = x2TrackOn() && p && Array.isArray(changes) && !X2.rej ? changes.map(c => ({ c, old: (() => { try { const rr = p.obiegi.flatMap(o => o.rows).find(x => x.uid === c.u); if (!rr) return null; return c.f.startsWith('d:') ? (getCell(p, c.u, c.f.slice(2)) ?? '') : (rr[c.f] ?? ''); } catch (e) { return null; } })() })) : null;
     const n = oA.apply(this, arguments); if (n && pre) { const T = S.track || (S.track = []); for (const { c, old } of pre) if (old != null && String(old) !== String(c.v ?? '')) T.push({ k: 'p:' + p.id, u: c.u, f: c.f, old: typeof old === 'object' ? JSON.stringify(old) : old, ob: typeof old === 'object' ? 1 : 0, v: c.v, t: Date.now(), by: S.settings.dyspozytor || '' }); if (T.length > 400) T.splice(0, T.length - 400); save(); setTimeout(() => { try { x2Post($('#gridwrap')); } catch (e) { } }, 30); } return n; };
-  const P = SimpleSheet.prototype, oS = P.set; P.set = function (changes, label) { const sh = this; const pre = x2TrackOn() && Array.isArray(changes) && !X2.rej ? changes.filter(x => x && x.row && x.col && !x.row._new && !x.row._sum).map(x => ({ x, key: sh.fmtKey(x.row, x.col), old: (sh.cfg.oldVal ? sh.cfg.oldVal(x.row, x.col) : null) ?? sh.val(x.row, x.col) })) : null;
-    const n = oS.apply(this, arguments); if (n && pre) { const T = S.track || (S.track = []); for (const { x, key, old } of pre) if (String(old ?? '') !== String(x.v ?? '')) T.push({ k: curTabKey(), fk: key, old: old ?? '', v: x.v, t: Date.now(), by: S.settings.dyspozytor || '' }); if (T.length > 400) T.splice(0, T.length - 400); save(); setTimeout(() => { try { x2Post(sh.wrap); } catch (e) { } }, 30); } return n; };
+  const P = SimpleSheet.prototype, oS = P.set; P.set = function (changes, label) { const sh = this; const pre = x2TrackOn() && Array.isArray(changes) && !X2.rej ? changes.filter(x => x && x.row && x.col && !x.row._new && !x.row._sum).map(x => ({ x, key: sh.fmtKey(x.row, x.col), disp: sh.val(x.row, x.col), old: (sh.cfg.oldVal ? sh.cfg.oldVal(x.row, x.col) : null) ?? sh.val(x.row, x.col) })) : null;
+    const n = oS.apply(this, arguments); if (n && pre) { const T = S.track || (S.track = []); for (const { x, key, old, disp } of pre) if (String(disp ?? '') !== String(x.v ?? '')) T.push({ k: curTabKey(), fk: key, old: old ?? '', shown: disp ?? '', v: x.v, t: Date.now(), by: S.settings.dyspozytor || '' }); if (T.length > 400) T.splice(0, T.length - 400); save(); setTimeout(() => { try { x2Post(sh.wrap); } catch (e) { } }, 30); } return n; };
 })();
 const X2 = { rej: false, rec: null, macro: null };
 function x2TrackKeys() { const k = curTabKey(), p = curPraca(); const set = new Set(); for (const x of S.track || []) if (x.k === k) set.add(x.fk || (p ? `g|${p.id}|${x.u}|${x.f}` : '')); return set; }
 async function x2TrackReview() { const k = curTabKey(); const L = (S.track || []).filter(x => x.k === k); if (!L.length) { toast('Brak zmian do przejrzenia w tej zakładce', 'ok'); return; }
-  const v = await uiChoice(`Śledź zmiany – „${tabTitle(k)}”: ${L.length} zmian.\nOstatnie:\n` + L.slice(-8).reverse().map(x => `• ${new Date(x.t).toTimeString().slice(0, 5)} ${x.by ? x.by + ': ' : ''}„${String(x.old).slice(0, 20)}” → „${String(x.v).slice(0, 20)}”`).join('\n'), [{ t: 'Anuluj', v: null }, { t: 'Odrzuć wszystkie', v: 'rej' }, { t: 'Akceptuj wszystkie', v: 'acc', pri: true }]);
+  const v = await uiChoice(`Śledź zmiany – „${tabTitle(k)}”: ${L.length} zmian.\nOstatnie:\n` + L.slice(-8).reverse().map(x => `• ${new Date(x.t).toTimeString().slice(0, 5)} ${x.by ? x.by + ': ' : ''}„${String(x.shown ?? x.old).replace(/^\u0001\w\w/, '').slice(0, 20)}” → „${String(x.v).slice(0, 20)}”`).join('\n'), [{ t: 'Anuluj', v: null }, { t: 'Odrzuć wszystkie', v: 'rej' }, { t: 'Akceptuj wszystkie', v: 'acc', pri: true }]);
   if (v === 'acc') { S.track = (S.track || []).filter(x => x.k !== k); save(); XA.refresh(); toast(`Zaakceptowano ${L.length} zmian`, 'ok'); }
   if (v === 'rej') { if (xaRo()) return; X2.rej = true; let n = 0; try { const sh = XA.sh(); const back = L.slice().reverse();
       if (!sh) { const m = new Map(); for (const x of back) { let ov = x.old; if (x.ob) try { ov = JSON.parse(ov); } catch (e) { } m.set(x.u + '|' + x.f, { u: x.u, f: x.f, v: ov }); } n = applyChanges([...m.values()], 'Odrzucenie zmian') || 0; renderGrid(true); }
@@ -14910,6 +14999,182 @@ if (X2RO) { const roMsg = () => toast('To okno podglądu (Rozmieść wszystko) �
   setTimeout(() => { try { document.title = 'PODGLĄD – ' + document.title; document.body.append(h('div', { style: 'position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99999;background:#c00000;color:#fff;font:700 12px Segoe UI;padding:3px 14px;border-radius:0 0 8px 8px' }, 'OKNO PODGLĄDU – tylko do odczytu (F5 odświeża)')); } catch (e) { } }, 500); }
 
 window.addEventListener('keydown', e => { const o = e.target && e.target.closest && e.target.closest('.xobj'); if (!o) return; if (e.key === 'Tab') return; e.stopImmediatePropagation(); if ((e.ctrlKey || e.metaKey) && /^[cvxapzy]$/i.test(e.key) && !/^[zy]$/i.test(e.key)) e.preventDefault(); if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)) { e.preventDefault(); undoRedo(/y/i.test(e.key)); return; } o._x2key && o._x2key(e); }, true);
+/* ====================== Pasek narzędzi Szybki dostęp (jak w Excelu 2010) ====================== */
+const QAT_CMDS = [
+  { id: 'new', t: 'Nowy', i: '🗋', f: () => xpOpen('new') },
+  { id: 'open', t: 'Otwórz', i: '📂', f: () => xpOpen('open') },
+  { id: 'save', t: 'Zapisz', i: '💾', f: () => { if (typeof X2RO !== 'undefined' && X2RO) { toast('Okno podglądu – zapis tylko w głównym oknie', 'warn'); return; } if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; } save(true); toast('Zapisano', 'ok'); } },
+  { id: 'mail', t: 'Wiad. e-mail', i: '✉', f: () => xpOpen('send') },
+  { id: 'qprint', t: 'Szybkie drukowanie', i: '🖨', f: () => printView() },
+  { id: 'prev', t: 'Wyświetl podgląd wydruku i drukuj', i: '🔍', f: () => xrPreview() },
+  { id: 'spell', t: 'Pisownia', i: 'ABC', f: () => x2Spell() },
+  { id: 'undo', t: 'Cofnij', i: '↶', f: () => undoRedo(false) },
+  { id: 'redo', t: 'Wykonaj ponownie', i: '↷', f: () => undoRedo(true) },
+  { id: 'sortA', t: 'Sortuj rosnąco', i: 'A↓Z', f: () => xaSort(1) },
+  { id: 'sortZ', t: 'Sortuj malejąco', i: 'Z↓A', f: () => xaSort(-1) },
+  { id: 'recent', t: 'Otwórz ostatnio używany plik', i: '🕘', f: () => xpOpen('recent') }];
+const QAT_DEF = ['open', 'save', 'qprint', 'undo', 'redo'];
+function qatOn() { return Array.isArray(S.settings.qat) ? S.settings.qat : QAT_DEF; }
+function qatSet(L, extra) { const old = { q: qatOn().slice(), x: (S.settings.qatX || []).slice() }; const nu = { q: L, x: extra ?? (S.settings.qatX || []) }; const put = o => { S.settings.qat = o.q; S.settings.qatX = o.x; save(); qatDraw(); };
+  put(nu); }
+function qatUndoMenu(redo, x, y) { const st = redo ? redoStack : undoStack; if (!st.length) { toast(redo ? 'Nie ma czego ponowić' : 'Nie ma czego cofnąć', 'ok'); return; }
+  const pl = n => n === 1 ? 'krok' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? 'kroki' : 'kroków';
+  const L = st.slice(-15).reverse(); showContext(x, y, [{ hd: redo ? 'Wykonaj ponownie' : 'Cofnij' }, ...L.map((op, i) => ({ t: (op.label || 'Zmiana') + (i ? `  (${i + 1} ${pl(i + 1)})` : ''), f: () => { let n = 0; for (let k = 0; k <= i; k++) { const before = st.length; undoRedo(redo); if (st.length === before) break; n++; } if (n > 1) { document.querySelectorAll('#toasts > *').forEach(t => t.remove()); toast((redo ? 'Wykonano ponownie: ' : 'Cofnięto: ') + n + ' ' + pl(n), 'ok'); } } }))]); }
+function qatRun(id) { const c = QAT_CMDS.find(x => x.id === id); if (c) { try { c.f(); } catch (e) { toast('Nie udało się: ' + c.t, 'warn'); } } }
+function qatRunX(s) { const bar = $('#fmtBar'); if (s.p && typeof xrShow === 'function') xrShow(s.p); const pane = bar && bar.querySelector(`.xrpane[data-p="${s.p}"]`); let b = pane ? pane.querySelectorAll('button')[s.i] : null; if (!b || b.title !== s.b) b = bar && [...bar.querySelectorAll('.xrpane button')].find(x => x.title === s.b && x.textContent.trim() === s.t); if (!b) { toast('Polecenie „' + s.t + '” jest niedostępne', 'warn'); return; } b.click(); }
+function qatMenu(x, y) { const on = qatOn(); const tog = id => { const L = on.includes(id) ? on.filter(v => v !== id) : QAT_CMDS.map(c => c.id).filter(v => v === id || on.includes(v)); qatSet(L); };
+  showContext(x, y, [{ hd: 'Dostosuj pasek narzędzi Szybki dostęp' }, ...QAT_CMDS.map(c => ({ t: (on.includes(c.id) ? '✓ ' : '  ') + c.t, f: () => tog(c.id) })), { sep: 1 },
+    { t: 'Więcej poleceń…', f: qatMore }, { t: S.settings.qatBelow ? 'Pokaż powyżej Wstążki' : 'Pokaż poniżej Wstążki', f: () => { S.settings.qatBelow = !S.settings.qatBelow; save(); qatDraw(); } }]); }
+function qatMore() { const bar = $('#fmtBar'); if (!bar) return; const all = []; const seen = new Set();
+  bar.querySelectorAll('.xrpane').forEach(p => { const tab = ((bar.querySelector(`.xrtab[data-t="${p.dataset.p}"]`) || {}).textContent || p.dataset.p).trim(); p.querySelectorAll('button').forEach((b, i) => { if (!b.title) return; const lbl = (b.textContent.replace(/\s*▾$/, '').trim().length > 2 ? b.textContent.replace(/\s*▾$/, '').trim() : b.title); const key = tab + '|' + lbl; if (seen.has(key)) return; seen.add(key); all.push({ p: p.dataset.p, i, b: b.title, t: b.textContent.trim(), lbl, tab }); }); });
+  const close = () => { ov.remove(); gridFocus && gridFocus(); }; const list = h('div', { class: 'xqlist' }); const cur = h('div', { class: 'xqlist xqcur' });
+  const draw = () => { const X = S.settings.qatX || []; cur.innerHTML = ''; if (!X.length) cur.append(h('div', { class: 'muted', style: 'padding:6px' }, '(brak dodanych poleceń)')); X.forEach((x, j) => cur.append(h('div', { class: 'xqrow' }, h('span', {}, x.lbl || x.t || x.b), h('button', { class: 'btn sm', onclick: () => { const L = X.slice(); L.splice(j, 1); qatSet(qatOn(), L); draw(); } }, 'Usuń')))); };
+  let last = ''; all.forEach(a => { if (a.tab !== last) { list.append(h('div', { class: 'xqhd' }, a.tab)); last = a.tab; } list.append(h('div', { class: 'xqrow' }, h('span', { title: a.b }, a.lbl), h('button', { class: 'btn sm', onclick: () => { const X = S.settings.qatX || []; if (X.some(x => x.b === a.b && x.p === a.p && x.i === a.i)) { toast('To polecenie już jest na pasku', 'ok'); return; } qatSet(qatOn(), [...X, { p: a.p, i: a.i, b: a.b, t: a.t, lbl: a.lbl }]); draw(); toast('Dodano „' + a.lbl + '”', 'ok'); } }, 'Dodaj >>'))); });
+  draw(); const box = h('div', { class: 'uidlg', style: 'max-width:min(900px,95vw);width:900px' }, h('div', { class: 'uimsg' }, 'Dostosuj pasek narzędzi Szybki dostęp – więcej poleceń'),
+    h('div', { style: 'display:flex;gap:12px' }, h('div', { style: 'flex:1' }, h('b', {}, 'Wybierz polecenia ze wstążki:'), list), h('div', { style: 'flex:1' }, h('b', {}, 'Dodane do paska:'), cur)),
+    h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: () => { qatSet(QAT_DEF.slice(), []); draw(); toast('Przywrócono domyślny pasek', 'ok'); } }, 'Resetuj'), h('button', { class: 'btn pri', onclick: close }, 'OK')));
+  const ov = h('div', { class: 'uiov' }, box); ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); ov.addEventListener('mousedown', e => { if (e.target === ov) close(); }); document.body.append(ov); }
+function qatDraw() { const bar = $('#fmtBar'); if (!bar) return; bar.querySelectorAll('.xqat').forEach(x => x.remove()); const tabs = bar.querySelector('.xrtabs'); if (!tabs) return; const on = qatOn();
+  const btn = (c, extra) => h('button', { class: 'xqb', title: c.t + (c.id === 'undo' ? ' (Ctrl+Z)' : c.id === 'redo' ? ' (Ctrl+Y)' : ''), onmousedown: e => e.preventDefault(), onclick: () => qatRun(c.id) }, c.i, ...(extra || []));
+  const q = h('div', { class: 'xqat' + (S.settings.qatBelow ? ' below' : '') });
+  const ORD = ['undo', 'redo', 'qprint', 'save', 'open', 'new', 'mail', 'prev', 'spell', 'sortA', 'sortZ', 'recent']; for (const c of ORD.map(id => QAT_CMDS.find(x => x.id === id))) { if (!on.includes(c.id)) continue; q.append(btn(c)); if (c.id === 'undo' || c.id === 'redo') q.append(h('button', { class: 'xqb xqdd', title: c.id === 'undo' ? 'Cofnij – lista zmian' : 'Wykonaj ponownie – lista', onmousedown: e => e.preventDefault(), onclick: e => { const b = e.currentTarget.getBoundingClientRect(); qatUndoMenu(c.id === 'redo', b.left - 20, b.bottom + 2); } }, '▾')); }
+  for (const s of S.settings.qatX || []) q.append(h('button', { class: 'xqb xqx', title: s.b, onmousedown: e => e.preventDefault(), onclick: () => qatRunX(s) }, (s.lbl || s.t || s.b).replace(/\s*▾$/, '').slice(0, 16)));
+  q.append(h('button', { class: 'xqb xqcfg', title: 'Dostosuj pasek narzędzi Szybki dostęp', onmousedown: e => e.preventDefault(), onclick: e => { const b = e.currentTarget.getBoundingClientRect(); qatMenu(b.left, b.bottom + 2); } }, '▾'));
+  if (S.settings.qatBelow) bar.append(q); else tabs.prepend(q);
+  qatState(); }
+function qatState() { document.querySelectorAll('.xqat .xqb').forEach(b => { if (/^Cofnij/.test(b.title) && !b.classList.contains('xqdd')) b.disabled = !undoStack.length; if (/^Wykonaj ponownie/.test(b.title) && !b.classList.contains('xqdd')) b.disabled = !redoStack.length; }); }
+(function () { const o = xrBuild; xrBuild = function (bar, B) { const fresh = !bar.querySelector('.xrtabs'); const r = o.apply(this, arguments); if (fresh) try { qatDraw(); } catch (e) { console.warn('qat', e); } return r; }; })();
+(function () { const o = undoRedo; undoRedo = function () { const r = o.apply(this, arguments); try { qatState(); } catch (e) { } return r; }; })();
+setInterval(() => { try { qatState(); } catch (e) { } }, 700);
+(function () { const o = save; save = function () { const r = o.apply(this, arguments); try { qatState(); } catch (e) { } return r; }; })();
+(function () { if (typeof liveApply !== 'function') return; const o = liveApply; liveApply = function () { const r = o.apply(this, arguments); try { qatDraw(); } catch (e) { } return r; }; })();
+/* Aplikacja na pulpit (ikonka z herbem POLREGIO) – instalacja jak program */
+let X2_INST = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); X2_INST = e; }); addEventListener('appinstalled', () => { X2_INST = null; toast('Zainstalowano aplikację „Dyspozytor Trakcji PRS Gdynia” – ikonka jest na pulpicie i w menu Start', 'ok'); });
+async function x2Install() { if (matchMedia('(display-mode: standalone)').matches) { toast('Program już działa jako aplikacja', 'ok'); return; }
+  if (X2_INST) { X2_INST.prompt(); try { await X2_INST.userChoice; } catch (e) { } X2_INST = null; return; }
+  uiChoice('Instalacja aplikacji z ikonką na pulpicie:\n\n1. Otwórz program w Chrome lub Edge pod adresem:\n   mcpelle.github.io/Dyspozytor-trakcji\n2. Kliknij ikonkę ⊕ „Zainstaluj” po prawej stronie paska adresu\n   (albo menu ⋮ → „Przesyłaj, zapisz i udostępnij” → „Zainstaluj stronę jako aplikację”).\n3. Potwierdź „Zainstaluj” – na pulpicie pojawi się ikonka z herbem POLREGIO.\n\nProgram działa tak samo i na tych samych danych.', [{ t: 'OK', v: 1, pri: true }]); }
+(function () { const o = xrBuild; xrBuild = function (bar, B) { const fresh = !bar.querySelector('.xrtabs'); const r = o.apply(this, arguments); if (fresh) try { const v = bar.querySelector('.xrpane[data-p="view"]'); if (v) v.append(h('span', { class: 'sep' }), h('span', { class: 'xrgrp', title: 'Aplikacja' }, B('📲 Zainstaluj aplikację', 'Ikonka z herbem POLREGIO na pulpicie – program w osobnym oknie', x2Install))); } catch (e) { } return r; }; })();
+
+/* ---------- Niezatwierdzony wpis w arkuszach (Sytuacja, Liczniki, PK+PH, PALIWO…) – ochrona przy zaniku prądu ---------- */
+const X2_DRAFT = 'pracaSA.draft2';
+function x2DraftWrite(sh) {
+  const e = sh && sh.ed; if (!e || !e.inp || (typeof X2RO !== 'undefined' && X2RO)) return;
+  try {
+    const v = e.inp.value, orig = String(sh.val(e.row, e.col) ?? '');
+    if (v.trim() === orig.trim()) { x2DraftClear(); return; }
+    let fk = null; try { fk = sh.fmtKey(e.row, e.col); } catch (er) { }
+    const dj = JSON.stringify({ t: Date.now(), tab: curTabKey(), fk, r: sh.rows.indexOf(e.row), c: sh.cols.indexOf(e.col), v, orig, nm: sh.cfg.name || '' }); durKV(X2_DRAFT, dj); localStorage.setItem(X2_DRAFT, dj);
+  } catch (er) { }
+}
+function x2DraftClear() { try { localStorage.removeItem(X2_DRAFT); } catch (e) { } durKV(X2_DRAFT, null); }
+(() => {
+  const P = SimpleSheet.prototype, oE = P.edit, oC = P.commit, oX = P.cancel;
+  P.edit = function (initial) { const r = oE.apply(this, arguments); const e = this.ed; if (e && e.inp && !e.inp._x2d) { e.inp._x2d = 1; e.inp.addEventListener('input', () => x2DraftWrite(this)); if (initial != null) x2DraftWrite(this); } return r; };
+  P.commit = function () { const had = !!this.ed; const r = oC.apply(this, arguments); if (had && !(typeof X2RO !== 'undefined' && X2RO)) durClearSoon(X2_DRAFT, () => x2DraftClear()); return r; };
+  P.cancel = function () { if (this.ed && !(typeof X2RO !== 'undefined' && X2RO)) durClearSoon(X2_DRAFT, () => x2DraftClear()); return oX.apply(this, arguments); };
+})();
+async function x2DraftBoot() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(X2_DRAFT) || 'null'); } catch (e) { }
+  if (!d || !d.tab) return; if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return; if (typeof X2RO !== 'undefined' && X2RO) return;
+  const ok0 = sheetTabsAll().map(x => x.k || x.key || x).includes(d.tab); if (!ok0) { x2DraftClear(); return; }
+  if (curTabKey() !== d.tab) { openTab(d.tab); await new Promise(r => setTimeout(r, 400)); }
+  let sh = SimpleSheet.active; if (!sh || !sh.rows) return;
+  let row = null, col = null;
+  if (d.fk) for (const rw of sh.rows) { for (const cl of sh.cols) { let k = null; try { k = sh.fmtKey(rw, cl); } catch (e) { } if (k === d.fk) { row = rw; col = cl; break; } } if (row) break; }
+  if (!row) { row = sh.rows[d.r]; col = sh.cols[d.c]; }
+  if (!row || !col || !sh.canEdit(row, col)) { x2DraftClear(); return; }
+  const now = String(sh.val(row, col) ?? '').trim(), v = String(d.v || '').trim();
+  if (now === v || now !== String(d.orig || '').trim()) { x2DraftClear(); return; } // już wpisane albo komórka zmieniona w międzyczasie – nie nadpisuj
+  const ok = await uiConfirm(`Przy ostatnim zamknięciu programu (${fmtWhen(d.t)}) wpisywałeś i nie zatwierdziłeś:\n„${d.v}”\n(${d.nm || 'arkusz'})\n\nWpisać to teraz?`);
+  x2DraftClear(); if (!ok) return;
+  if (curTabKey() !== d.tab) { openTab(d.tab); await new Promise(r => setTimeout(r, 300)); }
+  sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) return; row = null; col = null;
+  if (d.fk) for (const rw of sh.rows) { for (const cl of sh.cols) { let k = null; try { k = sh.fmtKey(rw, cl); } catch (e) { } if (k === d.fk) { row = rw; col = cl; break; } } if (row) break; }
+  if (!row) { row = sh.rows[d.r]; col = sh.cols[d.c]; } if (!row || !col || !sh.canEdit(row, col)) { toast('Nie udało się wpisać – komórka zmieniła się', 'warn'); return; }
+  sh.set([{ row, col, v }], (d.nm || 'Arkusz') + ': przywrócony niezatwierdzony wpis');
+  const ri = sh.rows.indexOf(row), ci = sh.cols.indexOf(col); if (ri >= 0 && ci >= 0) try { sh.setSel(ri, ci); } catch (e) { }
+  toast('Wpisano: ' + v, 'ok');
+}
+(() => { const o = draftBootCheck; draftBootCheck = async function () { try { await DUR_READY; } catch (e) { } await o.apply(this, arguments); await x2DraftBoot().catch(e => console.warn(e)); }; })();
+
+/* ---------- Zapis odporny na zanik prądu: kopia w IndexedDB z wymuszonym zapisem na dysk (localStorage w Chrome trafia na dysk dopiero po kilku sekundach) ---------- */
+let DUR_DB = null, DUR_LBASE = null, DUR_SYNC = null, DUR_REC = null;
+function durClearSoon(key, fn) { const was = localStorage.getItem(key); setTimeout(() => { if (localStorage.getItem(key) === was) { if (saveT) setTimeout(() => durClearSoon(key, fn), 200); else fn(); } }, 400); }
+function durOpen() { if (DUR_DB) return DUR_DB; DUR_DB = new Promise((res, rej) => { try { const q = indexedDB.open('pracaSA.dur', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } }); DUR_DB.catch(() => { DUR_DB = null; }); return DUR_DB; }
+function durPut(k, v) { if (typeof X2RO !== 'undefined' && X2RO) return Promise.resolve(); return durOpen().then(db => new Promise(res => { let tx; try { tx = db.transaction('kv', 'readwrite', { durability: 'strict' }); } catch (e) { tx = db.transaction('kv', 'readwrite'); } const st = tx.objectStore('kv'); v == null ? st.delete(k) : st.put(v, k); tx.oncomplete = tx.onerror = tx.onabort = () => res(); })).catch(() => { }); }
+let DUR_Q = Promise.resolve(), DUR_PEND = null, DUR_RUN = false, DUR_BOOTED = false;
+function durFlush() { if (DUR_RUN || !DUR_BOOTED) return; DUR_RUN = true; (async () => { while (DUR_PEND) { const r = DUR_PEND; DUR_PEND = null; await DUR_Q; await durPut('S', r); } DUR_RUN = false; })(); }
+function durSave(t, js) { if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return; DUR_PEND = { t, j: js, sync: DUR_SYNC }; durFlush(); }
+function durKV(k, v) { DUR_Q = DUR_Q.then(() => durPut(k, v)); }
+function durGet(k) { return durOpen().then(db => new Promise(res => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); })).catch(() => null); }
+async function durBoot() {
+  if (typeof X2RO !== 'undefined' && X2RO) return; if (/#podglad=/.test(location.hash)) return;
+  if (document.readyState === 'loading') await new Promise(r => addEventListener('DOMContentLoaded', r, { once: true }));
+  await new Promise(r => setTimeout(r, 0));
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+  const rec = await durGet('S');
+  if (rec) for (const k of [DRAFT_KEY, X2_DRAFT]) { const v = await durGet(k); try { if (v) { if (localStorage.getItem(k) !== v) localStorage.setItem(k, v); } else if (localStorage.getItem(k)) localStorage.removeItem(k); } catch (e) { } }
+  try { DUR_LBASE = await durGet('LBASE'); } catch (e) { }
+  DUR_REC = rec;
+  if (!rec || !rec.j) return;
+  const lt = (typeof BOOT_LS_T !== 'undefined' && BOOT_LS_T) || 0;
+  if (rec.t > lt) {
+    try { if (rec.sync && rec.sync.k) localStorage.setItem(rec.sync.k, rec.sync.v); } catch (e) { }
+    const g = 'pracaSA.durReload'; if (sessionStorage.getItem(g) === String(rec.t)) return; sessionStorage.setItem(g, String(rec.t));
+    try { clearTimeout(saveT); saveT = null; localStorage.setItem(LS_KEY, rec.j); } catch (e) { try { const x = JSON.parse(rec.j); if (x && x.v === 1) { BOOT_LS_T = rec.t; applyLoadedState(x); DUR_PEND = rec; toast('Pamięć przeglądarki pełna – dane wczytane z zapasowej bazy na dysku. Zrób kopię do pliku.', 'warn'); } } catch (e2) { } return; }
+    location.reload();
+    await new Promise(() => { });
+  }
+}
+const DUR_READY = durBoot().catch(e => console.warn(e)).finally(() => { DUR_BOOTED = true; if (!DUR_PEND) try { const raw = localStorage.getItem(LS_KEY); const lt = raw ? (JSON.parse(raw)._t || 0) : 0; if (raw && (!DUR_REC || lt >= DUR_REC.t)) DUR_PEND = { t: lt, j: raw, sync: DUR_SYNC }; } catch (e) { } durFlush(); });
+
+/* praca na żywo startuje dopiero po odtworzeniu danych z dysku (inaczej starszy stan mógłby pójść na serwer) */
+(() => { if (typeof liveInit !== 'function') return; const o = liveInit; liveInit = function () { const a = arguments, t = this; return Promise.resolve(DUR_READY).catch(() => { }).then(() => o.apply(t, a)); }; })();
+
+/* ---------- Ten sam pasek (Cofnij, Ponów, Szukaj, Zapisz do Excela, Więcej, Aa Formatowanie) + wstążka na KAŻDEJ zakładce, w każdym miesiącu ---------- */
+function x2TbInit() {
+  const tb = $('#gridTools'); if (!tb || tb.dataset.x2) return; tb.dataset.x2 = 1;
+  const P = ['fillObieg', 'copyPrevDay', 'acceptProposals', 'toggleTag', 'togglePlanEdit'];
+  tb.querySelectorAll('button').forEach(b => { const oc = b.getAttribute('onclick') || ''; if (P.some(p => oc.startsWith(p))) b.classList.add('ponly'); });
+  tb.querySelectorAll('button').forEach(b => { if ((b.getAttribute('onclick') || '').startsWith('exportExcel')) b.setAttribute('onclick', 'x2TbExport()'); });
+  tb.querySelectorAll('.fsz,.legend').forEach(x => x.classList.add('ponly'));
+  // separatory między ukrytymi przyciskami
+  [...tb.children].forEach(x => { if (x.classList.contains('sep')) x.classList.add('psep'); });
+}
+function x2TbExport() { return (S.view === 'grid' && !curTabKey().startsWith('p:') && !(typeof XA !== 'undefined' && XA.allTabs)) ? x2ExportSheet() : exportExcel(); }
+async function x2ExportSheet() {
+  const k = curTabKey(); if (/^[yl]:/.test(k)) return sytuExport(k.slice(2, 9), [k[0], k.slice(2)]);
+  if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
+  const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) { toast('Brak arkusza do zapisania', 'warn'); return; }
+  const t = (sheetTabsAll().find(x => (x.key || x.k) === k) || {}).title || sh.cfg.name || 'Arkusz';
+  const nm = String(t).replace(/<[^>]+>/g, ' ').replace(/[\\/*?:\[\]]/g, '.').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Arkusz';
+  const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date();
+  XL_HINTS = []; let ws = null; try { ws = xlSheetFromView(wb, sh, nm, [{ t: String(sh.cfg.name || nm) }]); } finally { XL_HINTS = null; }
+  if (!ws) { toast('Nie udało się utworzyć arkusza', 'err'); return; }
+  const buf = await wb.xlsx.writeBuffer();
+  const ok = await saveBlob(plAscii(nm).replace(/[\\/:*?"<>|\s]/g, '-') + '.xlsx', new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  if (ok) { toast('Zapisano do Excela: ' + nm, 'ok'); logChange('Eksport do Excela: ' + nm); }
+}
+function x2SheetMore(ev) {
+  const r = (ev.currentTarget || ev.target).getBoundingClientRect();
+  const own = document.querySelector('#sheethost [data-act$="-more"]');
+  if (own) { const st = own.getAttribute('style') || ''; own.setAttribute('style', `display:inline-block!important;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;opacity:0;z-index:-1`);
+    try { own.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: r.left + 2, clientY: r.top + 2 })); if (!document.querySelector('.ctx')) own.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + 2, clientY: r.top + 2 })); } finally { own.setAttribute('style', st); }
+    if (document.querySelector('.ctx')) return; }
+  showContext(r.left, r.bottom + 4, [
+    { hd: 'Arkusz' },
+    { t: 'Znajdź…', k: 'Ctrl+F', f: () => xrFind('find') }, { t: 'Zamień…', k: 'Ctrl+H', f: () => xrFind('rep') }, { t: 'Przejdź do…', k: 'Ctrl+G', f: () => xrFind('goto') },
+    { t: 'Zapisz do Excela', k: '', f: () => x2ExportSheet() }, { t: 'Drukuj / podgląd wydruku', k: 'Ctrl+P', f: () => xrPreview() },
+    { t: 'Kopie zapasowe…', k: '', f: () => showBackups() }]);
+}
+(() => {
+  const oR = renderSheet; renderSheet = function () { const r = oR.apply(this, arguments); try { x2TbInit(); const isP = curTabKey().startsWith('p:'); document.body.classList.toggle('ssmode', !isP); $('#gridTools').style.display = ''; } catch (e) { } return r; };
+  const oS = openSearch; openSearch = function () { if (S.view === 'grid' && !curTabKey().startsWith('p:') && XA.sh()) return xrFind('find'); return oS.apply(this, arguments); };
+  const oM = simpleMore; simpleMore = function (ev) { if (S.view === 'grid' && !curTabKey().startsWith('p:')) return x2SheetMore(ev); return oM.apply(this, arguments); };
+})();
+
+(() => { if (typeof cloudInit === 'function') { const o = cloudInit; cloudInit = function () { const a = arguments; return Promise.resolve(DUR_READY).catch(() => { }).then(() => o.apply(this, a)); }; }
+  if (typeof safeBootCheck === 'function') { const o2 = safeBootCheck; safeBootCheck = function () { const a = arguments; return Promise.resolve(DUR_READY).catch(() => { }).then(() => o2.apply(this, a)); }; } })();
 
 </script>
 </body>

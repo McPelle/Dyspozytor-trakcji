@@ -31,7 +31,7 @@ self.addEventListener('fetch', e => {
       const fallback = () => caches.match(PAGE).then(c => { if (!done && c) { done = true; resolve(c); } });
       // słaba sieć: po 8 s pokaż zapamiętaną kopię (pobieranie leci dalej i odświeży kopię na następny raz)
       const t = setTimeout(fallback, 8000);
-      pageFromNetwork(req).then(res => { clearTimeout(t); if (!done) { done = true; resolve(res); } })
+      pageFromNetwork(req).then(res => { clearTimeout(t); if (done) return; if (res && res.ok && !res.redirected) { done = true; resolve(res); return; } caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || res); } }); }) // błąd serwera / strona logowania Wi-Fi → zapamiętana kopia
         .catch(() => { clearTimeout(t); caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || Response.error()); } }); });
     }));
     return;
