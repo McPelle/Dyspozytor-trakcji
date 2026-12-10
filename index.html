@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="dfd01b4ea8ad">
+<head><meta name="app-ver" content="b4d219f07f76">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -7771,7 +7771,7 @@ function sheetTabsAll() {
   const ms = months(); const tabs = []; const dupM = m => ms.some(x => x !== m && x.slice(5) === m.slice(5)); const yy = m => dupM(m) ? ' ' + m.slice(0, 4) : '';
   const pm = p => p.from.slice(0, 7);
   for (const p of S.prace.filter(p => pm(p) < ms[0])) tabs.push({ key: 'p:' + p.id, t: dupM(pm(p)) ? p.name : p.name.replace(/ \d{4}/, ''), title: `${p.name} · ${plDate(p.from)}–${plDate(p.to)}`, kind: 'praca' });
-  for (const m of ms) { for (const p of S.prace.filter(p => pm(p) === m)) tabs.push({ key: 'p:' + p.id, t: dupM(pm(p)) ? p.name : p.name.replace(/ \d{4}/, ''), title: `${p.name} · ${plDate(p.from)}–${plDate(p.to)}`, kind: 'praca' }); tabs.push({ key: 'f:' + m, t: 'PALIWO ' + monName(m) + yy(m), title: `Ewidencja paliwa ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'paliwo' }); tabs.push({ key: 'k:' + m, t: 'PK+PH ' + monName(m) + yy(m), title: `Przeglądy PK (kontrolny) i PH (hamulca) ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'pkph' }); for (const d of lkDays().filter(d => d.slice(0, 7) === m)) tabs.push({ key: 'l:' + d, t: 'LICZNIKI ' + lkLabel(d), title: `Liczniki km i motogodziny na godz. 6:00 – ${lkLabel(d)}.${d.slice(0, 4)}`, kind: 'lk' }); for (const d of sytuDays().filter(d => d.slice(0, 7) === m)) tabs.push({ key: 'y:' + d, t: 'SYTUACJA ' + sytuLabel(d), title: `Sytuacja taborowa PRS Gdynia ${sytuLabel(d)}.${addDays(d, 1).slice(0, 4)}`, kind: 'sytu' }); tabs.push({ key: 'o:' + m, t: 'OZNACZENIA SPALINOWYCH', title: 'Oznaczenia pojazdów spalinowych (Gdynia + Chojnice) – ta sama lista w każdym miesiącu', kind: 'ozn' }); }
+  for (const m of ms) { for (const p of S.prace.filter(p => pm(p) === m)) tabs.push({ key: 'p:' + p.id, t: dupM(pm(p)) ? p.name : p.name.replace(/ \d{4}/, ''), title: `${p.name} · ${plDate(p.from)}–${plDate(p.to)}`, kind: 'praca' }); tabs.push({ key: 'f:' + m, t: 'PALIWO ' + monName(m) + yy(m), title: `Ewidencja paliwa ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'paliwo' }); tabs.push({ key: 'k:' + m, t: 'PK+PH ' + monName(m) + yy(m), title: `Przeglądy PK (kontrolny) i PH (hamulca) ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'pkph' }); for (const d of lkDays().filter(d => d.slice(0, 7) === m)) tabs.push({ key: 'l:' + d, t: 'LICZNIKI ' + lkLabel(d), title: `Liczniki km i motogodziny na godz. 6:00 – ${lkLabel(d)}.${d.slice(0, 4)}`, kind: 'lk' }); for (const d of sytuDays().filter(d => d.slice(0, 7) === m)) tabs.push({ key: 'y:' + d, t: 'SYTUACJA ' + sytuLabel(d), title: `Sytuacja taborowa PRS Gdynia ${sytuLabel(d)}.${addDays(d, 1).slice(0, 4)}`, kind: 'sytu' }); tabs.push({ key: 'o:' + m, t: 'OZNACZENIA SA', title: 'Oznaczenia pojazdów spalinowych (Gdynia + Chojnice) – ta sama lista w każdym miesiącu', kind: 'ozn' }); tabs.push({ key: 'q:' + m, t: 'PARAMETRY TABORU', title: 'Parametry taboru (miejsca, masy, długość, prędkość) – ta sama tabela w każdym miesiącu', kind: 'ozn' }); }
   const hid = new Set(S.hidTabs || []); return tabs.filter(t => !hid.has(t.key));
 }
 /* ---- usuwanie zakładek (jak w Excelu: prawy przycisk na zakładce → Usuń) ---- */
@@ -7781,7 +7781,7 @@ function tabMenu(e, key) {
   const items = [{ hd: tabTitle(key) }, { t: 'Otwórz', k: '', f: () => openTab(key) }, { t: '🗑 Usuń zakładkę', k: '', f: () => tabDelete(key) }, { sep: 1 }];
   if (key[0] === 'y' || key[0] === 'l') items.push({ t: '＋ Nowy dzień sytuacji', k: '', f: () => sytuNew() }, { t: '＋ Nowe liczniki', k: '', f: () => lkNew() });
   items.push({ t: '＋ Utwórz Pracę (D/C) na następny miesiąc', k: '', f: () => monthNow() });
-  if (hidM.length) items.push({ sep: 1 }, ...hidM.map(k => ({ t: '↺ Przywróć ' + (k[0] === 'f' ? 'PALIWO ' : k[0] === 'o' ? 'OZNACZENIA SPALINOWYCH ' : 'PK+PH ') + monName(k.slice(2)), k: '', f: () => tabRestore(k) })));
+  if (hidM.length) items.push({ sep: 1 }, ...hidM.map(k => ({ t: '↺ Przywróć ' + (k[0] === 'f' ? 'PALIWO ' : k[0] === 'q' ? 'PARAMETRY TABORU ' : k[0] === 'o' ? 'OZNACZENIA SA ' : 'PK+PH ') + monName(k.slice(2)), k: '', f: () => tabRestore(k) })));
   showContext(e.clientX, e.clientY, items);
 }
 function tabUndoable(label, fn, after) {
@@ -7899,7 +7899,7 @@ function renderSheet() {
   if (typeof XL !== 'undefined' && XL.fill && !isP) XL.fill.style.display = 'none';
   if (isP) { renderGrid(); $('#gridwrap').focus({ preventScroll: true }); return; }
   const m = key.slice(2); $('#sheethost').style.flexDirection = '';
-  if (key.startsWith('o:')) renderOznSheet(m); else if (key.startsWith('f:')) renderFuelSheet(m); else if (key.startsWith('y:')) renderSytuSheet(key.slice(2)); else if (key.startsWith('l:')) renderLkSheet(key.slice(2)); else renderPkphSheet(m);
+  if (key.startsWith('q:')) renderParSheet(m); else if (key.startsWith('o:')) renderOznSheet(m); else if (key.startsWith('f:')) renderFuelSheet(m); else if (key.startsWith('y:')) renderSytuSheet(key.slice(2)); else if (key.startsWith('l:')) renderLkSheet(key.slice(2)); else renderPkphSheet(m);
 }
 
 /* ---------- PALIWO ---------- */
@@ -9600,7 +9600,7 @@ function fuelDelSel() { const sh = SimpleSheet.active; if (!sh || !sh.cfg.delRow
 function lkCarry(pd) { const out = {}; const P = pd && S.lk[pd] && S.lk[pd].rows; if (P) for (const [id, o] of Object.entries(P)) if (o) { const x = {}; for (const k of ['uw', 'veh']) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) out[id] = x; } return out; }
 
 /* =====================================================================
-   OZNACZENIA POJAZDÓW SPALINOWYCH – stała zakładka (ta sama lista w każdym miesiącu, bez końca).
+   OZNACZENIA SA – stała zakładka (ta sama lista w każdym miesiącu, bez końca).
    Pojazdy spalinowe i hybrydy stacjonujące w Gdyni oraz w Chojnicach (należące do Gdyni),
    numery i uwagi wg wykazu z tablicy (24.09.2024). Edycja jak w Excelu, wiersz „+” dodaje, Ctrl+Del usuwa, Ctrl+Z cofa.
    ===================================================================== */
@@ -9638,7 +9638,7 @@ function renderOznSheet(m) {
   ];
   const sheet = new SimpleSheet(host, {
     name: 'Oznaczenia spalinowych', fmtName: 'OZN', hbar: true, narrow: true,
-    title: () => `OZNACZENIA POJAZDÓW SPALINOWYCH
+    title: () => `OZNACZENIA SA
       <button class="btn sm cykbtn" data-act="ozn-add" title="Dodaj pojazd (Ctrl+Shift++). Usuwanie: Ctrl+Delete">＋ Dodaj wiersz</button>
       <span class="sub syhint">🎨 ten sam kolor = pojazdy do łączenia · 👉 wpis w ostatnim wierszu (＋) dodaje pojazd · Ctrl+Del usuwa · Ctrl+Z cofa</span>`,
     rows: () => [...oznList(), NEW], cols: () => COLS,
@@ -9665,6 +9665,47 @@ function renderOznSheet(m) {
 }
 function oznInsert(s) { const r0 = s && s.rows[s.sel.r]; const i = r0 && !r0._new ? oznList().indexOf(r0) + 1 : oznList().length; oznStruct('Oznaczenia: wstawienie wiersza', () => { S.ozn.splice(i, 0, { id: uid(), nr: '', veh: '', ser: '', baza: '', uw: '' }); }); const sh = VR._oznSheet; if (sh) sh.setSel(i, 0); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act="ozn-add"]'); if (!b) return; e.preventDefault(); oznInsert(VR._oznSheet); });
+
+/* =====================================================================
+   PARAMETRY TABORU – stała zakładka (ta sama tabela w każdym miesiącu, bez końca).
+   Serie z Gdyni wg tabeli „Parametry taboru” z planu obiegów. Edycja jak w Excelu, wiersz „+” dodaje, Ctrl+Del usuwa, Ctrl+Z cofa.
+   ===================================================================== */
+const PAR_SEED = [['EN57', 188, 468, 138, 123, 64, 110], ['EN57AL', 180, 374, 170, 132, 65, 120], ['EN57ALd', 170, 214, 156, 132, 65, 120], ['EN57AP', 165, 210, 149, 125, 65, 120], ['36WEhb (hybryda)', 144, 158, 138, 122, 59, 160], ['SA133', 120, 140, 103, 82, 42, 120], ['SA136', 150, 200, 136, 108, '54,73', 120], ['SA137', 120, 125, 101, 75, 43, 120], ['SA138', 190, 200, 135, 105, 59, 120]];
+const PAR_K = ['ser', 'msi', 'mst', 'mld', 'msl', 'dl', 'v'];
+function parList() { if (!Array.isArray(S.par)) S.par = PAR_SEED.map(a => { const o = { id: uid() }; PAR_K.forEach((k, i) => o[k] = String(a[i])); return o; }); return S.par; }
+function parStruct(label, fn) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return 0; }
+  const before = JSON.stringify(parList()); fn(); const after = JSON.stringify(S.par); if (before === after) return;
+  const put = js => { S.par = JSON.parse(js); save(); renderSheet(); };
+  undoStack.push({ label, custom: true, snap: true, undo: () => put(before), redo: () => put(after) }); redoStack.length = 0; save(); renderSheet(); toast(label + ' (Ctrl+Z cofa)', 'ok');
+}
+function renderParSheet(m) {
+  const host = $('#sheethost'); host.innerHTML = ''; const NEW = { _new: true };
+  const COLS = [
+    { k: 'ser', t: 'SERIA POJAZDU', w: 170, cls: 'ozbig' },
+    { k: 'msi', t: 'MIEJSCA SIEDZĄCE', w: 95, cls: 'c' }, { k: 'mst', t: 'MIEJSCA STOJĄCE', w: 95, cls: 'c' },
+    { k: 'mld', t: 'MASA ŁADOWNA [t]', w: 95, cls: 'c' }, { k: 'msl', t: 'MASA SŁUŻBOWA [t]', w: 95, cls: 'c' },
+    { k: 'dl', t: 'DŁUGOŚĆ CAŁKOWITA [m]', w: 105, cls: 'c' }, { k: 'v', t: 'PRĘDKOŚĆ MAKS. [km/h]', w: 105, cls: 'c' },
+  ];
+  const sheet = new SimpleSheet(host, {
+    name: 'Parametry taboru', fmtName: 'PAR', hbar: true, narrow: true,
+    title: () => `PARAMETRY TABORU
+      <button class="btn sm cykbtn" data-act="par-add" title="Dodaj serię. Usuwanie: Ctrl+Delete">＋ Dodaj wiersz</button>
+      <span class="sub syhint">👉 wpis w ostatnim wierszu (＋) dodaje serię · Ctrl+Del usuwa · Ctrl+Z cofa</span>`,
+    rows: () => [...parList(), NEW], cols: () => COLS,
+    rowCls: r => r._new ? 'newrow' : '',
+    cell: (r, c) => r._new ? { text: c.k === 'ser' ? '+' : '', cls: 'muted' } : { text: r[c.k] ?? '' },
+    setVal: (r, c, v) => { r[c.k] = String(v ?? '').replace(/\s+/g, ' ').trim(); },
+    newRow: () => { const r = { id: uid() }; PAR_K.forEach(k => r[k] = ''); parList().push(r); return r; },
+    resolve: r => (r && r.id && parList().find(x => x.id === r.id)) || r,
+    dropRow: r => { S.par = parList().filter(x => x !== r && x.id !== r.id); },
+    reAddRow: r => { if (!parList().some(x => x === r || x.id === r.id)) S.par.push(r); },
+    delRow: async r => { if (!r || r._new) return; if (!(await uiConfirm(`Usunąć wiersz ${r.ser || ''}? Ctrl+Z cofa.`))) return; const id = r.id; parStruct('Parametry taboru: usunięcie wiersza', () => { S.par = parList().filter(x => x.id !== id); }); },
+    ctxExtra: s => [{ sep: 1 }, { t: 'Usuń wiersz', k: 'Ctrl+Del', f: () => s.cfg.delRow(s.rows[s.sel.r]) }],
+  });
+  host.querySelector('[data-act="par-add"]')?.addEventListener('click', () => { const t = host.querySelector('tr.newrow td'); if (t) t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); else parStruct('Parametry taboru: nowy wiersz', () => { parList().push({ id: uid(), ser: '', msi: '', mst: '', mld: '', msl: '', dl: '', v: '' }); }); });
+  return sheet;
+}
 
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
@@ -12013,10 +12054,10 @@ const TUT = [
       'Usunięta Praca (D)/(C) nie wraca sama – nową utworzysz: prawy przycisk na zakładce → <b>＋ Utwórz Pracę (D/C) na następny miesiąc</b>.'],
     show: { view: 'grid', sel: '#sheettabs', text: 'Usuń zakładkę' } },
   { g: 'Sytuacja taborowa i liczniki', t: 'Oznaczenia pojazdów spalinowych (numery z tablicy)', ic: '🏷', kw: 'oznaczenia spalinowe numer pojazdu 60 sa136 sa133 sa137 sa138 36wehb pkm chojnice gdynia wykaz tablica karton',
-    s: ['Na dolnym pasku, w każdym miesiącu, jest zakładka <b>OZNACZENIA SPALINOWYCH</b> – mała tabelka: numer z wykazu i pojazd (np. <b>60 = SA136-007</b>), pojazdy z Gdyni i z Chojnic.',
+    s: ['Na dolnym pasku, w każdym miesiącu, jest zakładka <b>OZNACZENIA SA</b> – mała tabelka: numer z wykazu i pojazd (np. <b>60 = SA136-007</b>), pojazdy z Gdyni i z Chojnic.',
       'To jedna lista dla wszystkich miesięcy – zmiana w grudniu jest od razu w styczniu, lutym i dalej.',
       'Edytujesz jak w Excelu. Nowy pojazd: wpisz w ostatnim wierszu <b>＋</b> albo <b>＋ Dodaj wiersz</b>. Usuwanie: <b>Ctrl+Delete</b>. <b>Ctrl+Z</b> cofa.'],
-    show: { view: 'grid', sel: '#sheettabs', text: 'OZNACZENIA SPALINOWYCH' } },
+    show: { view: 'grid', sel: '#sheettabs', text: 'OZNACZENIA SA' } },
   { g: 'Arkusze', t: 'Wstążka jak w Excelu (Narzędzia główne, Wstawianie, Układ strony, Formuły, Dane, Recenzja, Widok)', ic: '🎀', kw: 'wstążka excel narzędzia główne wstawianie układ strony formuły dane recenzja widok wykres tabela przestawna sortuj filtr autosumowanie marginesy orientacja nagłówek stopka linie siatki powiększenie zablokuj okienka komentarze poprawność danych usuń duplikaty tekst jako kolumny',
     s: ['Kliknij <b>Aa Formatowanie</b> – pod paskiem pojawia się wstążka z kartami jak w Excelu: <b>Narzędzia główne, Wstawianie, Układ strony, Formuły, Dane, Recenzja, Widok</b>.',
       'Działa na każdej zakładce (Praca, PALIWO, PK+PH, Liczniki, Sytuacja, Oznaczenia) i w każdym miesiącu. Zaznacz komórki, potem wybierz polecenie z karty.',
@@ -12148,6 +12189,13 @@ const TUT = [
       'Kliknij <b>Zainstaluj</b>. Na pulpicie i w menu Start pojawi się ikonka z herbem POLREGIO: <b>Dyspozytor Trakcji PRS Gdynia</b>.',
       'Od teraz otwierasz program dwuklikiem na ikonkę – jak każdy program. Dane są te same, nic nie trzeba przenosić. Robisz to tylko raz.'],
     show: { view: 'grid', sel: '#btnFmt' } },
+  { g: 'Nowości', t: 'Parametry taboru – miejsca, masy, długość, prędkość', ic: '📋', kw: 'parametry taboru miejsca siedzące stojące masa długość prędkość seria en57 sa133 sa136 sa137 sa138 hybryda',
+    s: ['Na dolnym pasku, w każdym miesiącu, jest zakładka <b>PARAMETRY TABORU</b>.',
+      'Kliknij ją. Zobaczysz tabelkę: seria pojazdu, miejsca siedzące i stojące, masy, długość i prędkość maksymalna.',
+      'Żeby coś poprawić – kliknij komórkę dwa razy, wpisz i naciśnij <b>Enter</b>.',
+      'Nowa seria: wpisz ją w ostatnim wierszu ze znakiem <b>+</b>. Usunięcie wiersza: <b>Ctrl+Delete</b>. Pomyłka: <b>Ctrl+Z</b>.',
+      'Ta sama tabelka jest w każdym miesiącu – poprawka w jednym miesiącu jest widoczna wszędzie.'],
+    show: { view: 'grid', sel: '#sheettabs', text: 'PARAMETRY TABORU' } },
   { g: 'Nowości', t: 'Nowy rozkład jazdy z pliku Excel – jak wczytać i jak cofnąć', ic: '📅', kw: 'rozkład import wczytaj plik excel xlsx plan obiegi nowy rozkład cofnij przywróć kopia przed wczytaniem',
     s: ['Kliknij <b>Rozkład</b> i wybierz plik Excel z nowym planem. Poczekaj spokojnie – duży plik czyta się do pół minuty. Nie zamykaj i nie odświeżaj strony.',
       'Program czyta <b>tylko arkusze z rozkładem</b> (np. „PKM D”, „PKM C”, „SA”). Strony tytułowe, zasady, zapotrzebowanie i <b>ukryte stare arkusze</b> pomija sam.',
@@ -14376,7 +14424,7 @@ async function tabMoveCopyDlg(key) {
 }
 function tabCode(key) { // „Wyświetl kod” – dane zakładki (tylko podgląd, do skopiowania)
   const k0 = key[0], id = key.slice(2); let d;
-  if (k0 === 'p') d = S.prace.find(x => x.id === id); else if (k0 === 'f') d = (S.fuel || []).filter(f => String(f.date).startsWith(id)); else if (k0 === 'k') d = (S.pkph || {})[id]; else if (k0 === 'y') d = (S.sytu || {})[id]; else if (k0 === 'l') d = (S.lk || {})[id]; else if (k0 === 'o') d = S.ozn;
+  if (k0 === 'p') d = S.prace.find(x => x.id === id); else if (k0 === 'f') d = (S.fuel || []).filter(f => String(f.date).startsWith(id)); else if (k0 === 'k') d = (S.pkph || {})[id]; else if (k0 === 'y') d = (S.sytu || {})[id]; else if (k0 === 'l') d = (S.lk || {})[id]; else if (k0 === 'o') d = S.ozn; else if (k0 === 'q') d = S.par;
   const txt = JSON.stringify(d == null ? {} : d, null, 1);
   const ta = h('textarea', { class: 'inp', spellcheck: 'false', style: 'width:min(860px,90vw);height:60vh;font:12px Consolas,monospace;white-space:pre' }); ta.value = txt; if (protOn(key) || (typeof LIVE !== 'undefined' && LIVE.mode === 'view')) ta.readOnly = true;
   const close = () => ov.remove();
@@ -14393,7 +14441,7 @@ function tabHide(key) {
   toast(`Ukryto „${tabTitle(key)}” – prawy przycisk na zakładce → Odkryj… (Ctrl+Z cofa)`, 'ok');
 }
 function tabHiddenList(m) { return (S.hidTabs || []).filter(k => monthOfKey(k) === m); }
-function tabHidName(k) { if (k[0] === 'p') { const p = S.prace.find(x => x.id === k.slice(2)); return p ? p.name : 'Praca'; } return ({ f: 'PALIWO ', o: 'OZNACZENIA SPALINOWYCH ', k: 'PK+PH ' }[k[0]] || '') + monName(k.slice(2, 9)); }
+function tabHidName(k) { if (k[0] === 'p') { const p = S.prace.find(x => x.id === k.slice(2)); return p ? p.name : 'Praca'; } return ({ f: 'PALIWO ', o: 'OZNACZENIA SA ', q: 'PARAMETRY TABORU ', k: 'PK+PH ' }[k[0]] || '') + monName(k.slice(2, 9)); }
 function tabUnhideMenu(key, x, y) { const L = tabHiddenList(monthOfKey(key)); if (!L.length) { toast('W tym miesiącu nie ma ukrytych zakładek', 'ok'); return; } showContext(x, y, [{ hd: 'Odkryj zakładkę' }, ...L.map(k => ({ t: '↺ ' + tabHidName(k), f: () => tabRestore(k) }))]); }
 async function tabInsertDlg(key) {
   const m = monthOfKey(key);
@@ -14635,8 +14683,8 @@ function tabCodeApply(key, val, old) {
   if (k0 === 'f') { if (!Array.isArray(d) || d.some(f => !f || typeof f !== 'object' || !String(f.date || '').startsWith(id))) { toast('Kod PALIWA musi być listą wpisów z datą z tego miesiąca', 'warn'); return false; } return tabUndoable(lbl, () => { S.fuel = (S.fuel || []).filter(f => !String(f.date).startsWith(id)).concat(d); }) !== false; }
   if (k0 === 'k') { if (!d || typeof d !== 'object') return false; return tabUndoable(lbl, () => { S.pkph = { ...(S.pkph || {}), [id]: d }; }) !== false; }
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return false; }
-  const box = k0 === 'y' ? 'sytu' : k0 === 'l' ? 'lk' : k0 === 'o' ? 'ozn' : null; if (!box || !d || typeof d !== 'object' || (k0 === 'o' && !Array.isArray(d))) { toast('Nieprawidłowy kod tej zakładki', 'warn'); return false; }
-  const get = () => k0 === 'o' ? S.ozn : (S[box] || {})[id], put = v => { if (k0 === 'o') { if (v == null) delete S.ozn; else S.ozn = v; } else { const B = { ...(S[box] || {}) }; if (v == null) delete B[id]; else B[id] = v; S[box] = B; } MECH.invalidate(); renderAll(); save(); };
+  const box = k0 === 'y' ? 'sytu' : k0 === 'l' ? 'lk' : k0 === 'o' ? 'ozn' : k0 === 'q' ? 'par' : null; if (!box || !d || typeof d !== 'object' || ((k0 === 'o' || k0 === 'q') && !Array.isArray(d))) { toast('Nieprawidłowy kod tej zakładki', 'warn'); return false; }
+  const get = () => k0 === 'o' ? S.ozn : k0 === 'q' ? S.par : (S[box] || {})[id], put = v => { if (k0 === 'o' || k0 === 'q') { const kk = k0 === 'o' ? 'ozn' : 'par'; if (v == null) delete S[kk]; else S[kk] = v; } else { const B = { ...(S[box] || {}) }; if (v == null) delete B[id]; else B[id] = v; S[box] = B; } MECH.invalidate(); renderAll(); save(); };
   const prev = JSON.parse(JSON.stringify(get() == null ? null : get())); try { put(d); } catch (e) { try { put(prev); } catch (e2) { } toast('Nie można zastosować: ' + e.message, 'warn'); return false; }
   undoStack.push({ label: lbl, custom: true, undo: () => put(prev), redo: () => put(d) }); redoStack.length = 0; toast('Zastosowano zmiany (Ctrl+Z cofa)', 'ok'); return true;
 }
