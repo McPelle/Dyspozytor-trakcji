@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="08fe0cc4fb06">
+<head><meta name="app-ver" content="8b6f94fbfa79">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -850,6 +850,47 @@ td.sylc .sycnt { margin-left: 14px; font-weight: 500; font-size: .8em; color: #5
 .sytabs .syd.sylk{color:#7c3aed;border-color:#ddd6fe;white-space:nowrap}
 .sytabs .syd.sylk.on{background:#7c3aed;border-color:#7c3aed;color:#fff;box-shadow:0 2px 6px rgba(124,58,237,.35)}
 .sytabs .sysep{flex:0 0 1px;align-self:stretch;background:#c7d2fe;margin:0 8px}
+
+/* ====== TRYB PROSTY ====== */
+/* .smore/.shelp widoczne w obu trybach – z menu „Więcej” można wrócić do trybu prostego */
+body.simple .adv { display: none !important; }
+body.simple .top .live, body.simple .nav .tab kbd { display: none !important; }
+body.simple .toolbar .btn.sm, body.simple .nav .btn.sm { font-size: 14px; padding: 6px 12px; }
+body.simple .nav .tab { font-size: 16px; }
+body.simple .smore { font-weight: 700; }
+body.simple .shelp { background: #1565c0; color: #fff; border-color: #0d47a1; font-weight: 700; }
+.shelpdlg { max-width: 640px; font-size: 16px; }
+.shelpdlg h2 { margin: 0 0 12px; }
+.shelpdlg details { border: 1px solid #ccd; border-radius: 8px; margin: 6px 0; padding: 8px 12px; background: #fff; }
+.shelpdlg summary { cursor: pointer; font-weight: 700; font-size: 17px; }
+.shelpdlg p { margin: 8px 0 2px; line-height: 1.45; }
+
+/* pasek formuły */
+.fxbar { display: flex; align-items: center; gap: 0; background: #fff; border-bottom: 1px solid #c8cdd6; height: 30px; font-size: 14px; }
+.fxname { min-width: 70px; padding: 0 10px; border-right: 1px solid #c8cdd6; font-weight: 700; color: #333; text-align: center; cursor: pointer; line-height: 30px; }
+.fxf { padding: 0 10px; font-style: italic; font-weight: 700; color: #777; border-right: 1px solid #c8cdd6; line-height: 30px; }
+.fxinp { flex: 1; border: 0; outline: 0; padding: 0 10px; font-size: 15px; height: 28px; font-family: inherit; background: transparent; }
+.fxinp:focus { background: #fffde7; }
+.fxinp.ro { color: #666; }
+/* suwak powiększenia */
+.zoomsl { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; }
+.zoomsl button { border: 0; background: transparent; font-size: 15px; font-weight: 700; cursor: pointer; padding: 0 4px; color: inherit; }
+.zoomsl input { width: 110px; height: 14px; }
+.zoomsl b { min-width: 40px; text-align: right; }
+
+body.simple #pracaInfo { font-weight: 800; font-size: 14px; color: #fff; opacity: 1; letter-spacing: .2px; }
+
+/* ====== Rozkład (Praca): jednolity szary pasek tytułu na całą szerokość – bez podziału kolorami ====== */
+.grid:not(.ss) thead th.title, .grid:not(.ss) thead th.title.fz { background: #d8d8d8 !important; background-image: none !important; color: #006600; text-align: left; padding-left: 12px !important; white-space: nowrap; overflow: visible; }
+.grid:not(.ss) thead th.title.fz { border-right-color: #d8d8d8 !important; }
+.grid:not(.ss) thead th.title.tcont { border-left-color: #d8d8d8 !important; }
+/* nagłówki kolumn rozkładu – jeden kolor po lewej (zamrożone) i po prawej, bez cienia na granicy */
+.grid:not(.ss) thead tr.h1 th:not([class*="dw"]):not(.title):not(.colsel):not(.colhl), .grid:not(.ss) thead th.fz:not(.title):not(.colsel):not(.colhl) { background: #d8d8d8 !important; background-image: none !important; }
+#gridwrap .fzpane { box-shadow: none !important; }
+.grid thead th.title span.tunit { color: #444 !important; font-weight: 800; }
+body.simple .grid.ss th.title .sub { font-size: 13px !important; font-weight: 600; }
+.grid.ss thead th .ssfm { color: #d4001a; font-size: 12px; }
+body.simple #btnPlanEdit.on { display: inline-flex !important; }
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1295,23 +1336,25 @@ body.offline #offBadge{display:block}
         <button class="btn sm" onclick="undoRedo(false)" title="Cofnij (Ctrl+Z)">↶ Cofnij</button>
         <button class="btn sm" onclick="undoRedo(true)" title="Ponów (Ctrl+Y)">↷ Ponów</button>
         <span class="sep"></span>
-        <button class="btn sm" onclick="fillObieg()" title="Ctrl+Enter">Wypełnij obieg</button>
+        <button class="btn sm adv" onclick="fillObieg()" title="Ctrl+Enter">Wypełnij obieg</button>
         <button class="btn sm" onclick="copyPrevDay()" title="Ctrl+Shift+D">Z dnia poprzedniego</button>
-        <button class="btn sm" onclick="acceptProposals()" title="Stan z ostatniego dnia poprzedniej Pracy EZT + SA">Zatwierdź propozycje</button>
+        <button class="btn sm adv" onclick="acceptProposals()" title="Stan z ostatniego dnia poprzedniej Pracy EZT + SA">Zatwierdź propozycje</button>
         <span class="sep"></span>
         <button class="btn sm" onclick="toggleTag('PALIWO')" title="Alt+P">⛽ PALIWO</button>
-        <button class="btn sm" onclick="toggleTag('PK+PM')" title="Alt+K">PK+PM</button>
+        <button class="btn sm adv" onclick="toggleTag('PK+PM')" title="Alt+K">PK+PM</button>
         <button class="btn sm" onclick="toggleTag('NAPRAWA')" title="Alt+N">NAPRAWA</button>
         <span class="sep"></span>
-        <button class="btn sm" id="btnPlanEdit" onclick="togglePlanEdit()" title="Ctrl+E">✎ Edycja rozkładu</button>
+        <button class="btn sm adv" id="btnPlanEdit" onclick="togglePlanEdit()" title="Ctrl+E">✎ Edycja rozkładu</button>
         <button class="btn sm" onclick="openSearch()" title="Ctrl+F">Szukaj</button>
-        <button class="btn sm pri" onclick="exportExcel()" title="Ctrl+S">Eksport Excel</button>
+        <button class="btn sm pri" onclick="exportExcel()" title="Ctrl+S">💾 Zapisz do Excela</button>
+        <button class="btn sm smore" onclick="simpleMore(event)" title="Pozostałe polecenia">⋯ Więcej</button>
         <button class="btn sm" id="btnFmt" onclick="fmtToggleBar()" title="Pokaż/ukryj wstążkę formatowania (Ctrl+F1)">Aa Formatowanie</button>
-        <span class="fsz" title="Wielkość czcionki rozkładu (Alt+− / Alt++)"><button class="btn sm" onclick="setGfs(-1)">A−</button><b id="fsVal">100%</b><button class="btn sm" onclick="setGfs(1)">A+</button></span>
+        <span class="fsz adv" title="Wielkość czcionki rozkładu (Alt+− / Alt++)"><button class="btn sm" onclick="setGfs(-1)">A−</button><b id="fsVal">100%</b><button class="btn sm" onclick="setGfs(1)">A+</button></span>
         <div style="flex:1"></div>
-        <span class="legend"><span><i style="background:#ebf1de"></i>kurs</span><span><i style="background:#fff;border:1px solid #7030a0"></i><span style="color:#7030a0">przejazd PW</span></span><span><i style="background:repeating-linear-gradient(135deg,#eee 0 3px,#ddd 3px 6px)"></i>nie kursuje</span><span><i style="box-shadow:inset 0 0 0 2px #c62828"></i>konflikt</span></span>
+        <span class="legend adv"><span><i style="background:#ebf1de"></i>kurs</span><span><i style="background:#fff;border:1px solid #7030a0"></i><span style="color:#7030a0">przejazd PW</span></span><span><i style="background:repeating-linear-gradient(135deg,#eee 0 3px,#ddd 3px 6px)"></i>nie kursuje</span><span><i style="box-shadow:inset 0 0 0 2px #c62828"></i>konflikt</span></span>
       </div>
       <div class="toolbar fmtbar" id="fmtBar"></div>
+      <div class="fxbar" id="fxBar"><span class="fxname" id="fxName" title="Adres aktywnej komórki – wpisz np. N12 albo numer pociągu i Enter (jak „Przejdź do”)">A1</span><span class="fxf">fx</span><input id="fxInp" class="fxinp" spellcheck="false" title="Zawartość komórki – można tu poprawić wpis i zatwierdzić Enterem (Esc – anuluj)"></div>
       <div id="gridwrap" class="gridwrap" tabindex="0"></div>
       <div id="sheethost" class="sheethost"></div>
       <div id="sheettabs" class="sheettabs"></div>
@@ -1329,7 +1372,7 @@ body.offline #offBadge{display:block}
       <div class="list" id="issList" tabindex="0"></div>
     </aside>
   </main>
-  <footer class="status"><span class="info" id="stInfo"></span><span id="stSel"></span><span id="cloudInd" class="cloudind"></span><span id="saveInd" onclick="showBackups()" title="Kopie zapasowe – kliknij, aby przywrócić lub zrobić kopię" style="cursor:pointer"></span><span>F1 pomoc · Ctrl+K polecenia</span></footer>
+  <footer class="status"><span class="info" id="stInfo"></span><span id="stSel"></span><span id="cloudInd" class="cloudind"></span><span id="saveInd" onclick="showBackups()" title="Kopie zapasowe – kliknij, aby przywrócić lub zrobić kopię" style="cursor:pointer"></span><span class="adv">F1 pomoc · Ctrl+K polecenia</span><span class="zoomsl" id="zoomSl" title="Powiększenie arkusza (jak w Excelu)"><button onclick="setGfs(-1)">−</button><input type="range" id="zoomR" min="65" max="150" step="5"><button onclick="setGfs(1)">+</button><b id="zoomV">100%</b></span></footer>
 </div>
 <div id="toasts" class="toasts"></div>
 <div id="print"></div>
@@ -5976,11 +6019,11 @@ function renderGrid(keepScroll = true) {
   // wiersz 0: tytuł + dni tygodnia
   const nfz = G.cols.filter(c => !c.date).length;
   const fzW = G.cols.filter(c => c.fz).reduce((a, c) => a + c.w, 0);
-  const nfzc = G.cols.filter(c => c.fz).length, ttl = `PRACA EZT + SA ${esc(S.settings.jednostka)} „${esc(p.name.replace(/\s\d{4}\s/, ' ').replace(/ \d{4}/, ''))}” ${p.from.slice(0, 4)}r. <span style="font:400 12px Segoe UI;color:#555">· ${plDate(p.from)}–${plDate(p.to)} · ${esc(CAL_LABEL[p.cal])}</span>`;
+  const nfzc = G.cols.filter(c => c.fz).length, ttl = `<span class="tunit">${esc(S.settings.jednostka)}</span> · PRACA EZT + SA „${esc(p.name.replace(/\s\d{4}\s/, ' ').replace(/ \d{4}/, ''))}” ${p.from.slice(0, 4)}r. <span style="font:400 12px Segoe UI;color:#555">· ${plDate(p.from)}–${plDate(p.to)} · ${esc(CAL_LABEL[p.cal])}</span>`;
   html += nfz > nfzc
-    ? `<tr class="h0"><th class="title fz" colspan="${nfzc}" style="left:0">${esc(S.settings.jednostka)}</th><th class="title" colspan="${nfz - nfzc}" style="text-align:left">${ttl}</th>`
-    : `<tr class="h0"><th class="title fz" colspan="${nfzc}" style="left:0"><span style="color:#1b7a1b">${esc(S.settings.jednostka)}</span> · ${ttl}</th>`;
-  fzh += `<tr class="h0"><th class="title fz" colspan="${nfzc}"><span style="color:#1b7a1b">${esc(S.settings.jednostka)}</span>${nfz > nfzc ? '' : ' · ' + ttl}</th></tr><tr class="h1">`;
+    ? `<tr class="h0"><th class="title fz" colspan="${nfzc}" style="left:0">${ttl}</th><th class="title tcont" colspan="${nfz - nfzc}"></th>`
+    : `<tr class="h0"><th class="title fz" colspan="${nfzc}" style="left:0">${ttl}</th>`;
+  fzh += `<tr class="h0"><th class="title fz" colspan="${nfzc}">${ttl}</th></tr><tr class="h1">`;
   const xfB = (c, ci) => (typeof XF !== 'undefined' && XF.on) ? `<b class="xfbtn${XF.f[c.k] ? ' on' : ''}" data-ci="${ci}" title="Filtr kolumny">${XF.f[c.k] ? '⧩' : '⏷'}</b>` : '';
   FZ.forEach(([c, ci]) => { fzh += `<th class="fz" data-hc="${ci}" rowspan="2">${esc(c.t)}${c.plan && G.planEdit ? ' ✎' : ''}${xfB(c, ci)}</th>`; });
   fzh += '</tr><tr class="h2"></tr></thead><tbody>';
@@ -6138,7 +6181,7 @@ function startEdit(initial, opts = {}) {
   if (col.date && !val && propOn(row.ob, row.r.uid, col.date) && opts.acceptProp) val = row.ob.prop.v;
   inp.value = initial != null ? initial : val;
   wrap.append(inp); inp.focus();
-  if (initial == null) inp.select(); else inp.setSelectionRange(inp.value.length, inp.value.length);
+  if (initial == null && opts.selAll) inp.select(); else inp.setSelectionRange(inp.value.length, inp.value.length);
   G.ed = { pid: p.id, single: !!opts.single, inp, row, col, orig: val, ac: null, acIdx: -1, acItems: [], quick: initial != null, t0: performance.now() };
   inp.addEventListener('input', () => acUpdate());
   if (initial != null && typeof draftWrite === 'function') draftWrite();
@@ -6576,7 +6619,7 @@ function gridKey(ev) {
   if (ev.altKey && (k === '-' || k === '_' || k === '=' || k === '+')) { ev.preventDefault(); setGfs(k === '-' || k === '_' ? -1 : 1); return; }
   if (k === 'Enter' && ev.altKey) { ev.preventDefault(); const c = G.cols[G.sel.c]; if (c && (c.k === 'm1' || c.k === 'm2')) startEdit(null, { single: true }); else toast('Alt+Enter – maszynista tylko w tym jednym kursie: ustaw kursor w kolumnie MASZYNISTA', 'warn'); return; }
   if (k === 'Enter' && ctrl) { ev.preventDefault(); fillObieg(); return; }
-  if (k === 'Enter' || k === 'F2') { ev.preventDefault(); if (k === 'Enter' && sh) { moveCursor(-1, 0); return; } startEdit(null, { acceptProp: true }); return; }
+  if (k === 'Enter' || k === 'F2') { ev.preventDefault(); if (k === 'Enter' && sh) { moveCursor(-1, 0); return; } startEdit(null, { acceptProp: true, selAll: k === 'Enter' }); return; }
   if (k === 'Delete' || k === 'Backspace') { ev.preventDefault(); clearSel(); return; }
   if (k === 'Escape') { G.sel.ar = G.sel.r; G.sel.ac = G.sel.c; paintSel(); return; }
   if (ctrl && !ev.altKey) {
@@ -6858,9 +6901,9 @@ function pkUndo(label, fn, redraw) {
 class SimpleSheet {
   _paint() { const A = SimpleSheet.active && SimpleSheet.active !== this && SimpleSheet.active.cfg && this.cfg && SimpleSheet.active.cfg.name === this.cfg.name && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected ? SimpleSheet.active : this; if (A.wrap && !A.wrap.isConnected && SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected) { if (typeof renderSheet === 'function') renderSheet(); return; } A.render(); if (A.cfg.after) A.cfg.after(); }
   constructor(host, cfg) { SimpleSheet.active = this; this.host = host; this.cfg = cfg; this.sel = { r: 0, c: 0, ar: 0, ac: 0 }; this.ed = null; this.build(); }
-  fmtKey(row, col) { return `s|${this.cfg.fmtName || this.cfg.name}|${row.id ?? row.uid ?? this.rows.indexOf(row)}|${col.k}`; }
-  get rows() { return this.cfg.rows(); }
-  get cols() { return this.cfg.cols(); }
+  fmtKey(row, col) { return `s|${this.cfg.fmtName || this.cfg.name}|${row.id ?? row.uid ?? this.cfg.rows().indexOf(row)}|${col.k}`; }
+  get rows() { const all = this.cfg.rows(); return typeof ssViewRows === 'function' ? ssViewRows(this, all) : all; }
+  get cols() { const all = this.cfg.cols(); return typeof ssViewCols === 'function' ? ssViewCols(this, all) : all; }
   build() {
     this.host.innerHTML = ''; this.wrap = h('div', { class: 'gridwrap ss', tabindex: '0' }); this.host.append(this.wrap);
     this.hbar = this.hbarTop = null; this.host.style.flexDirection = this.cfg.hbar ? 'column' : '';
@@ -6946,9 +6989,10 @@ class SimpleSheet {
     if (td.offsetTop - head < w.scrollTop) w.scrollTop = td.offsetTop - head; else if (td.offsetTop + td.offsetHeight > w.scrollTop + w.clientHeight) w.scrollTop = td.offsetTop + td.offsetHeight - w.clientHeight;
     if (!this.cols[this.sel.c].fz) { if (td.offsetLeft - fzW < w.scrollLeft) w.scrollLeft = td.offsetLeft - fzW; else if (td.offsetLeft + td.offsetWidth > w.scrollLeft + w.clientWidth) w.scrollLeft = td.offsetLeft + td.offsetWidth - w.clientWidth; }
   }
-  val(row, col) { const x = this.cfg.cell(row, col) || {}; return x.raw != null ? x.raw : (x.text ?? ''); }
+  val(row, col) { if (!row || !col) return ''; const x = this.cfg.cell(row, col) || {}; return x.raw != null ? x.raw : (x.text ?? ''); }
   canEdit(row, col) { return !(this.cfg.readonly && this.cfg.readonly(row, col)); }
   set(changes, label) { // changes: [{row, col, v}]
+    changes = (changes || []).filter(x => x && x.row && x.col);
     if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return 0; } 
     let ch = changes.filter(x => this.canEdit(x.row, x.col) && !(x.row._new && (x.v === '' || x.v == null))); if (!ch.length) return 0;
     // wpis w wierszu „+” tworzy nowy rekord (jeden na każdy wiersz nowego wpisu)
@@ -6990,9 +7034,10 @@ class SimpleSheet {
       if (!q && !isList) return;
       const pre = q ? src.filter(x => norm(x.v).startsWith(q) || norm(x.v).split(/\s+/).some(w => w.startsWith(q))) : null;
       let items = q ? (pre.length ? pre : src.filter(x => norm(x.v).includes(q) || norm(x.n || '').includes(q))) : src.slice();
+      if (/^\d+$/.test(q)) { const ex = src.find(x => /^\d+$/.test(String(x.v)) && +x.v === +q); if (ex) items = [ex, ...items.filter(x => x !== ex)]; }
       items = items.slice(0, isList ? 400 : 10);
       if (!items.length || (!isList && items.length === 1 && norm(items[0].v) === q)) return;
-      this.ed.items = items; const cur = items.findIndex(x => norm(x.v) === norm(inp.value)); this.ed.i = cur >= 0 ? cur : 0;
+      this.ed.items = items; const cur = items.findIndex(x => norm(x.v) === norm(inp.value) || (/^\d+$/.test(inp.value.trim()) && /^\d+$/.test(String(x.v)) && +x.v === +inp.value.trim())); this.ed.i = cur >= 0 ? cur : 0;
       const ac = h('div', { class: 'ac' + (isList ? ' ddl' : ''), style: `left:${inp.style.left};top:${parseFloat(inp.style.top) + tr.height}px;min-width:${Math.max(tr.width, 160)}px` });
       ac.addEventListener('mousedown', ev => { ev.preventDefault(); ev.stopPropagation(); inp.focus(); }); // pasek przewijania listy nie zamyka edycji
       const paint = () => {
@@ -7028,7 +7073,7 @@ class SimpleSheet {
     if (move) { let nc = this.sel.c + move[1]; const row = this.rows[this.sel.r + move[0]]; if (move[1] && row) while (nc > 0 && nc < this.cols.length - 1 && !this.canEdit(row, this.cols[nc])) nc += move[1]; this.setSel(this.sel.r + move[0], nc); } else this.paint();
   }
   cancel() { const e = this.ed; if (!e) return; this.ed = null; e.inp.remove(); e.ac && e.ac.remove(); this.wrap.focus({ preventScroll: true }); }
-  cells() { const { r0, r1, c0, c1 } = this.rect(); const o = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) o.push({ row: this.rows[r], col: this.cols[c], r, c }); return o; }
+  cells() { const { r0, r1, c0, c1 } = this.rect(); const o = []; const RR = this.rows, CC = this.cols; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { if (!RR[r] || !CC[c]) continue; o.push({ row: RR[r], col: CC[c], r, c }); } return o; }
   tsv() { const { r0, r1, c0, c1 } = this.rect(); const L = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) a.push(this.val(this.rows[r], this.cols[c])); L.push(a.join('\t')); } return L.join('\n'); }
   paste(t) {
     if (t == null || !String(t).replace(/[\r\n\t]/g, '').trim()) { toast('Schowek jest pusty – nic nie wklejono', 'warn'); return; }
@@ -7127,7 +7172,7 @@ function renderSheetTabs() {
     bar.append(h('button', { class: `stab ${t.kind}${t.key === cur ? ' on' : ''}`, title: t.title + '  (Alt+PgUp / Alt+PgDn)', onclick: () => openTab(t.key), html: `<span class="stab-ic">${icon(ic[t.kind], 13)}</span>${esc(t.t)}` })); }
   if (!syDone) bar.append(syBtn());
   sytuDayStrip(onSy, syT, cur, lkT);
-  bar.append(h('span', { class: 'muted', style: 'margin-left:auto;padding:0 10px;font-size:11px' }, 'Alt+PgUp / Alt+PgDn – poprzednia / następna zakładka'));
+  bar.append(h('span', { class: 'muted adv', style: 'margin-left:auto;padding:0 10px;font-size:11px' }, 'Alt+PgUp / Alt+PgDn – poprzednia / następna zakładka'));
 }
 const SY_LAST = {};
 function sytuOpenMonth(m) {
@@ -7167,6 +7212,7 @@ function renderSheet() {
   const key = curTabKey(); renderSheetTabs();
   const isP = key.startsWith('p:');
   $('#gridwrap').style.display = isP ? '' : 'none'; $('#gridTools').style.display = isP ? '' : 'none';
+  if (!isP) { const si = $('#stInfo'); if (si) si.innerHTML = ''; }
   $('#sheethost').style.display = isP ? 'none' : 'flex';
   if (typeof XL !== 'undefined' && XL.fill && !isP) XL.fill.style.display = 'none';
   if (isP) { renderGrid(); $('#gridwrap').focus({ preventScroll: true }); return; }
@@ -7248,7 +7294,7 @@ function renderFuelSheet(m) {
   ];
   const sheet = new SimpleSheet(left, {
     name: 'Paliwo ' + monName(m),
-    title: () => `EWIDENCJA PALIWA ${monName(m)} ${m.slice(0, 4)}r. <span style="font:400 12px Segoe UI;color:#555">· ${esc(S.settings.jednostka)} · wpis w ostatnim wierszu dodaje tankowanie · Ctrl+Del usuwa wiersz</span>`,
+    title: () => `EWIDENCJA PALIWA ${monName(m)} ${m.slice(0, 4)}r. <span style="font:400 12px Segoe UI;color:#555">· ${esc(S.settings.jednostka)} · wpis w ostatnim wierszu dodaje tankowanie · Ctrl+Del usuwa wiersz</span> ${fmtBtnHtml()}`,
     rows: () => [...recs(), NEW], cols: () => COLS,
     rowCls: (r, ri) => { if (r._new) return 'newrow'; const L = recs(); const i = L.indexOf(r); const prev = L[i - 1]; const di = [...new Set(L.map(x => x.date))].indexOf(r.date); return (!prev || prev.date !== r.date ? 'first ' : '') + (di % 2 ? 'obB' : 'obA') + ` fd dw${dow(r.date)}${isHol(r.date) ? ' hd' : ''}`; },
     readonly: (r, c) => c.k === 'ob' || c.k === 'jm' || c.k === 'sl' || c.k === 'dsum',
@@ -7338,9 +7384,9 @@ function renderPkphSheet(m) {
   const sheet = new SimpleSheet(host, {
     name: 'PK+PH ' + monName(m), fmtName: 'PK+PH ' + m,
     title: () => { const t0 = todayIso(), t2 = addDays(t0, 2); const near = []; for (const f of S.fleet) { const F = MECH.forecast(f.id); for (const t of ['P1', 'P2', 'PH']) { const d = F.next[t]; if (d && d <= t2) near.push({ id: f.id, t, d, late: (F.by[d] || []).some(x => x.k === 'late' && x.typ === t) }); } } near.sort((a, b) => a.d.localeCompare(b.d));
-      return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} <button class="btn sm cykbtn" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> ${kmpkSumHtml(at)} <span class="sub">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
+      return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> ${kmpkSumHtml(at)} <span class="sub">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
     rows: () => pkRows(), cols: () => COLS,
-    rowCls: (r, ri) => { const L = pkRows(); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (MECH.avail(r.id, at) === 'CH' ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + ' obA'; },
+    rowCls: (r, ri) => { const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (MECH.avail(r.id, at) === 'CH' ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + ' obA'; },
     readonly: (r, c) => !(c.date || c.k === 'uw' || c.k === 'baza' || c.k === 'lic'),
     resolve: r => (r && r.id && MECH.veh(r.id)) || r,
     oldVal: (r, c) => c.k === 'lic' ? JSON.stringify({ lic: r.lic ?? null, licData: r.licData ?? null }) : c.date && kmpkVeh(r) ? JSON.stringify({ kv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', corr: kCorr(r.id, c.date) }) : null,
@@ -7378,7 +7424,7 @@ function renderPkphSheet(m) {
         if (kmpkVeh(r)) { if (sv0 === '') kmpkSetCorr(r.id, c.date, null); else if (/^\d[\d\s]*([.,]\d+)?$/.test(sv0)) { const n = parseFloat(sv0.replace(/\s/g, '').replace(',', '.')); kmpkSetCorr(r.id, c.date, Math.round(n)); MECH.invalidate(); return; } }
         v = String(v).toUpperCase().trim(); if (v === 'PK') v = 'P1'; if (v === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } if (v === 'CH' || v === 'X') { MECH.setAvailDay(r.id, c.date, v === 'CH' ? 'CH' : 'X'); delete row[+c.date.slice(8)]; } else { if (v) row[+c.date.slice(8)] = v; else if (row[+c.date.slice(8)]) delete row[+c.date.slice(8)]; else { if (S.avail && S.avail[r.id]) delete S.avail[r.id][c.date]; } } MECH.invalidate(); }
       else if (c.k === 'lic') { const sv = String(v); if (/^\{"lic"/.test(sv)) { try { const o = JSON.parse(sv); if (o.lic == null) delete r.lic; else r.lic = o.lic; if (o.licData == null) delete r.licData; else r.licData = o.licData; } catch (e) { } MECH.invalidate(); return; }
-        const n = parseFloat(sv.replace(/\s/g, '').replace(',', '.')); if (sv.trim() === '' || !isFinite(n)) return; r.lic = Math.round(n); r.licData = addDays(todayIso(), -1); MECH.invalidate(); } // stan na rano: dzisiejsze km z obiegów doliczają się
+        const n = parseFloat(sv.replace(/\s/g, '').replace(',', '.')); if (sv.trim() === '') return; if (!isFinite(n)) { toast(`Licznik ${r.id}: wpisz liczbę km, np. 245532`, 'warn'); return; } r.lic = Math.round(n); r.licData = addDays(todayIso(), -1); MECH.invalidate(); } // stan na rano: dzisiejsze km z obiegów doliczają się
       else if (c.k === 'baza') { if (!String(v).trim()) return; const map = { G: 'GD', GD: 'GD', GDYNIA: 'GD', C: 'CH', CH: 'CH', CHOJNICE: 'CH', X: 'X', W: 'X', UTK: 'UTK' }; const b = map[String(v).toUpperCase()] || 'GD'; if (b === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } MECH.setBase(r.id, b, at); }
       else r[c.k] = v;
     },
@@ -7750,13 +7796,16 @@ function xlCellFmt(cell, TH, noBold) { const o = {}; const fl = cell && cell.fil
 /* ---- wspólny wygląd wierszy (jak PK+PH) ---- */
 const syAv = (r, day) => r.f ? MECH.avail(r.id, day) : 'GD';
 const syLoc = av => av === 'CH' ? ' loc-CH' : av === 'X' || av === 'UTK' ? ' loc-X' : ' loc-GD';
+/* przycisk „Aa Formatowanie” – w każdej zakładce (Praca, PALIWO, PK+PH, Sytuacja, Liczniki) */
+function fmtBtnHtml() { return `<button class="btn sm cykbtn btnfmt2${S.settings.fmtHide ? '' : ' on'}" onmousedown="event.preventDefault()" onclick="fmtToggleBar()" title="Pokaż / schowaj pasek formatowania: kolory, czcionka, pogrubienie, obramowania (Ctrl+F1)">Aa Formatowanie</button>`; }
 function sytuTitleBtns(key, extra) {
-  return `<button class="btn sm cykbtn" data-act="sy-new" title="Nowa zakładka sytuacji na następny dzień – kopia ostatniej (jak kopiowanie arkusza w Excelu)">＋ Sytuacja</button>
-    <button class="btn sm cykbtn" data-act="lk-new" title="Nowa zakładka liczników (km, motogodziny na godz. 6:00) – raz w miesiącu">＋ Liczniki</button>${extra || ''}
+  return `<button class="btn sm cykbtn adv" data-act="sy-new" title="Nowa zakładka sytuacji na następny dzień – kopia ostatniej (jak kopiowanie arkusza w Excelu)">＋ Sytuacja</button>
+    <button class="btn sm cykbtn adv" data-act="lk-new" title="Nowa zakładka liczników (km, motogodziny na godz. 6:00) – raz w miesiącu">＋ Liczniki</button>${extra || ''}
     <button class="btn sm cykbtn" data-act="sy-imp" title="Wczytaj plik Excel z sytuacją taborową / licznikami – tylko nasze jednostki">📥 Wczytaj z Excela</button>
     <button class="btn sm cykbtn pri" data-act="sy-dl" title="Pobierz na komputer (np. na pulpit) jako PDF albo Excel – ta zakładka albo cały miesiąc (wszystkie sytuacje + liczniki), np. do wysłania mailem">⬇ Pobierz PDF / Excel</button>
     <button class="btn sm cykbtn" data-act="sy-print" title="Drukuj tę zakładkę na jednej stronie A4 pionowo (Ctrl+P)">🖨 Drukuj A4</button>
-    <button class="btn sm cykbtn" data-act="sy-del" data-key="${key}" title="Usuń tę zakładkę (Ctrl+Z przywraca)">🗑</button>`;
+    <button class="btn sm cykbtn" data-act="sy-del" data-key="${key}" title="Usuń tę zakładkę (Ctrl+Z przywraca)">🗑</button>
+    ${fmtBtnHtml()}`;
 }
 function renderSytuSheet(day) {
   const host = $('#sheethost'); host.innerHTML = ''; const prev = sytuPrev(day); const nd = addDays(day, 1);
@@ -7782,7 +7831,7 @@ function renderSytuSheet(day) {
       ${sytuTitleBtns(key)}
       <span class="sub">szare = podpowiedź – Alt+P wpisuje</span>`,
     rows: () => sytuRows(day), cols: () => COLS,
-    rowCls: (r, ri) => { const L = sytuRows(day); const p = L[ri - 1]; return 'pkr syr' + (r.lbl ? ' sylbl' : (r.hala ? ' syh' : '') + syLoc(syAv(r, day))) + (p && p.lbl ? ' afl' : ''); },
+    rowCls: (r, ri) => { const L = ssVis(sytuRows(day)); const p = L[ri - 1]; return 'pkr syr' + (r.lbl ? ' sylbl' : (r.hala ? ' syh' : '') + syLoc(syAv(r, day))) + (p && p.lbl ? ' afl' : ''); },
     readonly: (r, c) => !!r.lbl || c.k === 'lp' || c.k === 'ser' || c.k === 'nr',
     cell: (r, c) => {
       if (r.lbl) return c.k === 'lp' ? { html: sylLblHtml('y', r), cls: 'sylc', title: 'Kliknij ▾/▸ (albo Enter) – zwiń / rozwiń grupę' } : { text: '' };
@@ -7833,7 +7882,7 @@ function renderLkSheet(d) {
       ${sytuTitleBtns(key)}
       <span class="sub">szare = podpowiedź – Alt+P wpisuje</span>`,
     rows: () => lkRows(d), cols: () => COLS,
-    rowCls: (r, ri) => { const R = lkRows(d); const p = R[ri - 1]; return 'pkr syr' + (r.lbl ? ' sylbl' : syLoc(syAv(r, d))) + (p && p.lbl ? ' afl' : ''); },
+    rowCls: (r, ri) => { const R = ssVis(lkRows(d)); const p = R[ri - 1]; return 'pkr syr' + (r.lbl ? ' sylbl' : syLoc(syAv(r, d))) + (p && p.lbl ? ' afl' : ''); },
     readonly: (r, c) => !!r.lbl || c.k === 'lp' || c.k === 'veh' || lkNoMg(r, c.k),
     cell: (r, c) => {
       if (r.lbl) return c.k === 'lp' ? { html: sylLblHtml('l', r), cls: 'sylc', title: 'Kliknij ▾/▸ (albo Enter) – zwiń / rozwiń grupę' } : { text: '' };
@@ -8568,6 +8617,110 @@ function ssFitPost(sh) {
   let t = 0; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { const sh = SimpleSheet.active; if (sh && sh.cfg && sh.cfg.fitW && sh.wrap && sh.wrap.isConnected && Math.abs((sh.wrap.clientWidth - 2) - (sh._fitAvail || 0)) > 4) sh.render(); }, 120); });
 })();
 
+
+/* ====================== ARKUSZE: autofiltr, sortowanie, ukrywanie kolumn, Ctrl+G, menu nagłówka (jak w Excelu) ======================
+   Tylko WIDOK – dane, numeracja i formatowanie zostają bez zmian. Pamiętane osobno dla każdego rodzaju arkusza (np. wszystkie Sytuacje). */
+const SSV = { f: {}, s: {} }; // f[rodzaj] = { kolumna: tekst }, s[rodzaj] = { k, dir }
+function ssCellTxt(sh, row, col) { const x = sh.cfg.cell(row, col) || {}; return String(x.raw != null ? x.raw : x.text != null ? x.text : String(x.html || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(); }
+function ssVis(all) { const sh = SimpleSheet.active; return sh && sh.cfg && sh.cfg.rows && !SSV.off ? ssViewRows(sh, all) : all; }
+function ssViewRows(sh, all) {
+  if (SSV.off) return all;
+  const kind = ssKind(sh), F = SSV.f[kind], So = SSV.s[kind]; if (!F && !So) return all;
+  const sig = JSON.stringify([F, So]); const C = sh._vcache; if (C && C.all === all && C.sig === sig) return C.res;
+  const res = ssViewRows0(sh, all, kind, F, So); sh._vcache = { all, sig, res }; return res;
+}
+function ssViewRows0(sh, all, kind, F, So) {
+  const cols = sh.cfg.cols(); let rows = all;
+  if (F && Object.keys(F).length) rows = rows.filter(r => r._new || r.lbl || r._sum || Object.entries(F).every(([k, t]) => { const c = cols.find(x => x.k === k); return !c || ssCellTxt(sh, r, c).toUpperCase().includes(String(t).toUpperCase()); }));
+  if (So) { const c = cols.find(x => x.k === So.k); if (c) {
+    // sortujemy w obrębie grup (wiersze-etykiety grup zostają na swoich miejscach), nowy wiersz zawsze na końcu
+    const out = []; let blk = []; const cmp = (a, b) => { const x = ssCellTxt(sh, a, c), y = ssCellTxt(sh, b, c); const nx = parseFloat(x.replace(',', '.')), ny = parseFloat(y.replace(',', '.')); const r = (!isNaN(nx) && !isNaN(ny) && /^-?[\d.,\s]+$/.test(x) && /^-?[\d.,\s]+$/.test(y)) ? nx - ny : x.localeCompare(y, 'pl', { numeric: true }); return So.dir * r; };
+    const flush = () => { out.push(...blk.sort(cmp)); blk = []; };
+    for (const r of rows) { if (r.lbl || r._new || r._sum) { flush(); out.push(r); } else blk.push(r); } flush(); rows = out; } }
+  return rows;
+}
+function ssViewCols(sh, all) { if (SSV.off) return all; const hid = ((S.settings.ssHid || {})[ssKind(sh)]) || []; return hid.length ? all.filter((c, i) => i === 0 || !hid.includes(c.k)) : all; }
+function ssViewInfo(sh) { const kind = ssKind(sh); const F = SSV.f[kind] || {}, So = SSV.s[kind], hid = ((S.settings.ssHid || {})[kind]) || []; return { F, So, hid, n: Object.keys(F).length }; }
+function ssRefresh(sh) { SSV.tick = (SSV.tick || 0) + 1; sh._vcache = null; sh.sel.r = Math.min(sh.sel.r, Math.max(0, sh.rows.length - 1)); sh.sel.ar = sh.sel.r; sh.sel.c = Math.min(sh.sel.c, sh.cols.length - 1); sh.sel.ac = sh.sel.c; sh.render(); }
+async function ssFilterCol(sh, col) {
+  const kind = ssKind(sh); const cur = (SSV.f[kind] || {})[col.k] || '';
+  const vals = [...new Set(sh.cfg.rows().filter(r => !r._new && !r.lbl && !r._sum).map(r => ssCellTxt(sh, r, col)).filter(Boolean))].slice(0, 12);
+  const t = await uiPrompt(`Filtr kolumny „${String(col.t || col.k).replace(/<[^>]+>/g, ' ').trim()}” – pokaż tylko wiersze zawierające tekst (puste = pokaż wszystkie).${vals.length ? '\nPrzykłady: ' + vals.join(', ') : ''}`, cur);
+  if (t == null) return; const F = SSV.f[kind] = SSV.f[kind] || {}; if (String(t).trim()) F[col.k] = String(t).trim(); else delete F[col.k];
+  ssRefresh(sh); const n = sh.rows.filter(r => !r._new && !r.lbl && !r._sum).length; toast(Object.keys(F).length ? `Filtr: widać ${n} ${n === 1 ? 'wiersz' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'wiersze' : 'wierszy'} – wyłączysz: prawy klik na nagłówku → Wyłącz filtr` : 'Filtr wyłączony – pokazano wszystko', 'ok');
+}
+function ssFilterOff(sh) { delete SSV.f[ssKind(sh)]; delete SSV.s[ssKind(sh)]; ssRefresh(sh); toast('Filtr i sortowanie wyłączone – pokazano wszystko w pierwotnej kolejności', 'ok'); }
+function ssSort(sh, col, dir) { SSV.s[ssKind(sh)] = { k: col.k, dir }; ssRefresh(sh); toast(`Posortowano wg „${String(col.t || col.k).replace(/<[^>]+>/g, ' ').trim()}” ${dir > 0 ? 'A→Z' : 'Z→A'} (tylko widok – dane bez zmian)`, 'ok'); }
+function ssHideCol(sh, col, on) { const kind = ssKind(sh); const H = S.settings.ssHid = S.settings.ssHid || {}; const L = new Set(H[kind] || []); on ? L.add(col.k) : L.delete(col.k); H[kind] = [...L]; if (!H[kind].length) delete H[kind]; save(); ssRefresh(sh); }
+function ssUnhideAll(sh) { const H = S.settings.ssHid || {}; delete H[ssKind(sh)]; save(); ssRefresh(sh); toast('Odkryto wszystkie kolumny', 'ok'); }
+function ssFilterMenu(sh, x, y) {
+  const col = sh.cols[sh.sel.c] || sh.cols[0]; const v = ssViewInfo(sh);
+  if (x == null) { const td = sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; const b = td ? td.getBoundingClientRect() : { left: 200, bottom: 200 }; x = b.left; y = b.bottom + 4; }
+  ssColMenu(sh, col, x, y);
+}
+function ssColMenu(sh, col, x, y) {
+  const v = ssViewInfo(sh); const nm = String(col.t || col.k).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  showContext(x, y, [
+    { hd: 'Kolumna: ' + nm },
+    { t: 'Sortuj A → Z (rosnąco)', f: () => ssSort(sh, col, 1) },
+    { t: 'Sortuj Z → A (malejąco)', f: () => ssSort(sh, col, -1) },
+    { t: 'Filtruj tę kolumnę…', k: 'Ctrl+Shift+L', f: () => ssFilterCol(sh, col) },
+    { t: `Wyłącz filtr i sortowanie${v.n ? ' (' + v.n + ')' : ''}`, f: () => ssFilterOff(sh), dis: !v.n && !v.So },
+    { sep: 1 },
+    { t: 'Ukryj kolumnę', f: () => { ssHideCol(sh, col, true); toast(`Ukryto kolumnę „${nm}” – prawy klik na nagłówku → Odkryj`); }, dis: sh.cols.indexOf(col) === 0 },
+    { t: `Odkryj wszystkie kolumny${v.hid.length ? ' (' + v.hid.length + ')' : ''}`, f: () => ssUnhideAll(sh), dis: !v.hid.length },
+    { t: 'Szerokość domyślna (jak w Excelu)', f: () => { const W = S.ssW && S.ssW[ssKind(sh)]; if (W) { delete W[col.k]; save(); } sh.render(); } },
+  ]);
+}
+async function ssGoto(sh) {
+  const q0 = await uiPrompt('Przejdź do: adres komórki (np. D12), numer pojazdu (np. 1450) albo dowolny tekst:', ''); if (!q0) return;
+  const q = q0.trim().toUpperCase(); const m = /^([A-Z]{1,2})(\d{1,4})$/.exec(q);
+  const go = (r, c) => { sh.sel = { r, c, ar: r, ac: c }; sh.render(); const td = sh.tds && sh.tds[r] && sh.tds[r][c]; td && td.scrollIntoView({ block: 'center', inline: 'nearest' }); sh.wrap.focus({ preventScroll: true }); };
+  if (m) { let c = 0; for (const ch of m[1]) c = c * 26 + (ch.charCodeAt(0) - 64); c--; const r = +m[2] - 1; if (r >= 0 && r < sh.rows.length && c >= 0 && c < sh.cols.length) { go(r, c); return; } }
+  const R0 = sh.rows, C0 = sh.cols;
+  for (let r = 0; r < R0.length; r++) for (let c = 0; c < C0.length; c++) { const t = ssCellTxt(sh, R0[r], C0[c]).toUpperCase(); if (t && (t === q || t.endsWith('-' + q) || (q.length >= 3 && t.includes(q)))) { go(r, c); toast(`${colName(c)}${r + 1}: ${t.slice(0, 40)}`); return; } }
+  toast(`Nie znaleziono „${q0}”`, 'warn');
+}
+/* prawy klik na nagłówku kolumny arkusza; Shift+F10 / klawisz menu w arkuszu */
+document.addEventListener('contextmenu', e => {
+  const th = e.target.closest && e.target.closest('#sheethost thead th[data-hc]'); if (!th || !SimpleSheet.active) return;
+  const sh = SimpleSheet.active; const col = sh.cols[+th.dataset.hc]; if (!col) return; e.preventDefault(); e.stopPropagation(); ssColMenu(sh, col, e.clientX, e.clientY);
+}, true);
+document.addEventListener('keydown', e => {
+  if (!((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu')) return; const sh = SimpleSheet.active;
+  if (!sh || !sh.wrap || !sh.wrap.isConnected || $('#sheethost').style.display !== 'flex' || sh.ed || S.view !== 'grid' || $('.uiov') || $('.modal-bg')) return; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); const td = sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; const b = td ? td.getBoundingClientRect() : { left: 200, bottom: 200 }; sh.ctx(b.left + 10, b.bottom);
+}, true);
+/* znacznik w nagłówku: kolumna z filtrem / sortowaniem */
+(function () { const P = SimpleSheet.prototype, _r = P.render; P.render = function () { _r.apply(this, arguments); try { if (SSV.off) return; const v = ssViewInfo(this); if (!v.n && !v.So) return; this.wrap.querySelectorAll('thead th[data-hc]').forEach(th => { const c = this.cols[+th.dataset.hc]; if (!c) return; if (v.F[c.k]) th.insertAdjacentHTML('beforeend', ' <b class="ssfm" title="Filtr: ' + esc(v.F[c.k]) + '">⧩</b>'); if (v.So && v.So.k === c.k) th.insertAdjacentHTML('beforeend', ' <b class="ssfm">' + (v.So.dir > 0 ? '▲' : '▼') + '</b>'); }); } catch (e) { } }; })();
+/* skróty Excela w arkuszach: Ctrl+G przejdź do, Ctrl+Shift+L filtr kolumny */
+document.addEventListener('keydown', e => {
+  const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected || $('#sheethost').style.display !== 'flex' || sh.ed || S.view !== 'grid') return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; if ($('.uiov') || $('.modal-bg')) return;
+  const ctrl = e.ctrlKey || e.metaKey, k = (e.key || '').toLowerCase();
+  if (ctrl && !e.altKey && !e.shiftKey && k === 'g') { e.preventDefault(); e.stopImmediatePropagation(); ssGoto(sh); }
+  else if (ctrl && e.shiftKey && !e.altKey && k === 'l') { e.preventDefault(); e.stopImmediatePropagation(); ssFilterMenu(sh); }
+}, true);
+
+/* pamięć widoku (wiersze danych są tą samą tablicą tylko w obrębie jednego zdarzenia) */
+(function () { const P = SimpleSheet.prototype; const d = Object.getOwnPropertyDescriptor(P, 'rows');
+  Object.defineProperty(P, 'rows', { configurable: true, get() { const all0k = ssKind(this); if (SSV.off || (!SSV.f[all0k] && !SSV.s[all0k])) { const a = this.cfg.rows(); return SSV.off ? a : ssViewRows(this, a); } if (this._rowsMemo && this._rowsMemoT === SSV.tick) return this._rowsMemo; const all = this.cfg.rows(); const v = typeof ssViewRows === 'function' ? ssViewRows(this, all) : all; this._rowsMemo = v; this._rowsMemoT = SSV.tick; if (!SSV.tq) { SSV.tq = 1; setTimeout(() => { SSV.tick = (SSV.tick || 0) + 1; SSV.tq = 0; }, 0); } return v; } });
+  const _set = P.set; P.set = function () { SSV.tick = (SSV.tick || 0) + 1; this._vcache = null; const r = _set.apply(this, arguments); SSV.tick = (SSV.tick || 0) + 1; this._vcache = null; return r; };
+  const _rn = P.render; P.render = function () { SSV.tick = (SSV.tick || 0) + 1; this._vcache = null; return _rn.apply(this, arguments); };
+})();
+/* eksport / wydruk / PDF zawsze z PEŁNYMI danymi (bez filtra, sortowania i ukrytych kolumn) */
+function ssFullWrap(fn) {
+  return function () {
+    const sh = SimpleSheet.active; const had = !!(sh && sh.wrap && sh.wrap.isConnected && (Object.keys(SSV.f).length || Object.keys(SSV.s).length || Object.keys(S.settings.ssHid || {}).length));
+    SSV.off = (SSV.off || 0) + 1; SSV.tick = (SSV.tick || 0) + 1; if (had) try { sh.render(); } catch (e) { }
+    const done = () => { SSV.off--; SSV.tick++; if (had && sh.wrap && sh.wrap.isConnected) try { sh.render(); } catch (e) { } };
+    let r; try { r = fn.apply(this, arguments); } catch (e) { done(); throw e; }
+    if (r && typeof r.then === 'function') return r.finally(done); done(); return r;
+  };
+}
+sytuSnapHtml = ssFullWrap(sytuSnapHtml); xlSheetFromView = ssFullWrap(xlSheetFromView); ssPrintSnapshot = ssFullWrap(ssPrintSnapshot);
+sytuPdf = ssFullWrap(sytuPdf); sytuExport = ssFullWrap(sytuExport); sytuPrint = ssFullWrap(sytuPrint); sytuPrintHtml = ssFullWrap(sytuPrintHtml);
+
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
    czcionka, rozmiar, B/I/U/S, kolor tekstu, wypełnienie, wyrównanie,
@@ -8613,7 +8766,7 @@ function fmtTarget() {
   const sh = fmtSheetOn();
   if (sh) {
     const cells = sh.cells().filter(x => x.row && !x.row._new && !x.row._sum && !x.row.lbl);
-    return { pos: cells.map(x => [x.r, x.c]), keys: cells.map(x => sh.fmtKey(x.row, x.col)), cur: sh.rows[sh.sel.r] && !sh.rows[sh.sel.r]._new ? sh.fmtKey(sh.rows[sh.sel.r], sh.cols[sh.sel.c]) : null, refresh: () => sh.render() };
+    return { pos: cells.map(x => [x.r, x.c]), keys: cells.map(x => sh.fmtKey(x.row, x.col)), cur: sh.rows[sh.sel.r] && !sh.rows[sh.sel.r]._new ? sh.fmtKey(sh.rows[sh.sel.r], sh.cols[sh.sel.c]) : null, refresh: () => { if (sh.wrap && sh.wrap.isConnected) sh.render(); else if (SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected) SimpleSheet.active.render(); else if (typeof renderSheet === 'function') renderSheet(); } };
   }
   const p = curPraca(); if (!p) return null;
   const cells = selectedCells(false).filter(x => x.row && !x.row.sum && x.row.r);
@@ -8634,7 +8787,7 @@ function fmtCurrent() { const t = fmtTarget(); return (t && t.cur && S.fmt && S.
 // przełącznik: włączony, gdy aktywna komórka NIE ma cechy → ustaw we wszystkich; inaczej zdejmij
 function fmtToggle(prop, label) {
   const cf = fmtCurrent(); let on = !cf[prop];
-  if (prop === 'b' && cf.b == null) { const sh = fmtSheetOn(); const td = sh && sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; if (td && +getComputedStyle(td).fontWeight >= 600) { fmtApply('pogrubienie ✗', f => { f.b = 0; return f; }); return; } }
+  if (prop === 'b' && cf.b == null) { const sh = fmtSheetOn(); const td = sh ? (sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]) : (typeof G !== 'undefined' && G.sel ? document.querySelector(`#gridwrap .gmain td[data-r="${G.sel.r}"][data-c="${G.sel.c}"]`) : null); if (td && +getComputedStyle(td).fontWeight >= 600) { fmtApply('pogrubienie ✗', f => { f.b = 0; return f; }); return; } }
   fmtApply(label + (on ? ' ✓' : ' ✗'), f => { if (prop === 'b') f.b = on ? 1 : null; else f[prop] = on ? 1 : null; return f; });
 }
 const fmtSet = (prop, v, label) => fmtApply(label, f => { f[prop] = v; return f; });
@@ -8738,7 +8891,7 @@ document.addEventListener('keydown', e => {
 
 function fmtToggleBar(force) {
   const on = force != null ? force : !!S.settings.fmtHide; S.settings.fmtHide = !on; save();
-  $('#fmtBar').style.display = on ? '' : 'none'; $('#btnFmt') && $('#btnFmt').classList.toggle('on', on);
+  $('#fmtBar').style.display = on ? '' : 'none'; $('#btnFmt') && $('#btnFmt').classList.toggle('on', on); document.querySelectorAll('.btnfmt2').forEach(b => b.classList.toggle('on', on));
   if (S.view === 'grid' && $('#gridwrap').style.display !== 'none') renderGrid(true);
 }
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'F1') { e.preventDefault(); e.stopImmediatePropagation(); fmtToggleBar(); } }, true);
@@ -8943,7 +9096,7 @@ async function xlPasteSpecial(mode) {
 /* autofiltr */
 const XF = { on: false, f: {} }; // f: klucz kolumny → Set dozwolonych wartości
 function xfToggle(force) {
-  if (fmtSheetOn()) { toast('Autofiltr działa w arkuszach Praca (D)/(C) – tu użyj Ctrl+F (znajdź)', 'warn'); return; }
+  if (fmtSheetOn()) { ssFilterMenu(fmtSheetOn()); return; }
   XF.on = force != null ? force : !XF.on; if (!XF.on) XF.f = {};
   renderGrid(true); fmtSync(); toast(XF.on ? 'Autofiltr włączony – kliknij ⏷ w nagłówku kolumny' : 'Autofiltr wyłączony – pokazano wszystkie kursy');
 }
@@ -9985,13 +10138,14 @@ async function xlReplace() {
 }
 /* ---------- Ctrl+G: przejdź do ---------- */
 async function xlGoto() {
-  if (!xlGridOn()) { if (S.view === 'grid' && typeof SimpleSheet !== 'undefined' && SimpleSheet.active) toast('Ctrl+G (przejdź do pociągu/obiegu) działa w arkuszach Pracy – tu użyj Ctrl+F (znajdź)', 'warn'); return; }
+  if (!xlGridOn()) { if (S.view === 'grid' && typeof SimpleSheet !== 'undefined' && SimpleSheet.active && $('#sheethost').style.display === 'flex') { ssGoto(SimpleSheet.active); return; } if (false) toast('Ctrl+G (przejdź do pociągu/obiegu) działa w arkuszach Pracy – tu użyj Ctrl+F (znajdź)', 'warn'); return; }
   const q0 = await uiPrompt('Przejdź do: numer pociągu (np. 90309), obieg (np. PKM 10) albo dzień miesiąca (np. 24):', ''); if (!q0) return;
   const q = q0.trim().toUpperCase(), qn = q.replace(/\s/g, '');
   const nq = normNr(q); let r = nq ? G.rows.findIndex(x => !x.sum && normNr(x.r.nr) === nq) : -1;
   if (r < 0) r = G.rows.findIndex(x => !x.sum && String(x.r.nr || '').replace(/\s/g, '').toUpperCase().includes(qn) && qn.length >= 3);
   if (r < 0) r = G.rows.findIndex(x => x.ob.id.replace(/\s/g, '').toUpperCase() === qn);
   if (r >= 0) { setSel(r, G.sel.c); toast(`${G.rows[r].ob.id} · ${G.rows[r].r.nr}`); return; }
+  { const am = /^([A-Z]{1,2})(\d{1,4})$/.exec(qn); if (am) { let c = 0; for (const ch of am[1]) c = c * 26 + ch.charCodeAt(0) - 64; c--; const rr = +am[2] - 1; if (G.rows[rr] && G.cols[c]) { setSel(rr, c); toast(am[0]); return; } } }
   if (/^\d{1,2}$/.test(q)) { const c = G.cols.findIndex(x => x.date && +x.date.slice(8) === +q); if (c >= 0) { setSel(G.sel.r, c); toast(plDate(G.cols[c].date)); return; } }
   toast(`Nie znaleziono „${q0}”`, 'warn');
 }
@@ -10366,8 +10520,9 @@ function buildShell() {
   nav.append(h('div', { class: 'sp' }));
   nav.append(h('button', { class: 'btn sm', title: 'Gotowość na jutro: czy każdy kurs ma tabor i drużynę, przeglądy po zjeździe, pojazdy poza Gdynią (F9)', onclick: () => readyDlg(), html: '✔ Jutro' }));
   nav.append(h('button', { class: 'btn sm', title: 'Kontrola (F8)', onclick: () => toggleSide(), html: `${icon('alert')} Kontrola <span id="issBadge" class="badge">–</span>` }));
-  nav.append(h('button', { class: 'btn sm', title: 'Paleta poleceń (Ctrl+K)', onclick: openPalette, html: `${icon('command')} Ctrl+K` }));
-  nav.append(h('button', { class: 'btn sm', title: 'Skróty (F1)', onclick: showHelp, html: `${icon('keyboard')}` }));
+  nav.append(h('button', { class: 'btn sm adv', title: 'Paleta poleceń (Ctrl+K)', onclick: openPalette, html: `${icon('command')} Ctrl+K` }));
+  nav.append(h('button', { class: 'btn sm adv', title: 'Skróty (F1)', onclick: showHelp, html: `${icon('keyboard')}` }));
+  nav.append(h('button', { class: 'btn sm shelp', title: 'Pomoc – jak zrobić najczęstsze rzeczy', onclick: () => simpleHelp(), html: '❓ Pomoc' }));
   $('#gridTools').addEventListener('mousedown', e => { if (e.target.closest('.btn,button')) e.preventDefault(); });
   $('#pracaSel').addEventListener('change', e => { S.cur = e.target.value; S.tab = 'p:' + S.cur; renderAll(); });
   $('#searchInp').addEventListener('input', e => runSearch(e.target.value));
@@ -10447,7 +10602,7 @@ function boot() {
   { const nm = S._newMonths || []; if (nm.length) setTimeout(() => toast('Utworzono automatycznie: ' + nm.join(', ') + ' (+ PALIWO i PK+PH)', 'ok'), 1200); }
   delete S._newMonths;
   if (S.settings.firstRun) { S.settings.firstRun = false; save(); setTimeout(() => toast('Witaj! F1 – skróty, Ctrl+K – paleta poleceń. Dane: Szkic planu obiegów (stan 26.11) + służby z Pracy EZT + SA.', 'ok'), 400); }
-  applyBrand();
+  applyBrand(); try { simpleApply(); } catch (e) { }
   if (typeof cloudInit === 'function') setTimeout(cloudInit, 0);
   if (typeof liveInit === 'function') try { liveInit(); } catch (e) { console.warn('live', e); }
   if (typeof safeInit === 'function') try { safeInit(); } catch (e) { console.warn('safe', e); }
@@ -10467,6 +10622,95 @@ window.addEventListener('DOMContentLoaded', boot);
     }, 30);
   }).observe(document.body, { childList: true });
 })();
+
+
+/* ====================== TRYB PROSTY ======================
+   Ten sam program i te same funkcje – tylko mniej przycisków na wierzchu, większe napisy.
+   Rzadziej używane polecenia są w menu „⋯ Więcej”. Wyłączenie: Ustawienia albo „⋯ Więcej → Tryb pełny”. */
+function simpleOn() { return !(S && S.settings && S.settings.simple === false); }
+function simpleApply() {
+  document.body.classList.toggle('simple', simpleOn());
+  if (simpleOn() && S.settings.simple1 !== 1 && !(typeof LIVE !== 'undefined' && LIVE.mode === 'view')) { S.settings.simple1 = 1; S.settings.fmtHide = true; const b = $('#fmtBar'); if (b) b.style.display = 'none'; $('#btnFmt') && $('#btnFmt').classList.remove('on'); try { save(); } catch (e) { } }
+}
+function simpleSet(on) { S.settings.simple = !!on; save(); simpleApply(); if (S.view === 'grid') renderSheet(); toast(on ? 'Tryb prosty – mniej przycisków, reszta w „⋯ Więcej”' : 'Tryb pełny – wszystkie przyciski na wierzchu', 'ok'); }
+function simpleMore(ev) {
+  const r = ev.currentTarget.getBoundingClientRect();
+  showContext(r.left, r.bottom + 4, [
+    { hd: 'Wypełnianie' },
+    { t: 'Wypełnij cały obieg tym pojazdem', k: 'Ctrl+Enter', f: () => fillObieg() },
+    { t: 'Zatwierdź propozycje (stan z poprzedniej Pracy)', k: '', f: () => acceptProposals() },
+    { t: 'Wpisz PK+PM w komórce', k: 'Alt+K', f: () => toggleTag('PK+PM') },
+    { sep: 1 }, { hd: 'Widok' },
+    { t: 'Pasek formatowania (kolory, czcionka) – pokaż / ukryj', k: 'Ctrl+F1', f: () => fmtToggleBar() },
+    { t: 'Większe napisy w tabeli', k: 'Alt++', f: () => setGfs(1) },
+    { t: 'Mniejsze napisy w tabeli', k: 'Alt+−', f: () => setGfs(-1) },
+    { sep: 1 }, { hd: 'Inne' },
+    { t: 'Edycja rozkładu (godziny, stacje) – ' + (G.planEdit ? 'teraz odblokowana' : 'teraz zablokowana'), k: 'Ctrl+E', f: () => togglePlanEdit() },
+    { t: 'Szukaj poleceń', k: 'Ctrl+K', f: () => openPalette() },
+    { t: 'Wszystkie skróty klawiszowe', k: 'F1', f: () => showHelp() },
+    { t: simpleOn() ? 'Tryb pełny (wszystkie przyciski na wierzchu)' : 'Tryb prosty (mniej przycisków)', k: '', f: () => simpleSet(!simpleOn()) },
+  ]);
+}
+function simpleHelp() {
+  const Q = [
+    ['Wpisać pojazd do pociągu', 'Kliknij komórkę dnia przy pociągu i wpisz numer, np. <b>1450</b> albo <b>22+1450</b>. Zatwierdź klawiszem <b>Enter</b>.'],
+    ['Wpisać ten sam pojazd na cały obieg', 'Wpisz pojazd w pierwszej komórce, potem <b>⋯ Więcej → Wypełnij cały obieg</b> (albo Ctrl+Enter).'],
+    ['Skopiować dzień z wczoraj', 'Kliknij w kolumnę dnia i naciśnij <b>Z dnia poprzedniego</b>.'],
+    ['Cofnąć pomyłkę', 'Przycisk <b>↶ Cofnij</b> albo <b>Ctrl+Z</b>. Można cofać wiele razy.'],
+    ['Znaleźć pociąg lub pojazd', 'Przycisk <b>Szukaj</b> (Ctrl+F), wpisz numer i naciśnij Enter.'],
+    ['Zrobić sytuację taborową na nowy dzień', 'Na dole zakładka <b>SYTUACJA TABOROWA</b>, potem <b>＋ dzień</b>.'],
+    ['Wydrukować / wysłać mailem', 'W sytuacji: <b>🖨 Drukuj A4</b> albo <b>⬇ Pobierz PDF / Excel</b>. W Pracy: <b>💾 Zapisz do Excela</b>.'],
+    ['Sprawdzić, czy wszystko jest dobrze', 'Przycisk <b>Kontrola</b> u góry – lista błędów. Kliknij błąd, a program pokaże komórkę.'],
+    ['Kolory w tabeli', 'Czerwona ramka – konflikt (ten sam pojazd w dwóch miejscach). Pomarańczowa – ostrzeżenie. Kreskowane – pociąg nie kursuje.'],
+  ];
+  const ov = h('div', { class: 'uiov', onclick: e => { if (e.target === ov) ov.remove(); } });
+  const dl = h('div', { class: 'uidlg shelpdlg' });
+  dl.innerHTML = '<h2>❓ Pomoc – jak to zrobić?</h2>' + Q.map(([t, d]) => `<details><summary>${t}</summary><p>${d}</p></details>`).join('') + '<p class="muted">Wszystkie skróty klawiszowe: klawisz F1. Każdą zmianę można cofnąć (Ctrl+Z).</p>';
+  const cl = h('button', { class: 'btn pri', onclick: () => ov.remove() }, 'Zamknij');
+  dl.append(cl); ov.append(dl); document.body.append(ov);
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape') ov.remove(); }); cl.focus();
+}
+
+
+/* ====================== PASEK FORMUŁY + SUWAK POWIĘKSZENIA (jak w Excelu) ====================== */
+
+function fxCur() {
+  if (S.view !== 'grid') return null;
+  const sh = typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected ? SimpleSheet.active : null;
+  if (sh && $('#gridwrap').style.display === 'none') { const row = sh.rows[sh.sel.r], col = sh.cols[sh.sel.c]; if (!row || !col) return null;
+    return { name: colName(sh.sel.c) + (sh.sel.r + 1), val: String(sh.val(row, col) ?? ''), ro: !sh.canEdit(row, col) || fxRo(), sh }; }
+  if (typeof G === 'undefined' || !G.rows) return null; const row = G.rows[G.sel.r], col = G.cols[G.sel.c]; if (!row || !col) return null;
+  const td = $(`#gridwrap td[data-r="${G.sel.r}"][data-c="${G.sel.c}"]`);
+  const tx = () => td ? td.textContent.replace(/^[−+–]\s*/, '').replace(/[▾▸✎]/g, '').trim() : '';
+  let v = ''; try { v = col.date && !row.sum ? getCell(curPraca(), row.r.uid, col.date) || '' : String(cellText(row, col, curPraca()) ?? ''); } catch (e) { v = tx(); }
+  return { name: colName(G.sel.c) + (G.sel.r + 1), val: String(v), ro: !isEditable(row, col) || fxRo() };
+}
+document.addEventListener('input', e => { try { if (e.target && e.target.id !== 'fxInp' && e.target.classList && e.target.classList.contains('editor') || (e.target && e.target.closest && e.target.closest('.gridwrap.ss') && e.target.tagName === 'INPUT')) fxUpdate(); } catch (er) { } }, true);
+function fxRo() { return typeof LIVE !== 'undefined' && LIVE.mode === 'view'; }
+function fxUpdate() {
+  const bar = $('#fxBar'); if (!bar) return; const inp = $('#fxInp');
+  if (document.activeElement === inp) { const c0 = fxCur(); if (c0) { inp.readOnly = c0.ro; inp.classList.toggle('ro', c0.ro); } return; }
+  const c = fxCur(); bar.style.display = c ? '' : 'none'; if (!c) return;
+  const ei = c.sh ? (c.sh.ed && c.sh.ed.inp) : (typeof G !== 'undefined' && G.ed && G.ed.inp); $('#fxName').textContent = c.name; inp.value = ei ? ei.value : c.val; inp.readOnly = c.ro; inp.classList.toggle('ro', c.ro);
+}
+function fxCommit() {
+  const inp = $('#fxInp'); const v = inp.value; const c = fxCur(); inp.blur(); if (!c || c.ro) return fxUpdate();
+  if (v === c.val) return fxUpdate();
+  if (c.sh) { c.sh.wrap.focus(); c.sh.edit(v); setTimeout(() => { c.sh.ed && c.sh.commit(); fxUpdate(); }, 0); }
+  else { $('#gridwrap').focus(); startEdit(v); setTimeout(() => { G.ed && commitEdit(); fxUpdate(); }, 0); }
+}
+(function fxInit() {
+  const go = () => {
+    const inp = $('#fxInp'); if (!inp) return;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fxCommit(); } else if (e.key === 'Escape') { e.preventDefault(); inp.blur(); fxUpdate(); ($('#gridwrap').style.display === 'none' && SimpleSheet.active ? SimpleSheet.active.wrap : $('#gridwrap')).focus(); } e.stopPropagation(); });
+    $('#fxName').addEventListener('click', () => { typeof xlGoto === 'function' && xlGoto(); });
+    const r = $('#zoomR'); r.addEventListener('input', () => { $('#zoomV').textContent = r.value + '%'; }); r.addEventListener('change', () => { const g = Math.min(1.5, Math.max(0.65, +r.value / 100)); const d = g - (S.settings.gfs || 1); if (Math.abs(d) > 0.001) { S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; if (S.view === 'grid') renderSheet(); } zoomUpd(); });
+    let last = '';
+    setInterval(() => { try { const c = fxCur(); const k = c ? c.name + '|' + c.val + '|' + S.view : 'x' + S.view; if (k !== last) { last = k; fxUpdate(); } zoomUpd(); } catch (e) { } }, 250);
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', go) : setTimeout(go, 0);
+})();
+function zoomUpd() { const r = $('#zoomR'); if (!r || document.activeElement === r) return; const p = Math.round((S.settings.gfs || 1) * 100); if (+r.value !== p) r.value = p; const t = p + '%'; if ($('#zoomV').textContent !== t) $('#zoomV').textContent = t; const d = S.view === 'grid' ? '' : 'none'; if ($('#zoomSl').style.display !== d) $('#zoomSl').style.display = d; }
 
 'use strict';
 /* ====================== WIDOKI ====================== */
@@ -11772,7 +12016,7 @@ function liveStop(keepMode) {
 function liveScheduleApply() { clearTimeout(LIVE.applyT); LIVE.applyT = setTimeout(liveApply, 150); }
 
 /* scal dane z serwera ze stanem lokalnym – zachowaj własny widok (arkusz, miesiąc, czcionka, kto przy dyżurze) */
-var LIVE_KEEP = ['view', 'tab', 'cur', 'ssW'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock', 'wxTown', 'wxOff', 'fx', 'fmtHide', 'zwin', 'pkAll', 'syColl', 'ukryte'];
+var LIVE_KEEP = ['view', 'tab', 'cur', 'ssW'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock', 'wxTown', 'wxOff', 'fx', 'fmtHide', 'zwin', 'pkAll', 'syColl', 'ukryte', 'ssHid'];
 /* skrót treści części (do porównania po ponownym uruchomieniu – bez trzymania kopii danych) */
 const liveHash = s => { let h1 = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 16777619); } return (h1 >>> 0).toString(36) + ':' + s.length; };
 const liveSyncKey = () => 'pracasa_live_sync_' + LIVE.room;
