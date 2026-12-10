@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="12e0203633fe">
+<head><meta name="app-ver" content="78422321e303">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -8070,7 +8070,7 @@ function renderPkphSheet(m) {
   const at = todayIso() < days[0] ? days[0] : todayIso() > days[nd - 1] ? days[nd - 1] : todayIso();
   const lvChip = (s, lab) => { if (!s) return '<span class="muted">—</span>'; const c = { ok: 'ok', warn: 'warn', err: 'err', unk: 'inf' }[s.lv]; return `<span class="chip ${c}">${lab}</span> <span class="small">${esc(s.parts.join(' · '))}</span>`; };
   const COLS = [
-    { k: 'id', t: 'Pojazd', w: 180, cls: 'b vid', fz: 1 },
+    { k: 'id', t: 'Pojazd', w: Math.max(180, Math.ceil(Math.max(0, ...(S.fleet || []).map(f => String(f.id || '').length)) * 13 + 44)), cls: 'b vid', fz: 1 } /* szerokość wg najdłuższego numeru pojazdu – pełna nazwa zawsze widoczna */,
     { k: 'baza', t: 'Lokalizacja', w: 140, cls: 'c', fz: 1, htitle: 'Kliknij: Gdynia / Chojnice / wyłączony od dnia do dnia (albo na stałe)' },
     { k: 'lic', t: 'Licznik<br>dziś', w: 150, cls: 'r mono', fz: 1, htitle: 'Stan licznika: wartość z arkusza przeglądów + km z Pracy EZT + SA. Możesz wpisać aktualny stan licznika (od dziś liczy dalej z obiegów).' },
     { k: 'k1', t: 'Do P1<br>(dziś)', w: 120, cls: 'r mono', fz: 1, htitle: 'Ile km / dni zostało do przeglądu kontrolnego P1 (stan na dziś)' },
