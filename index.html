@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="70cfe58ce52e">
+<head><meta name="app-ver" content="08fe0cc4fb06">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -5591,20 +5591,10 @@ function vehicleUsage(p) {
   return use;
 }
 
-/* dozwolone składy: do 3 jednostek; hybrydy 36WEhb tylko między sobą albo z SA136-007/008/009; SA z SA (różne serie), EZT z EZT (EN57/AL/ALd/AP) */
-const SKL_Z_HYBRYDA = ['SA136-007', 'SA136-008', 'SA136-009'];
-function sklGrp(id) { return /^36WE/i.test(id) ? 'hybrydy 36WEhb' : (typeof isElecVeh === 'function' && isElecVeh(id)) ? 'EZT' : /^S[AN]\d/i.test(id) ? 'SA' : ''; }
+/* skład: dowolne połączenie pojazdów (EZT, SA, hybrydy 36WEhb – każdy z każdym); ostrzegamy tylko przy więcej niż 3 jednostkach */
 function sklCheck(tokens) {
-  const raw = [...new Set(tokens || [])]; const ids = [...new Set(raw.map(t => (typeof resolveVeh2 === 'function' && resolveVeh2(t)) || null).filter(Boolean))];
-  const unk = raw.filter(t => !(typeof resolveVeh2 === 'function' && resolveVeh2(t)));
+  const raw = [...new Set(tokens || [])];
   if (raw.length > 3) return `${raw.length} jednostki w składzie – dozwolone najwyżej 3`;
-  // pojazd spoza naszego taboru (np. z innego zakładu) jest dozwolony – liczy się tylko do limitu 3 jednostek
-  if (ids.length < 2) return '';
-  if (ids.length > 3) return `${ids.length} jednostki w składzie – dozwolone najwyżej 3`;
-  const hyb = ids.filter(id => /^36WE/i.test(id));
-  if (hyb.length) { const bad = ids.filter(id => !/^36WE/i.test(id) && !SKL_Z_HYBRYDA.includes(id)); return bad.length ? `hybrydy 36WEhb jeżdżą tylko z hybrydami albo z ${SKL_Z_HYBRYDA.join(', ')} – nie z ${bad.join(', ')}` : ''; }
-  const g = [...new Set(ids.map(sklGrp).filter(Boolean))];
-  if (g.length > 1) return `niedozwolone połączenie ${g.join(' + ')} (${ids.join(' + ')})`;
   return '';
 }
 
@@ -10281,7 +10271,7 @@ function showHelp() {
     ...sec('Adnotacje (komórki dni)', TAGS.map(t => ['Alt+' + t.alt.toUpperCase(), t.label])),
     ...sec('PK+PH i Paliwo', [['Alt+1 / Alt+2 / Alt+H', 'Wpisz P1 / P2 / PH w dniu'], ['Alt+P', 'Przyjmij prognozę przeglądu'], ['Alt+X', 'Pojazd wyłączony (X)'], ['Ctrl+Del', 'Usuń wiersz (paliwo)'], ['ostatni wiersz', 'Nowe tankowanie']]),
     ...sec('Inne skróty', [['Ctrl+0', 'Zerówka (wpis zerowy w komórce dnia)'], ['Alt+− / Alt++', 'Mniejsza / większa czcionka arkusza (też Ctrl+kółko)'], ['Shift+F2', 'Notatka w komórce'], ['Ctrl+1', 'Formatowanie komórek'], ['Ctrl+Shift+L', 'Autofiltr (arkusze Pracy)'], ['Alt+K', 'Km od PK (EZT)'], ['Alt+C', 'Pojazd w Chojnicach'], ['F9', 'Gotowość taboru na jutro'], ['Shift+Spacja / Ctrl+Spacja', 'Zaznacz wiersz / kolumnę'], ['Ctrl+; / Ctrl+Shift+;', 'Wpisz dzisiejszą datę / godzinę'], ['Esc', 'Zwiń zaznaczenie / zamknij okno']]),
-    ...sec('Skład pociągu (Praca)', [['1450+1250', 'EZT – numery pojazdów, do 3 jednostek (EN57 + ALd/AP też)'], ['63+66+67', 'SA – skróty (np. 24 = SA138-001), także „136-013+016” lub pełne numery; do 3 jednostek, różne serie'], ['85+86', 'Hybrydy 36WEhb – tylko z hybrydami albo z SA136-007/008/009 (60/61/62)'], ['Sytuacja', 'Pociąg i położenie każdej jednostki składu wpisują się same']]),
+    ...sec('Skład pociągu (Praca)', [['1450+1250', 'EZT – numery pojazdów, do 3 jednostek (EN57 + ALd/AP też)'], ['63+66+67', 'SA – skróty (np. 24 = SA138-001), także „136-013+016” lub pełne numery; do 3 jednostek'], ['22+1450', 'Dowolne połączenie – każdy z każdym: EZT + SA, SA + hybryda 36WEhb (85–88), EZT + hybryda; do 3 jednostek'], ['Sytuacja', 'Pociąg i położenie każdej jednostki składu wpisują się same']]),
     ...sec('Sytuacja taborowa i Liczniki', [['＋ Sytuacja / ＋ Liczniki', 'Nowa zakładka (kopia ostatniej) – nowy miesiąc tworzy je sam'], ['szare pola', 'Podpowiedź programu – Alt+P wpisuje w zaznaczeniu'], ['⬇ Pobierz PDF / Excel', 'Ta zakładka albo cały miesiąc (sytuacje + liczniki) – np. do wysłania mailem'], ['🖨 Drukuj A4 / Ctrl+P', 'Wydruk na 1 stronie A4 pionowo, jak w programie'], ['📥 Wczytaj z Excela', 'Plik „Sytuacja taborowa” – tylko nasze jednostki'], ['⇢ Do licznika programu', 'Liczniki: przepisz km do licznika (PK+PH)'], ['🗑', 'Usuń zakładkę (Ctrl+Z przywraca)']]),
     ...sec('Mysz', [['klik', 'Wybór komórki'], ['przeciągnij', 'Zaznacz zakres'], ['Shift+klik', 'Rozszerz zaznaczenie'], ['2×klik', 'Edycja'], ['prawy', 'Menu kontekstowe'], ['klik w nagłówek dnia', 'Zaznacz cały dzień'], ['klik w obieg', 'Zaznacz obieg (Alt – cały wiersz)']]),
     ...sec('Wykres dnia / mapa', [['← / →', 'Dzień wstecz / dalej'], ['↑ / ↓', 'Poprzedni / następny kurs'], ['Enter', 'Pokaż kurs w arkuszu'], ['+ / − / 0', 'Powiększ / pomniejsz / reset'], ['WASD, Q/E, R, F', 'Kamera 3D: ruch, obrót, reset, śledź pociąg']]),
