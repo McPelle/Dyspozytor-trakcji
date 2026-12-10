@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="8e3fd704ccdf">
+<head><meta name="app-ver" content="dfd01b4ea8ad">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -10301,8 +10301,8 @@ function genParseGrid(g) {
   for (let r = 0; r < Math.min(25, C.length); r++) {
     const m = {}; let sc = 0;
     { const rowT = (C[r] || []).map(v => norm(String(v || '')).replace(/\s+/g, ' ').trim()); const rc = rowT.findIndex(t => /^relacja i godz|^relacja.*godz/.test(t));
-      if (rc >= 0 && rowT[rc + 1] === rowT[rc] && rowT[rc + 2] === rowT[rc] && rowT[rc + 3] === rowT[rc]) { m.od = rc; m.odj = rc + 1; m.do = rc + 2; m.prz = rc + 3; sc += 4; } } // scalona „Relacja i godziny kursowania” = stacja | godz. | stacja | godz.
-    (C[r] || []).forEach((v, c) => { const t = norm(String(v || '')).replace(/\s+/g, ' ').trim(); if (!t || t.length > 40) return; if (m.od != null && c >= m.od && c <= m.od + 3) return; for (const [f, re] of GEN_HDR) if (m[f] == null && re.test(t)) { m[f] = c; sc++; break; } });
+      if (rc >= 0 && rowT[rc + 1] === rowT[rc] && rowT[rc + 2] === rowT[rc] && rowT[rc + 3] === rowT[rc]) { m.od = rc; m.odj = rc + 1; m.do = rc + 2; m.prz = rc + 3; m._rel = 1; sc += 4; } } // scalona „Relacja i godziny kursowania” = stacja | godz. | stacja | godz.
+    (C[r] || []).forEach((v, c) => { const t = norm(String(v || '')).replace(/\s+/g, ' ').trim(); if (!t || t.length > 40) return; if (m._rel && c >= m.od && c <= m.od + 3) return; for (const [f, re] of GEN_HDR) if (m[f] == null && re.test(t)) { m[f] = c; sc++; break; } });
     if (sc > best && (m.nr != null) && (m.odj != null || m.od != null)) { best = sc; hr = r; map = m; }
   }
   // układ „Szkic – Plan obiegów” bez rozpoznawalnych nagłówków
@@ -10595,7 +10595,7 @@ async function genLoad_(files) {
   const all = []; const log = []; const names = []; let meta = null;
   GEN.skipped = [];
   for (const f of files) {
-    try { const x = await genReadFile(f); names.push(f.name); const anyHdr = x.sheets.some(s => !s.noHdr); for (const sh of x.sheets) { { const okT = v => /^\d{1,2}[:.]\d{2}$/.test(String(v ?? '').trim()); const n = sh.rows.length, good = sh.rows.filter(r => (okT(r.odj) || okT(r.prz)) && (r.od || r.do)).length; if (!n || good < Math.max(3, n * 0.6)) { log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: pominięty (to nie jest tabela rozkładu: ${good}/${n} wierszy z godzinami)` }); continue; } }
+    try { const x = await genReadFile(f); names.push(f.name); const anyHdr = x.sheets.some(s => !s.noHdr); for (const sh of x.sheets) { { const okT = v => v instanceof Date || /\d{1,2}[:.]\d{2}/.test(String(v ?? '')); const n = sh.rows.length, good = sh.rows.filter(r => okT(r.odj) || okT(r.prz) || /\d{1,2}[:.]\d{2}/.test(String(r.od ?? '') + ' ' + String(r.do ?? ''))).length; if (!n || good < Math.max(1, n * 0.2)) { log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: pominięty (to nie jest tabela rozkładu: ${good}/${n} wierszy z godzinami)` }); continue; } }
         if (anyHdr && sh.noHdr) { log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: pominięty (brak nagłówka rozkładu)` }); continue; } if (sh.meta && new Set(x.sheets.filter(z => z.meta && !z.noHdr).map(z => z.meta.from + z.meta.to)).size > 1) for (const r of sh.rows) if (!r.vf && !r.vt && !r.vd) { r.vf = sh.meta.from; r.vt = sh.meta.to; } // kilka arkuszy z różnymi okresami (Czerwiec, Lipiec…)
         if (sh.meta) meta = meta ? { from: sh.meta.from < meta.from ? sh.meta.from : meta.from, to: sh.meta.to > meta.to ? sh.meta.to : meta.to } : { ...sh.meta }; all.push(...sh.rows); log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: ${sh.rows.length} kursów${sh.headerRow ? ` (nagłówek w wierszu ${sh.headerRow})` : ''}${sh.days ? `, ${sh.days} kolumn dni` : ''}` }); } }
     catch (e) { log.push({ lv: 'err', ob: '', nr: '', txt: `${f.name}: ${e.message || e}` }); }
