@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="a5f8fc58eb82">
+<head><meta name="app-ver" content="8fd5447387ab">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -4196,7 +4196,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         node.children.forEach(o => { if (o.material === LIGHT_MAT) o.visible = false; });
         node.userData.flip = !!c.flip;
         /* sygnały na pojeździe wg Ie-1: jazda pociągowa (handlowa, próżna, zjazd/wyjazd) – czoło Pc1 (3 białe: 2 dolne + górne),
-           koniec Pc5 (2 czerwone); jazda manewrowa – po jednym białym świetle na czole i na końcu.
+           koniec Pc5 (2 czerwone); jazda manewrowa (Tb 1) – po jednym białym świetle z przodu i z tyłu od strony czynnego stanowiska.
            Kabina czołowa zależy od kierunku jazdy (po zmianie kabiny światła zamieniają się stronami). */
         const lamp = (cab, y, x, z, mat) => { const m = new T.Mesh(HEADL_GEO, mat); m.position.set(x, y, z); node.add(m); };
         const fallback = (front) => { const x = (c.flip ? -1 : 1) * (front ? 1 : -1) * (c.c.L / 2 + 0.02); return { xl: x, xt: x, hl: 1.35, ht: 3.2, dir: x > 0 ? 1 : -1 }; };
@@ -4208,7 +4208,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         }
         if (ci === list.length - 1) {
           const cab = (c.flip ? c.c.cabF : c.c.cabR) || fallback(false);
-          if (man) lamp(cab, cab.hl, cab.xl, 0.85 * cab.dir, HEADL_MAT);
+          // Tb 1: tylne białe światło po tej samej stronie co czynne stanowisko (prawa w kierunku jazdy; pulpit centralny = jak prawy)
+          if (man) lamp(cab, cab.hl, cab.xl, -0.85 * cab.dir, HEADL_MAT);
           else [-0.85, 0.85].forEach(z => lamp(cab, cab.hl, cab.xl, z, TAILL_MAT));
         }
         node.scale.setScalar(TS);
@@ -11396,7 +11397,7 @@ const TUT = [
     s: ['Kliknij w menu <b>Mapa 3D</b>.',
       'Widać trasy, stacje i pogodę. Myszką przesuwasz i obracasz, kółkiem przybliżasz. Przyciski <b>🔍＋ Przybliż</b> i <b>🔍－ Oddal</b> robią to samo – z bliska widać sam pociąg, z daleka całą sieć.',
       'Na torach jeżdżą <b>nasze prawdziwe jednostki</b> – każda w swoim malowaniu (np. SA136-007 czerwono-pomarańczowa POLREGIO, SA133 biała „Pomorskie”), z numerem na boku i na czole – te, które są wpisane w Pracy. Pociągi jadą wg rozkładu w obie strony; na stacji końcowej (np. Hel) jednostka się nie obraca – wraca drugą kabiną.',
-      'Światła jak w przepisach: jazda pociągowa (też zjazd i wyjazd, np. Gdynia Gł. ↔ Cisowa, Gdynia Gł. ↔ GP) – z przodu białe, z tyłu 2 czerwone; jazda manewrowa – białe na obu końcach.'],
+      'Światła jak w przepisach: jazda pociągowa (też zjazd i wyjazd, np. Gdynia Gł. ↔ Cisowa, Gdynia Gł. ↔ GP) – z przodu 3 białe (Pc 1), z tyłu 2 czerwone (Pc 5); jazda manewrowa – po jednym białym z przodu i z tyłu od strony maszynisty (Tb 1), wg instrukcji Ie-1.'],
     show: { view: 'mapa', sel: '#nav' } },
   { g: 'Pozostałe ekrany', t: 'Nowy rozkład jazdy (import z pliku)', ic: '📥', kw: 'rozkład import nowy plan obiegów wczytaj plik excel pdf sezon',
     s: ['Kliknij w menu <b>Rozkład / import</b>.',
