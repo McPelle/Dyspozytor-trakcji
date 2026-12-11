@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="fab676160768">
+<head><meta name="app-ver" content="95d7e9b04297">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -360,6 +360,10 @@ td.xf-show{font-family:Consolas,'Courier New',monospace!important;color:#1f4e8c!
 .grid.ss td.cyc{font:600 14px Arial!important;white-space:nowrap;background:#f7f9fc}
 .grid.ss td.cyc .small{font-size:11px}
 .grid.ss td.cyc0{border-left:3px solid #1f4e8c!important}
+
+/* PK+PH – prognoza wg dni cyklu (EZT) */
+.grid.ss td .pknx{display:inline-block;border:1.5px dashed #0d3c8c;color:#0d3c8c;border-radius:4px;padding:0 3px;font-weight:800}
+.grid.ss td .pknx.late{border-color:#d4001a;color:#fff;background:#d4001a}
 /* ======================================================================
    MOTYW „POLREGIO” – jasny, czytelny jak arkusz, w barwach przewoźnika
    czerwień POLREGIO, biel, grafit; herb jako znak wodny; głębia 3D
@@ -1615,7 +1619,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:32</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:41</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8325,8 +8329,10 @@ function renderPkphSheet(m) {
         const hint = av !== 'GD' ? (av === 'CH' ? 'CH' : AV_CLS[av] === 'av-x' ? 'X' : av) : use ? [...use.obiegi].join(',').replace(/PKM /g, 'P') : '';
         const fc = clr || !pkAuto(r.id) ? [] : (MECH.forecast(r.id).by[c.date] || []).filter(x => !new RegExp('\\b' + x.typ + '\\b').test(v.replace(/PK/, 'P1')));
         const fcH = fc.length ? pkColor(fc.map(x => x.typ).join('+'), av) : '';
+        /* EZT / 36WEhb przy wyłączonym wyliczaniu km: następny przegląd wg dni cyklu jako prognoza „P1?” (nie wpis – wpis P1 oznacza przegląd wykonany); SA bez zmian (mają prognozę z km) */
+        const nxH = clr || pkAuto(r.id) || av !== 'GD' ? '' : pkNxMark(r.id, c.date, v);
         let kmH = '', kmT = '', raw = v; if (kmpkVeh(r) && !clr) { /* Delete czyści też km od PK w dniu */ const x = kser(r.id)[c.date]; if (x && x.used != null && (x.kmD || x.pk || x.corr || c.date === at || c.date === days[0])) { const cy = MECH.cycle(r).P1 || {}; const lv = kmpkLevel(x.used, cy); kmH = `<span class="kmh ${lv}${x.corr ? ' kcorr' : ''}">${NF0.format(Math.round(x.used))}${x.corr ? '✎' : ''}</span>`; kmT = `od PK: ${NF0.format(Math.round(x.used))} km${cy.km ? ' z ' + NF0.format(cy.km) : ''}${x.corr ? ' (korekta ręczna)' : ''}${x.pk ? ' – PK po zjeździe, od jutra 0' : ''}`; if (x.corr && !v) raw = String(Math.round(x.used)); } }
-        return { html: (v ? pkColor(v, av) : '') + fcH + (hint && (av !== 'GD' || (!v && !clr && !fc.length)) ? `${v ? ' ' : ''}<span class="hint">${esc(hint)}</span>` : '') /* poza Gdynią CH / X widać w każdym dniu – także przy wpisie i po Delete */ + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
+        return { html: (v ? pkColor(v, av) : '') + fcH + nxH + (hint && (av !== 'GD' || (!v && !clr && !fc.length && !nxH)) ? `${v ? ' ' : ''}<span class="hint">${esc(hint)}</span>` : '') /* poza Gdynią CH / X widać w każdym dniu – także przy wpisie i po Delete */ + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
       }
       if (c.k === 'P1' || c.k === 'P2' || c.k === 'PH') { const s = MECH.status(r.id, c.k, at); return { html: lvChip(s, c.k), title: s ? `${c.k}: ${s.cyc.opis}\nOstatni: ${s.last ? plDate(s.last) : 'brak'}${s.due ? '\nPrognoza terminu: ' + plDate(s.due) : ''}` : 'nie dotyczy' }; }
       if (c.k === 'sw') { const ce = MECH.cert(r.id, at); return ce ? { html: `<span class="chip ${ce.lv === 'err' ? 'err' : ce.lv === 'warn' ? 'warn' : 'ok'}">${plDate(ce.d)}</span>`, title: ce.left < 0 ? `Wygasło ${-ce.left} dni temu` : `Zostało ${ce.left} dni` } : { text: '—' }; }
@@ -8766,6 +8772,17 @@ function sytuSet(day, r, k, v) {
 }
 /* PK+PH: dzień wyczyszczony przez użytkownika (Delete) – bez podpowiedzi obiegu / prognozy */
 /* PK+PH: wpis ręczny w kolumnach wyliczanych (Do P1, Km od PK, Prognoza, P1/P2/PH, świadectwo); '' = wyczyszczone, brak = wyliczone */
+/* prognoza wg dni cyklu w kalendarzu PK+PH (EZT / 36WEhb bez wyliczania km): „P1?” w dniu terminu, „P1!” dziś, gdy po terminie */
+function pkNxMark(id, d, v) {
+  const t = todayIso(); if (d < t) return ''; const out = [];
+  for (const typ of ['P1', 'P2', 'PH']) {
+    if (new RegExp('\\b' + typ + '\\b').test(String(v).toUpperCase().replace(/\bPK\b/, 'P1'))) continue;
+    const st = MECH.status(id, typ, t); if (!st || !st.due || !st.last) continue;
+    if (st.due === d && st.due >= t) out.push(`<span class="pknx" title="${typ} wg cyklu (${esc(st.cyc.opis || '')}) – ostatni ${plDate(st.last)}. To prognoza: gdy przegląd zrobiony, wpisz ${typ} (Alt+P).">${typ}?</span>`);
+    else if (st.due < t && d === t) out.push(`<span class="pknx late" title="${typ} po terminie: wg cyklu był ${plDate(st.due)} (ostatni ${plDate(st.last)}). Wpisz ${typ}, gdy wykonany.">${typ}!</span>`);
+  }
+  return out.join(' ');
+}
 /* tabela CYKL PRZEGLĄDÓW na końcu PK+PH: jedna komórka (cykl / ostatni / następny / zostało) dla P1, P2, PH */
 function pkCycCell(r, typ, q, at) {
   const f = MECH.veh(r.id); if (!f) return { text: '' };
@@ -12791,6 +12808,8 @@ const TUT = [
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
   { g: 'Nowości', t: 'Sytuacja: wydruk zawsze na jednej kartce z halą', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
     s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem.', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
+  { g: 'Nowości', t: 'PK+PH: prognoza przeglądu EZT w kalendarzu (P1?, P2!)', ic: '📅', kw: 'pk ph prognoza p1? p2? ezt en57 36wehb kalendarz termin po terminie cykl dni',
+    s: ['W kalendarzu PK+PH przy jednostkach <b>EZT i 36WEhb</b> (gdy „Wyliczanie km” jest wyłączone) program sam pokazuje dzień następnego przeglądu wg dni cyklu: <b>P1?</b>, <b>P2?</b> w ramce.', 'Po terminie – czerwone <b>P1!</b> w dniu dzisiejszym.', 'To <b>prognoza, nie wpis</b>. Gdy przegląd zrobiony, wpisz P1 / P2 (Alt+P) – cykl liczy się od nowa. Szynobusy SA bez zmian (prognoza z km jak dotąd).'] },
   { g: 'Nowości', t: 'PK+PH: tabela CYKL PRZEGLĄDÓW (P1, P2, PH) dla każdej jednostki', ic: '🔧', kw: 'pk ph p1 p2 cykl przegląd następny ostatni zostało km dni chojnice tabela koniec kalendarza',
     s: ['W zakładce <b>PK+PH</b> przewiń w prawo za kalendarz i Uwagi – jest tabela <b>CYKL PRZEGLĄDÓW</b> dla <b>każdej jednostki</b> (także w Chojnicach).', 'Dla <b>P1, P2 i PH</b>: <b>cykl</b> (np. 1 700 km lub 8 dni), <b>ostatni</b> (data z kalendarza), <b>następny</b> (co pierwsze: wg dni albo wg km z Pracy; gdy tylko km – przy jakim stanie licznika) i <b>zostało</b> (km / dni; czerwone = po terminie).', 'Wszystko liczy się samo – wpisz przegląd w kalendarzu w dniu wykonania (P1, P2, PH), a tabela się przeliczy.'] },
   { g: 'Nowości', t: 'Liczniki współgrają z PK+PH i Sytuacją', ic: '🔢', kw: 'liczniki chojnice pk+ph lokalizacja położenie sytuacja przełom miesiąca automatycznie',
