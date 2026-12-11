@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="9cffa9fe8628">
+<head><meta name="app-ver" content="7841a2942e81">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -352,6 +352,9 @@ body.xrec #fmtBar{box-shadow:inset 0 -3px 0 #c00000}
 /* pasek przycisków na każdej zakładce */
 body.ssmode #gridTools .ponly, body.ssmode #gridTools .psep { display: none !important; }
 body.ssmode #sheethost .sstt .btnfmt2, body.ssmode #sheethost .title .btnfmt2, body.ssmode #sheethost [data-act$="-more"] { display: none !important; }
+
+/* żywe formuły */
+td.xf-show{font-family:Consolas,'Courier New',monospace!important;color:#1f4e8c!important;text-align:left!important;white-space:nowrap;overflow:hidden}
 /* ======================================================================
    MOTYW „POLREGIO” – jasny, czytelny jak arkusz, w barwach przewoźnika
    czerwień POLREGIO, biel, grafit; herb jako znak wodny; głębia 3D
@@ -1604,7 +1607,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:58</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:14</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -12749,6 +12752,8 @@ const TUT = [
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
   { g: 'Nowości', t: 'Sytuacja: wydruk zawsze na jednej kartce z halą', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
     s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem.', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
+  { g: 'Nowości', t: 'Żywe formuły w komórkach (=SUMA, =A1+B2…)', ic: '🧮', kw: 'formuła formuły żywe przelicz suma jeżeli średnia odwołanie a1 komórka pokaż formuły śledź poprzedniki zależności f9 obliczanie ręczne automatyczne excel',
+    s: ['W dowolnej zakładce wpisz w komórkę znak <b>=</b> i formułę, np. <b>=B5+B6</b>, <b>=SUMA(C2:C10)</b>, <b>=JEŻELI(D3>100;"dużo";"mało")</b> → Enter. W komórce pojawi się wynik.', 'Zmienisz liczbę, z której liczy formuła – wynik <b>sam się przeliczy</b>. <b>Ctrl+Z</b> cofa wpis razem z przeliczeniem. Wpiszesz w komórkę zwykłą wartość – formuła znika (jak w Excelu).', 'Adresy jak w polu nazwy po lewej od paska fx (np. N12). Funkcje: SUMA, ŚREDNIA, MIN, MAX, ILE.LICZB, ILE.NIEPUSTYCH, JEŻELI, ORAZ, LUB, ZAOKR, SUMA.JEŻELI, LICZ.JEŻELI, ZŁĄCZ.TEKSTY, DZIŚ, JEŻELI.BŁĄD. Argumenty rozdziela średnik <b>;</b>.', 'Formułę widać w pasku <b>fx</b> i po <b>F2</b>. <b>Ctrl+`</b> (lub Formuły → Pokaż formuły) – formuły zamiast wyników. Formuły → <b>Śledź poprzedniki / zależności</b> – kolorowe ramki na komórkach. <b>Opcje obliczania</b>: automatyczne albo ręczne (przelicz <b>F9</b>).'] },
   { g: 'Nowości', t: 'Tabela przestawna i Konsoliduj (pełne, jak w Excelu)', ic: '⊞', kw: 'tabela przestawna konsoliduj suma ile średnia min max wiersze wartości zakładki d c km obieg pojazd excel',
     s: ['<b>Tabela przestawna:</b> zaznacz kolumny (np. od Obiegu do KM) → Wstawianie → ⊞ Tabela przestawna. Wybierz <b>Wiersze</b> (np. Obieg), <b>Wartości</b> (np. KM) i funkcję: SUMA, ILE, ŚREDNIA, MIN, MAX → Pokaż.', '<b>Konsoliduj:</b> Dane → Konsoliduj. Zaznacz kolumny w jednej zakładce (np. D) → <b>＋ Dodaj</b>. Przejdź do innej zakładki (np. C), zaznacz → Dane → Konsoliduj → <b>＋ Dodaj</b>. <b>Pokaż wynik</b> – suma wg etykiety z każdej zakładki i razem.', 'Wynik można skopiować do Excela albo zrobić wykres. Dane w zakładkach się nie zmieniają.'] },
   { g: 'Nowości', t: 'Ostatnio używane funkcje (★)', ic: '★', kw: 'ostatnio używane funkcje formuły suma średnia excel biblioteka funkcji',
@@ -15310,7 +15315,8 @@ function xrBuild(bar, B) {
     dd('Logiczne', 'Liczenie warunkowe', () => [{ t: 'LICZ.JEŻELI', f: () => xrFunc('LICZ.JEŻELI') }]), dd('Tekstowe', 'Zmiana tekstu w zaznaczeniu', () => ['LITERY.WIELKIE', 'LITERY.MAŁE', 'Z.WIELKIEJ.LITERY', 'USUŃ.ZBĘDNE.ODSTĘPY'].map(f => ({ t: f, f: () => xrFunc(f) }))),
     dd('Data i godzina', 'Wstaw datę / godzinę', () => [{ t: 'DZIŚ', k: 'Ctrl+;', f: () => xrFunc('DZIŚ') }, { t: 'TERAZ', f: () => xrFunc('TERAZ') }]), dd('Matem. i tryg.', 'Statystyka zaznaczenia', () => ['SUMA', 'ŚREDNIA', 'MIN', 'MAX', 'ILE.NIEPUSTYCH'].map(f => ({ t: f, f: () => xrFunc(f) })))), sep(),
     grp('Nazwy zdefiniowane', B('Menedżer nazw', 'Lista nazw – przejdź / usuń', xaNames), B('Definiuj nazwę', 'Nazwa dla zaznaczenia', xaDefineName)), sep(),
-    grp('Inspekcja', B('⚠ Sprawdzanie błędów', 'Kontrola – konflikty, braki (F8)', () => toggleSide(true)), B('Pokaż wszystko', 'Statystyka zaznaczenia', xrAutoSum)), sep(),
+    grp('Inspekcja formuł', B('Śledź poprzedniki', 'Pokaż komórki, z których liczy formuła', () => xfTracePrec()), B('Śledź zależności', 'Pokaż formuły, które korzystają z tej komórki', () => xfTraceDep()), B('Usuń strzałki', 'Schowaj zaznaczenia śledzenia', () => xfClearHl()), B('Pokaż formuły', 'Formuły zamiast wyników w komórkach (Ctrl+`)', () => xfShowToggle()), B('Lista formuł', 'Wszystkie formuły tej zakładki', () => xfListAll()), B('⚠ Sprawdzanie błędów', 'Kontrola – konflikty, braki (F8)', () => toggleSide(true)), B('Pokaż wszystko', 'Statystyka zaznaczenia', xrAutoSum)), sep(),
+    grp('Obliczanie', dd('Opcje obliczania', 'Automatycznie albo ręcznie (F9)', () => [{ t: (S.settings.xfManual ? '' : '✓ ') + 'Automatyczne', f: () => xfManual(false) }, { t: (S.settings.xfManual ? '✓ ' : '') + 'Ręczne (przelicz F9)', f: () => xfManual(true) }]), B('Oblicz teraz', 'Przelicz formuły (F9)', () => xfRecalcForceIn())), sep(),
     grp('Obliczanie', B('⟳ Oblicz teraz', 'Przelicz km, przeglądy, liczniki', xrRecalc)));
   const dat = pane('dat', grp('Dane zewnętrzne', B('📥 Z pliku (Excel / PDF / tekst)', 'Wczytaj rozkład / obiegi', () => showView('rozklad')), B('⟳ Odśwież wszystko', 'Przelicz i odśwież', xrRecalc)), sep(),
     grp('Sortowanie i filtrowanie', B('A→Z', 'Sortuj rosnąco', () => xaSort(1)), B('Z→A', 'Sortuj malejąco', () => xaSort(-1)), B('Sortuj…', 'Sortowanie niestandardowe', xaSortCustom), B('⏷ Filtruj', 'Autofiltr', () => xfToggle()), B('Wyczyść', 'Wyczyść filtry', () => xaFilterClear(true)), B('Zastosuj ponownie', 'Odśwież filtr', xaReapply), dd('Zaawansowane', 'Filtr wg wartości / koloru', () => [{ t: 'Wg wartości zaznaczonej komórki', f: () => xaFilterBy('val') }, { t: 'Wg koloru komórki', f: () => xaFilterBy('bg') }, { t: 'Wg koloru czcionki', f: () => xaFilterBy('fc') }])), sep(),
@@ -15887,6 +15893,324 @@ function x2SheetMore(ev) {
 
 (() => { if (typeof cloudInit === 'function') { const o = cloudInit; cloudInit = function () { const a = arguments; return Promise.resolve(DUR_READY).catch(() => { }).then(() => o.apply(this, a)); }; }
   if (typeof safeBootCheck === 'function') { const o2 = safeBootCheck; safeBootCheck = function () { const a = arguments; return Promise.resolve(DUR_READY).catch(() => { }).then(() => o2.apply(this, a)); }; } })();
+
+/* ====================== ŻYWE FORMUŁY (jak w Excelu) ======================
+   Jeden mechanizm dla każdej zakładki (Praca D/C i wszystkie arkusze – przez XA).
+   W komórce zapisuje się WYNIK (reszta programu widzi zwykłą wartość), a formuła
+   jest pamiętana obok w S.xfx[klucz komórki] = { f: '=…', v: 'ostatni wynik' }.
+   Zmiana liczby → przeliczenie zależnych formuł; Ctrl+Z cofa wpis razem z przeliczeniem.
+   Nadpisanie komórki zwykłą wartością (wpis, wklejenie, Delete) usuwa jej formułę. */
+const XFM = { busy: 0, hl: [] };
+const xfOn = () => S.xfx && typeof S.xfx === 'object' && Object.keys(S.xfx).length > 0;
+const xfOff = () => typeof XA === 'undefined' || !XA.ok();
+// wiersz w adresie: arkusze od 1, Praca od 4 (jak w polu nazwy)
+const xfRowOff = () => XA.sh() ? 1 : 4;
+const xfColIdx = s => { let n = 0; for (const ch of s) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };
+const xfAddr = (r, c) => colName(c) + (r + xfRowOff());
+const xfNorm = s => String(s).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/Ł/g, 'L');
+class XfErr extends Error { constructor(code) { super(code); this.code = code; } }
+
+/* ---------- tokenizer + parser (składnia polskiego Excela: ; rozdziela argumenty, przecinek dziesiętny) ---------- */
+function xfTok(src) {
+  const T = []; let i = 0; const s = src;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '"') { let j = i + 1, t = ''; while (j < s.length) { if (s[j] === '"') { if (s[j + 1] === '"') { t += '"'; j += 2; continue; } break; } t += s[j++]; } if (j >= s.length) throw new XfErr('#ARG!'); T.push({ t: 'str', v: t }); i = j + 1; continue; }
+    let m = /^\$?([A-Za-z]{1,3})\$?(\d{1,6})(?::\$?([A-Za-z]{1,3})\$?(\d{1,6}))?(?![A-Za-z0-9_.(])/.exec(s.slice(i));
+    if (m) { const a = { r: +m[2], c: xfColIdx(m[1].toUpperCase()) }; T.push(m[3] ? { t: 'rng', a, b: { r: +m[4], c: xfColIdx(m[3].toUpperCase()) } } : { t: 'ref', a }); i += m[0].length; continue; }
+    m = /^\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+    if (m) { T.push({ t: 'num', v: +m[0].replace(',', '.') }); i += m[0].length; continue; }
+    m = /^[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż_][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż_0-9.]*/.exec(s.slice(i));
+    if (m) { T.push({ t: 'name', v: m[0] }); i += m[0].length; continue; }
+    const two = s.slice(i, i + 2); if (two === '<=' || two === '>=' || two === '<>') { T.push({ t: 'op', v: two }); i += 2; continue; }
+    if ('+-*/^&=<>%(),;'.includes(ch)) { T.push({ t: ch === '(' || ch === ')' || ch === ';' || ch === ',' ? ch : 'op', v: ch }); i++; continue; }
+    throw new XfErr('#ARG!');
+  }
+  return T;
+}
+function xfParse(src) {
+  const T = xfTok(src); let p = 0;
+  const peek = () => T[p], eat = (t, v) => { const k = T[p]; if (k && k.t === t && (v == null || k.v === v)) { p++; return k; } return null; };
+  const need = (t, v) => { const k = eat(t, v); if (!k) throw new XfErr('#ARG!'); return k; };
+  const cmp = () => { let a = add(); for (;;) { const k = peek(); if (k && k.t === 'op' && ['=', '<>', '<', '>', '<=', '>='].includes(k.v)) { p++; a = { k: 'bin', o: k.v, a, b: add() }; } else return a; } };
+  const add = () => { let a = mul(); for (;;) { const k = peek(); if (k && k.t === 'op' && (k.v === '+' || k.v === '-' || k.v === '&')) { p++; a = { k: 'bin', o: k.v, a, b: mul() }; } else return a; } };
+  const mul = () => { let a = una(); for (;;) { const k = peek(); if (k && k.t === 'op' && (k.v === '*' || k.v === '/')) { p++; a = { k: 'bin', o: k.v, a, b: una() }; } else return a; } };
+  const una = () => { const k = peek(); if (k && k.t === 'op' && (k.v === '-' || k.v === '+')) { p++; const x = una(); return k.v === '-' ? { k: 'neg', a: x } : x; } return pow(); };
+  const pow = () => { let a = pct(); while (eat('op', '^')) a = { k: 'bin', o: '^', a, b: pct() }; return a; };
+  const pct = () => { let a = prim(); while (eat('op', '%')) a = { k: 'bin', o: '/', a, b: { k: 'num', v: 100 } }; return a; };
+  const prim = () => {
+    const k = T[p++]; if (!k) throw new XfErr('#ARG!');
+    if (k.t === 'num') return { k: 'num', v: k.v };
+    if (k.t === 'str') return { k: 'str', v: k.v };
+    if (k.t === 'ref') return { k: 'ref', a: k.a };
+    if (k.t === 'rng') return { k: 'rng', a: k.a, b: k.b };
+    if (k.t === '(') { const e = cmp(); need(')'); return e; }
+    if (k.t === 'name') {
+      const n = xfNorm(k.v);
+      if (n === 'PRAWDA' || n === 'TRUE') { eat('('); eat(')'); return { k: 'num', v: 1, b: true }; }
+      if (n === 'FALSZ' || n === 'FALSE') { eat('('); eat(')'); return { k: 'num', v: 0, b: true }; }
+      need('('); const args = [];
+      if (!eat(')')) { for (;;) { const nx = peek(); args.push(nx && (nx.t === ';' || nx.t === ',' || nx.t === ')') ? { k: 'str', v: '' } : cmp()); if (eat(';') || eat(',')) continue; need(')'); break; } }
+      if (!XF_FN[n]) throw new XfErr('#NAZWA?');
+      return { k: 'fn', n, args };
+    }
+    throw new XfErr('#ARG!');
+  };
+  const e = cmp(); if (p < T.length) throw new XfErr('#ARG!'); return e;
+}
+
+/* ---------- wartości ---------- */
+const xfNum = v => { if (typeof v === 'number') return v; if (typeof v === 'boolean') return v ? 1 : 0; const t = String(v ?? '').replace(/[\s ]|km|zł/gi, '').replace(',', '.'); if (t === '') return 0; if (isNaN(+t)) throw new XfErr('#ARG!'); return +t; };
+const xfIsNum = v => typeof v === 'number' || (String(v ?? '').trim() !== '' && xrNum(v) != null);
+const xfFlat = (args, ctx) => { const out = []; for (const a of args) { if (a.k === 'rng' || a.k === 'ref') out.push(...xfCells(a, ctx).map(x => ({ v: x, cell: true }))); else out.push({ v: xfEval(a, ctx), cell: false }); } return out; };
+const xfNums = (args, ctx) => xfFlat(args, ctx).filter(x => x.cell ? xfIsNum(x.v) : true).map(x => x.cell ? xrNum(x.v) : xfNum(x.v));
+function xfCrit(c) { const m = /^(<=|>=|<>|<|>|=)?(.*)$/.exec(String(c)); const op = m[1] || '=', rhs = m[2]; const rn = xrNum(rhs);
+  return v => { const vn = xrNum(v); if (rn != null && vn != null) { return { '=': vn === rn, '<>': vn !== rn, '<': vn < rn, '>': vn > rn, '<=': vn <= rn, '>=': vn >= rn }[op]; }
+    const a = String(v ?? '').trim().toLowerCase(), b = rhs.trim().toLowerCase(); const re = /[*?]/.test(b) ? new RegExp('^' + b.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$') : null;
+    const eq = re ? re.test(a) : a === b; return op === '<>' ? !eq : op === '=' ? eq : false; }; }
+const xfRound = (x, d, f) => { const k = Math.pow(10, d); return f(x * k) / k; };
+const XF_FN = {
+  SUMA: (a, c) => xfNums(a, c).reduce((s, x) => s + x, 0),
+  SREDNIA: (a, c) => { const L = xfNums(a, c); if (!L.length) throw new XfErr('#DZIEL/0!'); return L.reduce((s, x) => s + x, 0) / L.length; },
+  MIN: (a, c) => { const L = xfNums(a, c); return L.length ? Math.min(...L) : 0; },
+  MAX: (a, c) => { const L = xfNums(a, c); return L.length ? Math.max(...L) : 0; },
+  'ILE.LICZB': (a, c) => xfNums(a, c).length,
+  'ILE.NIEPUSTYCH': (a, c) => xfFlat(a, c).filter(x => String(x.v ?? '').trim() !== '').length,
+  'LICZ.PUSTE': (a, c) => xfFlat(a, c).filter(x => String(x.v ?? '').trim() === '').length,
+  JEZELI: (a, c) => { const t = xfTruth(xfEval(a[0], c)); return t ? (a[1] ? xfEval(a[1], c) : true) : (a[2] ? xfEval(a[2], c) : false); },
+  ORAZ: (a, c) => xfFlat(a, c).every(x => xfTruth(x.v)),
+  LUB: (a, c) => xfFlat(a, c).some(x => xfTruth(x.v)),
+  NIE: (a, c) => !xfTruth(xfEval(a[0], c)),
+  ZAOKR: (a, c) => xfRound(xfNum(xfEval(a[0], c)), a[1] ? xfNum(xfEval(a[1], c)) : 0, x => Math.sign(x) * Math.round(Math.abs(x))),
+  'ZAOKR.GORA': (a, c) => xfRound(xfNum(xfEval(a[0], c)), a[1] ? xfNum(xfEval(a[1], c)) : 0, x => Math.sign(x) * Math.ceil(Math.abs(x))),
+  'ZAOKR.DOL': (a, c) => xfRound(xfNum(xfEval(a[0], c)), a[1] ? xfNum(xfEval(a[1], c)) : 0, x => Math.sign(x) * Math.floor(Math.abs(x))),
+  'MODUL.LICZBY': (a, c) => Math.abs(xfNum(xfEval(a[0], c))),
+  'SUMA.JEZELI': (a, c) => { const R = xfCells(a[0], c), S2 = a[2] ? xfCells(a[2], c) : R, f = xfCrit(xfEval(a[1], c)); let s = 0; R.forEach((v, i) => { if (f(v) && xfIsNum(S2[i])) s += xrNum(S2[i]); }); return s; },
+  'LICZ.JEZELI': (a, c) => { const f = xfCrit(xfEval(a[1], c)); return xfCells(a[0], c).filter(v => f(v)).length; },
+  'SREDNIA.JEZELI': (a, c) => { const R = xfCells(a[0], c), S2 = a[2] ? xfCells(a[2], c) : R, f = xfCrit(xfEval(a[1], c)); const L = []; R.forEach((v, i) => { if (f(v) && xfIsNum(S2[i])) L.push(xrNum(S2[i])); }); if (!L.length) throw new XfErr('#DZIEL/0!'); return L.reduce((s, x) => s + x, 0) / L.length; },
+  'ZLACZ.TEKSTY': (a, c) => xfFlat(a, c).map(x => xfStr(x.v)).join(''),
+  DZIS: () => plDate(xfToday ? xfToday() : new Date().toISOString().slice(0, 10)),
+  'CZY.PUSTA': (a, c) => String(xfEval(a[0], c) ?? '').trim() === '',
+  'JEZELI.BLAD': (a, c) => { try { return xfEval(a[0], c); } catch (e) { if (e instanceof XfErr && e.code !== '#CYKL!') return a[1] ? xfEval(a[1], c) : ''; throw e; } },
+};
+// nazwy angielskie i bez polskich znaków
+Object.assign(XF_FN, { SUM: XF_FN.SUMA, AVERAGE: XF_FN.SREDNIA, COUNT: XF_FN['ILE.LICZB'], COUNTA: XF_FN['ILE.NIEPUSTYCH'], COUNTBLANK: XF_FN['LICZ.PUSTE'], IF: XF_FN.JEZELI, AND: XF_FN.ORAZ, OR: XF_FN.LUB, NOT: XF_FN.NIE, ROUND: XF_FN.ZAOKR, ROUNDUP: XF_FN['ZAOKR.GORA'], ROUNDDOWN: XF_FN['ZAOKR.DOL'], ABS: XF_FN['MODUL.LICZBY'], SUMIF: XF_FN['SUMA.JEZELI'], COUNTIF: XF_FN['LICZ.JEZELI'], AVERAGEIF: XF_FN['SREDNIA.JEZELI'], CONCAT: XF_FN['ZLACZ.TEKSTY'], CONCATENATE: XF_FN['ZLACZ.TEKSTY'], TODAY: XF_FN.DZIS, ISBLANK: XF_FN['CZY.PUSTA'], IFERROR: XF_FN['JEZELI.BLAD'] });
+function xfToday() { try { return typeof isoDate === 'function' ? isoDate(new Date()) : new Date().toISOString().slice(0, 10); } catch (e) { return new Date().toISOString().slice(0, 10); } }
+const xfTruth = v => typeof v === 'boolean' ? v : typeof v === 'number' ? v !== 0 : /^(prawda|true)$/i.test(String(v).trim()) ? true : xrNum(v) != null ? xrNum(v) !== 0 : String(v ?? '').trim() !== '' && !/^(fałsz|falsz|false)$/i.test(String(v).trim());
+const xfStr = v => typeof v === 'boolean' ? (v ? 'PRAWDA' : 'FAŁSZ') : typeof v === 'number' ? xfFmtNum(v) : String(v ?? '');
+const xfFmtNum = x => { if (!isFinite(x)) throw new XfErr('#DZIEL/0!'); const r = Math.round(x * 1e10) / 1e10; return String(r).replace('.', ','); };
+
+/* ---------- obliczanie ---------- */
+// ctx: { pos: Map 'r,c' -> klucz formuły, memo: Map, stack: Set }
+function xfCellVal(r, c, ctx) {
+  const k = ctx.pos.get(r + ',' + c);
+  if (k && S.xfx[k]) return xfCalcKey(k, r, c, ctx);
+  return XA.txt(r, c);
+}
+function xfCells(node, ctx) {
+  if (node.k === 'ref') { const r = node.a.r - xfRowOff(); if (r < 0 || node.a.c < 0) throw new XfErr('#ADR!'); return [xfCellVal(r, node.a.c, ctx)]; }
+  if (node.k !== 'rng') return [xfEval(node, ctx)];
+  const o = xfRowOff(); const r0 = Math.min(node.a.r, node.b.r) - o, r1 = Math.max(node.a.r, node.b.r) - o, c0 = Math.min(node.a.c, node.b.c), c1 = Math.max(node.a.c, node.b.c);
+  if (r0 < 0 || c0 < 0) throw new XfErr('#ADR!');
+  const nR = XA.nR(), nC = XA.nC(); const out = [];
+  for (let r = r0; r <= Math.min(r1, nR - 1); r++) for (let c = c0; c <= Math.min(c1, nC - 1); c++) { const row = XA.row(r); if (row && (row._new)) continue; out.push(xfCellVal(r, c, ctx)); }
+  return out;
+}
+function xfEval(n, ctx) {
+  switch (n.k) {
+    case 'num': return n.b ? !!n.v : n.v;
+    case 'str': return n.v;
+    case 'ref': { const v = xfCells(n, ctx)[0]; return xfIsNum(v) ? xrNum(v) : v; }
+    case 'rng': { const L = xfCells(n, ctx); if (L.length === 1) return xfIsNum(L[0]) ? xrNum(L[0]) : L[0]; throw new XfErr('#ARG!'); }
+    case 'neg': return -xfNum(xfEval(n.a, ctx));
+    case 'fn': return XF_FN[n.n](n.args, ctx);
+    case 'bin': {
+      const a = xfEval(n.a, ctx), b = xfEval(n.b, ctx);
+      if (n.o === '&') return xfStr(a) + xfStr(b);
+      if (['=', '<>', '<', '>', '<=', '>='].includes(n.o)) { const bothN = (typeof a === 'number' || xfIsNum(a)) && (typeof b === 'number' || xfIsNum(b)); const x = bothN ? xfNum(a) : xfStr(a).toLowerCase(), y = bothN ? xfNum(b) : xfStr(b).toLowerCase(); return { '=': x === y, '<>': x !== y, '<': x < y, '>': x > y, '<=': x <= y, '>=': x >= y }[n.o]; }
+      const x = xfNum(a), y = xfNum(b);
+      if (n.o === '+') return x + y; if (n.o === '-') return x - y; if (n.o === '*') return x * y;
+      if (n.o === '/') { if (y === 0) throw new XfErr('#DZIEL/0!'); return x / y; }
+      if (n.o === '^') return Math.pow(x, y);
+    }
+  }
+  throw new XfErr('#ARG!');
+}
+function xfCalcKey(k, r, c, ctx) {
+  if (ctx.memo.has(k)) return ctx.memo.get(k);
+  if (ctx.stack.has(k)) throw new XfErr('#CYKL!');
+  ctx.stack.add(k); let out;
+  try { const v = xfEval(xfParse(S.xfx[k].f.slice(1)), ctx); out = xfStr(v); }
+  catch (e) { if (e instanceof XfErr) { if (e.code === '#CYKL!' && ctx.stack.size > 1) { ctx.stack.delete(k); throw e; } out = e.code; } else out = '#ARG!'; }
+  ctx.stack.delete(k); ctx.memo.set(k, out); return out;
+}
+// mapa położeń formuł w bieżącym arkuszu (klucz komórki jest stały przy sortowaniu)
+function xfPos() {
+  const pos = new Map(), at = new Map(); if (!xfOn() || xfOff()) return { pos, at };
+  const pre = XA.sh() ? 's|' + (XA.sh().cfg.fmtName || XA.sh().cfg.name) + '|' : 'g|' + (curPraca() || {}).id + '|';
+  if (!Object.keys(S.xfx).some(k => k.startsWith(pre))) return { pos, at };
+  const nR = XA.nR(), nC = XA.nC();
+  for (let r = 0; r < nR; r++) for (let c = 0; c < nC; c++) { const k = XA.fkey(r, c); if (k && S.xfx[k]) { pos.set(r + ',' + c, k); at.set(k, [r, c]); } }
+  return { pos, at };
+}
+const xfKeyAt = (r, c) => { if (!xfOn() || xfOff()) return null; const k = XA.fkey(r, c); return k && S.xfx[k] ? k : null; };
+
+/* ---------- zapis jednej komórki (bez zmiany zaznaczenia) ---------- */
+function xfPut(r, c, v) {
+  const sh = XA.sh(), row = XA.row(r), col = XA.col(c); if (!row || !col) return;
+  if (sh) { sh.set([{ row, col, v }], sh.cfg.name + ': przeliczenie formuły'); return; }
+  if (row.sum || !row.r) return;
+  const f = col.date ? 'd:' + col.date : col.k;
+  applyChanges([{ u: row.r.uid, f, v: col.k === 'km' ? (parseFloat(String(v).replace(',', '.')) || 0) : (col.date ? String(v).toUpperCase() : v) }], 'Przeliczenie formuły');
+}
+// przelicz wszystkie formuły bieżącego arkusza; nadpisane ręcznie komórki tracą formułę
+function xfRecalc(force) {
+  if (!xfOn() || xfOff()) return 0;
+  if (S.settings.xfManual && !force) return 0;
+  const { pos, at } = xfPos(); if (!at.size) return 0;
+  // komórka zmieniona ręcznie (inna wartość niż ostatni wynik formuły) – formuła znika jak w Excelu
+  for (const [k, [r, c]] of at) if (S.xfx[k] && S.xfx[k].v != null && XA.txt(r, c) !== S.xfx[k].v) { delete S.xfx[k]; pos.delete(r + ',' + c); at.delete(k); }
+  const ctx = { pos, memo: new Map(), stack: new Set() }; let n = 0;
+  XFM.busy++;
+  try {
+    for (const [k, [r, c]] of at) {
+      const v = xfCalcKey(k, r, c, ctx);
+      if (S.xfx[k].c !== v || (force && XA.txt(r, c) !== S.xfx[k].v)) { xfPut(r, c, v); n++; }
+      if (S.xfx[k]) { S.xfx[k].c = v; S.xfx[k].v = XA.txt(r, c); }
+    }
+  } finally { XFM.busy--; }
+  return n;
+}
+/* ---------- grupowanie w jedno Ctrl+Z ---------- */
+function xfRunOp(op, redo) {
+  if (op.custom) { (redo ? op.redo : op.undo)(); return; }
+  const p = S.prace.find(x => x.id === op.batch[0].p); if (!p) return;
+  for (const b of (redo ? op.batch : [...op.batch].reverse())) { const val = redo ? b.v : b.old; if (b.f.startsWith('d:')) setCellRaw(p, b.u, b.f.slice(2), val); else { const fr = findRow(p, b.u); if (fr) { fr.r[b.f] = val; const fl = redo ? b.fl2 : b.fl; if (fl) { if (fl.c === undefined) delete fr.r.carry; else fr.r.carry = fl.c; if (fl.e === undefined) delete fr.r.edited; else fr.r.edited = { ...fl.e }; } } } }
+  afterChange(op.batch);
+}
+function xfGroup(fn, label) {
+  const n0 = undoStack.length, x0 = JSON.stringify(S.xfx || {}); let res;
+  XFM.busy++; try { res = fn(); } finally { XFM.busy--; }
+  try { xfRecalc(); } catch (e) { console.warn('xf', e); }
+  const x1 = JSON.stringify(S.xfx || {}); const ops = undoStack.splice(n0);
+  if (!ops.length && x0 === x1) return res;
+  if (ops.length === 1 && x0 === x1) { undoStack.push(ops[0]); return res; }
+  const put = j => { S.xfx = JSON.parse(j); };
+  const tab = typeof curTabKey === 'function' ? curTabKey() : null;
+  undoStack.push({ label: label || (ops[0] && ops[0].label) || 'formuła', custom: true, tab, view: S.view,
+    undo: () => { for (const op of [...ops].reverse()) xfRunOp(op, false); put(x0); save(); XA.refresh(); },
+    redo: () => { for (const op of ops) xfRunOp(op, true); put(x1); save(); XA.refresh(); } });
+  redoStack.length = 0; save(); xfDecor();
+  return res;
+}
+/* ---------- wpis formuły w komórkę ---------- */
+const xfLooks = v => /^=\s*\S/.test(v) && !/^==/.test(v);
+// zwraca wynik do wpisania (albo null, gdy to nie formuła)
+// tylko poprawna formuła (albo nieznana nazwa funkcji) – inaczej zwykły tekst, np. uwaga „=> zjazd”
+function xfPrep(v) { if (!xfLooks(v)) return null; try { xfParse(v.slice(1)); return true; } catch (e) { return e instanceof XfErr && e.code === '#NAZWA?' ? e.code : null; } }
+function xfEnter(r, c, f, doWrite) {
+  // doWrite(v) – zapisuje wynik w komórce zwykłą drogą (ruch kursora, nowy wiersz itd.); zwraca [r,c] komórki docelowej
+  return xfGroup(() => {
+    S.xfx = S.xfx || {};
+    const { pos } = xfPos(); const ctx = { pos, memo: new Map(), stack: new Set() };
+    const k0 = XA.fkey(r, c); const tmp = k0 || '__xf_new'; const had = S.xfx[tmp];
+    S.xfx[tmp] = { f }; ctx.pos.set(r + ',' + c, tmp);
+    let v; try { v = xfCalcKey(tmp, r, c, ctx); } finally { if (had) S.xfx[tmp] = had; else delete S.xfx[tmp]; }
+    const tgt = doWrite(v) || [r, c];
+    const k = XA.fkey(tgt[0], tgt[1]);
+    if (!k) { toast('Tutaj nie można zapisać formuły – wpisano sam wynik', 'warn'); return; }
+    S.xfx[k] = { f, c: v, v: XA.txt(tgt[0], tgt[1]) };
+    if (v === '#CYKL!') toast('Formuła odwołuje się sama do siebie (odwołanie cykliczne)', 'warn');
+    else if (/^#/.test(v)) toast('Błąd formuły ' + v + ' – sprawdź adresy i nazwy funkcji (np. =SUMA(B2:B9))', 'warn');
+  }, 'Formuła ' + f);
+}
+// pasek formuły i F2 pokazują formułę, nie wynik
+const xfFormulaAt = (r, c) => { const k = xfKeyAt(r, c); return k ? S.xfx[k].f : null; };
+
+/* ---------- podpięcie do edycji (arkusze i Praca) ---------- */
+(function xfHook() {
+  const SP = SimpleSheet.prototype;
+  const oCommit = SP.commit;
+  SP.commit = function (move) {
+    const e = this.ed; if (!e) return oCommit.call(this, move);
+    const v = e.inp.value.trim(); const ok = xfPrep(v);
+    if (ok == null) return oCommit.call(this, move);
+    const r = this.sel.r, c = this.sel.c, self = this;
+    return xfEnter(r, c, v, res => { e.inp.value = res; oCommit.call(self, move); const tgt = self.lastCreated ? self.rows.indexOf(self.lastCreated) : r; return [tgt >= 0 ? tgt : r, c]; });
+  };
+  const oSet = SP.set;
+  SP.set = function (changes, label) { if (XFM.busy || !xfOn()) return oSet.call(this, changes, label); return xfGroup(() => oSet.call(this, changes, label)); };
+  const oEdit = SP.edit;
+  SP.edit = function (initial) { const r = oEdit.call(this, initial); if (initial == null && this.ed) { const f = xfFormulaAt(this.sel.r, this.sel.c); if (f) { this.ed.inp.value = f; const L = f.length; try { this.ed.inp.setSelectionRange(L, L); } catch (e) { } } } return r; };
+  const oRender = SP.render;
+  SP.render = function () { const r = oRender.apply(this, arguments); try { if (xfOn()) xfDecor(); } catch (e) { } return r; };
+  // Praca
+  const oC0 = commitEdit0;
+  commitEdit0 = function (move, single) {
+    const e = G.ed; if (!e) return oC0(move, single);
+    const v = e.inp.value.trim(); const ok = xfPrep(v);
+    if (ok == null) return oC0(move, single);
+    const r = G.sel.r, c = G.sel.c;
+    return xfEnter(r, c, v, res => { e.inp.value = res; oC0(move, single); return [r, c]; });
+  };
+  const oApply = applyChanges;
+  applyChanges = function (changes, label) { if (XFM.busy || !xfOn() || xfOff() || XA.sh()) return oApply(changes, label); return xfGroup(() => oApply(changes, label)); };
+  const oStart = startEdit;
+  startEdit = function (initial, opts) { const r = oStart(initial, opts); if (initial == null && G.ed) { const f = xfFormulaAt(G.sel.r, G.sel.c); if (f) { G.ed.inp.value = f; const L = f.length; try { G.ed.inp.setSelectionRange(L, L); } catch (e) { } } } return r; };
+  const oRG = renderGrid;
+  renderGrid = function () { const r = oRG.apply(this, arguments); try { if (xfOn()) xfDecor(); } catch (e) { } return r; };
+  const oFx = fxCur;
+  fxCur = function () { const c = oFx(); if (c && !(c.sh ? c.sh.ed : G.ed)) { const r = c.sh ? c.sh.sel.r : G.sel.r, cc = c.sh ? c.sh.sel.c : G.sel.c; const f = xfFormulaAt(r, cc); if (f) c.val = f; } return c; };
+})();
+
+/* ---------- Pokaż formuły (Ctrl+`) i oznaczenie komórek z formułą ---------- */
+function xfTd(r, c) { const sh = XA.sh(); if (sh) return sh.tds && sh.tds[r] && sh.tds[r][c]; return (G.tds && G.tds[r] && G.tds[r][c]) || null; }
+function xfDecor() {
+  if (xfOff()) return; document.querySelectorAll('.xf-cell').forEach(td => { td.classList.remove('xf-cell', 'xf-show'); if (td.dataset.xfOld != null) { td.innerHTML = td.dataset.xfOld; delete td.dataset.xfOld; } });
+  if (!xfOn()) return; const { at } = xfPos(); const show = !!S.settings.xfShow;
+  for (const [k, [r, c]] of at) { const td = xfTd(r, c); if (!td) continue; td.classList.add('xf-cell'); td.title = 'Formuła: ' + S.xfx[k].f; if (show) { td.dataset.xfOld = td.innerHTML; td.classList.add('xf-show'); td.textContent = S.xfx[k].f; } }
+}
+function xfShowToggle() { S.settings.xfShow = !S.settings.xfShow; save(); XA.refresh(); xfDecor(); toast(S.settings.xfShow ? 'Pokazuję formuły w komórkach (Ctrl+` – wyłącz)' : 'Pokazuję wyniki formuł'); }
+function xfRecalcForceIn() { const n0 = undoStack.length; const x0 = JSON.stringify(S.xfx || {}); XFM.busy++; let n = 0; try { n = xfRecalc(true); } finally { XFM.busy--; } const ops = undoStack.splice(n0); if (ops.length) { const x1 = JSON.stringify(S.xfx || {}); undoStack.push({ label: 'Przelicz teraz (F9)', custom: true, view: S.view, tab: curTabKey(), undo: () => { for (const op of [...ops].reverse()) xfRunOp(op, false); S.xfx = JSON.parse(x0); save(); XA.refresh(); }, redo: () => { for (const op of ops) xfRunOp(op, true); S.xfx = JSON.parse(x1); save(); XA.refresh(); } }); redoStack.length = 0; } save(); xfDecor(); toast(n ? `Przeliczono – zmieniono ${n} kom.` : 'Przeliczono – wszystkie formuły aktualne', 'ok'); }
+function xfManual(on) { S.settings.xfManual = !!on; save(); toast(on ? 'Obliczanie RĘCZNE – formuły przeliczysz klawiszem F9' : 'Obliczanie AUTOMATYCZNE', 'ok'); if (!on) xfRecalcForceIn(); }
+
+/* ---------- Śledź poprzedniki / zależności ---------- */
+function xfRefsOf(f) { const out = []; try { (function walk(n) { if (!n) return; if (n.k === 'ref') out.push([n.a.r, n.a.c, n.a.r, n.a.c]); else if (n.k === 'rng') out.push([n.a.r, n.a.c, n.b.r, n.b.c]); ['a', 'b'].forEach(x => n[x] && typeof n[x] === 'object' && n[x].k && walk(n[x])); (n.args || []).forEach(walk); })(xfParse(f.slice(1))); } catch (e) { } const o = xfRowOff(); return out.map(([r0, c0, r1, c1]) => ({ r0: Math.min(r0, r1) - o, r1: Math.max(r0, r1) - o, c0: Math.min(c0, c1), c1: Math.max(c0, c1) })); }
+function xfClearHl() { XFM.hl.forEach(d => d.remove()); XFM.hl = []; }
+function xfBox(R, color) {
+  const a = xfTd(R.r0, R.c0), b = xfTd(Math.min(R.r1, XA.nR() - 1), Math.min(R.c1, XA.nC() - 1)); if (!a || !b) return;
+  const A = a.getBoundingClientRect(), B2 = b.getBoundingClientRect();
+  const d = h('div', { class: 'xf-hl', style: `position:fixed;left:${A.left - 1}px;top:${A.top - 1}px;width:${B2.right - A.left + 1}px;height:${B2.bottom - A.top + 1}px;border:2px solid ${color};background:${color}22;pointer-events:none;z-index:900;border-radius:2px` });
+  document.body.append(d); XFM.hl.push(d);
+}
+const XF_COL = ['#1f6fd1', '#d1401f', '#1f9d4a', '#8a3fd1', '#d18a1f', '#1fb3c4'];
+function xfTracePrec() {
+  if (xfOff()) return; xfClearHl(); const { r, c } = XA.cur(); const f = xfFormulaAt(r, c);
+  if (!f) { toast('W tej komórce nie ma formuły – zaznacz komórkę z formułą (np. =SUMA(B2:B9))', 'warn'); return; }
+  const L = xfRefsOf(f); L.forEach((R, i) => xfBox(R, XF_COL[i % XF_COL.length])); xfBox({ r0: r, r1: r, c0: c, c1: c }, '#000');
+  toast(L.length ? `Poprzedniki ${f}: ` + L.map(R => xfAddr(R.r0, R.c0) + (R.r1 !== R.r0 || R.c1 !== R.c0 ? ':' + xfAddr(R.r1, R.c1) : '')).join(', ') + ' (Esc / „Usuń strzałki” – schowaj)' : 'Formuła nie korzysta z innych komórek', 'ok');
+  setTimeout(xfClearHl, 15000);
+}
+function xfTraceDep() {
+  if (xfOff()) return; xfClearHl(); const { r, c } = XA.cur(); const { at } = xfPos(); const deps = [];
+  for (const [k, [fr, fc]] of at) if (xfRefsOf(S.xfx[k].f).some(R => r >= R.r0 && r <= R.r1 && c >= R.c0 && c <= R.c1)) deps.push([fr, fc]);
+  if (!deps.length) { toast(`Żadna formuła nie korzysta z komórki ${xfAddr(r, c)}`, 'warn'); return; }
+  xfBox({ r0: r, r1: r, c0: c, c1: c }, '#000'); deps.forEach(([fr, fc], i) => xfBox({ r0: fr, r1: fr, c0: fc, c1: fc }, XF_COL[i % XF_COL.length]));
+  toast(`Z komórki ${xfAddr(r, c)} korzysta: ` + deps.map(([fr, fc]) => xfAddr(fr, fc)).join(', '), 'ok'); setTimeout(xfClearHl, 15000);
+}
+function xfListAll() {
+  if (xfOff()) return; const { at } = xfPos(); if (!at.size) { toast('W tej zakładce nie ma formuł', 'warn'); return; }
+  const L = [...at].map(([k, [r, c]]) => ({ t: `${xfAddr(r, c)}   ${S.xfx[k].f}   → ${XA.txt(r, c)}`, f: () => XA.select(r, c) }));
+  showContext(Math.round(innerWidth / 2 - 160), 140, L);
+}
+document.addEventListener('keydown', e => {
+  if (S.view !== 'grid' || xfOff()) return; const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+  if ((e.ctrlKey || e.metaKey) && (e.code === 'Backquote' || e.key === '`')) { e.preventDefault(); e.stopPropagation(); xfShowToggle(); return; }
+  if (e.key === 'F9' && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); xfRecalcForceIn(); return; }
+  if (e.key === 'Escape' && XFM.hl.length) xfClearHl();
+}, true);
+addEventListener('scroll', () => XFM.hl.length && xfClearHl(), true);
 
 </script>
 </body>
