@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="4708e2410fef">
+<head><meta name="app-ver" content="99963e576313">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -9139,7 +9139,7 @@ function ssPrintSnapshot(sheet, titleHtml, docTitle, prnMode) {
   for (const tr of tbl.querySelectorAll('thead tr')) { if (tr.classList.contains('h0') || tr.classList.contains('ssbr')) continue;
     head += '<tr>' + [...tr.cells].map(th => { const x = st(th, true); return `<th${th.colSpan > 1 ? ` colspan="${th.colSpan}"` : ''}${th.rowSpan > 1 ? ` rowspan="${th.rowSpan}"` : ''} data-fs="${x.fs}" style="${x.css}">${th.innerHTML.replace(/<(?!br\b)[^>]+>/gi, '')}</th>`; }).join('') + '</tr>'; }
   let body = '', n = 0;
-  for (const tr of tbl.querySelectorAll('tbody tr')) { n++;
+  for (const tr of tbl.querySelectorAll('tbody tr')) { const isHz = tr.classList.contains('syh') || (tr.classList.contains('sylbl') && tr.nextElementSibling && tr.nextElementSibling.classList.contains('syh')); if ((prnMode === 'veh' && isHz) || (prnMode === 'hala' && !isHz)) continue; n++;
     if (tr.classList.contains('sylbl')) { const t = (tr.querySelector('.sylt') || tr).textContent.trim(); const td0 = tr.querySelector('td'); let st = '', sp = ''; if (td0 && /\bfmt\b/.test(td0.className)) { const a = getComputedStyle(td0), q = getComputedStyle(tr.querySelector('.sylt') || td0); st = ` style="background:${a.backgroundColor}!important"`; sp = ` style="color:${q.color};font-weight:${q.fontWeight};font-style:${q.fontStyle};text-decoration:${q.textDecorationLine};font-family:${q.fontFamily.replace(/"/g, "'")}"`; } body += `<tr class="glbl${tr.nextElementSibling && tr.nextElementSibling.classList.contains('syh') ? ' hz' : ''}"><td colspan="${colW.length}" data-fs="22"${st}><div class="x"><span${sp}>${esc(t)}</span></div></td></tr>`; continue; }
     body += '<tr' + (tr.classList.contains('syh') ? ' class="hz"' : '') + '>' + [...tr.cells].map(td => { const x = st(td, false); const hint = td.querySelector('.syhint'); const txt = hint ? hint.textContent.trim() : (td.querySelector('.syna') ? '—' : td.textContent.replace(/▾/g, '').trim());
       const ta = getComputedStyle(td).textAlign; const jx = /left|start/.test(ta) ? 'flex-start' : /right|end/.test(ta) ? 'flex-end' : '';
@@ -9186,7 +9186,7 @@ function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody')
  rows.forEach(function(r){r.style.breakBefore='';r.style.pageBreakBefore='';});SPLIT=0;
  var q=fitL(rows,avail),hz=rows.filter(function(r){return /\\bhz\\b/.test(r.className);});
  /* za ciasno na jednej kartce → I, II i III RZUT – HALA przechodzą na drugą kartkę, pojazdy zostają większe na pierwszej */
- if(SY&&hz.length&&MODE!=='one'&&(MODE==='split'||q<0.85)){var vs=rows.filter(function(r){return !/\\bhz\\b/.test(r.className);});var q2=fitL(vs,avail);if(MODE==='split'||q2>q+0.05){lay(hz,rh0,f0);hz[0].style.breakBefore='page';hz[0].style.pageBreakBefore='always';SPLIT=1;}else fitL(rows,avail);}
+ if(SY&&hz.length&&MODE!=='one'&&(MODE==='split'||(MODE===''&&q<0.85))){var vs=rows.filter(function(r){return !/\\bhz\\b/.test(r.className);});var q2=fitL(vs,avail);if(MODE==='split'||q2>q+0.05){lay(hz,rh0,f0);hz[0].style.breakBefore='page';hz[0].style.pageBreakBefore='always';SPLIT=1;}else fitL(rows,avail);}
 }
 var SPLIT=0;function one(){var p=document.getElementById('pg');p.style.zoom='';p.style.transform='';if(SPLIT)return;var H=283*MM,h=p.scrollHeight;if(h>H){var z=H/h;if(z>=0.55)p.style.zoom=z.toFixed(4);}}
 fit();one();window.addEventListener('beforeprint',function(){fit();one();});})();<\/script></body></html>`;
@@ -9290,17 +9290,20 @@ function sytuDlDialog(key) {
   ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
   document.body.append(ov); setTimeout(() => { const f = box.querySelector('.sydlb'); f && f.focus(); }, 0);
 }
+/* zakładka do pobrania musi być naprawdę otwarta – czekamy na nią (bez cichego pomijania dni) */
+async function syTabReady(key) { for (let i = 0; i < 40; i++) { if (curTabKey() !== key) openTab(key); const sh = key[0] === 'l' ? VR._lkSheet : VR._sytuSheet; if (sh && sh.wrap && sh.wrap.isConnected && curTabKey() === key) return true; await new Promise(r => setTimeout(r, 50)); } return false; }
+function syDlSummary(kindTxt, doneK, missK) { const lab = k => (k[0] === 'l' ? 'Liczniki ' + lkLabel(k.slice(2)) : sytuLabel(k.slice(2))); toast(`${kindTxt}: ${doneK.length} ${doneK.length === 1 ? 'zakładka' : 'zakładek'} – ${doneK.map(lab).join(', ')}${missK.length ? ' · POMINIĘTO: ' + missK.map(lab).join(', ') : ''}`, missK.length ? 'warn' : 'ok'); }
 function sytuMonthKeys(m) {
   return [...lkDays().filter(d => d.startsWith(m)).map(d => 'l:' + d), ...sytuDays().filter(d => d.startsWith(m)).map(d => 'y:' + d)]
     .sort((a, b) => a.slice(2).localeCompare(b.slice(2)) || (a[0] === 'l' ? -1 : 1));
 }
-function sytuSnapHtml(key) {
+function sytuSnapHtml(key, part) {
   const kind = key[0], d = key.slice(2);
   if (curTabKey() !== key) openTab(key);
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) return null;
   const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
   const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(d.slice(0, 7)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
-  return ssPrintSnapshot(sh, t, kind === 'l' ? 'Liczniki ' + lkLabel(d) : 'Sytuacja ' + sytuLabel(d));
+  return ssPrintSnapshot(sh, t, kind === 'l' ? 'Liczniki ' + lkLabel(d) : 'Sytuacja ' + sytuLabel(d), part || 'one');
 }
 // strona A4 (794×1123 px) → obraz JPEG przez SVG foreignObject (bez internetu, bez bibliotek)
 async function a4PageJpeg(html, scale) {
@@ -9367,18 +9370,20 @@ function pdfFromJpegs(pages, title) {
 }
 async function sytuPdf(keys, name) {
   if (!keys || !keys.length) { toast('Brak zakładek sytuacji / liczników do zapisania', 'warn'); return; }
-  const back = curTabKey(); const pages = []; const slow = keys.length > 3;
+  const back = curTabKey(); const pages = []; const slow = keys.length > 3; const doneK = [], missK = [];
   try {
     for (let i = 0; i < keys.length; i++) {
       if (slow) toast(`PDF: strona ${i + 1} z ${keys.length}…`);
-      const html = sytuSnapHtml(keys[i]); if (!html) continue;
-      { const pj = await a4PageJpeg(html, 2.2); if (!pj || !pj.bytes) throw new Error('nie udało się przygotować strony ' + (i + 1)); pages.push(pj); } await new Promise(r => setTimeout(r, 0));
+      await syTabReady(keys[i]); const split = keys[i][0] === 'y' && (S.sytu[keys[i].slice(2)] || {})._prn === 'split';
+      const parts = split ? ['veh', 'hala'] : ['one']; let okK = false;
+      for (const part of parts) { const html = sytuSnapHtml(keys[i], part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2); if (!pj || !pj.bytes) throw new Error('nie udało się przygotować strony ' + (i + 1)); pages.push(pj); okK = true; }
+      if (okK) doneK.push(keys[i]); else missK.push(keys[i]); await new Promise(r => setTimeout(r, 0));
     }
   } catch (e) { toast('Nie udało się utworzyć PDF: ' + (e && e.message || e) + ' – użyj „🖨 Drukuj A4” → Zapisz jako PDF', 'err'); return; }
   finally { if (curTabKey() !== back) openTab(back); }
   if (!pages.length) { toast('Brak stron do zapisania', 'warn'); return; }
   const ok = await saveBlob(plAscii(String(name)).replace(/[\\/:*?"<>|\s]/g, '-') + '.pdf', pdfFromJpegs(pages, name));
-  if (ok) { toast(`Zapisano PDF: ${pages.length} ${pages.length === 1 ? 'strona' : 'stron'} A4`, 'ok'); logChange('PDF sytuacji taborowej: ' + name); }
+  if (ok) { syDlSummary(`Zapisano PDF (${pages.length} str. A4)`, doneK, missK); logChange('PDF sytuacji taborowej: ' + name); }
 }
 
 const plAscii = t => String(t).replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, c => 'acelnoszzACELNOSZZ'['ąćęłńóśźżĄĆĘŁŃÓŚŹŻ'.indexOf(c)]);
@@ -9461,7 +9466,7 @@ function xlSheetFromView(wb, sh, wsName, titleRuns) {
 async function sytuExport(m, only) {
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
   const keys = only ? [only[0] + ':' + only[1]] : sytuMonthKeys(m); if (!keys.length) { toast('Brak zakładek sytuacji / liczników w tym miesiącu', 'warn'); return; }
-  const back = curTabKey(); const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date(); const used = new Set(); const fmtOut = {};
+  const back = curTabKey(); const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date(); const used = new Set(); const fmtOut = {}; const doneK = [], missK = [];
   // znak wodny jak w programie (tło arkusza w Excelu – widoczne na ekranie)
   let wmId = null, wmAR = 1; try { const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').match(/url\(\s*["']?(data:image\/[^"')]+)/); if (wm) { const im = new Image(); im.src = wm[1]; await im.decode(); wmAR = (im.naturalHeight / im.naturalWidth) || 1;
     const cv = document.createElement('canvas'); cv.width = 900; cv.height = Math.round(cv.width * wmAR); const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, cv.width, cv.height); { const id = cx.getImageData(0, 0, cv.width, cv.height), p = id.data; for (let i = 0; i < p.length; i += 4) { const l = (p[i] + p[i + 1] + p[i + 2]) / 3; p[i + 3] = l > 238 ? 0 : Math.round(p[i + 3] * 0.10); } cx.putImageData(id, 0, 0); }
@@ -9476,7 +9481,7 @@ async function sytuExport(m, only) {
   try {
     for (const key of keys) {
       const kind = key[0], d = key.slice(2); if (curTabKey() !== key) openTab(key);
-      const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) continue;
+      await syTabReady(key); const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) { missK.push(key); continue; } doneK.push(key);
       const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
       let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d); name = name.replace(/[\\/*?:\[\]]/g, '.'); while (used.has(name)) name += '_'; used.add(name);
       const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(d.slice(0, 7)) || '').toUpperCase() + '   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
@@ -9488,6 +9493,7 @@ async function sytuExport(m, only) {
       } catch (e) { }
       if (kind === 'y') try { for (let cc = 1; cc <= ws.columnCount; cc++) { const c = ws.getCell(2, cc); if (c.font) c.font = { ...c.font, size: 22, bold: true }; } const t1 = ws.getCell(1, 1); if (t1.value && t1.value.richText) t1.value = { richText: t1.value.richText.map(x => ({ ...x, font: { ...(x.font || {}), size: 22 } })) }; if (t1.font) t1.font = { ...t1.font, size: 22 }; } catch (e) { } /* nagłówki i tytuł = rozmiar pasków grup (22) */
       try { xlTight(ws); } catch (e) { } /* kolumny i wiersze dopasowane do tekstu – wydruk z Excela wygląda jak wydruk z programu */
+      if (kind === 'y' && (S.sytu[d] || {})._prn === 'split') try { for (let rr = 3; rr <= ws.rowCount; rr++) { const txt = (ws.getRow(rr).values || []).map(v => v && v.richText ? v.richText.map(x => x.text).join('') : String(v ?? '')).join(' '); if (/RZUT\s*[–-]\s*HALA/i.test(txt)) { ws.getRow(rr - 1).addPageBreak(); ws.pageSetup.fitToHeight = 2; break; } } } catch (e) { } /* wybrana wersja: hala na 2. kartce */
       
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
@@ -9501,7 +9507,7 @@ async function sytuExport(m, only) {
   await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
   const fn = only ? (only[0] === 'l' ? 'Liczniki_' + lkLabel(only[1]) : 'Sytuacja_taborowa_' + sytuLabel(only[1])) : `Sytuacja_taborowa_${monName(m)}_${m.slice(0, 4)}`;
   const ok = await saveBlob(plAscii(fn).replace(/[\\/:*?"<>|\s]/g, '-') + '.xlsx', new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  if (ok) { toast(`Zapisano do Excela: ${n} ${n === 1 ? 'zakładka' : 'zakładek'} – wygląd jak w programie, druk A4 pionowo`, 'ok'); logChange('Eksport sytuacji taborowej do Excela'); }
+  if (ok) { syDlSummary('Zapisano do Excela', doneK, missK); logChange('Eksport sytuacji taborowej do Excela'); }
 }
 
 /* TSV z Excela: komórki w cudzysłowie mogą zawierać tabulatory i nowe linie */
@@ -12517,6 +12523,10 @@ const TUT = [
       'Na wydruku pozostałe wiersze trochę się ściskają, żeby wszystko zmieściło się na kartce.',
       'Gdy na jednej kartce byłoby za ciasno, <b>I, II i III RZUT – HALA</b> przechodzą na drugą kartkę.',
       'Do porównania są dwie przykładowe sytuacje: <b>11/12</b> – wszystko na 1 kartce, <b>12/13</b> – hala na 2. kartce. Wydrukuj obie i wybierz. Usuwasz je przyciskiem <b>Usuń zakładkę</b>.'] },
+  { g: 'Nowości', t: 'Pobierz PDF / Excel – cały miesiąc', ic: '⬇', kw: 'pobierz pdf excel cały miesiąc ta zakładka liczniki wszystkie dni',
+    s: ['W Sytuacji kliknij <b>Pobierz PDF / Excel</b>. <b>Ta zakładka</b> = tylko otwarty dzień. <b>Cały miesiąc</b> = wszystkie sytuacje tego miesiąca + liczniki, niezależnie od tego, który dzień masz otwarty.',
+      'Po zapisaniu na dole pojawia się lista dni, które trafiły do pliku (i ewentualnie pominiętych).',
+      'Sytuacja ustawiona „hala na 2. kartce” ma w PDF i Excelu halę na osobnej stronie.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
 ];
