@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="99963e576313">
+<head><meta name="app-ver" content="b28796fb805e">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -9915,9 +9915,10 @@ function pkColor(v, av) {
    Oznaczone _sample – nie są źródłem kopii nowego dnia ani podpowiedzi; usuwa się je przyciskiem „Usuń zakładkę”. */
 function syMakeSample() {
   try {
-    S.settings = S.settings || {}; if (S.settings.sySample3) return; sytuInit(); S.fmt = S.fmt || {};
+    S.settings = S.settings || {}; if (S.settings.sySample4) return; sytuInit(); S.fmt = S.fmt || {};
+    if (sytuDays().some(d => S.sytu[d] && S.sytu[d]._sample)) { S.settings.sySample4 = 1; save(); return; } /* przykłady już są */
     const old = S.settings.sySampleDay; if (old && S.sytu[old]) { delete S.sytu[old]; for (const k of Object.keys(S.fmt)) if (k.startsWith(`s|SYTU ${old}|`)) delete S.fmt[k]; }
-    S.settings.sySample1 = S.settings.sySample2 = S.settings.sySample3 = 1; delete S.settings.sySampleDay;
+    delete S.settings.sySampleDay;
     const cand = []; for (let i = 0; i < 12; i++) cand.push(addDays('2026-12-11', i)); const days = cand.filter(d => !S.sytu[d]).slice(0, 2);
     const UW = ['NIESPRAWNE OGRZEWANIE CZŁON A, ZDEMONTOWANY MONITOR PODGLĄDU KABINA B DO NAPRAWY, USZKODZONA SZYBA CZOŁOWA KABINA A – WYMIANA PO P2, STUKI POD WÓZKIEM NAPĘDOWYM, NIESPRAWNA TOALETA',
       'USZKODZONY PANTOGRAF – JAZDA TYLKO NA JEDNYM, NIESPRAWNA KLIMATYZACJA CZŁON B', 'PK LEKKIE STUKI POD KABINĄ RA, WYCIEK OLEJU Z PRZEKŁADNI, NIESPRAWNY SYSTEM INFORMACJI PASAŻERSKIEJ, DRZWI NR 3 BLOKADA',
@@ -9939,7 +9940,8 @@ function syMakeSample() {
         if (!o.p2) o.p2 = nd(-(i % 6) - 2); if (!o.puc) o.puc = nd(-(i % 4) - 1); if (!o.pr) o.pr = PR[i % PR.length]; o.uw = UW[i % UW.length]; i++;
       }
     });
-    save(); if (days.length && typeof logChange === 'function') logChange('Przykładowe sytuacje do wyboru wydruku: ' + days.join(', '));
+    S.settings.sySample1 = S.settings.sySample2 = S.settings.sySample3 = S.settings.sySample4 = 1; /* znacznik dopiero PO udanym dodaniu */
+    save(); if (days.length) { if (typeof logChange === 'function') logChange('Przykładowe sytuacje do wyboru wydruku: ' + days.join(', ')); try { renderAll(); } catch (e) { } toast(`Dodano przykładowe SYTUACJE TABOROWE do wydruku: ${days.map((d, i) => sytuLabel(d) + (i ? ' (hala na 2. kartce)' : ' (wszystko na 1 kartce)')).join(' oraz ')} – zobacz w Sytuacji taborowej, grudzień`, 'ok'); }
   } catch (e) { console.warn('syMakeSample', e); }
 }
 
@@ -12068,13 +12070,13 @@ function monthNow() {
 function boot() {
   BOOT = JSON.parse($('#bootData').textContent);
   S = prepState(load());
-  if (typeof syMakeSample === 'function') syMakeSample();
   buildShell(); applyGfs(); if (typeof fmtInit === "function") fmtInit(); if (typeof mapExtBoot === "function") mapExtBoot(); G.planEdit = !S.settings.planLock; { const b = $("#btnPlanEdit"); if (b) b.classList.toggle("on", G.planEdit); }
   initGridEvents();
   // nowy miesiąc się zaczął, a otwarty jest arkusz z poprzedniego – przejdź na ten sam arkusz bieżącego miesiąca
   try { const nowM = todayIso().slice(0, 7), m = curMonth(); if (m < nowM && months().includes(nowM)) { const k = curTabKey(); const cp = k.startsWith('p:') ? S.prace.find(x => x.id === k.slice(2)) : null; const tabs = sheetTabsAll().filter(x => monthOfKey(x.key) === nowM); const t = (cp ? tabs.find(x => x.key.startsWith('p:') && (S.prace.find(p => p.id === x.key.slice(2)) || {}).cal === cp.cal) : tabs.find(x => x.key[0] === k[0])) || tabs[0]; if (t) { S.tab = t.key; if (t.key.startsWith('p:')) S.cur = t.key.slice(2); } } } catch (e) { console.warn(e); }
   if (typeof initViews === 'function') initViews();
   renderAll();
+  setTimeout(() => { try { if (typeof syMakeSample === 'function') syMakeSample(); } catch (e) { } }, 2500); /* przykłady po pełnym wczytaniu danych */
   tickClock(); setInterval(tickClock, 1000);
   setInterval(monthWatch, 3600e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) monthWatch(); });
   { const nm = S._newMonths || []; if (nm.length) setTimeout(() => toast('Utworzono automatycznie: ' + nm.join(', ') + ' (+ PALIWO i PK+PH)', 'ok'), 1200); }
