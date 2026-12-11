@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="eb23de24ce2a">
+<head><meta name="app-ver" content="1ac8f4a3abf4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -5102,6 +5102,7 @@ const CYKLE = {
   EN90:    { P1: { km: 5000, kmTol: 10, dni: 10, tolDni: 1, opis: '5 000 km ±10% / 10 dni ±1' }, P2: { km: 50000, kmTol: 10, dni: 90, tolDni: 7, opis: '50 000 km ±10% / 90 dni ±7' } },
   SA133:   { P1: { km: 15000, kmTol: 10, dni: 15, opis: '15 000 km ±10% / 15 dni' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, opis: 'hamulec co 7 dni' } },
   SA136:   { P1: { km: 15000, kmTol: 10, opis: '15 000 km ±10%' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, opis: 'hamulec co 7 dni' } },
+  'SA133-PKM': { P1: { km: 15000, kmTol: 10, opis: '15 000 km ±10% (PKM – tylko km)' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, opis: 'hamulec co 7 dni' } },
   'SA136-old': { P1: { km: 3200, kmTol: 25, dni: 7, opis: '3 200 km ±25% / co 7 dni' }, P2: { km: 25000, kmTol: 10, dni: 61, opis: '25 000 km ±10% / co 2 m-ce' } },
   SA137:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, tolDni: 6, opis: '30 000 km ±10% / 60 ±6 dni' } },
   SA138:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, tolDni: 6, opis: '30 000 km ±10% / 60 ±6 dni' } },
@@ -5299,7 +5300,7 @@ const MECH = {
   /* --- pojazdy --- */
   veh(id) { return S.fleet.find(f => f.id === id); },
   cycle(f) {
-    const base = CYKLE[f.cyk] || CYKLE[f.ser] || {}; const ov = S.settings && S.settings.cykle && S.settings.cykle[f.cyk]; if (!ov) return base;
+    const ck = /^SA133-0*(29|30|31)$/i.test(f.id || '') && (f.cyk || f.ser) === 'SA133' ? 'SA133-PKM' : f.cyk; /* SA133-029…031 (PKM) – przeglądy tylko wg km */ const base = CYKLE[ck] || CYKLE[f.ser] || {}; const ov = S.settings && S.settings.cykle && S.settings.cykle[ck]; if (!ov) return base;
     const o = {}; for (const t of new Set([...Object.keys(base), ...Object.keys(ov)])) { const m = { ...(base[t] || {}), ...(ov[t] || {}) }; for (const k in m) { if (['km', 'dni', 'kmTol', 'tolDni', 'tolH'].includes(k) && m[k] != null && m[k] !== '') m[k] = isFinite(+m[k]) ? +m[k] : null; if (m[k] == null || m[k] === '' || m[k] === false) delete m[k]; }
       if (m.km || m.dni) { m.opis = [m.km ? NF0.format(m.km) + ' km' + (m.kmTol ? ' ±' + m.kmTol + '%' : '') : '', m.dni ? m.dni + ' dni' + (m.tolH ? ' ±' + m.tolH + ' h' : '') + (m.tolDni ? ' ±' + m.tolDni + ' dni' : '') : ''].filter(Boolean).join(' / ') + (m.twardy ? ' – ani km więcej' : '') + ' (ustawione ręcznie)'; o[t] = m; } }
     return o;
