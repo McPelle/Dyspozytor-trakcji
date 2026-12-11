@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="cd8ee34dea00">
+<head><meta name="app-ver" content="5ae1f7be65e8">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1631,7 +1631,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:15</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:21</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -7790,6 +7790,7 @@ class SimpleSheet {
     this.render();
   }
   render() {
+    try { syFmtInherit(this); } catch (e) { }
     const rows = this.rows, cols = this.cols, sx = this.wrap.scrollLeft, sy = this.wrap.scrollTop;
     let html = `<table class="grid ss${this.cfg.hbar && this.cfg.title ? ' noh0' : ''}" ${this.cfg.hbar ? ` style="width:${cols.reduce((s, c) => s + (+c.w || 0), 0)}px"` : ''}><colgroup>${cols.map(c => `<col style="width:${c.w}px">`).join('')}</colgroup><thead>`;
     if (this.cfg.title && !this.cfg.hbar) html += `<tr class="h0"><th class="title" colspan="${cols.length}">${this.cfg.hbar ? `<div class="sstt">${this.cfg.title()}</div>` : this.cfg.title()}</th></tr>`;
@@ -8682,6 +8683,26 @@ const sytuLabel = d => { const n = addDays(d, 1); return `${d.slice(8)}/${n.slic
 const lkLabel = d => { const o = (S.lk[d] && S.lk[d].od) || addDays(d, -1); return `${o.slice(8)}.${o.slice(5, 7)}-${d.slice(8)}.${d.slice(5, 7)}`; };
 const sytuNum = id => { const m = String(id).match(/-(\d+)$/); return m ? +m[1] : 0; };
 const sytuSer = id => String(id).replace(/-\d+$/, '');
+/* grupy kolorów w Sytuacji / Licznikach: pojazd, który pojawi się w dniu (np. wrócił z Chojnic), dostaje formatowanie (kolor) swojej grupy – raz, potem można zmienić ręcznie */
+function syColGrp(id) {
+  const x = String(id || '').toUpperCase(), n = +((x.match(/-0*(\d+)$/) || [])[1] || 0);
+  if (/^SA133-/.test(x)) return n >= 29 ? 'SA133-029…031' : n >= 25 ? 'SA133-025…028' : 'SA133';
+  if (/^SA13[78]-/.test(x)) return 'SA137-138';
+  if (/^SA136-/.test(x)) return n >= 13 && n <= 19 ? 'SA136-013…019' : n >= 7 && n <= 9 ? 'SA136-007…009' : 'SA136';
+  return typeof vSeries === 'function' ? vSeries(x) || x : x;
+}
+function syFmtInherit(sh) {
+  const fn = sh && sh.cfg && sh.cfg.fmtName; if (!fn || !/^(SYTU|LK) \d{4}-\d\d-\d\d$/.test(fn) || !S.fmt) return;
+  const pre = 's|' + fn + '|', rows = (sh.cfg.rows() || []).filter(r => r && r.f && r.id && !r.lbl); if (rows.length < 2) return;
+  const has = new Map(); for (const k of Object.keys(S.fmt)) if (k.startsWith(pre)) { const id = k.slice(pre.length, k.lastIndexOf('|')); if (!has.has(id)) has.set(id, []); has.get(id).push(k); }
+  S.fmtInh = S.fmtInh || {}; let ch = 0;
+  for (const r of rows) {
+    const ik = fn + '|' + r.id; if (has.has(r.id) || S.fmtInh[ik]) continue;
+    const g = syColGrp(r.id), peer = rows.find(p => p !== r && has.has(p.id) && syColGrp(p.id) === g); if (!peer) continue; S.fmtInh[ik] = 1;
+    for (const k of has.get(peer.id)) { const f = JSON.parse(JSON.stringify(S.fmt[k])); delete f.nt; if (Object.keys(f).length) { S.fmt[pre + r.id + k.slice(k.lastIndexOf('|'))] = f; ch++; } }
+  }
+  if (ch && typeof save === 'function') save();
+}
 function sytuGrp(f) { return isElecVeh(f.id) ? 0 : /^36WE/i.test(f.id) ? 1 : 2; }
 function sytuFleet(list) { return (list || S.fleet).slice().sort((a, b) => sytuGrp(a) - sytuGrp(b) || (sytuGrp(a) === 2 ? sytuSer(a.id).localeCompare(sytuSer(b.id)) : 0) || sytuNum(a.id) - sytuNum(b.id) || a.id.localeCompare(b.id)); }
 const SY_GRP_LBL = ['ELEKTRYCZNE ZESPOŁY TRAKCYJNE – EZT', 'HYBRYDOWE ZESPOŁY TRAKCYJNE – 36WEhb', 'SPALINOWE ZESPOŁY TRAKCYJNE – SA'];
@@ -12899,6 +12920,8 @@ const TUT = [
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
   { g: 'Nowości', t: 'Sytuacja: wydruk zawsze na jednej kartce z halą', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
     s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem.', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
+  { g: 'Nowości', t: 'Sytuacja i Liczniki: pojazd wraca z Chojnic – sam dostaje kolor swojej grupy', ic: '🎨', kw: 'kolor grupa chojnice powrót sytuacja liczniki formatowanie sa133 sa136 sa137 sa138 automatycznie',
+    s: ['Gdy pojazd wróci z Chojnic (w PK+PH ustawisz Gdynię), pojawia się w Sytuacji taborowej i Licznikach <b>w kolorze swojej grupy</b> – takim, jaki mają pozostałe pojazdy z grupy w tym dniu.', 'Grupy: <b>SA133-025…028</b> · <b>SA133-029…031</b> · <b>SA137-001…SA138-005</b> · <b>SA136-007…009</b> · <b>SA136-013…019</b> · pozostałe wg serii (np. EN57, 36WEhb).', '<b>Ręczny kolor ma pierwszeństwo</b> – gdy ktoś pokoloruje pojazd inaczej, zostaje jego kolor. Kolor grupy program daje tylko raz; usunięty ręcznie – nie wraca.'] },
   { g: 'Nowości', t: 'PK+PH: LEGENDA – kolory, wpisy, cykle i tolerancje', ic: '📘', kw: 'legenda kolory cykle tolerancje pk ph objaśnienie co oznacza',
     s: ['W zakładce PK+PH u góry jest zawsze widoczny pasek <b>LEGENDA</b> – co znaczą kolory i skróty.', 'Niebieski przycisk <b>📘 LEGENDA i CYKLE</b> otwiera pełne objaśnienie: kolory, co wpisywać, jak liczy program i tabelę cykli wszystkich pojazdów z tolerancjami (km, dni, godziny, miesiące).'] },
   { g: 'Nowości', t: 'Formuły z innej zakładki: =\'PARAMETRY TABORU\'!C1', ic: '🔗', kw: 'formuła inna zakładka arkusz odwołanie wykrzyknik parametry taboru suma między zakładkami',
