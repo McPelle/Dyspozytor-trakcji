@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="b28796fb805e">
+<head><meta name="app-ver" content="2e2b14861bbc">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -9021,7 +9021,7 @@ async function sytuExportOrig(m, only) {
 
 /* ---------- druk sytuacji / liczników: 1 strona A4 pionowo ---------- */
 /* znak wodny wydruku (ten sam co w programie) – mechanizm dla każdego wydruku Sytuacji */
-function syWmCss() { try { if (typeof wmEnsure === 'function') wmEnsure(); const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').trim(); if (!/^url\(/.test(wm) || /<\/style/i.test(wm)) return ''; return `.tw{position:relative}.tw::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}`; } catch (e) { return ''; } }
+function syWmCss() { try { if (typeof wmEnsure === 'function') wmEnsure(); const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').trim(); if (!/^url\(/.test(wm) || /<\/style/i.test(wm)) return ''; return `.tw{position:relative}.tw::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}@media print{.tw::after{display:none!important}body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}}`; } catch (e) { return ''; } }
 function sytuPrintHtml(kind, d) {
   const E = x => esc(String(x ?? ''));
   const st = (fk, extra) => { const f = S.fmt && S.fmt[fk]; let z = extra || ''; if (f) { if (f.bg) z += `background:${f.bg};`; if (f.fc) z += `color:${f.fc};`; if (f.b) z += 'font-weight:700;'; if (f.i) z += 'font-style:italic;'; if (f.u || f.s) z += `text-decoration:${f.u ? 'underline ' : ''}${f.s ? 'line-through' : ''};`; } return z ? ` style="${z}"` : ''; };
@@ -9145,7 +9145,7 @@ function ssPrintSnapshot(sheet, titleHtml, docTitle, prnMode) {
       const ta = getComputedStyle(td).textAlign; const jx = /left|start/.test(ta) ? 'flex-start' : /right|end/.test(ta) ? 'flex-end' : '';
       return `<td${td.colSpan > 1 ? ` colspan="${td.colSpan}"` : ''} data-fs="${x.fs}" style="${x.css}"><div class="x"${jx ? ` style="justify-content:${jx};text-align:${jx === 'flex-start' ? 'left' : 'right'}"` : ''}><span${hint ? ` style="color:${getComputedStyle(hint).color};font-style:${getComputedStyle(hint).fontStyle}"` : ''}>${esc(txt)}</span></div></td>`; }).join('') + '</tr>'; }
   const rowH = parseFloat(getComputedStyle(tbl.querySelector('tbody tr td') || tbl).height) || 40;
-  const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').trim(); const wmCss = /^url\(/.test(wm) && !/<\/style/i.test(wm) ? `.tw::after{content:"";position:absolute;inset:0;pointer-events:none;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}` : '';
+  const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').trim(); const wmCss = /^url\(/.test(wm) && !/<\/style/i.test(wm) ? `.tw::after{content:"";position:absolute;inset:0;pointer-events:none;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}@media print{.tw::after{display:none!important}body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}}` : '';
   for (const [el, cl] of saved) el.classList.add(...cl); trs.forEach((tr, i) => { if (rowsOn[i]) tr.classList.add('rowhl'); });
   return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>
 @page{size:A4 portrait;margin:7mm}
@@ -12516,7 +12516,8 @@ const TUT = [
   { g: 'Nowości', t: 'Znak wodny na wydruku Sytuacji', ic: '💧', kw: 'znak wodny herb logo wydruk excel pdf drukuje',
     s: ['Znak wodny (herb) jest zawsze na środku tabeli Sytuacji taborowej – na ekranie, na wydruku A4, w PDF i w Excelu.',
       'W Excelu to przezroczysty obrazek na środku tabeli, więc <b>drukuje się</b>, a linie i tekst są pod nim widoczne.',
-      'Działa w <b>każdej zakładce i każdym miesiącu</b>: Praca D i C, PALIWO, PK+PH, Sytuacja taborowa, Liczniki, Oznaczenia SA, Parametry taboru. Zawsze <b>dokładnie na środku</b>.'] },
+      'Działa w <b>każdej zakładce i każdym miesiącu</b>: Praca D i C, PALIWO, PK+PH, Sytuacja taborowa, Liczniki, Oznaczenia SA, Parametry taboru. Zawsze <b>dokładnie na środku</b>.',
+      'Gdy wydruk ma kilka kartek (np. hala na 2. kartce), herb jest na środku <b>każdej</b> kartki.'] },
   { g: 'Nowości', t: 'Sytuacja zawsze na jednej kartce', ic: '📄', kw: 'jedna kartka strona wydruk zmniejsza ściska nowe pojazdy chojnice przepisane',
     s: ['Gdy dopisujesz nowe pojazdy (np. przepisane z Chojnic do Gdyni), wydruk Sytuacji <b>sam się zmniejsza</b>, żeby wszystko zmieściło się na <b>jednej kartce A4</b>.',
       'Dopiero gdy pojazdów byłoby tak dużo, że tekst stałby się nieczytelny, wydruk przechodzi na drugą kartkę. Excel też drukuje się na jednej stronie.'] },
