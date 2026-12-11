@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="7da79fa60d8a">
+<head><meta name="app-ver" content="cd8ee34dea00">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1180,6 +1180,15 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 
 .grid.ss tr.pkr td.dd .kmh.cyl{color:#1e6b2e}.grid.ss tr.pkr td.dd .kmh.cyl.warn{color:#a86400}.grid.ss tr.pkr td.dd .kmh.cyl.err{color:#d4001a}
 .grid.ss tr.pkr td.dd.cyl-ok{box-shadow:inset 0 -4px 0 #4caf50}.grid.ss tr.pkr td.dd.cyl-warn{box-shadow:inset 0 -4px 0 #f0b400}.grid.ss tr.pkr td.dd.cyl-err{box-shadow:inset 0 -4px 0 #d4001a}
+
+.grid.ss th.title .pklegs{display:block;margin:4px 0 2px;font:600 13px Arial;color:#222;-webkit-text-fill-color:#222;white-space:normal;line-height:1.7}
+.grid.ss th.title .pklegs .lg{display:inline-block;padding:1px 8px;margin:1px 3px;border-radius:10px;background:#f2f4f7;border:1px solid #d5dae1;-webkit-text-fill-color:#222;color:#222}
+.grid.ss th.title .pklegs .lg.ok{background:#e6f4ea;border-color:#4caf50}.grid.ss th.title .pklegs .lg.warn{background:#fff6d6;border-color:#f0b400}.grid.ss th.title .pklegs .lg.err{background:#fde3e6;border-color:#d4001a;color:#b00016;-webkit-text-fill-color:#b00016}
+.grid.ss th.title .btn.pklegbtn{background:#1f4e8c!important;font-weight:800}.grid.ss th.title .btn.pklegbtn,.grid.ss th.title .btn.pklegbtn *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+.modal .pkleg{font:15px Arial;line-height:1.45;max-height:75vh;overflow:auto}.modal .pkleg h3{margin:14px 0 6px;color:#1f4e8c}
+.modal .pkleg table{border-collapse:collapse;width:100%}.modal .pkleg td,.modal .pkleg th{border:1px solid #d5dae1;padding:5px 8px;vertical-align:top;text-align:left}
+.modal .pkleg td.c{width:120px;text-align:center;font-size:17px}.modal .pkleg td.c.ok{background:#e6f4ea}.modal .pkleg td.c.warn{background:#fff6d6}.modal .pkleg td.c.err{background:#fde3e6}
+.modal .pkleg .lgc th{background:#1f4e8c;color:#fff}.modal .pkleg .ids{font-weight:700;width:30%}.modal .pkleg .tl{color:#b00016;font-weight:700}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1622,7 +1631,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:12</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:15</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8313,7 +8322,7 @@ function renderPkphSheet(m) {
   const sheet = new SimpleSheet(host, {
     name: 'PK+PH ' + monName(m), fmtName: 'PK+PH ' + m,
     title: () => { const t0 = todayIso(), t2 = addDays(t0, 2); const near = []; for (const f of S.fleet) { if (!pkAuto(f.id)) continue; const F = MECH.forecast(f.id); for (const t of ['P1', 'P2', 'PH']) { const d = F.next[t]; if (d && d <= t2) near.push({ id: f.id, t, d, late: (F.by[d] || []).some(x => x.k === 'late' && x.typ === t) }); } } near.sort((a, b) => a.d.localeCompare(b.d));
-      return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> <button class="btn sm cykbtn" data-act="pkcyc" title="Nowy licznik przeglądów w kalendarzu: dni x/y i km x/y w każdym dniu, kolory zielony / żółty / czerwony, P1? – opis w Samouczku „CYKL PRZEGLĄDÓW krok po kroku”">${pkCyOn() ? '🚦 Licznik przeglądów: WŁ.' : '🚦 Licznik przeglądów: WYŁ.'}</button> <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
+      return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> <button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory, skróty i cykle przeglądów – prosto, krok po kroku">📘 LEGENDA i CYKLE</button> <button class="btn sm cykbtn" data-act="pkcyc" title="Nowy licznik przeglądów w kalendarzu: dni x/y i km x/y w każdym dniu, kolory zielony / żółty / czerwony, P1? – opis w Samouczku „CYKL PRZEGLĄDÓW krok po kroku”">${pkCyOn() ? '🚦 Licznik przeglądów: WŁ.' : '🚦 Licznik przeglądów: WYŁ.'}</button> <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + `<div class="pklegs"><b>LEGENDA:</b> <span class="lg ok">🟢 dobrze</span> <span class="lg warn">🟡 zbliża się termin</span> <span class="lg err">🔴 jedzie na tolerancji – granica krytyczna</span> <span class="lg err">🔴 ! zaległy (ponad tolerancję)</span> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>P1?</b> = prognoza (jeszcze nie zrobiony)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span> <span class="lg">„4/6 dni” = dni od przeglądu / granica · „2 100/3 600” = km / granica</span></div>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
     rows: () => pkRows(), cols: () => COLS, delRow: r => r && r.id && fleetDelVeh(r.id),
     rowCls: (r, ri) => { const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (MECH.avail(r.id, at) === 'CH' ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + ' obA'; },
     readonly: (r, c) => c.k === 'id' || !!c.cy,
@@ -8403,6 +8412,31 @@ function renderPkphSheet(m) {
 }
 
 /* ---------- edycja cykli przeglądów (P1 / P2 / PH) – zapis w S.settings.cykle, nadpisuje wartości domyślne ---------- */
+function pkLegendDlg() {
+  const seen = new Map(); for (const f of S.fleet) { const c = MECH.cycle(f); const key = JSON.stringify(c); if (!Object.keys(c).length) continue; if (!seen.has(key)) seen.set(key, { c, ids: [] }); seen.get(key).ids.push(f.id); }
+  const one = (t, x) => { if (!x) return '<td class="muted">—</td>'; const km = x.km ? `${NF0.format(x.km)} km${x.twardy ? ' <b>twardo</b> (ani km więcej)' : x.kmTol ? ` <span class="tl">+${x.kmTol}% → do ${NF0.format(Math.round(x.km * (1 + x.kmTol / 100)))} km</span>` : ' (bez tolerancji)'}` : ''; const dn = x.mies ? `${x.mies} miesiące kalendarzowe` : x.dni ? `${x.dni} dni${x.tolH ? ` <span class="tl">+${x.tolH} h</span>` : ''}${x.tolDni ? ` <span class="tl">+${x.tolDni} dni</span>` : ''}` : ''; const dn2 = x.mies && x.tolDni ? dn + ` <span class="tl">+${x.tolDni} dni</span>` : dn; return `<td>${[km, dn2].filter(Boolean).join('<br><i>albo</i> ')}</td>`; };
+  const rows = [...seen.values()].map(({ c, ids }) => `<tr><td class="ids">${ids.map(esc).join(', ')}</td>${one('P1', c.P1)}${one('P2', c.P2)}${one('PH', c.PH)}</tr>`).join('');
+  const body = h('div', { class: 'pkleg', html: `
+<h3>1. Kolory w kalendarzu (przycisk 🚦 Licznik przeglądów: WŁ.)</h3>
+<table class="lgt"><tr><td class="c ok">🟢</td><td><b>Dobrze</b> – przegląd ważny, daleko do granicy.</td></tr>
+<tr><td class="c warn">🟡</td><td><b>Zbliża się termin</b> – ponad 85% km albo dni, albo dziś ostatni dzień. Zaplanuj zjazd.</td></tr>
+<tr><td class="c err">🔴</td><td><b>Jedzie na tolerancji – GRANICA KRYTYCZNA.</b> Minęła zwykła granica (km albo dni / godzina), pojazd jedzie już na zapasie. Zjazd jak najszybciej.</td></tr>
+<tr><td class="c err">🔴 !</td><td><b>ZALEGŁY</b> – przekroczona także tolerancja. Pojazd nie powinien jechać.</td></tr></table>
+<h3>2. Co wpisujesz w dniu (tylko to!)</h3>
+<table class="lgt"><tr><td class="c"><b>P1</b> lub <b>PK</b></td><td>mały przegląd zrobiony tego dnia (Alt+1)</td></tr>
+<tr><td class="c"><b>P2</b></td><td>duży przegląd (Alt+2) – liczy się też jako P1</td></tr>
+<tr><td class="c"><b>PH</b></td><td>próba hamulca (Alt+H) – P1 i P2 też ją obejmują</td></tr>
+<tr><td class="c"><b>PK 9:30</b></td><td>przegląd z godziną – program poda „ważny do … godz.” (ważne przy tolerancji 12 h)</td></tr>
+<tr><td class="c"><b>CH</b> / <b>X</b> / <b>GD</b></td><td>Chojnice / wyłączony / powrót do Gdyni (Alt+C, Alt+X)</td></tr>
+<tr><td class="c"><b>412 km</b></td><td>poprawka km w tym dniu (samo 412 = km od PK)</td></tr></table>
+<h3>3. Jak liczy program</h3>
+<ul><li>Przegląd wypada po <b>km ALBO dniach – co pierwsze</b>.</li><li>Liczy zawsze od <b>ostatniego wpisanego</b> przeglądu – wpiszesz później, prognoza sama się przesunie.</li><li>„<b>4/6 dni</b>” = 4 dni od przeglądu z 6. „<b>2 100/3 600</b>” = km od przeglądu / granica (km z Pracy taborowej).</li><li><b>P1?</b> w ramce = prognoza, kiedy wypada następny. <b>P1!</b> = termin minął.</li><li>Najedź myszą na dzień – zobaczysz wszystko: P1, P2, PH, granice, tolerancje.</li></ul>
+<h3>4. Cykle przeglądów i tolerancje (zmiana: ⚙ Cykle przeglądów)</h3>
+<table class="lgc"><tr><th>Pojazdy</th><th>P1 (PK)</th><th>P2</th><th>PH (hamulec)</th></tr>${rows}</table>
+<p class="muted">Tolerancja = zapas ponad granicę. Jazda na tolerancji = 🔴. Szczegóły: 📖 Samouczek → „CYKL PRZEGLĄDÓW krok po kroku”.</p>` });
+  modal('📘 LEGENDA PK+PH – kolory, wpisy, cykle przeglądów', body, null, { w: 'min(1100px,96vw)' });
+}
+document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-act="pkleg"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); pkLegendDlg(); }, true);
 function cykleDlg() {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
   for (const x of $$('.cykov')) x.remove();
@@ -12865,6 +12899,8 @@ const TUT = [
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
   { g: 'Nowości', t: 'Sytuacja: wydruk zawsze na jednej kartce z halą', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
     s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem.', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
+  { g: 'Nowości', t: 'PK+PH: LEGENDA – kolory, wpisy, cykle i tolerancje', ic: '📘', kw: 'legenda kolory cykle tolerancje pk ph objaśnienie co oznacza',
+    s: ['W zakładce PK+PH u góry jest zawsze widoczny pasek <b>LEGENDA</b> – co znaczą kolory i skróty.', 'Niebieski przycisk <b>📘 LEGENDA i CYKLE</b> otwiera pełne objaśnienie: kolory, co wpisywać, jak liczy program i tabelę cykli wszystkich pojazdów z tolerancjami (km, dni, godziny, miesiące).'] },
   { g: 'Nowości', t: 'Formuły z innej zakładki: =\'PARAMETRY TABORU\'!C1', ic: '🔗', kw: 'formuła inna zakładka arkusz odwołanie wykrzyknik parametry taboru suma między zakładkami',
     s: ['W komórce wpisz np. <b>=\'PARAMETRY TABORU\'!C1</b> – nazwa zakładki w apostrofach, potem <b>!</b> i adres komórki. Działa w każdej zakładce i każdym miesiącu.', 'Zakres też: <b>=SUMA(\'PARAMETRY TABORU\'!C1:D1)</b>. Nazwa bez spacji może być bez apostrofów.', 'Gdy zmienisz wartość w tamtej zakładce, wynik przelicza się sam przy wejściu do zakładki z formułą. Zła nazwa zakładki → <b>#ADR!</b>.'] },
   { g: 'Nowości', t: 'PK+PH: kalendarz sam liczy przegląd – dni i km, kolory', ic: '🚦', kw: 'cykl przegląd kalendarz kolor zielony żółty czerwony tolerancja dni km p1 p2 ph licznik',
