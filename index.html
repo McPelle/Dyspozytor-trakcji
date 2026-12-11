@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="e3cb3c89b7e0">
+<head><meta name="app-ver" content="725fd803c02a">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -5491,7 +5491,7 @@ const MECH = {
       if (used == null && !(cyc.dni && last) && ![...R].some(d => d >= t0)) continue; /* przegląd wpisany dziś lub naprzód – prognoza liczy się od niego */
       out.left[typ] = { km: used != null ? Math.round(cyc.km - used) : null, dni: cyc.dni && last ? cyc.dni - daysBetween(last, t0) : null };
       const limKm = cyc.km ? cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100)) : 0, limD = cyc.dni ? cyc.dni + (cyc.tolDni || 0) + (cyc.tolH || 0) / 24 : 0;
-      const add = (d, x) => { if (MECH.avail(id, d) !== 'GD' || R.has(d)) return; /* Chojnice / wyłączony – bez przeglądów */ (out.by[d] ||= []).push({ typ, ...x }); if (!out.next[typ]) out.next[typ] = d; };
+      const add = (d, x) => { if (!['GD', 'CH'].includes(MECH.avail(id, d)) || R.has(d)) return; /* wyłączony / UTK / naprawa – bez przeglądów; Gdynia i Chojnice (przypisane do Gdyni) – z przeglądami */ (out.by[d] ||= []).push({ typ, ...x }); if (!out.next[typ]) out.next[typ] = d; };
       for (let i = 0; i < 120; i++) {
         const d = addDays(t0, i); const kmD = (U[d] && U[d].km) || 0;
         { const pq = addDays(d, -1); if (typ === 'PH' && last && pq > last && (out.by[pq] || []).some(x => x.typ !== 'PH' && x.k !== 'late')) last = pq; } /* prognozowane P1/P2 obejmuje próbę hamulca */
@@ -8214,7 +8214,7 @@ function renderPkphSheet(m) {
       if (PK_OVK.includes(c.k)) { const o = pkOvG(m, r.id, c.k); if (o != null) return { text: o, raw: o, title: o ? 'Wpis ręczny – Delete czyści, drugi Delete przywraca wartość wyliczoną' : 'Wyczyszczone (Delete) – wpisz wartość albo naciśnij Delete jeszcze raz, aby wróciła wartość wyliczona' }; }
       if ((c.k === 'baza' || c.k === 'lic') && pkClrV(m, r.id, '_' + c.k) === pkCurV(r.id, c.k, at)) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – wpisz wartość, aby uzupełnić' };
       if (c.k === 'baza') { const a = MECH.avail(r.id, at); return { html: `<span class="base b-${['GD', 'CH', 'X', 'UTK', 'NAPR'].includes(a) ? a : 'CH'}">${esc(MECH.availLabel[a] || a)}</span>`, raw: a }; }
-      if (['k1', 'kpk', 'nx'].includes(c.k) && MECH.avail(r.id, at) !== 'GD') return { text: '—', title: 'Pojazd poza Gdynią / wyłączony – bez przeglądów' };
+      if (['k1', 'kpk', 'nx'].includes(c.k) && !['GD', 'CH'].includes(MECH.avail(r.id, at))) return { text: '—', title: 'Pojazd wyłączony – bez przeglądów' };
       if (['lic', 'k1', 'kpk', 'nx'].includes(c.k) && !pkAuto(r.id)) return { text: '', raw: '', title: 'Automatyczne wyliczanie wyłączone (przycisk „Wyliczanie km” w tytule)' };
       if (c.k === 'lic') { const v = MECH.counter(r.id, at); return { text: v == null ? '—' : NF0.format(Math.round(v)) }; }
       if (c.k === 'k1') { const L = MECH.forecast(r.id).left.P1; if (!L) return { text: '—' }; const cy = MECH.cycle(r).P1 || {}; const lo = (L.km != null && cy.km && L.km < cy.km * .15) || (L.dni != null && L.dni <= 1); const pp = [L.km != null ? NF0.format(L.km) + ' km' : '', L.dni != null ? 'do ' + plDate(addDays(todayIso(), L.dni)).slice(0, 5) : ''].filter(Boolean); return { html: `<span class="${L.km != null && L.km < 0 || L.dni != null && L.dni < 0 ? 'fcerr' : lo ? 'fcwarn' : ''}${pp.length > 1 ? ' k1two' : ''}">${pp.join('<br>')}</span>`, title: `P1: ${cy.opis || ''}${L.km != null ? `\nZostało ${NF0.format(L.km)} km` : ''}${L.dni != null ? `\nWg dni cyklu może jeździć do ${plDate(addDays(todayIso(), L.dni))} włącznie (PK po zjeździe tego dnia)` + (L.dni >= 0 ? ` – zostało ${L.dni} dni` : ` – PO TERMINIE o ${-L.dni} dni`) + (cy.tolDni || cy.tolH ? `\nTolerancja: ${cy.tolDni ? cy.tolDni + ' dni' : ''}${cy.tolH ? cy.tolH + ' h' : ''}` : '') : ''}` }; }
@@ -12574,7 +12574,7 @@ const TUT = [
   { g: 'Nowości', t: 'Autobusy – termin PK i PH liczony od wpisu', ic: '📆', kw: 'pk ph przegląd hamulca cykl dni termin autobusy szynowe sa prognoza',
     s: ['Wszystkie autobusy szynowe: kolejny przegląd liczy się od dnia, w którym go wpiszesz. PK 1. dnia przy cyklu 6 dni = PK najpóźniej 7. dnia; PH 1. dnia przy cyklu 7 dni = PH najpóźniej 8. dnia.',
       'Jeśli termin już minął, program zaznacza go na czerwono W DNIU TERMINU (np. 7. lub 8.), a nie dopiero dziś.',
-      'Wpisz wykonany przegląd w dniu wykonania – od niego liczy się następny. Tak w każdym miesiącu, bez końca.'] },
+      'Wpisz wykonany przegląd w dniu wykonania – od niego liczy się następny. Tak w każdym miesiącu, bez końca.', 'Dotyczy też autobusów stojących w Chojnicach, przypisanych do Gdyni.'] },
   { g: 'Nowości', t: 'PK+PH – wyliczanie km wyłączone', ic: '⏸️', kw: 'pk ph licznik dziś do p1 km od pk prognoza przeglądów wyłączone wyliczanie',
     s: ['W PK+PH program na razie <b>nie wylicza</b> dla jednostek elektrycznych i hybryd: Licznik dziś, Do P1, Km od PK i Prognoza przeglądów – te kolumny są puste, w kalendarzu nie ma prognoz.', '<b>Wszystkie autobusy szynowe (SA133, SA136, SA137, SA138)</b> – Licznik dziś, Do P1, Km od PK, prognoza i rozpiska przeglądów P1/P2/PH w kalendarzu liczą się automatycznie jak dotąd, zawsze.',
       'Twoje wpisy przeglądów (P1, P2, PH, PK) i lokalizacje zostają jak były – wpisujesz je jak dotąd.',
