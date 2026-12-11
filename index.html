@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="6aa323c1ffcc">
+<head><meta name="app-ver" content="edecfab4c780">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1136,6 +1136,9 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss thead tr:not(.h0) th:not(.title):not(.fmtbg){background:#e2efda!important;background-color:#e2efda!important;color:#1d2b3e}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl,#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td:not(.fmtbg),#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td.fz:not(.fmtbg){background:#ddebf7!important;background-color:#ddebf7!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td:not(.fmtbg){background:#fff!important;background-color:#fff!important}
+
+/* ZNAK WODNY na wydruku – ZAWSZE dokładnie na środku kartki, każda zakładka, każdy miesiąc */
+@media print{body::before{content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:50!important;pointer-events:none!important;background:var(--wm, none) center center/60% auto no-repeat!important;opacity:.08!important;mix-blend-mode:multiply;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -9007,12 +9010,14 @@ async function sytuExportOrig(m, only) {
       ws.views = [{ state: 'frozen', ySplit: 4 }]; ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, horizontalCentered: true, margins: { left: 0.2, right: 0.2, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }; ws.pageSetup.printTitlesRow = '2:4';
     }
   }
-  const buf = await wb.xlsx.writeBuffer();
+  await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
   const ok = await saveBlob(only ? `${only[0] === 'l' ? 'Liczniki_' + lkLabel(only[1]) : 'Sytuacja_taborowa_' + sytuLabel(only[1])}.xlsx`.replace(/[\/:]/g, '-') : plAscii(`Sytuacja_taborowa_${monName(m)}_${m.slice(0, 4)}.xlsx`), new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   if (ok) { toast(`Zapisano do Excela: ${plN(sd.length, 'sytuacja', 'sytuacje', 'sytuacji')}${ld.length ? ', ' + plN(ld.length, 'zakładka liczników', 'zakładki liczników', 'zakładek liczników') : ''}`, 'ok'); logChange('Eksport sytuacji taborowej'); }
 }
 
 /* ---------- druk sytuacji / liczników: 1 strona A4 pionowo ---------- */
+/* znak wodny wydruku (ten sam co w programie) – mechanizm dla każdego wydruku Sytuacji */
+function syWmCss() { try { if (typeof wmEnsure === 'function') wmEnsure(); const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').trim(); if (!/^url\(/.test(wm) || /<\/style/i.test(wm)) return ''; return `.tw{position:relative}.tw::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}`; } catch (e) { return ''; } }
 function sytuPrintHtml(kind, d) {
   const E = x => esc(String(x ?? ''));
   const st = (fk, extra) => { const f = S.fmt && S.fmt[fk]; let z = extra || ''; if (f) { if (f.bg) z += `background:${f.bg};`; if (f.fc) z += `color:${f.fc};`; if (f.b) z += 'font-weight:700;'; if (f.i) z += 'font-style:italic;'; if (f.u || f.s) z += `text-decoration:${f.u ? 'underline ' : ''}${f.s ? 'line-through' : ''};`; } return z ? ` style="${z}"` : ''; };
@@ -9062,7 +9067,7 @@ td.na{background:#eef1f5}
 tr.lbl td{background:#ddebf7;font-weight:800;text-align:center}
 tr.gap{height:1.6mm}tr.gap td{border-left:0;border-right:0;height:1.6mm;padding:0}
 .foot{margin-top:1.5mm;font-size:6.5pt;color:#666;text-align:right}
-</style></head><body><div id="pg"><h1>${title}</h1><table><colgroup>${cols.map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div><script>(function(){
+${syWmCss()}</style></head><body><div id="pg"><h1>${title}</h1><div class="tw"><table><colgroup>${cols.map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div><script>(function(){
 var MM=96/25.4;
 function fit(){
   var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows);
@@ -9133,7 +9138,7 @@ function ssPrintSnapshot(sheet, titleHtml, docTitle) {
       const ta = getComputedStyle(td).textAlign; const jx = /left|start/.test(ta) ? 'flex-start' : /right|end/.test(ta) ? 'flex-end' : '';
       return `<td${td.colSpan > 1 ? ` colspan="${td.colSpan}"` : ''} data-fs="${x.fs}" style="${x.css}"><div class="x"${jx ? ` style="justify-content:${jx};text-align:${jx === 'flex-start' ? 'left' : 'right'}"` : ''}><span${hint ? ` style="color:${getComputedStyle(hint).color};font-style:${getComputedStyle(hint).fontStyle}"` : ''}>${esc(txt)}</span></div></td>`; }).join('') + '</tr>'; }
   const rowH = parseFloat(getComputedStyle(tbl.querySelector('tbody tr td') || tbl).height) || 40;
-  const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').trim(); const wmCss = /^url\(/.test(wm) && !/<\/style/i.test(wm) ? `.tw::after{content:"";position:absolute;inset:0;pointer-events:none;background:${wm} center 52%/62% no-repeat;opacity:.08;mix-blend-mode:multiply}` : '';
+  const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').trim(); const wmCss = /^url\(/.test(wm) && !/<\/style/i.test(wm) ? `.tw::after{content:"";position:absolute;inset:0;pointer-events:none;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}` : '';
   for (const [el, cl] of saved) el.classList.add(...cl); trs.forEach((tr, i) => { if (rowsOn[i]) tr.classList.add('rowhl'); });
   return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>
 @page{size:A4 portrait;margin:7mm}
@@ -9384,6 +9389,21 @@ function xlTight(ws) {
 const XL_FAM = { carlito: 'Calibri', calibri: 'Calibri', inter: 'Segoe UI', 'system-ui': 'Segoe UI', '-apple-system': 'Segoe UI', 'sans-serif': 'Segoe UI', 'liberation sans': 'Arial', arimo: 'Arial', 'liberation serif': 'Times New Roman', tinos: 'Times New Roman', serif: 'Times New Roman', 'liberation mono': 'Consolas', monospace: 'Consolas', 'dejavu sans': 'Segoe UI' };
 function xlFam(ff) { const f = String(ff || '').split(',')[0].replace(/["']/g, '').trim(); return XL_FAM[f.toLowerCase()] || f || 'Calibri'; }
 function xlFontOf(el) { if (!el) return null; const c = getComputedStyle(el); const g = parseFloat(c.getPropertyValue('--gfs')) || 1; const px = parseFloat(c.fontSize) || 16; return { name: xlFam(c.fontFamily), size: Math.max(6, Math.round(px / g * 2) / 2), bold: +c.fontWeight >= 600, italic: c.fontStyle === 'italic' }; }
+/* ZNAK WODNY – mechanizm dla KAŻDEGO pliku Excel z programu (Praca D/C, PALIWO, PK+PH, Sytuacja, Liczniki, Oznaczenia, Parametry – każdy miesiąc):
+   przezroczysty herb na środku każdego widocznego arkusza; drukuje się, linie i tekst prześwitują */
+async function xlWmAll(wb) {
+  try { if (typeof wmEnsure === 'function') wmEnsure(); const m = (getComputedStyle(document.body).getPropertyValue('--wm') || '').match(/url\(\s*["']?(data:image\/[^"')]+)/); if (!m) return 0;
+    const im = new Image(); im.src = m[1]; await im.decode(); const ar = (im.naturalHeight / im.naturalWidth) || 1;
+    const cv = document.createElement('canvas'); cv.width = 900; cv.height = Math.round(900 * ar); const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, cv.width, cv.height);
+    const id = cx.getImageData(0, 0, cv.width, cv.height), p = id.data; for (let i = 0; i < p.length; i += 4) { const l = (p[i] + p[i + 1] + p[i + 2]) / 3; p[i + 3] = l > 238 ? 0 : Math.round(p[i + 3] * 0.10); } cx.putImageData(id, 0, 0);
+    const img = wb.addImage({ base64: cv.toDataURL('image/png').split(',')[1], extension: 'png' }); let n = 0;
+    for (const ws of wb.worksheets) { if (ws.state && ws.state !== 'visible') continue; if (!ws.rowCount || !ws.columnCount) continue; if (ws.getImages && ws.getImages().some(x => x && x.__wm)) continue;
+      const cw = [], rh = []; for (let i = 1; i <= ws.columnCount; i++) { const c = ws.getColumn(i); cw.push(c.hidden ? 0 : (c.width || 9) * 7 + 5); } for (let i = 1; i <= ws.rowCount; i++) { const r = ws.getRow(i); rh.push(r.hidden ? 0 : (r.height || 15) * 4 / 3); }
+      const W = cw.reduce((a, b) => a + b, 0), H = rh.reduce((a, b) => a + b, 0); if (!W || !H) continue; let ww = Math.min(W * 0.6, 900), hh = ww * ar; if (hh > H * 0.8) { hh = H * 0.8; ww = hh / ar; }
+      const at = (arr, px) => { let s = 0; for (let i = 0; i < arr.length; i++) { if (s + arr[i] > px) return [i, Math.round((px - s) * 9525)]; s += arr[i]; } return [Math.max(0, arr.length - 1), 0]; };
+      const [c0, co] = at(cw, (W - ww) / 2), [r0, ro] = at(rh, Math.max(0, H * 0.5 - hh / 2));
+      ws.addImage(img, { tl: { nativeCol: c0, nativeColOff: co, nativeRow: r0, nativeRowOff: ro }, ext: { width: Math.round(ww), height: Math.round(hh) }, editAs: 'absolute' }); n++; }
+    return n; } catch (e) { console.warn('xlWmAll', e); return 0; } }
 function xlSheetFromView(wb, sh, wsName, titleRuns) {
   const tbl = sh.wrap.querySelector('table.grid'); if (!tbl) return null;
   const HL = ['insel', 'cur', 'colhl', 'rowhl', 'colhov', 'rowhov', 'ssfp', 'syau', 'sydf']; const saved = [];
@@ -9425,11 +9445,11 @@ async function sytuExport(m, only) {
   const back = curTabKey(); const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date(); const used = new Set(); const fmtOut = {};
   // znak wodny jak w programie (tło arkusza w Excelu – widoczne na ekranie)
   let wmId = null, wmAR = 1; try { const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').match(/url\(\s*["']?(data:image\/[^"')]+)/); if (wm) { const im = new Image(); im.src = wm[1]; await im.decode(); wmAR = (im.naturalHeight / im.naturalWidth) || 1;
-    const cv = document.createElement('canvas'); cv.width = 900; cv.height = Math.round(cv.width * wmAR); const cx = cv.getContext('2d'); cx.globalAlpha = 0.08; cx.drawImage(im, 0, 0, cv.width, cv.height);
+    const cv = document.createElement('canvas'); cv.width = 900; cv.height = Math.round(cv.width * wmAR); const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, cv.width, cv.height); { const id = cx.getImageData(0, 0, cv.width, cv.height), p = id.data; for (let i = 0; i < p.length; i += 4) { const l = (p[i] + p[i + 1] + p[i + 2]) / 3; p[i + 3] = l > 238 ? 0 : Math.round(p[i + 3] * 0.10); } cx.putImageData(id, 0, 0); }
     wmId = wb.addImage({ base64: cv.toDataURL('image/png').split(',')[1], extension: 'png' }); } } catch (e) { wmId = null; }
   const addWm = ws => { // na środku tabeli, ~60% szerokości – jak w programie
     const cw = []; for (let i = 1; i <= ws.columnCount; i++) cw.push((ws.getColumn(i).width || 9) * 7 + 5); const rh = []; for (let i = 1; i <= ws.rowCount; i++) rh.push((ws.getRow(i).height || 15) * 4 / 3);
-    const W = cw.reduce((a, b) => a + b, 0), H = rh.reduce((a, b) => a + b, 0); const w = W * 0.6, hh = Math.min(w * wmAR, H * 0.8), ww = hh / wmAR; const x0 = (W - ww) / 2, y0 = Math.max(0, H * 0.52 - hh / 2);
+    const W = cw.reduce((a, b) => a + b, 0), H = rh.reduce((a, b) => a + b, 0); const w = W * 0.6, hh = Math.min(w * wmAR, H * 0.8), ww = hh / wmAR; const x0 = (W - ww) / 2, y0 = Math.max(0, H * 0.5 - hh / 2);
     const at = (arr, px) => { let s = 0; for (let i = 0; i < arr.length; i++) { if (s + arr[i] > px) return [i, Math.round((px - s) * 9525)]; s += arr[i]; } return [arr.length, 0]; };
     const [c0, co] = at(cw, x0), [r0, ro] = at(rh, y0);
     ws.addImage(wmId, { tl: { nativeCol: c0, nativeColOff: co, nativeRow: r0, nativeRowOff: ro }, ext: { width: Math.round(ww), height: Math.round(hh) }, editAs: 'absolute' }); };
@@ -9449,7 +9469,7 @@ async function sytuExport(m, only) {
       } catch (e) { }
       if (kind === 'y') try { for (let cc = 1; cc <= ws.columnCount; cc++) { const c = ws.getCell(2, cc); if (c.font) c.font = { ...c.font, size: 22, bold: true }; } const t1 = ws.getCell(1, 1); if (t1.value && t1.value.richText) t1.value = { richText: t1.value.richText.map(x => ({ ...x, font: { ...(x.font || {}), size: 22 } })) }; if (t1.font) t1.font = { ...t1.font, size: 22 }; } catch (e) { } /* nagłówki i tytuł = rozmiar pasków grup (22) */
       try { xlTight(ws); } catch (e) { } /* kolumny i wiersze dopasowane do tekstu – wydruk z Excela wygląda jak wydruk z programu */
-      if (wmId != null) try { ws.addBackgroundImage(wmId); } catch (e) { } /* znak wodny jako tło arkusza – nie zasłania linii i nie drukuje się na ramkach */
+      
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
       { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }
@@ -9459,7 +9479,7 @@ async function sytuExport(m, only) {
   if (!n) { toast('Brak zakładek do zapisania', 'warn'); return; }
   // ukryty arkusz z formatowaniem programu (ponowny import 1:1)
   const hid = wb.addWorksheet('_dyspozytor', { state: 'veryHidden' }); const js = JSON.stringify(fmtOut); for (let i = 0, r = 1; i < js.length; i += 30000, r++) hid.getCell(r, 1).value = js.slice(i, i + 30000);
-  const buf = await wb.xlsx.writeBuffer();
+  await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
   const fn = only ? (only[0] === 'l' ? 'Liczniki_' + lkLabel(only[1]) : 'Sytuacja_taborowa_' + sytuLabel(only[1])) : `Sytuacja_taborowa_${monName(m)}_${m.slice(0, 4)}`;
   const ok = await saveBlob(plAscii(fn).replace(/[\\/:*?"<>|\s]/g, '-') + '.xlsx', new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   if (ok) { toast(`Zapisano do Excela: ${n} ${n === 1 ? 'zakładka' : 'zakładek'} – wygląd jak w programie, druk A4 pionowo`, 'ok'); logChange('Eksport sytuacji taborowej do Excela'); }
@@ -12462,6 +12482,10 @@ const TUT = [
     s: ['Każda Sytuacja taborowa ma od razu te same kolory: <b>tytuł</b> na jasnozielonym tle w jasnozielonej ramce, ciemnozielony napis, data na czerwono z białym tekstem.',
       '<b>Nagłówki kolumn</b> (Lp, Seria, Numer…) – jasnozielone. <b>Paski grup</b> (EZT, hybrydowe, spalinowe, I/II/III rzut hala) – jasnoniebieskie. Reszta biała.',
       'Tak samo na ekranie, na wydruku, w PDF i w Excelu. Możesz dowolnie kolorować po swojemu (Formatowanie) – Twój kolor zawsze wygrywa.'] },
+  { g: 'Nowości', t: 'Znak wodny na wydruku Sytuacji', ic: '💧', kw: 'znak wodny herb logo wydruk excel pdf drukuje',
+    s: ['Znak wodny (herb) jest zawsze na środku tabeli Sytuacji taborowej – na ekranie, na wydruku A4, w PDF i w Excelu.',
+      'W Excelu to przezroczysty obrazek na środku tabeli, więc <b>drukuje się</b>, a linie i tekst są pod nim widoczne.',
+      'Działa w <b>każdej zakładce i każdym miesiącu</b>: Praca D i C, PALIWO, PK+PH, Sytuacja taborowa, Liczniki, Oznaczenia SA, Parametry taboru. Zawsze <b>dokładnie na środku</b>.'] },
 ];
 const TUTN = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/<[^>]+>/g, ' ');
 function tutOpen(start) {
@@ -13390,7 +13414,7 @@ async function exportExcel() {
     ws.getColumn(1).width = 14; for (let i = 4; i < 4 + nd; i++) ws.getColumn(i).width = 5;
   }
   } finally { try { openTab(back); } catch (e) { } }
-  const buf = await wb.xlsx.writeBuffer();
+  if (typeof xlWmAll === 'function') await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
   const okx = await saveBlob(`Praca_EZT_SA_PRS_Gdynia_${todayIso()}.xlsx`, new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   if (okx) { toast('Zapisano skoroszyt Excel', 'ok'); logChange('Eksport do Excela'); }
 }
@@ -15451,7 +15475,7 @@ async function x2ExportSheet() {
   const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date();
   XL_HINTS = []; let ws = null; try { ws = xlSheetFromView(wb, sh, nm, [{ t: String(sh.cfg.name || nm) }]); } finally { XL_HINTS = null; }
   if (!ws) { toast('Nie udało się utworzyć arkusza', 'err'); return; }
-  const buf = await wb.xlsx.writeBuffer();
+  if (typeof xlWmAll === "function") await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
   const ok = await saveBlob(plAscii(nm).replace(/[\\/:*?"<>|\s]/g, '-') + '.xlsx', new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   if (ok) { toast('Zapisano do Excela: ' + nm, 'ok'); logChange('Eksport do Excela: ' + nm); }
 }
