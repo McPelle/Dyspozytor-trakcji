@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="ab94cbf04310">
+<head><meta name="app-ver" content="5a6edbc24deb">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -8580,6 +8580,7 @@ function syIsPurple(bg) { const m = String(bg || '').match(/^#?([0-9a-f]{2})([0-
 function syKmCell(day, r) { const o = ((S.settings || {}).syKm || {})[r.id]; if (o != null) return !!o; const f = S.fmt && S.fmt[`s|SYTU ${day}|${r.id}|pd`]; if (f && f.bg && syIsPurple(f.bg)) return true; return syKmOnly(r); } /* „km” + kropki: wpis km/…… włącza, Delete na pustym polu km wyłącza – na stałe dla pojazdu, kolor tła nic nie zmienia */
 function sySetKm(id, on) { S.settings = S.settings || {}; S.settings.syKm = S.settings.syKm || {}; S.settings.syKm[id] = on ? 1 : 0; } /* pole „km” samo dla pojazdów rozliczanych tylko na km (np. SA133-029…031, SA136-013…019) – kolor ręczny ma pierwszeństwo */
 function syHalaTxt(day, r) { const pr = sytuGet(day, r, 'pr'); const rest = ['ser', 'nr', ...SYTU_F].filter(k => k !== 'pr').map(k => sytuGet(day, r, k)).filter(Boolean); return [pr, ...rest].filter(Boolean).join(' · '); }
+function syHalaWhite() { for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU [^|]+\|H:/.test(k) && v && v.bg) { delete v.bg; if (!Object.keys(v).length) delete S.fmt[k]; } } /* hale domyślnie białe (kolor z importu Excela usuwany) */
 function syKmOnly(r) { try { const v = r && !r.hala && MECH.veh(r.id); if (!v) return false; const c = MECH.cycle(v).P1; return !!(c && c.km && !c.dni); } catch (e) { return false; } }
 function syPkm(r) { return !!(r && !r.hala && /^SA133-0*(29|30|31)$/i.test(r.id || '')); } /* SA133 PKM – jasnoniebieski wiersz jak w sytuacji */
 /* ---- dane ---- */
@@ -8733,7 +8734,7 @@ function sytuTitleBtns(key, extra) {
     <button class="btn sm cykbtn ssimple" data-act="sy-more" data-key="${key}" title="Pozostałe polecenia: wczytaj z Excela, nowa zakładka, usuń">⋯ Więcej</button>`;
 }
 function renderSytuSheet(day) {
-  if (!(S.settings || {}).syBold1) { S.settings = S.settings || {}; for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && !/\|pr$/.test(k) && v && 'b' in v) { delete v.b; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syBold1 = 1; } if (!S.settings.syFs1) { for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && v) { delete v.fs; delete v.ff; delete v.b; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syFs1 = 1; } /* raz: rozmiar/czcionka/pogrubienie z importu → domyślne Calibri 22/20 */ /* raz: pogrubienie tylko w PRACA / USTERKA (zasada domyślna) */
+  if (!(S.settings || {}).syBold1) { S.settings = S.settings || {}; for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && !/\|pr$/.test(k) && v && 'b' in v) { delete v.b; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syBold1 = 1; } if (!S.settings.syHw1) { syHalaWhite(); S.settings.syHw1 = 1; } if (!S.settings.syFs1) { for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && v) { delete v.fs; delete v.ff; delete v.b; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syFs1 = 1; } /* raz: rozmiar/czcionka/pogrubienie z importu → domyślne Calibri 22/20 */ /* raz: pogrubienie tylko w PRACA / USTERKA (zasada domyślna) */
   const host = $('#sheethost'); host.innerHTML = ''; const prev = sytuPrev(day); const nd = addDays(day, 1);
   const COLS = [
     { k: 'lp', t: 'Lp', w: 64, cls: 'c', fz: 1 },
@@ -8948,6 +8949,7 @@ async function sytuImport(file) {
   const a = Object.keys(res.sy).sort(), b = Object.keys(res.lk).sort(); if (!a.length && !b.length) { toast('W pliku nie ma arkuszy sytuacji taborowej ani liczników', 'warn'); return; }
   const last = a.length ? 'y:' + a[a.length - 1] : 'l:' + b[b.length - 1];
   sytuUndoable(`Import sytuacji z Excela (${a.length} dni, ${b.length} liczn.)`, () => { sytuInit(); for (const d of a) { const old = S.sytu[d] || {}; const nw = res.sy[d]; for (const k of ['_x', '_hn', '_lbl', '_hid']) if (!(k in nw) && old[k]) nw[k] = old[k]; S.sytu[d] = nw; } for (const d of b) { const ol = S.lk[d]; if (ol) for (const k of ['_lbl', '_x', '_hid']) if (ol[k] && !res.lk[d][k]) res.lk[d][k] = ol[k]; S.lk[d] = res.lk[d]; } const st = fmtStore(); for (const [sh, cells] of Object.entries(res.fmt || {})) { sytuFmtCopy(sh, null, true); for (const [k, v] of Object.entries(cells)) st['s|' + sh + '|' + k] = v; } S.tab = last; }, () => openTab(last));
+  syHalaWhite(); save(); renderSheet();
   logChange(`Import sytuacji taborowej: ${a.length} dni, liczniki: ${b.length}`);
   toast(`Wczytano: ${plN(a.length, 'zakładkę sytuacji', 'zakładki sytuacji', 'zakładek sytuacji')}${b.length ? ', ' + plN(b.length, 'zakładkę liczników', 'zakładki liczników', 'zakładek liczników') : ''}${res.skipped.length ? ` · pominięto ${res.skipped.length} jednostek spoza naszego taboru` : ''} – Ctrl+Z cofa`, 'ok');
 }
