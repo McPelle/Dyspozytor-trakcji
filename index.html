@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="1041396d78e0">
+<head><meta name="app-ver" content="3e6e8ef7fe8c">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1622,7 +1622,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:03</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:08</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -12629,6 +12629,8 @@ const TUT = [
       '<b>9. Km:</b> program bierze km z <b>Pracy taborowej</b> (obiegi, w których jechał pojazd). Gdy chcesz poprawić km dnia, wpisz w dniu np. <b>412 km</b>. Samo <b>412</b> (bez „km”) = korekta <b>km od PK</b>. Przycisk <b>🔢 Wyliczanie km EZT</b>: WŁ. – EZT i hybrydy liczą km jak SA; WYŁ. – tylko dni.',
       '<b>10. Chojnice:</b> w dniach, w których pojazd jest w Chojnicach (CH), kalendarz nie liczy w tym dniu – ale przegląd nadal obowiązuje; wszystko widać w tabeli <b>CYKL PRZEGLĄDÓW</b> na końcu kalendarza (przewiń w prawo).',
       '<b>11. Tabela na końcu kalendarza:</b> dla każdej jednostki P1, P2, PH: <b>cykl</b> (co ile km / dni), <b>ostatni</b> (data), <b>następny</b> (kiedy), <b>zostało</b> (km / dni, kolor).',
+      '<b>13. Przegląd zrobiony później albo wcześniej:</b> program zawsze liczy od <b>ostatniego wpisanego</b> przeglądu. Np. SA133-029 PH w 7. dobie nie zjechał – jutro (8. doba) wpisz PH w jutrzejszym dniu; następne PH policzy od jutra + 7 dób. SA138 zjechał wieczorem w 6. dniu, przegląd zrobiony 7. dnia – wpisz P1 w 7. dniu; następny = 7. dzień + 6 dni. Prognoza przesuwa się sama, stary wpis możesz zostawić albo usunąć. Działa też przez przełom miesiąca.',
+      '<b>14. Tolerancja w godzinach</b> (SA137, SA138: 6 dni ±12 h; EN57AP: 5 dób ±12 h): kalendarz liczy całe dni – dzień terminu jest żółty (do wieczora wolno jechać), dzień po – czerwony.',
       '<b>12. Granice każdej serii</b> są w przycisku <b>⚙ Cykle przeglądów</b> (w tytule PK+PH) – tam można je też zmienić. Np.: EN57 P1 1 700 km / 7 dni, P2 10 000 km / 42 dni · EN57AP P1 2 500 km / 5 dób +12 h, P2 25 000 km / 45 +5 dni · EN57ALd P1 2 500 km twardo · SA137, SA138 P1 3 600 km +10% / 6 dni +12 h, P2 30 000 km +10% / 60 +6 dni · SA133 P1 15 000 km +10% / 15 dni, P2 30 000 km +10%, PH 7 dni +1 · SA136 P1 15 000 km +10%, PH 7 dni · 36WEhb P1 5 000 km, P2 50 000 km.'
     ] },
   { g: 'Paliwo i przeglądy', t: 'Wpisać tankowanie (PALIWO)', ic: '⛽', kw: 'paliwo tankowanie litry olej napędowy on stacja',
@@ -12855,6 +12857,8 @@ const TUT = [
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
   { g: 'Nowości', t: 'Sytuacja: wydruk zawsze na jednej kartce z halą', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
     s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem.', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
+  { g: 'Nowości', t: 'Formuły z innej zakładki: =\'PARAMETRY TABORU\'!C1', ic: '🔗', kw: 'formuła inna zakładka arkusz odwołanie wykrzyknik parametry taboru suma między zakładkami',
+    s: ['W komórce wpisz np. <b>=\'PARAMETRY TABORU\'!C1</b> – nazwa zakładki w apostrofach, potem <b>!</b> i adres komórki. Działa w każdej zakładce i każdym miesiącu.', 'Zakres też: <b>=SUMA(\'PARAMETRY TABORU\'!C1:D1)</b>. Nazwa bez spacji może być bez apostrofów.', 'Gdy zmienisz wartość w tamtej zakładce, wynik przelicza się sam przy wejściu do zakładki z formułą. Zła nazwa zakładki → <b>#ADR!</b>.'] },
   { g: 'Nowości', t: 'PK+PH: kalendarz sam liczy przegląd – dni i km, kolory', ic: '🚦', kw: 'cykl przegląd kalendarz kolor zielony żółty czerwony tolerancja dni km p1 p2 ph licznik',
     s: ['Wpisz <b>P1</b> (albo P2, PH) w dniu, w którym przegląd był zrobiony. Od następnego dnia kalendarz liczy sam.', 'W każdym dniu (do dziś) widać 2 linijki, np. <b>P1 · 4/6 dni</b> i <b>2 100/3 600</b> – dni od przeglądu / granica dni oraz km od przeglądu / granica km (km z Pracy).', 'Pasek na dole dnia i kolor napisu: <b>zielony</b> – dobrze, <b>żółty</b> – blisko granicy albo już w tolerancji, <b>czerwony</b> – ponad granicę górną (ponad tolerancję).', 'Domyślnie widać P1. Gdy P2 albo PH jest pilniejszy (żółty / czerwony) – pokazuje się P2 / PH.', 'Najedź myszą na dzień – zobaczysz wszystkie przeglądy (P1, P2, PH), granice i tolerancje.'] },
   { g: 'Nowości', t: 'PK+PH: w kalendarzu „1 535/1 700” – km od przeglądu / granica', ic: '🧮', kw: 'przelicznik km granica 1700 od pk p1 kalendarz kolor licznik prosty',
@@ -16034,6 +16038,8 @@ function xfTok(src) {
     const ch = s[i];
     if (/\s/.test(ch)) { i++; continue; }
     if (ch === '"') { let j = i + 1, t = ''; while (j < s.length) { if (s[j] === '"') { if (s[j + 1] === '"') { t += '"'; j += 2; continue; } break; } t += s[j++]; } if (j >= s.length) throw new XfErr('#ARG!'); T.push({ t: 'str', v: t }); i = j + 1; continue; }
+    let shn = null; { const q = /^(?:'((?:[^']|'')+)'|([A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż_][A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż_0-9.+]*))!/.exec(s.slice(i)); if (q) { shn = (q[1] != null ? q[1].replace(/''/g, "'") : q[2]); i += q[0].length; } }
+    if (shn != null) { const q = /^\$?([A-Za-z]{1,3})\$?(\d{1,6})(?::\$?([A-Za-z]{1,3})\$?(\d{1,6}))?/.exec(s.slice(i)); if (!q) throw new XfErr('#ADR!'); const a = { r: +q[2], c: xfColIdx(q[1].toUpperCase()) }; T.push(q[3] ? { t: 'rng', a, b: { r: +q[4], c: xfColIdx(q[3].toUpperCase()) }, sh: shn } : { t: 'ref', a, sh: shn }); i += q[0].length; continue; }
     let m = /^\$?([A-Za-z]{1,3})\$?(\d{1,6})(?::\$?([A-Za-z]{1,3})\$?(\d{1,6}))?(?![A-Za-z0-9_.(])/.exec(s.slice(i));
     if (m) { const a = { r: +m[2], c: xfColIdx(m[1].toUpperCase()) }; T.push(m[3] ? { t: 'rng', a, b: { r: +m[4], c: xfColIdx(m[3].toUpperCase()) } } : { t: 'ref', a }); i += m[0].length; continue; }
     m = /^\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?/.exec(s.slice(i));
@@ -16060,8 +16066,8 @@ function xfParse(src) {
     const k = T[p++]; if (!k) throw new XfErr('#ARG!');
     if (k.t === 'num') return { k: 'num', v: k.v };
     if (k.t === 'str') return { k: 'str', v: k.v };
-    if (k.t === 'ref') return { k: 'ref', a: k.a };
-    if (k.t === 'rng') return { k: 'rng', a: k.a, b: k.b };
+    if (k.t === 'ref') return { k: 'ref', a: k.a, sh: k.sh };
+    if (k.t === 'rng') return { k: 'rng', a: k.a, b: k.b, sh: k.sh };
     if (k.t === '(') { const e = cmp(); need(')'); return e; }
     if (k.t === 'name') {
       const n = xfNorm(k.v);
@@ -16120,12 +16126,43 @@ const xfFmtNum = x => { if (!isFinite(x)) throw new XfErr('#DZIEL/0!'); const r 
 
 /* ---------- obliczanie ---------- */
 // ctx: { pos: Map 'r,c' -> klucz formuły, memo: Map, stack: Set }
+/* ---------- odwołania do innej zakładki: ='PARAMETRY TABORU'!B2 ---------- */
+// wartości innych zakładek – zapamiętany widok (odświeżany przy każdym otwarciu / zmianie tamtej zakładki), tylko lokalnie
+const xfNmK = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toUpperCase().replace(/\s+/g, ' ').trim();
+let XF_SNAP = null; const xfSnapAll = () => { if (!XF_SNAP) { try { XF_SNAP = JSON.parse(localStorage.getItem('dt_xfsnap') || '{}') || {}; } catch (e) { XF_SNAP = {}; } } return XF_SNAP; };
+function xfSnapNamesWanted() { const w = new Set(); for (const o of Object.values(S.xfx || {})) { const f = o && o.f; if (!f || f.indexOf('!') < 0) continue; try { (function walk(n) { if (!n) return; if (n.sh != null) w.add(xfNmK(n.sh)); ['a', 'b'].forEach(x => n[x] && typeof n[x] === 'object' && n[x].k && walk(n[x])); (n.args || []).forEach(walk); })(xfParse(f.slice(1))); } catch (e) { } } return w; }
+function xfCurNames() { const sh = XA.sh(); const L = sh ? [sh.cfg.name, sh.cfg.fmtName, sh.cfg.title && typeof sh.cfg.title === 'string' ? sh.cfg.title : null] : [(curPraca() || {}).name, (curPraca() || {}).id]; try { const ck = typeof curTabKey === 'function' ? curTabKey() : S.tab; const t = (typeof sheetTabsAll === 'function' ? sheetTabsAll() : []).find(t => t.key === ck); if (t) L.push(t.t); } catch (e) { } return [...new Set(L.filter(x => typeof x === 'string' && x).map(xfNmK))]; }
+function xfSnapTake() {
+  const want = xfSnapNamesWanted(); if (!want.size) return; const names = xfCurNames().filter(n => want.has(n)); if (!names.length) return;
+  const nR = XA.nR(), nC = XA.nC(), m = []; for (let r = 0; r < nR; r++) { const a = []; for (let c = 0; c < nC; c++) a.push(XA.txt(r, c)); m.push(a); }
+  const all = xfSnapAll(), rec = { off: xfRowOff(), m, t: Date.now() }; for (const n of names) all[n] = rec; try { localStorage.setItem('dt_xfsnap', JSON.stringify(all)); } catch (e) { }
+}
+// brak zapamiętanych wartości zakładki źródłowej – na moment ją otwórz i wróć (raz na nazwę)
+let XF_SNAP_TRY = new Set(), XF_SNAP_BUSY = false;
+function xfSnapFill() {
+  if (XF_SNAP_BUSY || typeof openTab !== 'function' || typeof curTabKey !== 'function') return; const all = xfSnapAll();
+  const miss = [...xfSnapNamesWanted()].filter(n => !all[n] && !XF_SNAP_TRY.has(n)); if (!miss.length) return;
+  const tabs = sheetTabsAll(), back = curTabKey(), cur = XA.cur ? XA.cur() : null; let done = 0;
+  XF_SNAP_BUSY = true; try { for (const n of miss) { XF_SNAP_TRY.add(n); const t = tabs.find(t => xfNmK(t.t) === n); if (t && t.key !== back) { openTab(t.key); done++; } } if (done) { openTab(back); if (cur) try { XA.select(cur.r, cur.c); } catch (e) { } } } finally { XF_SNAP_BUSY = false; }
+  if (done) setTimeout(() => { try { xfRecalc(true); } catch (e) { } }, 0);
+}
+// po otwarciu zakładki z odwołaniami do innych zakładek – przelicz (raz, bez pętli)
+let XF_XR = false; function xfXRecalc() { if (XF_XR || XF_SNAP_BUSY || (S.settings && S.settings.xfManual)) return; const { at } = xfPos(); if (![...at.keys()].some(k => (S.xfx[k].f || '').indexOf('!') >= 0)) return; XF_XR = true; setTimeout(() => { try { XFM.busy++; try { xfRecalc(); } finally { XFM.busy--; } } catch (e) { } XF_XR = false; }, 0); }
+function xfSnapCells(node) {
+  const rec = xfSnapAll()[xfNmK(node.sh)];
+  if (!rec) { if (!XF_SNAP_TRY.has(xfNmK(node.sh))) setTimeout(xfSnapFill, 0); if (xfCurNames().includes(xfNmK(node.sh))) { node = { ...node, sh: null }; return xfCells(node, { pos: new Map(), memo: new Map(), stack: new Set() }); } throw new XfErr('#ADR!'); }
+  const a = node.a, b = node.k === 'rng' ? node.b : node.a, r0 = Math.min(a.r, b.r) - rec.off, r1 = Math.max(a.r, b.r) - rec.off, c0 = Math.min(a.c, b.c), c1 = Math.max(a.c, b.c);
+  if (r0 < 0 || c0 < 0) throw new XfErr('#ADR!'); const out = [];
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) out.push(((rec.m[r] || [])[c]) ?? '');
+  return out;
+}
 function xfCellVal(r, c, ctx) {
   const k = ctx.pos.get(r + ',' + c);
   if (k && S.xfx[k]) return xfCalcKey(k, r, c, ctx);
   return XA.txt(r, c);
 }
 function xfCells(node, ctx) {
+  if (node.sh != null && (node.k === 'ref' || node.k === 'rng')) return xfSnapCells(node);
   if (node.k === 'ref') { const r = node.a.r - xfRowOff(); if (r < 0 || node.a.c < 0) throw new XfErr('#ADR!'); return [xfCellVal(r, node.a.c, ctx)]; }
   if (node.k !== 'rng') return [xfEval(node, ctx)];
   const o = xfRowOff(); const r0 = Math.min(node.a.r, node.b.r) - o, r1 = Math.max(node.a.r, node.b.r) - o, c0 = Math.min(node.a.c, node.b.c), c1 = Math.max(node.a.c, node.b.c);
@@ -16183,6 +16220,7 @@ function xfPut(r, c, v) {
 }
 // przelicz wszystkie formuły bieżącego arkusza; nadpisane ręcznie komórki tracą formułę
 function xfRecalc(force) {
+  try { xfSnapTake(); } catch (e) { } /* zakładka zmieniona – odśwież jej zapamiętane wartości dla odwołań z innych zakładek */
   if (!xfOn() || xfOff()) return 0;
   if (S.settings.xfManual && !force) return 0;
   const { pos, at } = xfPos(); if (!at.size) return 0;
@@ -16261,7 +16299,7 @@ const xfFormulaAt = (r, c) => { const k = xfKeyAt(r, c); return k ? S.xfx[k].f :
   const oEdit = SP.edit;
   SP.edit = function (initial) { const r = oEdit.call(this, initial); if (initial == null && this.ed) { const f = xfFormulaAt(this.sel.r, this.sel.c); if (f) { this.ed.inp.value = f; const L = f.length; try { this.ed.inp.setSelectionRange(L, L); } catch (e) { } } } return r; };
   const oRender = SP.render;
-  SP.render = function () { const r = oRender.apply(this, arguments); try { if (xfOn()) xfDecor(); } catch (e) { } return r; };
+  SP.render = function () { const r = oRender.apply(this, arguments); try { if (xfOn()) xfDecor(); } catch (e) { } try { if (XA.sh() === this) { xfSnapTake(); xfXRecalc(); } } catch (e) { } return r; };
   // Praca
   const oC0 = commitEdit0;
   commitEdit0 = function (move, single) {
@@ -16276,7 +16314,7 @@ const xfFormulaAt = (r, c) => { const k = xfKeyAt(r, c); return k ? S.xfx[k].f :
   const oStart = startEdit;
   startEdit = function (initial, opts) { const r = oStart(initial, opts); if (initial == null && G.ed) { const f = xfFormulaAt(G.sel.r, G.sel.c); if (f) { G.ed.inp.value = f; const L = f.length; try { G.ed.inp.setSelectionRange(L, L); } catch (e) { } } } return r; };
   const oRG = renderGrid;
-  renderGrid = function () { const r = oRG.apply(this, arguments); try { if (xfOn()) xfDecor(); } catch (e) { } return r; };
+  renderGrid = function () { const r = oRG.apply(this, arguments); try { if (xfOn()) xfDecor(); } catch (e) { } try { if (!XA.sh()) { xfSnapTake(); xfXRecalc(); } } catch (e) { } return r; };
   const oFx = fxCur;
   fxCur = function () { const c = oFx(); if (c && !(c.sh ? c.sh.ed : G.ed)) { const r = c.sh ? c.sh.sel.r : G.sel.r, cc = c.sh ? c.sh.sel.c : G.sel.c; const f = xfFormulaAt(r, cc); if (f) c.val = f; } return c; };
 })();
@@ -16293,7 +16331,7 @@ function xfRecalcForceIn() { const n0 = undoStack.length; const x0 = JSON.string
 function xfManual(on) { S.settings.xfManual = !!on; save(); toast(on ? 'Obliczanie RĘCZNE – formuły przeliczysz klawiszem F9' : 'Obliczanie AUTOMATYCZNE', 'ok'); if (!on) xfRecalcForceIn(); }
 
 /* ---------- Śledź poprzedniki / zależności ---------- */
-function xfRefsOf(f) { const out = []; try { (function walk(n) { if (!n) return; if (n.k === 'ref') out.push([n.a.r, n.a.c, n.a.r, n.a.c]); else if (n.k === 'rng') out.push([n.a.r, n.a.c, n.b.r, n.b.c]); ['a', 'b'].forEach(x => n[x] && typeof n[x] === 'object' && n[x].k && walk(n[x])); (n.args || []).forEach(walk); })(xfParse(f.slice(1))); } catch (e) { } const o = xfRowOff(); return out.map(([r0, c0, r1, c1]) => ({ r0: Math.min(r0, r1) - o, r1: Math.max(r0, r1) - o, c0: Math.min(c0, c1), c1: Math.max(c0, c1) })); }
+function xfRefsOf(f) { const out = []; try { (function walk(n) { if (!n) return; if (n.sh != null) return; if (n.k === 'ref') out.push([n.a.r, n.a.c, n.a.r, n.a.c]); else if (n.k === 'rng') out.push([n.a.r, n.a.c, n.b.r, n.b.c]); ['a', 'b'].forEach(x => n[x] && typeof n[x] === 'object' && n[x].k && walk(n[x])); (n.args || []).forEach(walk); })(xfParse(f.slice(1))); } catch (e) { } const o = xfRowOff(); return out.map(([r0, c0, r1, c1]) => ({ r0: Math.min(r0, r1) - o, r1: Math.max(r0, r1) - o, c0: Math.min(c0, c1), c1: Math.max(c0, c1) })); }
 function xfClearHl() { XFM.hl.forEach(d => d.remove()); XFM.hl = []; }
 function xfBox(R, color) {
   const a = xfTd(R.r0, R.c0), b = xfTd(Math.min(R.r1, XA.nR() - 1), Math.min(R.c1, XA.nC() - 1)); if (!a || !b) return;
@@ -16335,6 +16373,7 @@ function xfShift(f, dr, dc) {
   let out = '', i = 0; const s = String(f);
   while (i < s.length) {
     if (s[i] === '"') { const j = s.indexOf('"', i + 1); const e = j < 0 ? s.length : j + 1; out += s.slice(i, e); i = e; continue; }
+    if (s[i] === "'") { let j = i + 1; while (j < s.length && !(s[j] === "'" && s[j + 1] !== "'")) j += s[j] === "'" ? 2 : 1; const e = Math.min(s.length, j + 1); out += s.slice(i, e); i = e; continue; } /* nazwa zakładki w apostrofach – bez przesuwania */
     const prev = i ? s[i - 1] : '';
     const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d{1,6})(?![A-Za-z0-9_.(])/.exec(s.slice(i));
     if (m && !/[A-Za-z0-9_.ĄĆĘŁŃÓŚŹŻąćęłńóśźż]/.test(prev)) {
