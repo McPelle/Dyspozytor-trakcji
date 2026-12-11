@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="c818769d2498">
+<head><meta name="app-ver" content="4049ae1290ba">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1604,7 +1604,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:32</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:36</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -12728,6 +12728,8 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
+  { g: 'Nowości', t: 'Tabela przestawna i Konsoliduj (pełne, jak w Excelu)', ic: '⊞', kw: 'tabela przestawna konsoliduj suma ile średnia min max wiersze wartości zakładki d c km obieg pojazd excel',
+    s: ['<b>Tabela przestawna:</b> zaznacz kolumny (np. od Obiegu do KM) → Wstawianie → ⊞ Tabela przestawna. Wybierz <b>Wiersze</b> (np. Obieg), <b>Wartości</b> (np. KM) i funkcję: SUMA, ILE, ŚREDNIA, MIN, MAX → Pokaż.', '<b>Konsoliduj:</b> Dane → Konsoliduj. Zaznacz kolumny w jednej zakładce (np. D) → <b>＋ Dodaj</b>. Przejdź do innej zakładki (np. C), zaznacz → Dane → Konsoliduj → <b>＋ Dodaj</b>. <b>Pokaż wynik</b> – suma wg etykiety z każdej zakładki i razem.', 'Wynik można skopiować do Excela albo zrobić wykres. Dane w zakładkach się nie zmieniają.'] },
   { g: 'Nowości', t: 'Ostatnio używane funkcje (★)', ic: '★', kw: 'ostatnio używane funkcje formuły suma średnia excel biblioteka funkcji',
     s: ['Wstążka → <b>Formuły → ★ Ostatnio używane</b> – lista funkcji (SUMA, ŚREDNIA, MAX…), których używałeś ostatnio. Kliknij, a policzy się dla zaznaczenia.', 'W oknie <b>ƒx Wstaw funkcję</b> ostatnio używane są na górze z gwiazdką ★.'] },
   { g: 'Nowości', t: 'Suma częściowa (np. km dla każdego obiegu)', ic: 'Σ', kw: 'suma częściowa sumy częściowe konspekt km obieg grupa excel dane',
@@ -15114,6 +15116,53 @@ function xrSubtotal() {
     h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: () => { navigator.clipboard && navigator.clipboard.writeText(tsv).then(() => toast('Skopiowano – wklej do Excela', 'ok')).catch(() => { }); } }, '⧉ Kopiuj tabelę'), h('button', { class: 'btn', onclick: () => xrChart('col', L.map(([k, o]) => [k, o.s])) }, '📊 Wykres'), h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
   const ov = h('div', { class: 'uiov' }, box); ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); ov.addEventListener('mousedown', e => { if (e.target === ov) close(); }); document.body.append(ov);
 }
+/* wspólne: zaznaczenie bez wierszy podsumowań (każda zakładka) + liczby jak w Excelu */
+const xrNum = v => { const t = String(v ?? '').replace(/\s|km/gi, '').replace(',', '.'); return t !== '' && !isNaN(+t) ? +t : null; };
+function xrSelRows() { const R0 = XA.rect(), sh0 = XA.sh(); const sumRow = r => { if (sh0) { const x = sh0.rows[r]; return !x || x._new || x._sum || x.lbl; } const g = G.rows[r]; return !g || !g.r || g.sum || g.r.sum; };
+  const heads = []; for (let c = R0.c0; c <= R0.c1; c++) { const col = XA.col ? XA.col(c) : null; heads.push(String((col && (col.t || col.label || col.k)) || xaAddr(0, c).replace(/\d+$/, ''))); }
+  return { M: XA.matrix().filter((a, i) => !sumRow(R0.r0 + i)), heads, adr: `${xaAddr(R0.r0, R0.c0)}:${xaAddr(R0.r1, R0.c1)}` }; }
+function xrAgg(fn, L) { if (fn === 'ILE') return L.cnt; if (!L.n) return ''; if (fn === 'SUMA') return L.s; if (fn === 'ŚREDNIA') return L.s / L.n; if (fn === 'MIN') return L.min; if (fn === 'MAX') return L.max; return ''; }
+function xrTableDlg(title, head, rows, chart) {
+  const f = v => typeof v === 'number' ? xrFmt(Math.round(v * 100) / 100) : String(v ?? '');
+  const tsv = head.join('\t') + '\n' + rows.map(r => r.map(f).join('\t')).join('\n'); const close = () => ov.remove();
+  const tb = h('table', { class: 'grid', style: 'border-collapse:collapse;min-width:320px' }, h('tr', {}, ...head.map(t => h('th', {}, t))), ...rows.slice(0, 1500).map((r, i) => h('tr', i === rows.length - 1 && /^SUMA KOŃCOWA/.test(r[0]) ? { style: 'font-weight:700' } : {}, ...r.map((v, j) => h('td', { style: 'padding:2px 10px' + (j ? ';text-align:right' : '') }, f(v))))));
+  const box = h('div', { class: 'uidlg' }, h('div', { class: 'uimsg' }, title), h('div', { style: 'max-height:55vh;overflow:auto' }, tb),
+    h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: () => { navigator.clipboard && navigator.clipboard.writeText(tsv).then(() => toast('Skopiowano – wklej do Excela', 'ok')).catch(() => { }); } }, '⧉ Kopiuj tabelę'), chart ? h('button', { class: 'btn', onclick: () => xrChart('col', chart) }, '📊 Wykres') : '', h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
+  const ov = h('div', { class: 'uiov' }, box); ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); ov.addEventListener('mousedown', e => { if (e.target === ov) close(); }); document.body.append(ov); return ov;
+}
+/* tabela przestawna – pełna wersja: Wiersze = kolumna, Wartości = kolumna, funkcja SUMA / ILE / ŚREDNIA / MIN / MAX */
+async function xrPivotFull() {
+  if (!XA.ok()) return; const { M, heads, adr } = xrSelRows(); if (!M.length) { toast('W zaznaczeniu nie ma danych (tylko puste lub podsumowania)', 'warn'); return; }
+  if (heads.length < 2) return xrPivot();
+  const opt = (L, sel) => L.map((t, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  const sr = h('select', { class: 'inp', html: opt(heads, 0) }), sv = h('select', { class: 'inp', html: opt(heads, heads.length - 1) }), sf = h('select', { class: 'inp', html: ['SUMA', 'ILE', 'ŚREDNIA', 'MIN', 'MAX'].map(x => `<option>${x}</option>`).join('') }), sp = h('input', { type: 'checkbox', checked: true });
+  const go = () => { const ri = +sr.value, vi = +sv.value, fn = sf.value; const GR = new Map(); let last = '';
+    for (const a of M) { let g = String(a[ri] ?? '').trim(); if (!g && ri === 0) g = last; else if (g) last = g; if (!g) continue; const keys = sp.checked ? g.split(/\s*\+\s*/).filter(Boolean) : [g]; const n = xrNum(a[vi]);
+      for (const k of keys) { const o = GR.get(k) || { s: 0, n: 0, cnt: 0, min: Infinity, max: -Infinity }; o.cnt++; if (n != null) { o.s += n; o.n++; o.min = Math.min(o.min, n); o.max = Math.max(o.max, n); } GR.set(k, o); } }
+    const L = [...GR].sort((a, b) => a[0].localeCompare(b[0], 'pl', { numeric: true })); const all = { s: 0, n: 0, cnt: 0, min: Infinity, max: -Infinity }; for (const [, o] of L) { all.s += o.s; all.n += o.n; all.cnt += o.cnt; all.min = Math.min(all.min, o.min); all.max = Math.max(all.max, o.max); }
+    const rows = L.map(([k, o]) => [k, xrAgg(fn, o)]); rows.push(['SUMA KOŃCOWA', xrAgg(fn, all)]);
+    xrTableDlg(`Tabela przestawna (${adr}) – wiersze: ${heads[ri]} · wartości: ${fn} z ${heads[vi]} · ${L.length} pozycji`, [heads[ri], `${fn} z ${heads[vi]}`], rows, L.map(([k, o]) => [k, +xrAgg(fn, o) || 0])); };
+  const close = () => ov.remove();
+  const box = h('div', { class: 'uidlg' }, h('div', { class: 'uimsg' }, `Tabela przestawna – zaznaczenie ${adr} (${M.length} wierszy)`),
+    h('label', { class: 'ufield' }, h('span', {}, 'Wiersze'), sr), h('label', { class: 'ufield' }, h('span', {}, 'Wartości'), sv), h('label', { class: 'ufield' }, h('span', {}, 'Funkcja'), sf), h('label', { class: 'gchk' }, sp, ' „1450+1250” licz osobno'),
+    h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: close }, 'Anuluj'), h('button', { class: 'btn pri', onclick: () => { close(); go(); } }, 'Pokaż')));
+  const ov = h('div', { class: 'uiov' }, box); ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); document.body.append(ov);
+}
+/* konsoliduj jak w Excelu: dodajesz zaznaczenia z różnych zakładek (pierwsza kolumna = etykieta, ostatnia = liczby), wynik = suma wg etykiety */
+const XC = { src: [] };
+function xrConsolidate() {
+  const close = () => ov.remove(); const list = h('div', { class: 'muted', style: 'margin:6px 0;max-height:30vh;overflow:auto' });
+  const paint = () => { list.innerHTML = ''; if (!XC.src.length) list.append(h('div', {}, '(brak – zaznacz w zakładce kolumny od etykiety do liczb i kliknij „＋ Dodaj”)')); XC.src.forEach((x, i) => list.append(h('div', {}, `${i + 1}. ${x.name} ${x.adr} – ${x.M.length} wierszy `, h('button', { class: 'btn sm', onclick: () => { XC.src.splice(i, 1); paint(); } }, '✖')))); };
+  const add = () => { if (!XA.ok()) { toast('Otwórz zakładkę z tabelą', 'warn'); return; } const { M, adr } = xrSelRows(); if (!M.length || !M[0] || M[0].length < 2) { toast('Zaznacz co najmniej 2 kolumny: etykieta … liczby', 'warn'); return; } let name = ''; try { name = tabTitle(curTabKey()); } catch (e) { } XC.src.push({ name, adr, M }); paint(); toast('Dodano – przejdź do innej zakładki, zaznacz i dodaj kolejne', 'ok'); };
+  const show = () => { if (!XC.src.length) { toast('Najpierw dodaj zaznaczenia', 'warn'); return; } const GR = new Map();
+    XC.src.forEach((x, si) => { let last = ''; for (const a of x.M) { let g = String(a[0] ?? '').trim(); if (!g) g = last; else last = g; if (!g) continue; const n = xrNum(a[a.length - 1]); if (n == null) continue; const o = GR.get(g) || XC.src.map(() => 0); o[si] += n; GR.set(g, o); } });
+    const L = [...GR].sort((a, b) => a[0].localeCompare(b[0], 'pl', { numeric: true })); const tot = XC.src.map((_, i) => L.reduce((a, [, o]) => a + o[i], 0));
+    const rows = L.map(([k, o]) => [k, ...o, o.reduce((a, b) => a + b, 0)]); rows.push(['SUMA KOŃCOWA', ...tot, tot.reduce((a, b) => a + b, 0)]);
+    close(); xrTableDlg(`Konsoliduj – SUMA z ${XC.src.length} zaznaczeń, ${L.length} etykiet`, ['Etykieta', ...XC.src.map(x => x.name || x.adr), 'Razem'], rows, L.map(([k, o]) => [k, o.reduce((a, b) => a + b, 0)])); };
+  const box = h('div', { class: 'uidlg' }, h('div', { class: 'uimsg' }, 'Konsoliduj (SUMA) – zbierz dane z kilku zakładek, np. km obiegów z D i z C. Okno można zamknąć i otworzyć w innej zakładce – lista zostaje.'), list,
+    h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: add }, '＋ Dodaj zaznaczenie z tej zakładki'), h('button', { class: 'btn', onclick: () => { XC.src = []; paint(); } }, 'Wyczyść'), h('button', { class: 'btn', onclick: close }, 'Zamknij'), h('button', { class: 'btn pri', onclick: show }, 'Pokaż wynik')));
+  const ov = h('div', { class: 'uiov' }, box); ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); document.body.append(ov); paint();
+}
 /* wykresy z zaznaczenia: liczby → wartości; tekst → ile razy */
 function xrChart(type, data) {
   if (!data) { if (!XA.ok()) return; const M = XA.matrix(); const num = v => { const t = String(v).replace(/\s|km/gi, '').replace(',', '.'); return t !== '' && !isNaN(+t) ? +t : null; };
@@ -15224,7 +15273,7 @@ function xrBuild(bar, B) {
       dd('⇅ Sortuj i filtruj', 'Sortuj i filtruj', () => [{ t: 'Sortuj od A do Z', f: () => xaSort(1) }, { t: 'Sortuj od Z do A', f: () => xaSort(-1) }, { t: 'Sortowanie niestandardowe…', f: xaSortCustom }, { sep: 1 }, { t: 'Filtruj (autofiltr)', k: 'Ctrl+Shift+L', f: () => xfToggle() }, { t: 'Wyczyść', f: () => xaFilterClear(true) }, { t: 'Zastosuj ponownie', f: xaReapply }]),
       dd('🔍 Znajdź i zaznacz', 'Znajdź, zamień, przejdź do', () => [{ t: 'Znajdź…', k: 'Ctrl+F', f: () => xrFind('find') }, { t: 'Zamień…', k: 'Ctrl+H', f: () => xrFind('rep') }, { t: 'Przejdź do…', k: 'Ctrl+G', f: () => xrFind('goto') }, { t: 'Komentarze (wszystkie)…', f: xrNotesAll }, { t: 'Formatowanie warunkowe…', f: () => cfDialog() }])));
   const pane = (p, ...kids) => h('div', { class: 'xrpane', 'data-p': p }, ...kids);
-  const ins = pane('ins', grp('Tabele', B('⊞ Tabela przestawna', 'Zestawienie: ile razy każda wartość (np. pojazd) w zaznaczeniu / kolumnie', xrPivot), B('▦ Tabela', 'Autofiltr + obramowanie zaznaczenia', () => { fmtBorder('all'); if (XA.grid() && !XF.on) xfToggle(true); })), sep(),
+  const ins = pane('ins', grp('Tabele', B('⊞ Tabela przestawna', 'Zaznacz kolumny: wybierz Wiersze, Wartości i funkcję (SUMA, ILE, ŚREDNIA, MIN, MAX); jedna kolumna – ile razy każda wartość', xrPivotFull), B('▦ Tabela', 'Autofiltr + obramowanie zaznaczenia', () => { fmtBorder('all'); if (XA.grid() && !XF.on) xfToggle(true); })), sep(),
     grp('Wykresy', B('📊 Kolumnowy', 'Wykres kolumnowy z zaznaczenia', () => xrChart('col')), B('📈 Liniowy', 'Wykres liniowy', () => xrChart('line')), B('◔ Kołowy', 'Wykres kołowy', () => xrChart('pie')), B('▤ Słupkowy', 'Wykres słupkowy', () => xrChart('bar'))), sep(),
     grp('Łącza', B('🔗 Hiperłącze', 'Hiperłącze w komórce (Ctrl+K), otwieranie: Ctrl+klik', () => xaLink())), sep(),
     grp('Tekst', B('📝 Pole tekstowe / komentarz', 'Notatka w komórce (Shift+F2)', () => fmtNote()), B('Nagłówek i stopka', 'Tekst na górze i dole wydruku', xrHeadFoot), B('Ω Symbol', 'Wstaw symbol do komórki', xrSymbol), B('π Równanie', 'Wstaw funkcję (suma, średnia…)', xrFxDialog)));
@@ -15244,7 +15293,7 @@ function xrBuild(bar, B) {
     grp('Obliczanie', B('⟳ Oblicz teraz', 'Przelicz km, przeglądy, liczniki', xrRecalc)));
   const dat = pane('dat', grp('Dane zewnętrzne', B('📥 Z pliku (Excel / PDF / tekst)', 'Wczytaj rozkład / obiegi', () => showView('rozklad')), B('⟳ Odśwież wszystko', 'Przelicz i odśwież', xrRecalc)), sep(),
     grp('Sortowanie i filtrowanie', B('A→Z', 'Sortuj rosnąco', () => xaSort(1)), B('Z→A', 'Sortuj malejąco', () => xaSort(-1)), B('Sortuj…', 'Sortowanie niestandardowe', xaSortCustom), B('⏷ Filtruj', 'Autofiltr', () => xfToggle()), B('Wyczyść', 'Wyczyść filtry', () => xaFilterClear(true)), B('Zastosuj ponownie', 'Odśwież filtr', xaReapply), dd('Zaawansowane', 'Filtr wg wartości / koloru', () => [{ t: 'Wg wartości zaznaczonej komórki', f: () => xaFilterBy('val') }, { t: 'Wg koloru komórki', f: () => xaFilterBy('bg') }, { t: 'Wg koloru czcionki', f: () => xaFilterBy('fc') }])), sep(),
-    grp('Narzędzia danych', B('Tekst jako kolumny', 'Rozdziel np. „1450+1250” na kolumny', xrTextToCols), B('Usuń duplikaty', 'Usuń powtórzenia w zaznaczeniu', xrDedupe), B('Poprawność danych', 'Dozwolone wpisy w kolumnie', xrValidation), B('Konsoliduj', 'Zestawienie wartości (tabela przestawna)', xrPivot)), sep(),
+    grp('Narzędzia danych', B('Tekst jako kolumny', 'Rozdziel np. „1450+1250” na kolumny', xrTextToCols), B('Usuń duplikaty', 'Usuń powtórzenia w zaznaczeniu', xrDedupe), B('Poprawność danych', 'Dozwolone wpisy w kolumnie', xrValidation), B('Konsoliduj', 'Zsumuj zaznaczenia z kilku zakładek wg etykiety (np. km obiegów D + C)', xrConsolidate)), sep(),
     grp('Konspekt', B('Suma częściowa', 'Zaznacz kolumny: pierwsza = grupa (np. Obieg), ostatnia = liczby (np. KM) – suma dla każdej grupy', xrSubtotal)));
   const rev = pane('rev', grp('Sprawdzanie', B('ABC Pisownia', 'Sprawdzanie pisowni przy wpisywaniu – włącz / wyłącz', xrSpell), B('🔍 Poszukaj', 'Szukaj w programie (Ctrl+F)', () => xrFind('find'))), sep(),
     grp('Komentarze', B('📝 Nowy komentarz', 'Shift+F2', () => fmtNote()), B('Usuń', 'Usuń komentarz', () => fmtNote(true)), B('◀ Poprzedni', 'Poprzedni komentarz', () => xrNoteGo(-1)), B('Następny ▶', 'Następny komentarz', () => xrNoteGo(1)), B('Pokaż wszystkie komentarze', 'Lista komentarzy zakładki', xrNotesAll)), sep(),
