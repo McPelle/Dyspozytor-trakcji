@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="694ca5ba36c0">
+<head><meta name="app-ver" content="3f60fbd3ce2c">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -5348,7 +5348,7 @@ const MECH = {
     if (typ === 'P1') for (const p of f.p1 || []) ev.push({ d: p.d, km: p.km });
     if (typ === 'P2' && f.p2Data) ev.push({ d: f.p2Data });
     if (typ === 'PH') for (const p of f.ph || []) ev.push({ d: p.d });
-    for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const u = String(v).toUpperCase(); const re = typ === 'P1' ? /\bP1\b|\bPK\b/ : typ === 'P2' ? /\bP2|PU2/ : /\bPH\b/; if (re.test(u)) ev.push({ d: `${mon}-${pad(+day)}`, man: true }); } }
+    for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const u = String(v).toUpperCase(); const re = typ === 'P1' ? /\bP1\b|\bPK\b|\bP2|\bPU2/ : /* P2 obejmuje P1 – od P2 liczy się nowy cykl P1 */ typ === 'P2' ? /\bP2|PU2/ : /\bPH\b/; if (re.test(u)) ev.push({ d: `${mon}-${pad(+day)}`, man: true }); } }
     if (typ === 'P1') { const U = fleetUsage().get(id) || {}; for (const [d, x] of Object.entries(U)) if (x.rows.some(q => /\bPK\b|\bP1\b|PK\+PM/i.test(q.v))) ev.push({ d, praca: true }); }
     return ev.sort((a, b) => a.d.localeCompare(b.d));
   },
