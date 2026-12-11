@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="2e2b14861bbc">
+<head><meta name="app-ver" content="66d4618d04eb">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1142,6 +1142,25 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 
 /* Sytuacja / Liczniki: seria i numer ZAWSZE czarne – także pojazd z Chojnic dopisany do Gdyni (kolor ręczny nadal działa) */
 .grid.ss tr.pkr.syr.loc-CH td.vid:not(.fmtc),.grid.ss tr.pkr.syr td.vid:not(.fmtc){color:#000!important;-webkit-text-fill-color:#000}
+
+/* LICZNIKI – te same oficjalne barwy i układ co Sytuacja taborowa (kolor ręczny ma pierwszeństwo) */
+#sheethost.lkhost .ssttlw table.ssttlt th.title,#sheethost.lkhost .grid.ss th.title{background:#e2efda!important;background-color:#e2efda!important;box-shadow:inset 0 0 0 3px #a9d08e!important}
+#sheethost.lkhost .grid.ss thead tr:not(.h0) th:not(.title):not(.fmtbg){background:#e2efda!important;background-color:#e2efda!important;color:#1d2b3e}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td:not(.fmtbg),#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td.fz:not(.fmtbg){background:#ddebf7!important;background-color:#ddebf7!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td{border-top:8px solid #fff!important;border-bottom:0!important;box-shadow:inset 0 1.5px #33435a,inset 0 -1.5px #33435a!important;background-clip:padding-box!important}
+#sheethost.lkhost .grid.ss thead tr:last-child th{border-bottom:1.5px solid #33435a!important}
+#sheethost.lkhost .grid.ss thead th,#sheethost.lkhost .grid.ss thead th *,#sheethost.lkhost .ssttlw table.ssttlt th.title,#sheethost.lkhost .ssttlw table.ssttlt th.title *,#sheethost.lkhost .grid.ss th.title .sytt,#sheethost.lkhost .grid.ss th.title .sytd,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-family:Calibri,Carlito,'Segoe UI',Arial!important;font-weight:700!important}
+#sheethost.lkhost .grid.ss thead th,#sheethost.lkhost .ssttlw table.ssttlt th.title,#sheethost.lkhost .grid.ss th.title .sytt,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-size:calc(22px * var(--gfs,1))!important}
+#sheethost.lkhost .grid.ss th.title,#sheethost.lkhost .grid.ss th.title .sytt,#sheethost.lkhost .ssttlw th.title{color:#006600!important;-webkit-text-fill-color:#006600}
+#sheethost.lkhost .grid.ss th.title .sytd,#sheethost.lkhost .ssttlw th.title .sytd{color:#fff!important;-webkit-text-fill-color:#fff}
+/* LICZNIKI = 1:1 jak Sytuacja taborowa: Calibri, te same rozmiary i pogrubienia (Lp i Położenie zwykłe, Pojazd/KILOMETRY/MOTOGODZ./UWAGI pogrubione) */
+#sheethost.lkhost .grid.ss,#sheethost.lkhost .grid.ss th,#sheethost.lkhost .grid.ss td,#sheethost.lkhost .grid.ss td *,#sheethost.lkhost .grid.ss .sylt,#sheethost.lkhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+6){font-size:calc(22px * var(--gfs,1))!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(7){font-size:calc(20px * var(--gfs,1))!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:400!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7)):not([style*="font-weight"]){font-weight:700!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td .syhint{font-weight:inherit!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr td.vid:not(.fmtc){color:#000!important}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -7996,7 +8015,7 @@ function renderSheet() {
   if (typeof XL !== 'undefined' && XL.fill && !isP) XL.fill.style.display = 'none';
   if (isP) { renderGrid(); $('#gridwrap').focus({ preventScroll: true }); return; }
   const m = key.slice(2); $('#sheethost').style.flexDirection = '';
-  $('#sheethost').classList.toggle('pkhost', key.startsWith('k:')); $('#sheethost').classList.toggle('syhost', key.startsWith('y:')); if (key.startsWith('q:')) renderParSheet(m); else if (key.startsWith('o:')) renderOznSheet(m); else if (key.startsWith('f:')) renderFuelSheet(m); else if (key.startsWith('y:')) renderSytuSheet(key.slice(2)); else if (key.startsWith('l:')) renderLkSheet(key.slice(2)); else renderPkphSheet(m);
+  $('#sheethost').classList.toggle('pkhost', key.startsWith('k:')); $('#sheethost').classList.toggle('syhost', key.startsWith('y:')); $('#sheethost').classList.toggle('lkhost', key.startsWith('l:')); if (key.startsWith('q:')) renderParSheet(m); else if (key.startsWith('o:')) renderOznSheet(m); else if (key.startsWith('f:')) renderFuelSheet(m); else if (key.startsWith('y:')) renderSytuSheet(key.slice(2)); else if (key.startsWith('l:')) renderLkSheet(key.slice(2)); else renderPkphSheet(m);
 }
 
 /* ---------- PALIWO ---------- */
@@ -8658,6 +8677,10 @@ function pkIsClr(m, id, date) { const C = (S.settings.pkClr || {})[m]; return !!
 function pkCurV(id, k, at) { try { if (k === 'baza') return MECH.avail(id, at); const v = MECH.counter(id, at); return v == null ? '' : String(Math.round(v)); } catch (e) { return ''; } }
 function pkClrV(m, id, key) { const C = (S.settings.pkClr || {})[m]; return C && C[id] ? C[id][key] : undefined; }
 function pkClr(m, id, date, on, val) { const A = S.settings.pkClr = S.settings.pkClr || {}; const C = A[m] = A[m] || {}; if (on) { C[id] = C[id] || {}; C[id][date] = val ?? 1; } else if (C[id]) { delete C[id][date]; if (!Object.keys(C[id]).length) delete C[id]; } if (!Object.keys(C).length) delete A[m]; }
+/* Położenie w LICZNIKACH = położenie z Sytuacji taborowej z tej samej nocy (np. Sytuacja 31/01 → Liczniki 31.12-01.01), tylko pojazdy w Gdyni (bez Chojnic).
+   Wpis ręczny w Licznikach ma pierwszeństwo; zmiana w Sytuacji od razu widać w Licznikach. Działa w każdym miesiącu, bez końca. */
+function lkSyPol(d, r) { if (!r || r.lbl) return ''; const sd = (S.lk[d] && S.lk[d].od) || addDays(d, -1); if (!S.sytu || !S.sytu[sd] || syIsSample(sd)) return ''; if (syAv(r, d) === 'CH' || syAv(r, sd) === 'CH') return ''; const v = sytuGet(sd, r, 'pol'); return /^CHOJNICE$/i.test(String(v).trim()) ? '' : v; }
+function lkVal(d, r, k) { const v = lkGet(d, r, k); if (v || k !== 'pol' || lkIsClr(d, r, k)) return v; return lkSyPol(d, r); }
 function lkGet(d, r, k) { const L = S.lk[d]; const o = L && L.rows && L.rows[r.id]; return (o && o[k]) || ''; }
 function lkIsClr(d, r, k) { const L = S.lk[d]; const o = r && !r.lbl && L && L.rows && L.rows[r.id]; return !!(o && o._c && o._c[k]); }
 function lkClr(d, r, k, on) { if (!r || r.lbl) return; const L = S.lk[d] = S.lk[d] || { od: addDays(d, -1), rows: {} }; L.rows = L.rows || {}; const o = L.rows[r.id] = L.rows[r.id] || {}; if (on) { o._c = o._c || {}; o._c[k] = 1; } else if (o._c) { delete o._c[k]; if (!Object.keys(o._c).length) delete o._c; } if (!Object.keys(o).length) delete L.rows[r.id]; }
@@ -8670,7 +8693,7 @@ function sytuHint(day, r, k, prev) {
   if (r.hala || r.lbl || syIsClr(day, r, k)) return null;
   const id = r.id; const av = MECH.avail(id, day);
   const calc = () => { if (r.x || !MECH.veh(id)) return null; // pojazd dopisany ręcznie (spoza taboru) – bez podpowiedzi z cykli
-    if (k === 'pd') { const st = MECH.status(id, 'P1', day); if (st && st.dniLeft != null) return { v: plDate(addDays(day, st.dniLeft)), src: 'program: termin P1 wg dni cyklu' };
+    if (k === 'pd') { if (isElecVeh(id)) return null; /* EZT: termin PK nigdy nie jest podpowiadany przez program – tylko to, co wpisze dyspozytor (przechodzi na kolejny dzień) */ const st = MECH.status(id, 'P1', day); if (st && st.dniLeft != null) return { v: plDate(addDays(day, st.dniLeft)), src: 'program: termin P1 wg dni cyklu' };
       if (typeof kmpkVeh === 'function' && kmpkVeh(r.f)) { const x = kmpkNow(id, day); if (x.used != null) return { v: NF0.format(Math.round(x.used)) + ' km od PK', src: 'program: km od PK z obiegów w Pracy' }; } return null; }
     if (k === 'pr') { if (av === 'X' || av === 'UTK') return { v: av === 'UTK' ? 'POJAZD WYŁĄCZONY DECYZJĄ UTK' : 'WYŁĄCZONY', src: 'program: dostępność w PK+PH' }; return null; }
     if (k === 'pol' && av === 'CH') return { v: 'CHOJNICE', src: 'program: lokalizacja w PK+PH' };
@@ -8844,6 +8867,7 @@ function renderLkSheet(d) {
       const v = lkGet(d, r, c.k);
       if (v) return { text: /^\d+$/.test(v) && (c.k === 'km' || c.k === 'ma' || c.k === 'mb') ? NF0.format(+v) : v, raw: v };
       let hn = null; if (lkIsClr(d, r, c.k)) return { text: '', raw: '' };
+      if (c.k === 'pol') { const sp = lkSyPol(d, r); if (sp) return { text: sp, raw: '', title: 'Z Sytuacji taborowej ' + sytuLabel((S.lk[d] && S.lk[d].od) || addDays(d, -1)) + ' – zmienia się razem z nią. Wpis ręczny tutaj ma pierwszeństwo.' }; }
       if (c.k === 'km') { const cv = MECH.counter(r.id, addDays(d, -1)); if (cv != null) hn = { v: NF0.format(Math.round(cv)), src: 'program: licznik z przeglądów + km z obiegów' }; }
       if (c.k === 'pol') { const au = sytuAuto((S.lk[d] && S.lk[d].od) || addDays(d, -1), r.id); if (au && au.pol) hn = { v: au.pol, src: 'z Pracy: ' + au.src.join('; ') }; }
       if (c.k === 'pol' && !hn && lastSy) { const pv = sytuGet(lastSy, r, 'pol'); if (pv) hn = { v: pv, src: 'z sytuacji ' + sytuLabel(lastSy) }; else if (syAv(r, d) === 'CH') hn = { v: 'CHOJNICE', src: 'program: lokalizacja' }; }
@@ -8987,7 +9011,7 @@ async function sytuExportOrig(m, only) {
       for (const r of [2, 3]) ws.getRow(r).eachCell({ includeEmpty: true }, c => { c.font = { bold: true }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; c.border = B; c.fill = HF; });
       for (const r of lkRows(d)) {
         if (r.lbl) { const x = ws.addRow([r.lbl]); ws.mergeCells(`A${x.number}:G${x.number}`); x.getCell(1).font = { bold: true }; x.getCell(1).alignment = { horizontal: 'center' }; continue; }
-        const g = k => (lkNoMg(r, k) ? '' : (L.rows && L.rows[r.id] && L.rows[r.id][k]) || ''); const num = k => /^\d+$/.test(g(k)) ? +g(k) : g(k);
+        const g = k => (lkNoMg(r, k) ? '' : (L.rows && L.rows[r.id] && L.rows[r.id][k]) || (k === 'pol' ? lkVal(d, r, k) : '')); const num = k => /^\d+$/.test(g(k)) ? +g(k) : g(k);
         const x = ws.addRow([r.lp + '.', sytuSer(r.id) + ' - ' + r.id.replace(/^.*-/, ''), g('pol'), num('km'), num('ma'), num('mb'), g('uw')]);
         x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.alignment = { horizontal: i >= 4 && i <= 6 ? 'right' : i === 7 ? 'left' : 'center', vertical: 'middle' }; if (i >= 4 && i <= 6) c.numFmt = '#,##0'; if ((i === 5 || i === 6) && isElecVeh(r.id)) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF1F5' } }; fmtCellX(c, `s|LK ${d}|${r.id}|${['lp', 'veh', 'pol', 'km', 'ma', 'mb', 'uw'][i - 1]}`); });
         x.getCell(2).font = { ...(x.getCell(2).font || {}), bold: true }; x.height = 20; x.getCell(7).alignment = { ...x.getCell(7).alignment, wrapText: true };
@@ -9033,7 +9057,7 @@ function sytuPrintHtml(kind, d) {
     head = '<tr><th>Lp</th><th>Pojazd</th><th>Położenie</th><th>KILOMETRY</th><th>MOTOGODZ.<br>CZŁON A</th><th>MOTOGODZ.<br>CZŁON B</th><th>UWAGI</th></tr>';
     for (const r of lkRows(d)) {
       if (r.lbl) { body += `<tr class="lbl"><td colspan="7">${E(r.lbl)}</td></tr>`; continue; }
-      const g = k => lkGet(d, r, k); const n = k => /^\d+$/.test(g(k)) ? NF0.format(+g(k)) : E(g(k));
+      const g = k => lkVal(d, r, k); const n = k => /^\d+$/.test(g(k)) ? NF0.format(+g(k)) : E(g(k));
       const fk = k => `s|${fn}|${r.id}|${k}`; const ch = ''; /* Sytuacja: numer i seria zawsze czarne (także pojazd z Chojnic dopisany do Gdyni) */
       body += `<tr><td class="c"${st(fk('lp'))}>${E(lkGet(d, r, 'lp') || (lkIsClr(d, r, 'lp') ? '' : lkIdDef(r, 'lp')))}</td><td class="c b"${st(fk('veh'), ch)}>${E(lkGet(d, r, 'veh') || (lkIsClr(d, r, 'veh') ? '' : lkIdDef(r, 'veh')))}</td><td class="c"${st(fk('pol'))}>${E(g('pol'))}</td><td class="r"${st(fk('km'))}>${n('km')}</td>` +
         ['ma', 'mb'].map(k => lkNoMg(r, k) && !g(k) ? '<td class="na"></td>' : `<td class="r"${st(fk(k))}>${n(k)}</td>`).join('') + `<td${st(fk('uw'))}>${E(g('uw'))}</td></tr>`;
@@ -9166,8 +9190,8 @@ td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
 .foot{margin-top:1.5mm;font:6.5pt "Segoe UI",Arial,sans-serif;color:#777;text-align:right}
 thead tr:first-child th{border-top:2.2px solid #33435a!important}
 tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:0.9mm solid #fff!important;border-bottom:none!important;box-shadow:inset 0 1.2px #33435a,inset 0 -1.2px #33435a;background-clip:padding-box}
-${/^Sytuacja/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}h1{background:#e2efda;border:2px solid #a9d08e;border-radius:2mm;padding:.8mm 0;color:#006600}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
-<script>(function(){var MODE=${JSON.stringify(String(prnMode || ''))},SY=${/^Sytuacja/.test(docTitle || '') ? 1 : 0},K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
+${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}h1{background:#e2efda;border:2px solid #a9d08e;border-radius:2mm;padding:.8mm 0;color:#006600}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
+<script>(function(){var MODE=${JSON.stringify(String(prnMode || ''))},SY=${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? 1 : 0},K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
 function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
  [].forEach.call(pg.querySelectorAll('th'),function(th){th.style.fontSize=(parseFloat(th.dataset.fs)*K*1.35).toFixed(2)+'px';});
  var used=pg.querySelector('h1').offsetHeight+pg.querySelector('thead').offsetHeight+pg.querySelector('.foot').offsetHeight+6*MM;
@@ -12530,6 +12554,17 @@ const TUT = [
     s: ['W Sytuacji kliknij <b>Pobierz PDF / Excel</b>. <b>Ta zakładka</b> = tylko otwarty dzień. <b>Cały miesiąc</b> = wszystkie sytuacje tego miesiąca + liczniki, niezależnie od tego, który dzień masz otwarty.',
       'Po zapisaniu na dole pojawia się lista dni, które trafiły do pliku (i ewentualnie pominiętych).',
       'Sytuacja ustawiona „hala na 2. kartce” ma w PDF i Excelu halę na osobnej stronie.'] },
+  { g: 'Nowości', t: 'Liczniki – jak Sytuacja taborowa', ic: '🔢', kw: 'liczniki kolory znak wodny wydruk excel pdf jedna kartka uwagi',
+    s: ['Zakładka <b>LICZNIKI</b> wygląda i drukuje się tak samo jak Sytuacja: tytuł na jasnozielonym tle w ramce, jasnozielone nagłówki, jasnoniebieskie paski grup, reszta biała.',
+      'Herb (znak wodny) na środku każdej kartki – wydruk, PDF i Excel. Wydruk sam ściska się na 1 kartkę, długie uwagi powiększają wiersz, numery pojazdów są czarne.',
+      'Pobierz PDF / Excel: ta zakładka albo cały miesiąc (sytuacje + liczniki).'] },
+  { g: 'Nowości', t: 'Liczniki – położenie z Sytuacji taborowej', ic: '📍', kw: 'liczniki położenie sytuacja ostatni dzień miesiąca pierwszy gdynia chojnice',
+    s: ['Liczniki na koniec miesiąca (np. 31.12–01.01, 30.11–01.12, 28.02–01.03) same biorą <b>Położenie</b> z Sytuacji taborowej z tej samej nocy (31/1, 30/1, 28/1…). Tak w każdym miesiącu, wg kalendarza.',
+      'Tylko pojazdy w Gdyni – elektryczne i spalinowe. Pojazdy w Chojnicach są pomijane.',
+      'Zmienisz położenie w Sytuacji – w Licznikach zmieni się samo. Wpisz coś ręcznie w Licznikach – Twój wpis ma pierwszeństwo (Ctrl+Z cofa).'] },
+  { g: 'Nowości', t: 'EZT – bez podpowiedzi terminu PK', ic: '🚫', kw: 'termin pk dzień ezt elektryczne podpowiedź szara usunięta',
+    s: ['W Sytuacji taborowej przy <b>elektrycznych zespołach (EZT)</b> program nie podpowiada już sam „Termin PK – Dzień”.',
+      'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
 ];
