@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="a958af73a631">
+<head><meta name="app-ver" content="00f0483bf637">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -5176,9 +5176,9 @@ const CYKLE = {
   EN57AP:  { P1: { km: 2500, dni: 5, tolH: 12, opis: '2 500 km lub 120 h ±12 h' }, P2: { km: 25000, dni: 45, tolDni: 5, opis: '25 000 km / 45 ±5 dni' } },
   EN57ALd: { P1: { km: 2500, twardy: true, opis: '2 500 km – ani km więcej' }, P2: { dni: 45, opis: '45 dni' } },
   EN90:    { P1: { km: 5000, kmTol: 10, dni: 10, tolDni: 1, opis: '5 000 km ±10% / 10 dni ±1' }, P2: { km: 50000, kmTol: 10, dni: 90, tolDni: 7, opis: '50 000 km ±10% / 90 dni ±7' } },
-  SA133:   { P1: { km: 15000, kmTol: 10, dni: 15, opis: '15 000 km ±10% / 15 dni' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, opis: 'hamulec co 7 dni' } },
-  SA136:   { P1: { km: 15000, kmTol: 10, opis: '15 000 km ±10%' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, opis: 'hamulec co 7 dni' } },
-  'SA133-PKM': { P1: { km: 15000, kmTol: 10, opis: '15 000 km ±10% (PKM – tylko km)' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, opis: 'hamulec co 7 dni' } },
+  SA133:   { P1: { km: 15000, kmTol: 10, dni: 15, opis: '15 000 km ±10% / 15 dni' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, tolDni: 1, opis: 'hamulec co 7 dni – najpóźniej 8. dnia (SA133-025…028)' } },
+  SA136:   { P1: { km: 15000, kmTol: 10, opis: '15 000 km ±10%' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, opis: 'hamulec co 7 dni (SA136-013…019)' } },
+  'SA133-PKM': { P1: { km: 15000, kmTol: 10, opis: '15 000 km ±10% (PKM – tylko km)' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, opis: 'hamulec co 7 dni (SA133-029…031)' } },
   'SA136-old': { P1: { km: 3200, kmTol: 25, dni: 7, opis: '3 200 km ±25% / co 7 dni' }, P2: { km: 25000, kmTol: 10, dni: 61, opis: '25 000 km ±10% / co 2 m-ce' } },
   SA137:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, tolDni: 6, opis: '30 000 km ±10% / 60 ±6 dni' } },
   SA138:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, tolDni: 6, opis: '30 000 km ±10% / 60 ±6 dni' } },
@@ -12572,6 +12572,8 @@ const TUT = [
     s: ['Liczniki na koniec miesiąca (np. 31.12–01.01, 30.11–01.12, 28.02–01.03) same biorą <b>Położenie</b> z Sytuacji taborowej z tej samej nocy (31/1, 30/1, 28/1…). Tak w każdym miesiącu, wg kalendarza.',
       'Tylko pojazdy w Gdyni – elektryczne i spalinowe. Pojazdy w Chojnicach są pomijane.',
       'Zmienisz położenie w Sytuacji – w Licznikach zmieni się samo. Wpisz coś ręcznie w Licznikach – Twój wpis ma pierwszeństwo (Ctrl+Z cofa).'] },
+  { g: 'Nowości', t: 'Próba hamulca (PH) – cykle autobusów', ic: '🛑', kw: 'ph próba hamulca przegląd hamulca sa133 sa136 cykl 7 dni 8 dzień',
+    s: ['<b>SA133-025…028</b>: PH co 7 dni – najpóźniej 8. dnia.', '<b>SA133-029…031</b> i <b>SA136-013…019</b>: PH co 7 dni.', '<b>SA136-007, 008, 009</b>: osobny cykl P1/P2 (3 200 km / 7 dni; 25 000 km / 2 m-ce). Każdy pojazd ma swój cykl P1, P2 (i PH, gdzie jest) – także w Chojnicach.'] },
   { g: 'Nowości', t: 'PK+PH – bez prognozy przeglądów', ic: '🧹', kw: 'prognoza przeglądów p2 usunięta autobusy pk ph',
     s: ['Kolumna „Prognoza przeglądów” jest na razie pusta. W kalendarzu każdy autobus (także w Chojnicach) ma swój cały cykl: <b>P1 (PK)</b>, <b>P2</b> i – gdzie jest – <b>PH</b> (próba hamulca). Terminy liczą się od Twojego wpisu.'] },
   { g: 'Nowości', t: 'Autobusy – termin PK i PH liczony od wpisu', ic: '📆', kw: 'pk ph przegląd hamulca cykl dni termin autobusy szynowe sa prognoza',
