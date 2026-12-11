@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="a8872f769bf5">
+<head><meta name="app-ver" content="c818769d2498">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1604,7 +1604,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:30</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:32</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -12728,6 +12728,8 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
+  { g: 'Nowości', t: 'Ostatnio używane funkcje (★)', ic: '★', kw: 'ostatnio używane funkcje formuły suma średnia excel biblioteka funkcji',
+    s: ['Wstążka → <b>Formuły → ★ Ostatnio używane</b> – lista funkcji (SUMA, ŚREDNIA, MAX…), których używałeś ostatnio. Kliknij, a policzy się dla zaznaczenia.', 'W oknie <b>ƒx Wstaw funkcję</b> ostatnio używane są na górze z gwiazdką ★.'] },
   { g: 'Nowości', t: 'Suma częściowa (np. km dla każdego obiegu)', ic: 'Σ', kw: 'suma częściowa sumy częściowe konspekt km obieg grupa excel dane',
     s: ['Zaznacz kolumny od <b>grupy</b> do <b>liczb</b>, np. od Obiegu do KM (w każdej zakładce).', 'Wstążka → <b>Dane → Konspekt → Suma częściowa</b>.', 'Program pokaże sumę dla każdej grupy i <b>SUMĘ KOŃCOWĄ</b>. Puste komórki grupy liczą się do grupy powyżej (jak scalone komórki obiegu).', 'Przyciski: ⧉ Kopiuj tabelę (do Excela) i 📊 Wykres. Dane w zakładce się nie zmieniają.'] },
   { g: 'Nowości', t: 'Wczytaj rozkład tylko do D albo tylko do C', ic: '📅', kw: 'wczytaj rozkład import plan obiegów tylko d tylko c dni robocze soboty niedziele święta przełącznik',
@@ -15065,6 +15067,7 @@ function xrStats() { const n = xrNums(), all = XA.matrix().flat().filter(v => St
 const xrFmt = v => (Math.round(v * 100) / 100).toLocaleString('pl-PL');
 async function xrFunc(name) {
   if (!XA.ok()) { toast('Otwórz zakładkę z tabelą (Praca, Sytuacja, Liczniki…)', 'warn'); return; }
+  S.settings.fxRecent = [name, ...(S.settings.fxRecent || []).filter(x => x !== name)].slice(0, 8); try { save(); } catch (e) { } // ostatnio używane funkcje (jak w Excelu)
   const R = XA.rect(); const adr = `${xaAddr(R.r0, R.c0)}:${xaAddr(R.r1, R.c1)}`;
   const TXT = { 'LITERY.WIELKIE': s => s.toUpperCase(), 'LITERY.MAŁE': s => s.toLowerCase(), 'Z.WIELKIEJ.LITERY': s => s.toLowerCase().replace(/(^|[\s\-\/])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()), 'USUŃ.ZBĘDNE.ODSTĘPY': s => s.replace(/\s+/g, ' ').trim() };
   if (TXT[name]) { if (xaRo()) return; const M = XA.matrix().map(a => a.map(v => TXT[name](String(v)))); XA.write(M); toast(`${name}(${adr}) – zmieniono tekst w zaznaczeniu (Ctrl+Z cofa)`, 'ok'); return; }
@@ -15080,7 +15083,8 @@ async function xrResult(label, v) {
 }
 async function xrFxDialog() {
   const F = ['SUMA', 'ŚREDNIA', 'ILE.LICZB', 'ILE.NIEPUSTYCH', 'MIN', 'MAX', 'LICZ.JEŻELI', 'LITERY.WIELKIE', 'LITERY.MAŁE', 'Z.WIELKIEJ.LITERY', 'USUŃ.ZBĘDNE.ODSTĘPY', 'DZIŚ', 'TERAZ'];
-  const v = await uiChoice('Wstaw funkcję – działa na zaznaczonych komórkach', [{ t: 'Anuluj', v: null }, ...F.map(f => ({ t: f, v: f }))]); if (v) xrFunc(v);
+  const rec = (S.settings.fxRecent || []).filter(f => F.includes(f));
+  const v = await uiChoice('Wstaw funkcję – działa na zaznaczonych komórkach' + (rec.length ? ' (★ = ostatnio używane)' : ''), [{ t: 'Anuluj', v: null }, ...rec.map(f => ({ t: '★ ' + f, v: f })), ...F.filter(f => !rec.includes(f)).map(f => ({ t: f, v: f }))]); if (v) xrFunc(v);
 }
 function xrAutoSum() { if (!XA.ok()) return; const s = xrStats(); uiChoice(`Zaznaczenie: SUMA ${xrFmt(s.SUMA)} · ŚREDNIA ${xrFmt(s['ŚREDNIA'])} · ILE.LICZB ${s['ILE.LICZB']} · ILE.NIEPUSTYCH ${s['ILE.NIEPUSTYCH']} · MIN ${xrFmt(s.MIN)} · MAX ${xrFmt(s.MAX)}`, [{ t: 'Zamknij', v: null, pri: true }]).then(() => { }); }
 /* tabela przestawna / konsoliduj / suma częściowa – zliczenie wartości w zaznaczeniu (np. ile razy pojazd 1450) */
@@ -15232,7 +15236,7 @@ function xrBuild(bar, B) {
     grp('Skalowanie', B((S.settings.prn || {}).fit ? '✓ Dopasuj do strony' : 'Dopasuj do strony', 'Zmieść szerokość na 1 stronie', () => xrPrnSet('fit', !(S.settings.prn || {}).fit, 'Dopasowanie do strony: ' + (!(S.settings.prn || {}).fit ? 'wł.' : 'wył.')))), sep(),
     grp('Opcje arkusza', B('Linie siatki – widok', 'Pokaż / ukryj linie siatki na ekranie', xrGridlines), B('Linie siatki – drukuj', 'Drukuj z liniami albo bez', () => xrPrnSet('nogrid', !(S.settings.prn || {}).nogrid, 'Linie siatki na wydruku: ' + ((S.settings.prn || {}).nogrid ? 'nie' : 'tak')))), sep(),
     grp('Druk', B('👁 Podgląd', 'Podgląd wydruku', xrPreview), B('🖨 Drukuj', 'Drukuj (Ctrl+P)', () => printView())));
-  const fx = pane('fx', grp('Biblioteka funkcji', B('ƒx Wstaw funkcję', 'Funkcje na zaznaczeniu', xrFxDialog), dd('Σ Autosumowanie', 'Suma itd.', () => ['SUMA', 'ŚREDNIA', 'ILE.LICZB', 'MAX', 'MIN'].map(f => ({ t: f, f: () => xrFunc(f) }))),
+  const fx = pane('fx', grp('Biblioteka funkcji', B('ƒx Wstaw funkcję', 'Funkcje na zaznaczeniu', xrFxDialog), dd('★ Ostatnio używane', 'Funkcje, których używałeś ostatnio', () => { const L = S.settings.fxRecent || []; return L.length ? L.map(f => ({ t: f, f: () => xrFunc(f) })) : [{ t: '(jeszcze brak – użyj funkcji, a pojawi się tutaj)', f: () => { } }]; }), dd('Σ Autosumowanie', 'Suma itd.', () => ['SUMA', 'ŚREDNIA', 'ILE.LICZB', 'MAX', 'MIN'].map(f => ({ t: f, f: () => xrFunc(f) }))),
     dd('Logiczne', 'Liczenie warunkowe', () => [{ t: 'LICZ.JEŻELI', f: () => xrFunc('LICZ.JEŻELI') }]), dd('Tekstowe', 'Zmiana tekstu w zaznaczeniu', () => ['LITERY.WIELKIE', 'LITERY.MAŁE', 'Z.WIELKIEJ.LITERY', 'USUŃ.ZBĘDNE.ODSTĘPY'].map(f => ({ t: f, f: () => xrFunc(f) }))),
     dd('Data i godzina', 'Wstaw datę / godzinę', () => [{ t: 'DZIŚ', k: 'Ctrl+;', f: () => xrFunc('DZIŚ') }, { t: 'TERAZ', f: () => xrFunc('TERAZ') }]), dd('Matem. i tryg.', 'Statystyka zaznaczenia', () => ['SUMA', 'ŚREDNIA', 'MIN', 'MAX', 'ILE.NIEPUSTYCH'].map(f => ({ t: f, f: () => xrFunc(f) })))), sep(),
     grp('Nazwy zdefiniowane', B('Menedżer nazw', 'Lista nazw – przejdź / usuń', xaNames), B('Definiuj nazwę', 'Nazwa dla zaznaczenia', xaDefineName)), sep(),
