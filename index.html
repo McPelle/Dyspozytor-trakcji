@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="df6c430e60ee">
+<head><meta name="app-ver" content="f38931933f45">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1112,9 +1112,9 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 /* Sytuacja: nagłówek (data), nagłówki kolumn i paski grup (EZT, hybrydowe, SA, I/II/III RZUT – HALA) pogrubione, Calibri */
 #sheethost.syhost .grid.ss thead th,#sheethost.syhost .grid.ss thead th *,#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td,#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-weight:700!important}
 /* Sytuacja: paski grup – ta sama gruba, ciemna kreska u góry i na dole; pod nagłówkiem kolumn też ciemna (bez czerwonej) */
-#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td{border-top:3px solid #33435a!important;border-bottom:3px solid #33435a!important}
-#sheethost.syhost .grid.ss thead tr:last-child th{border-bottom:3px solid #33435a!important;box-shadow:none!important}
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:first-child td{border-top:3px solid #33435a!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td{border-top:2px solid #33435a!important;border-bottom:2px solid #33435a!important}
+#sheethost.syhost .grid.ss thead tr:last-child th{border-bottom:2px solid #33435a!important;box-shadow:none!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:first-child td{border-top:2px solid #33435a!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr td.sydots:not([style*="color"]){color:#000!important}
 #sheethost.syhost th.title .sytt{cursor:text}
 
@@ -9008,7 +9008,7 @@ function sytuPrintHtml(kind, d) {
     }
   } else {
     const nd = addDays(d, 1); const fn = 'SYTU ' + d;
-    title = `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+    title = `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(d.slice(0, 7)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
     cols = [3.5, 7, 6, 8, 5, 8, 8, 21, 11, 22.5];
     head = '<tr><th rowspan="2">Lp</th><th colspan="2">Pojazd</th><th colspan="2">Termin „PK”</th><th rowspan="2">„P2”</th><th rowspan="2">Mycie „PUC4”</th><th rowspan="2">PRACA / USTERKA / REZERWA / PO</th><th rowspan="2">Położenie</th><th rowspan="2">UWAGI</th></tr><tr><th>Seria</th><th>Numer</th><th>Dzień</th><th>Godz.</th></tr>';
     let g = -1;
@@ -9059,7 +9059,7 @@ function sytuPrint(kind, d) {
   if (!d) return; if (curTabKey() !== kind + ':' + d) { openTab(kind + ':' + d); }
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; let html = null;
   try { if (sh && sh.wrap && sh.wrap.isConnected) { const nd = addDays(d, 1); const od = (S.lk[d] || {}).od || addDays(d, -1);
-    const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+    const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(d.slice(0, 7)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
     html = ssPrintSnapshot(sh, t, kind === 'l' ? 'Liczniki ' + lkLabel(d) : 'Sytuacja ' + sytuLabel(d)); } } catch (e) { html = null; }
   if (!html) html = sytuPrintHtml(kind, d);
   const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1';
@@ -9130,7 +9130,7 @@ td>.x{display:flex;align-items:center;justify-content:center;text-align:center;o
 td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
 .foot{margin-top:1.5mm;font:6.5pt "Segoe UI",Arial,sans-serif;color:#777;text-align:right}
 thead tr:first-child th{border-top:2.2px solid #33435a!important}
-tr.glbl td{background:#dfe6f0;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:2.2px solid #33435a;border-bottom:2.2px solid #33435a}
+tr.glbl td{background:#dfe6f0;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:1.4px solid #33435a!important;border-bottom:1.4px solid #33435a!important}
 ${/^Sytuacja/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
 <script>(function(){var K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
 function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
@@ -9251,7 +9251,7 @@ function sytuSnapHtml(key) {
   if (curTabKey() !== key) openTab(key);
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) return null;
   const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
-  const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+  const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(d.slice(0, 7)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
   return ssPrintSnapshot(sh, t, kind === 'l' ? 'Liczniki ' + lkLabel(d) : 'Sytuacja ' + sytuLabel(d));
 }
 // strona A4 (794×1123 px) → obraz JPEG przez SVG foreignObject (bez internetu, bez bibliotek)
