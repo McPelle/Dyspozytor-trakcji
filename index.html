@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="95d7e9b04297">
+<head><meta name="app-ver" content="d2e6ae7e30b2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1619,7 +1619,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:41</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:48</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -5433,9 +5433,18 @@ const MECH = {
   _st: {},
   /* km przejechane wg Pracy EZT + SA w dniach (od, do] */
   kmBetween(id, from, to) {
-    const U = fleetUsage().get(id) || {}; let s = 0;
-    for (const [d, x] of Object.entries(U)) if ((!from || d > from) && d <= to) s += x.km;
+    const U = fleetUsage().get(id) || {}, M = MECH.kmMan(id); let s = 0;
+    for (const [d, x] of Object.entries(U)) if ((!from || d > from) && d <= to && M[d] == null) s += x.km;
+    for (const [d, k] of Object.entries(M)) if ((!from || d > from) && d <= to) s += k;
     return s;
+  },
+  /* km wpisane ręcznie w dniu kalendarza PK+PH (np. „412 KM”, „P1 412 KM”; samo „412” = km od PK) – mają pierwszeństwo przed km z Pracy */
+  kmMan(id) {
+    if (!MECH._km || MECH._kmR !== MECH._rev) { MECH._kmR = MECH._rev; MECH._km = {}; }
+    if (MECH._km[id]) return MECH._km[id];
+    const o = {};
+    for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows && rows[id]; if (!r || !/^\d{4}-\d{2}$/.test(mon)) continue; for (const [day, v] of Object.entries(r)) { const m = String(v).match(/(?:^|[\s+;,])(\d{1,4})\s*km(?=$|[\s+;,])/i); if (m) o[mon + '-' + String(day).padStart(2, '0')] = +m[1]; } }
+    return (MECH._km[id] = o);
   },
   /* wydarzenia przeglądowe: z historii pojazdu i z zapisów w arkuszu PK+PH */
   events(id, typ) {
@@ -12808,6 +12817,8 @@ const TUT = [
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
   { g: 'Nowości', t: 'Sytuacja: wydruk zawsze na jednej kartce z halą', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
     s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem.', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
+  { g: 'Nowości', t: 'PK+PH: km dzienne wpisane ręcznie (np. 412 km) – EZT, hybrydy, SA', ic: '🛤', kw: 'km dzienne ręczne wpis 412 km ezt 36wehb hybryda sa przegląd km od pk wyliczanie km',
+    s: ['W dniu w kalendarzu PK+PH wpisz np. <b>412 km</b> (albo <b>P1 412 km</b>). Program liczy te km zamiast km z Pracy w tym dniu – do P1, P2, PH i licznika.', 'Samo <b>412</b> (bez „km”) dalej znaczy <b>km od PK</b> – jak dotąd.', 'Przycisk <b>🔢 Wyliczanie km EZT: WŁ.</b> – EZT i hybrydy 36WEhb liczą się tak jak szynobusy SA: przegląd wg km <b>albo</b> dni, co pierwsze. WYŁ. – tylko wg dni (P1?, P2?).'] },
   { g: 'Nowości', t: 'PK+PH: prognoza przeglądu EZT w kalendarzu (P1?, P2!)', ic: '📅', kw: 'pk ph prognoza p1? p2? ezt en57 36wehb kalendarz termin po terminie cykl dni',
     s: ['W kalendarzu PK+PH przy jednostkach <b>EZT i 36WEhb</b> (gdy „Wyliczanie km” jest wyłączone) program sam pokazuje dzień następnego przeglądu wg dni cyklu: <b>P1?</b>, <b>P2?</b> w ramce.', 'Po terminie – czerwone <b>P1!</b> w dniu dzisiejszym.', 'To <b>prognoza, nie wpis</b>. Gdy przegląd zrobiony, wpisz P1 / P2 (Alt+P) – cykl liczy się od nowa. Szynobusy SA bez zmian (prognoza z km jak dotąd).'] },
   { g: 'Nowości', t: 'PK+PH: tabela CYKL PRZEGLĄDÓW (P1, P2, PH) dla każdej jednostki', ic: '🔧', kw: 'pk ph p1 p2 cykl przegląd następny ostatni zostało km dni chojnice tabela koniec kalendarza',
