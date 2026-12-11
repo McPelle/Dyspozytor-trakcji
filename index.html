@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="7eb4c5945219">
+<head><meta name="app-ver" content="49dd4751f120">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -7531,7 +7531,12 @@ function pkLocDlg(id, pre, s, at) {
     const n = pkUndo(`${id}: ${lab} od ${plDate(a)}${b ? ' do ' + plDate(b) : ' na stałe'}`, () => {
       S.avail = S.avail || {}; const A = S.avail[id] = S.avail[id] || {};
       if (!b) { const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < a); MECH.setBase(id, sel, a); for (const d of Object.keys(A)) if (d >= a && A[d] === sel) delete A[d]; }
-      else for (let d = a; d <= b; d = addDays(d, 1)) { if (pkBaseAt(id, d) === sel) delete A[d]; else A[d] = sel; }
+      else {
+        /* zakres „od–do” poza Gdynią: poza zakresem pojazd jest w Gdyni (w tym miesiącu i dalej), np. CH 11–27 → 1–10 Gdynia, 11–27 Chojnice, od 28 Gdynia */
+        if (sel !== 'GD') { const m0 = a.slice(0, 8) + '01'; const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < m0); if (pkBaseAt(id, m0) !== 'GD') MECH.setBase(id, 'GD', m0); } /* wcześniejsze zakresy zostają */
+        for (let d = a; d <= b; d = addDays(d, 1)) { if (pkBaseAt(id, d) === sel) delete A[d]; else A[d] = sel; }
+        for (const d of Object.keys(A)) if (A[d] === 'GD' && pkBaseAt(id, d) === 'GD') delete A[d]; /* zbędne wpisy „Gdynia” */
+      }
       if (!Object.keys(A).length) delete S.avail[id];
       MECH.invalidate(); save();
     }, () => s ? s._paint() : renderSheet());
@@ -12226,6 +12231,7 @@ const TUT = [
       'Prognozę w dniu (np. P1 16-go) też usuniesz klawiszem <b>Delete</b>. Pomyłka: <b>Ctrl+Z</b>.',
       'Przegląd hamulca <b>PH</b> liczy się od ostatniego PH, P1 albo P2 (P1 i P2 obejmują próbę hamulca). Przykład SA133-025: P1 1-go, P2 5-go → PH 12-go, 19-go, P1 20-go, PH 27-go.',
       'Prognoza sama przechodzi na kolejne miesiące (styczeń, luty…) – otwórz zakładkę PK+PH nowego miesiąca, przeglądy już tam są. Działa dla każdego pojazdu spalinowego i elektrycznego.',
+      'Lokalizacja na kilka dni: kliknij kolumnę <b>Lokalizacja</b>, wybierz np. <b>Chojnice</b>, wpisz „od dnia” i „do dnia”, kliknij <b>Zapisz</b>. Przykład: Chojnice 11–27 → dni 1–10 Gdynia (białe), 11–27 CH, od 28 znów Gdynia. Kilka zakresów może być naraz. Pomyłka: <b>Ctrl+Z</b>.',
       'Wpisz samo <b>P2</b> – program dopisze pod spodem GDYNIA albo CHOJN. wg lokalizacji pojazdu. Możesz też wpisać „P2 G” albo „P2 CH”.'],
     show: { view: 'grid', sel: '#sheettabs', text: 'PK+PH' } },
   { g: 'Nowości', t: 'Parametry taboru – miejsca, masy, długość, prędkość', ic: '📋', kw: 'parametry taboru miejsca siedzące stojące masa długość prędkość seria en57 sa133 sa136 sa137 sa138 hybryda',
