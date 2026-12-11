@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="93b9aa30db72">
+<head><meta name="app-ver" content="d31b8eece3d7">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1604,7 +1604,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 07:00</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 07:02</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8718,7 +8718,11 @@ function sytuAuto(day, id) {
   if (A.length || B.length) {
     res = { pr: '', pol: '', src: [] };
     if (A.length) { const l = A[A.length - 1].r; res.pol = sytuSt(l.do); res.src.push(`${plDate(day)}: ostatni kurs ${l.nr || ''} → ${l.do || ''} (obieg ${A[A.length - 1].ob.id})`); }
-    if (B.length) { const tr = B.find(x => x.r.nr && /^R/i.test(x.r.rodz || '')) || B.find(x => x.r.nr && !/MAN|^P/i.test(x.r.rodz || '')) || B.find(x => x.r.nr) || B[0]; res.pr = String(tr.r.nr || ''); { const i = B.indexOf(tr), wy = B.slice(0, i).reverse().find(x => x.r.nr && /^P/i.test(x.r.rodz || '') && /post|cis/i.test(x.r.od || '') && normNr(x.r.nr) && normNr(x.r.nr) !== normNr(tr.r.nr)); if (wy && res.pr) res.pr = `${wy.r.nr} - ${res.pr}`; } /* wyjazd z GP / Cisowej: numer wyjazdowy - numer handlowy */ if (!A.length) res.pol = sytuSt(B[0].r.od); res.src.push(`${plDate(addDays(day, 1))}: pierwszy pociąg ${tr.r.nr || ''} ${tr.r.od || ''} ${tr.r.odj || ''} (obieg ${tr.ob.id})`); }
+    if (B.length) { const tr = B.find(x => x.r.nr && /^R/i.test(x.r.rodz || '')) || B.find(x => x.r.nr && !/MAN|^P/i.test(x.r.rodz || '')) || B.find(x => x.r.nr) || B[0]; res.pr = String(tr.r.nr || ''); { const i = B.indexOf(tr), dep = t => /post/i.test(t || '') ? 'GP' : /cis/i.test(t || '') ? 'CIS' : '';
+        const cand = B.slice(0, i).filter(x => x.r.nr && /^P/i.test(x.r.rodz || '') && dep(x.r.od) && normNr(x.r.nr) && normNr(x.r.nr) !== normNr(tr.r.nr));
+        const Dm = S.sytu && S.sytu[day] && S.sytu[day][id], man = Dm && Dm._c && Dm._c.pol ? Dm.pol : '', pos = man || (A.length ? A[A.length - 1].r.do : '');
+        let wy = null; if (cand.length) { if (pos) wy = cand.filter(x => dep(x.r.od) === dep(pos)).pop() || null; else if (new Set(cand.map(x => dep(x.r.od))).size === 1) wy = cand[cand.length - 1]; else res.src.push('wyjazd z GP albo z Cisowej – wpisz położenie, a program dobierze numer wyjazdowy'); }
+        if (wy && res.pr) res.pr = `${wy.r.nr} - ${res.pr}`; } /* wyjazd z GP / Cisowej: numer wyjazdowy - numer handlowy */ if (!A.length) res.pol = sytuSt(B[0].r.od); res.src.push(`${plDate(addDays(day, 1))}: pierwszy pociąg ${tr.r.nr || ''} ${tr.r.od || ''} ${tr.r.odj || ''} (obieg ${tr.ob.id})`); }
   }
   _syAC.set(ck, res); return res;
 }
@@ -12705,7 +12709,7 @@ const TUT = [
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
   { g: 'Nowości', t: 'Sytuacja: numer wyjazdowy - numer handlowy', ic: '🚉', kw: 'sytuacja praca numer pociągu wyjazd postojowa cisowa gp cis pwj pwm handlowy',
-    s: ['Gdy pojazd wyjeżdża z <b>GP (Gdynia Postojowa)</b> albo <b>Cisowej</b> pociągiem wyjazdowym (PWJ / PWM), w Sytuacji taborowej wpisuje się np. <b>556226 - 55394</b> – najpierw wyjazdowy, potem handlowy.', 'Bez pociągu wyjazdowego – sam numer handlowy.'] },
+    s: ['Gdy pojazd wyjeżdża z <b>GP (Gdynia Postojowa)</b> albo <b>Cisowej</b> pociągiem wyjazdowym (PWJ / PWM), w Sytuacji taborowej wpisuje się np. <b>556226 - 55394</b> – najpierw wyjazdowy, potem handlowy.', 'Numer wyjazdowy program dobiera do <b>miejsca, gdzie pojazd stoi</b> (Położenie z poprzedniego dnia): stoi na GP – wyjazd z GP, stoi na Cisowej – wyjazd z Cisowej (np. PKM 2: GP → 556120 - 50508, Cisowa → 556158 - 50508).', 'Gdy położenie nie jest znane, a obieg ma dwa możliwe wyjazdy – program nie zgaduje: wpisze sam numer handlowy. Wpisz Położenie, a numer wyjazdowy dobierze się sam.', 'Bez pociągu wyjazdowego – sam numer handlowy. Wpis ręczny zawsze ma pierwszeństwo.'] },
   { g: 'Nowości', t: 'Kopiuj, wytnij, wklej – w każdej zakładce, także godziny', ic: '📋', kw: 'kopiuj wklej wytnij ctrl+c ctrl+v ctrl+x godziny rozkład blokada ctrl+e edycja rozkładu',
     s: ['<b>Ctrl+C</b> kopiuj, <b>Ctrl+X</b> wytnij, <b>Ctrl+V</b> wklej – działa w każdej zakładce: Praca (D), (C), PALIWO, PK+PH, Sytuacja, Liczniki, Oznaczenia, Parametry.', 'W Pracy także <b>godziny, stacje, km i serie</b> – np. godzinę z jednego obiegu wklejasz w inny.', 'Stara blokada rozkładu (Ctrl+E) została <b>usunięta</b> – wszystkie kolumny zawsze edytowalne jak w Excelu. <b>Ctrl+Z</b> cofa każdą zmianę.'] },
   { g: 'Nowości', t: 'Paliwo z planu zawsze w UWAGACH PRZEJŚCIA', ic: '⛽', kw: 'paliwo zjazd gwiazdka uwagi przejścia 556305 pkm 8',
