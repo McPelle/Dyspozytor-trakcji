@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="931d300fe81f">
+<head><meta name="app-ver" content="9a45919b579c">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1093,9 +1093,12 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.pkhost .grid.ss tr.pkr td .k1two{font-size:calc(14px * var(--gfs,1));font-weight:800}
 .grid.ss tr.pkr td .pk2{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;vertical-align:middle}
 .grid.ss tr.pkr td .pk2 small{font-size:.62em;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
-/* Sytuacja taborowa – stałe rozmiary czcionek kolumn (formatowanie użytkownika ma pierwszeństwo) */
-.grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(n+2):nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
-.grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(18px * var(--gfs,1))!important}
+/* Sytuacja taborowa – domyślnie Calibri; Lp…Mycie, PRACA, Położenie 22, UWAGI 20; pogrubiona tylko PRACA / USTERKA (formatowanie użytkownika ma pierwszeństwo) */
+#sheethost.syhost .grid.ss,#sheethost.syhost .grid.ss th,#sheethost.syhost .grid.ss td,#sheethost.syhost .grid.ss td *,#sheethost.syhost .grid.ss .sylt,#sheethost.syhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(20px * var(--gfs,1))!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not(:nth-child(8)):not([style*="font-weight"]){font-weight:400!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(8):not([style*="font-weight"]){font-weight:700!important}
 /* Sytuacja: paski grup (EZT, hybrydowe, SA, hala – rzuty) większe */
 .grid.ss tbody tr.pkr.syr.sylbl td{height:calc(54px * var(--gfs,1))!important}
 .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-size:calc(22px * var(--gfs,1))!important}
@@ -7958,7 +7961,7 @@ function renderSheet() {
   if (typeof XL !== 'undefined' && XL.fill && !isP) XL.fill.style.display = 'none';
   if (isP) { renderGrid(); $('#gridwrap').focus({ preventScroll: true }); return; }
   const m = key.slice(2); $('#sheethost').style.flexDirection = '';
-  $('#sheethost').classList.toggle('pkhost', key.startsWith('k:')); if (key.startsWith('q:')) renderParSheet(m); else if (key.startsWith('o:')) renderOznSheet(m); else if (key.startsWith('f:')) renderFuelSheet(m); else if (key.startsWith('y:')) renderSytuSheet(key.slice(2)); else if (key.startsWith('l:')) renderLkSheet(key.slice(2)); else renderPkphSheet(m);
+  $('#sheethost').classList.toggle('pkhost', key.startsWith('k:')); $('#sheethost').classList.toggle('syhost', key.startsWith('y:')); if (key.startsWith('q:')) renderParSheet(m); else if (key.startsWith('o:')) renderOznSheet(m); else if (key.startsWith('f:')) renderFuelSheet(m); else if (key.startsWith('y:')) renderSytuSheet(key.slice(2)); else if (key.startsWith('l:')) renderLkSheet(key.slice(2)); else renderPkphSheet(m);
 }
 
 /* ---------- PALIWO ---------- */
@@ -8697,6 +8700,7 @@ function sytuTitleBtns(key, extra) {
     <button class="btn sm cykbtn ssimple" data-act="sy-more" data-key="${key}" title="Pozostałe polecenia: wczytaj z Excela, nowa zakładka, usuń">⋯ Więcej</button>`;
 }
 function renderSytuSheet(day) {
+  if (!(S.settings || {}).syBold1) { S.settings = S.settings || {}; for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && !/\|pr$/.test(k) && v && 'b' in v) { delete v.b; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syBold1 = 1; } /* raz: pogrubienie tylko w PRACA / USTERKA (zasada domyślna) */
   const host = $('#sheethost'); host.innerHTML = ''; const prev = sytuPrev(day); const nd = addDays(day, 1);
   const COLS = [
     { k: 'lp', t: 'Lp', w: 64, cls: 'c', fz: 1 },
@@ -9102,7 +9106,7 @@ td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
 .foot{margin-top:1.5mm;font:6.5pt "Segoe UI",Arial,sans-serif;color:#777;text-align:right}
 thead tr:first-child th{border-top:2.2px solid #33435a!important}
 tr.glbl td{background:#dfe6f0;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:2.2px solid #33435a}
-</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
+${/^Sytuacja/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
 <script>(function(){var K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
 function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
  [].forEach.call(pg.querySelectorAll('th'),function(th){th.style.fontSize=(parseFloat(th.dataset.fs)*K*1.35).toFixed(2)+'px';});
@@ -12269,7 +12273,7 @@ const TUT = [
       'Od teraz otwierasz program dwuklikiem na ikonkę – jak każdy program. Dane są te same, nic nie trzeba przenosić. Robisz to tylko raz.'],
     show: { view: 'grid', sel: '#btnFmt' } },
   { g: 'Nowości', t: 'Sytuacja taborowa – domyślne rozmiary czcionek', ic: '🔠', kw: 'sytuacja czcionka rozmiar 22 18 uwagi praca położenie pasek grupy hala rzut druk a4',
-    s: ['W każdej Sytuacji taborowej (każdy dzień, każdy miesiąc) czcionki są stałe: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA / USTERKA, Położenie – <b>22</b>, UWAGI – <b>18</b>.',
+    s: ['W każdej Sytuacji taborowej (każdy dzień, każdy miesiąc) czcionka to <b>Calibri</b>: Lp, Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA / USTERKA, Położenie – <b>22</b>, UWAGI – <b>20</b>. Pogrubiona jest tylko kolumna PRACA / USTERKA / REZERWA / PO.',
       'Paski grup (Elektryczne, Hybrydowe, Spalinowe, I/II/III RZUT – HALA) są wyższe i mają większy napis.',
       'Chcesz inaczej w jednej komórce? Zaznacz ją i zmień rozmiar w <b>Formatowaniu</b> – Twój wybór ma pierwszeństwo.',
       '<b>🖨 Drukuj A4</b> zawsze mieści całą sytuację na jednej kartce pionowo.',
