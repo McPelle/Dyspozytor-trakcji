@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="69cc36a75d17">
+<head><meta name="app-ver" content="8a28c91d5bbc">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -8842,7 +8842,7 @@ function renderLkSheet(d) {
     { k: 'lp', t: 'Lp', w: 64, cls: 'c', fz: 1 },
     { k: 'veh', t: 'Pojazd', w: 230, cls: 'b c vid', fz: 1 },
     { k: 'pol', t: 'Położenie', w: 250, cls: 'c' },
-    { k: 'km', t: 'KILOMETRY', w: 200, cls: 'r mono', htitle: 'Stan licznika km na godz. 6:00. Szare = podpowiedź programu (licznik z przeglądów + km z obiegów)' },
+    { k: 'km', t: 'KILOMETRY', w: 200, cls: 'r mono', htitle: 'Stan licznika km na godz. 6:00 – wpisujesz sam' },
     { k: 'ma', t: 'MOTOGODZ.<br>CZŁON A', w: 190, cls: 'r mono', htitle: 'Motogodziny silnika spalinowego – tylko pojazdy spalinowe (SA) i hybrydowe 36WEhb' },
     { k: 'mb', t: 'MOTOGODZ.<br>CZŁON B', w: 190, cls: 'r mono' },
     { k: 'uw', t: 'UWAGI', w: 640, cls: 'sywr' },
@@ -8863,18 +8863,19 @@ function renderLkSheet(d) {
     cell: (r, c) => {
       if (r.lbl) return c.k === 'lp' ? { html: sylLblHtml('l', r), cls: 'sylc', title: 'Kliknij ▾/▸ (albo Enter) – zwiń / rozwiń grupę' } : { text: '' };
       if (LK_ID_F.includes(c.k)) { const ov = lkGet(d, r, c.k); const df = lkIdDef(r, c.k); if (!ov && lkIsClr(d, r, c.k)) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – wpisz wartość, aby uzupełnić' }; return ov ? { text: ov, raw: ov, title: `Wpis ręczny (domyślnie: ${df}) – Delete czyści` } : { text: df, raw: df, ...(c.k === 'veh' ? { title: r.id } : {}) }; }
-      if (lkNoMg(r, c.k) && !lkGet(d, r, c.k)) return { html: '<span class="syna">—</span>', raw: '', cls: 'syna', title: 'Jednostka elektryczna – bez motogodzin (brak silnika spalinowego). Motogodziny tylko dla SA i 36WEhb.' };
+      if (lkNoMg(r, c.k)) return { html: '<span class="syna">—</span>', raw: '', cls: 'syna', title: 'Jednostka elektryczna – bez motogodzin. Pole zablokowane do wpisywania; kolor i formatowanie możesz zmieniać.' };
       const v = lkGet(d, r, c.k);
       if (v) return { text: /^\d+$/.test(v) && (c.k === 'km' || c.k === 'ma' || c.k === 'mb') ? NF0.format(+v) : v, raw: v };
       let hn = null; if (lkIsClr(d, r, c.k)) return { text: '', raw: '' };
       if (c.k === 'pol') { const sp = lkSyPol(d, r); if (sp) return { text: sp, raw: '', title: 'Z Sytuacji taborowej ' + sytuLabel((S.lk[d] && S.lk[d].od) || addDays(d, -1)) + ' – zmienia się razem z nią. Wpis ręczny tutaj ma pierwszeństwo.' }; }
-      if (c.k === 'km') { const cv = MECH.counter(r.id, addDays(d, -1)); if (cv != null) hn = { v: NF0.format(Math.round(cv)), src: 'program: licznik z przeglądów + km z obiegów' }; }
+      /* KILOMETRY: bez szarej podpowiedzi programu – tylko to, co wpiszesz */
       if (c.k === 'pol') { const au = sytuAuto((S.lk[d] && S.lk[d].od) || addDays(d, -1), r.id); if (au && au.pol) hn = { v: au.pol, src: 'z Pracy: ' + au.src.join('; ') }; }
       if (c.k === 'pol' && !hn && lastSy) { const pv = sytuGet(lastSy, r, 'pol'); if (pv) hn = { v: pv, src: 'z sytuacji ' + sytuLabel(lastSy) }; else if (syAv(r, d) === 'CH') hn = { v: 'CHOJNICE', src: 'program: lokalizacja' }; }
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz odczyt albo Alt+P' } : { text: '', raw: '' };
     },
     oldVal: (r, c) => r.lbl || (!LK_ID_F.includes(c.k) && !LK_F.includes(c.k)) ? null : '\u0001LK' + JSON.stringify({ v: lkGet(d, r, c.k), c: lkIsClr(d, r, c.k) }),
-    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001LK')) { const x = JSON.parse(v.slice(3)); lkSet(d, r, c.k, x.v); lkClr(d, r, c.k, !!x.c); return; } lkClr(d, r, c.k, String(v ?? '').trim() === '' && (!LK_ID_F.includes(c.k) || c.k === 'lp')); if (LK_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); lkSet(d, r, c.k, s.replace(/\.$/, '') === lkIdDef(r, c.k).replace(/\.$/, '') ? '' : s); return; } if (!LK_F.includes(c.k)) return; let s = String(v ?? '').trim(); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') { const n = lkNum(s, c.k !== 'km'); if (n != null) s = n; } lkSet(d, r, c.k, s); },
+    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001LK')) { const x = JSON.parse(v.slice(3)); lkSet(d, r, c.k, x.v); lkClr(d, r, c.k, !!x.c); return; } if (lkNoMg(r, c.k)) return; /* EZT: motogodziny zablokowane */ lkClr(d, r, c.k, String(v ?? '').trim() === '' && (!LK_ID_F.includes(c.k) || c.k === 'lp')); if (LK_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); lkSet(d, r, c.k, s.replace(/\.$/, '') === lkIdDef(r, c.k).replace(/\.$/, '') ? '' : s); return; } if (!LK_F.includes(c.k)) return; let s = String(v ?? '').trim(); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') { const n = lkNum(s, c.k !== 'km'); if (n != null) s = n; } lkSet(d, r, c.k, s); },
+    editHook: (r, c) => { if (!lkNoMg(r, c.k)) return false; toast('Jednostka elektryczna – motogodzin nie wpisuje się. Kolor i formatowanie możesz zmienić (Narzędzia główne / prawy przycisk).', 'warn'); return true; },
     altKeys: { p: s => lkFill(s, d) },
     delRow: r => lkDelRow(d, r),
     ctxExtra: s => [{ t: 'Wpisz podpowiedzi w zaznaczeniu', k: 'Alt+P', f: () => lkFill(s, d) }, { sep: 1 }, { t: 'Wstaw wiersz (pojazd)', k: 'Ctrl+Shift++', f: () => lkAddRow(d) }, { t: 'Usuń wiersz', k: 'Ctrl+Del', f: () => lkDelRow(d, s.rows[s.sel.r]) }, { t: 'Zmień nazwę grupy…', k: 'dwuklik', f: () => syRename('l', d, s.rows[s.sel.r]) }, { t: 'Zwiń wszystkie grupy pojazdów', k: '', f: () => syCollAll('l', true) }, { t: 'Rozwiń wszystkie grupy', k: '', f: () => syCollAll('l', false) }, { t: 'Przepisz KILOMETRY do licznika programu', k: '', f: () => lkToProg(d) }, { sep: 1 }, { t: 'Nowa sytuacja', k: '', f: () => sytuNew() }, { t: 'Nowe liczniki', k: '', f: () => lkNew() }, { t: 'Usuń tę zakładkę', k: '', f: () => sytuDelTab(key) }, { sep: 1 }, { t: 'Eksport miesiąca do Excela', k: '', f: () => sytuExport(d.slice(0, 7)) }, { t: 'Eksport tej zakładki do Excela (A4)', k: '', f: () => sytuExport(d.slice(0, 7), ['l', d]) }, { t: 'Drukuj A4 pionowo', k: 'Ctrl+P', f: () => sytuPrint('l', d) }],
@@ -9060,7 +9061,7 @@ function sytuPrintHtml(kind, d) {
       const g = k => lkVal(d, r, k); const n = k => /^\d+$/.test(g(k)) ? NF0.format(+g(k)) : E(g(k));
       const fk = k => `s|${fn}|${r.id}|${k}`; const ch = ''; /* Sytuacja: numer i seria zawsze czarne (także pojazd z Chojnic dopisany do Gdyni) */
       body += `<tr><td class="c"${st(fk('lp'))}>${E(lkGet(d, r, 'lp') || (lkIsClr(d, r, 'lp') ? '' : lkIdDef(r, 'lp')))}</td><td class="c b"${st(fk('veh'), ch)}>${E(lkGet(d, r, 'veh') || (lkIsClr(d, r, 'veh') ? '' : lkIdDef(r, 'veh')))}</td><td class="c"${st(fk('pol'))}>${E(g('pol'))}</td><td class="r"${st(fk('km'))}>${n('km')}</td>` +
-        ['ma', 'mb'].map(k => lkNoMg(r, k) && !g(k) ? '<td class="na"></td>' : `<td class="r"${st(fk(k))}>${n(k)}</td>`).join('') + `<td${st(fk('uw'))}>${E(g('uw'))}</td></tr>`;
+        ['ma', 'mb'].map(k => lkNoMg(r, k) ? '<td class="na"></td>' : `<td class="r"${st(fk(k))}>${n(k)}</td>`).join('') + `<td${st(fk('uw'))}>${E(g('uw'))}</td></tr>`;
     }
   } else {
     const nd = addDays(d, 1); const fn = 'SYTU ' + d;
@@ -12565,6 +12566,8 @@ const TUT = [
     s: ['Liczniki na koniec miesiąca (np. 31.12–01.01, 30.11–01.12, 28.02–01.03) same biorą <b>Położenie</b> z Sytuacji taborowej z tej samej nocy (31/1, 30/1, 28/1…). Tak w każdym miesiącu, wg kalendarza.',
       'Tylko pojazdy w Gdyni – elektryczne i spalinowe. Pojazdy w Chojnicach są pomijane.',
       'Zmienisz położenie w Sytuacji – w Licznikach zmieni się samo. Wpisz coś ręcznie w Licznikach – Twój wpis ma pierwszeństwo (Ctrl+Z cofa).'] },
+  { g: 'Nowości', t: 'Liczniki – bez szarych kilometrów', ic: '🔢', kw: 'liczniki kilometry szare podpowiedź usunięta',
+    s: ['W zakładce LICZNIKI kolumna KILOMETRY nie pokazuje już szarych liczb programu. Widać tylko to, co sam wpiszesz – w każdym miesiącu, bez końca.', 'MOTOGODZ. CZŁON A i B w jednostkach elektrycznych są zablokowane – nie da się nic wpisać, ale kolor i formatowanie zmienisz jak w Excelu.'] },
   { g: 'Nowości', t: 'Wydruk Sytuacji – szerokie UWAGI, równe linie', ic: '📏', kw: 'wydruk pdf uwagi szerokość wąska tabela krzywe linie równe wiersze',
     s: ['Na wydruku i w PDF kolumna <b>UWAGI</b> jest zawsze szeroka (co najmniej ok. 1/3 kartki), nawet jeśli na ekranie jest węższa. Tabela zawsze na całą szerokość kartki.',
       'Wszystkie wiersze mają tę samą wysokość – linie siatki są proste i równe. Wyższy jest tylko wiersz z długą uwagą.'] },
