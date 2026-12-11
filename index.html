@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="f94a1923ad59">
+<head><meta name="app-ver" content="b9dd1e646943">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -8106,11 +8106,12 @@ function renderPkphSheet(m) {
       return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
     rows: () => pkRows(), cols: () => COLS, delRow: r => r && r.id && fleetDelVeh(r.id),
     rowCls: (r, ri) => { const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (MECH.avail(r.id, at) === 'CH' ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + ' obA'; },
-    readonly: (r, c) => !(c.date || c.k === 'uw' || c.k === 'baza' || c.k === 'lic'),
+    readonly: (r, c) => c.k === 'id',
     resolve: r => (r && r.id && MECH.veh(r.id)) || r,
-    oldVal: (r, c) => c.k === 'lic' ? JSON.stringify({ lic: r.lic ?? null, licData: r.licData ?? null, c: pkIsClr(m, r.id, '_lic') }) : c.k === 'baza' ? JSON.stringify({ bz: MECH.avail(r.id, at), c: pkIsClr(m, r.id, '_baza') }) : c.date && kmpkVeh(r) ? JSON.stringify({ kv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', corr: kCorr(r.id, c.date), c: pkIsClr(m, r.id, c.date) }) : c.date ? JSON.stringify({ pv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', c: pkIsClr(m, r.id, c.date) }) : null,
+    oldVal: (r, c) => PK_OVK.includes(c.k) ? JSON.stringify({ ov: pkOvG(m, r.id, c.k) ?? null }) : c.k === 'lic' ? JSON.stringify({ lic: r.lic ?? null, licData: r.licData ?? null, c: pkIsClr(m, r.id, '_lic') }) : c.k === 'baza' ? JSON.stringify({ bz: MECH.avail(r.id, at), c: pkIsClr(m, r.id, '_baza') }) : c.date && kmpkVeh(r) ? JSON.stringify({ kv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', corr: kCorr(r.id, c.date), c: pkIsClr(m, r.id, c.date) }) : c.date ? JSON.stringify({ pv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', c: pkIsClr(m, r.id, c.date) }) : null,
     cell: (r, c) => {
       if (c.k === 'id') return { html: `<span class="vdot ${MECH.worst(r.id, at)}"></span>${esc(r.id)}`, title: `${r.id} · cykl ${r.cyk}\nOstatni P2: ${r.p2Data ? plDate(r.p2Data) + ' (' + r.p2Typ + ')' : '—'}` };
+      if (PK_OVK.includes(c.k)) { const o = pkOvG(m, r.id, c.k); if (o != null) return { text: o, raw: o, title: o ? 'Wpis ręczny – Delete czyści, drugi Delete przywraca wartość wyliczoną' : 'Wyczyszczone (Delete) – wpisz wartość albo naciśnij Delete jeszcze raz, aby wróciła wartość wyliczona' }; }
       if ((c.k === 'baza' || c.k === 'lic') && pkClrV(m, r.id, '_' + c.k) === pkCurV(r.id, c.k, at)) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – wpisz wartość, aby uzupełnić' };
       if (c.k === 'baza') { const a = MECH.avail(r.id, at); return { html: `<span class="base b-${a}">${MECH.availLabel[a] || a}</span>`, raw: a }; }
       if (['k1', 'kpk', 'nx'].includes(c.k) && MECH.avail(r.id, at) !== 'GD') return { text: '—', title: 'Pojazd poza Gdynią / wyłączony – bez przeglądów' };
@@ -8139,6 +8140,7 @@ function renderPkphSheet(m) {
       return { text: '' };
     },
     setVal: (r, c, v) => {
+      if (PK_OVK.includes(c.k)) { const sv = String(v ?? '').trim(); if (/^\{"ov"/.test(sv)) { try { pkOvS(m, r.id, c.k, JSON.parse(sv).ov); } catch (e) { } return; } if (sv === '') pkOvS(m, r.id, c.k, pkOvG(m, r.id, c.k) === '' ? null : ''); else pkOvS(m, r.id, c.k, sv.toUpperCase()); return; }
       if (c.date) { const row = S.pkph[m][r.id] = S.pkph[m][r.id] || {}; const dn = +c.date.slice(8); const sv0 = String(v ?? '').trim();
         if (/^\{"pv"/.test(sv0)) { try { const o = JSON.parse(sv0); if (o.pv) row[dn] = o.pv; else delete row[dn]; pkClr(m, r.id, c.date, !!o.c); } catch (e) { } if (!Object.keys(row).length) delete S.pkph[m][r.id]; MECH.invalidate(); return; }
         if (/^\{"kv"/.test(sv0)) { try { pkClr(m, r.id, c.date, !!JSON.parse(sv0).c); } catch (e) { } } else pkClr(m, r.id, c.date, sv0 === '');
@@ -8545,6 +8547,10 @@ function sytuSet(day, r, k, v) {
   if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala;
 }
 /* PK+PH: dzień wyczyszczony przez użytkownika (Delete) – bez podpowiedzi obiegu / prognozy */
+/* PK+PH: wpis ręczny w kolumnach wyliczanych (Do P1, Km od PK, Prognoza, P1/P2/PH, świadectwo); '' = wyczyszczone, brak = wyliczone */
+const PK_OVK = ['k1', 'kpk', 'nx', 'P1', 'P2', 'PH', 'sw'];
+function pkOvG(m, id, k) { const O = ((S.settings.pkOv || {})[m] || {})[id]; return O && k in O ? O[k] : undefined; }
+function pkOvS(m, id, k, v) { const A = S.settings.pkOv = S.settings.pkOv || {}; const M = A[m] = A[m] || {}; if (v == null) { if (M[id]) { delete M[id][k]; if (!Object.keys(M[id]).length) delete M[id]; } } else { M[id] = M[id] || {}; M[id][k] = String(v); } if (!Object.keys(M).length) delete A[m]; }
 function pkIsClr(m, id, date) { const C = (S.settings.pkClr || {})[m]; return !!(C && C[id] && C[id][date]); }
 function pkCurV(id, k, at) { try { if (k === 'baza') return MECH.avail(id, at); const v = MECH.counter(id, at); return v == null ? '' : String(Math.round(v)); } catch (e) { return ''; } }
 function pkClrV(m, id, key) { const C = (S.settings.pkClr || {})[m]; return C && C[id] ? C[id][key] : undefined; }
@@ -12211,6 +12217,13 @@ const TUT = [
       'Kliknij <b>Zainstaluj</b>. Na pulpicie i w menu Start pojawi się ikonka z herbem POLREGIO: <b>Dyspozytor Trakcji PRS Gdynia</b>.',
       'Od teraz otwierasz program dwuklikiem na ikonkę – jak każdy program. Dane są te same, nic nie trzeba przenosić. Robisz to tylko raz.'],
     show: { view: 'grid', sel: '#btnFmt' } },
+  { g: 'Nowości', t: 'PK+PH – skąd są liczby i jak je poprawić lub usunąć', ic: '🔧', kw: 'pk ph prognoza przeglądów licznik do p1 km od pk usuń wyczyść edytuj delete wyliczone',
+    s: ['<b>Licznik dziś</b> = stan licznika z karty pojazdu (Tabor) + kilometry z zakładki <b>Praca</b> od dnia spisania. Wpisz nową liczbę, gdy spiszesz licznik.',
+      '<b>Prognoza przeglądów</b>, <b>Do P1</b> i <b>Km od PK</b> program liczy sam: ostatni wpisany przegląd (P1, P2, PH) + cykl serii (przycisk ⚙ Cykle przeglądów) + kilometry z Pracy.',
+      'Każdą z tych komórek możesz zmienić: kliknij, wpisz swój tekst i naciśnij <b>Enter</b>.',
+      'Kliknij komórkę i naciśnij <b>Delete</b> – komórka będzie pusta. Naciśnij <b>Delete</b> drugi raz – wróci wartość wyliczona przez program.',
+      'Prognozę w dniu (np. P1 16-go) też usuniesz klawiszem <b>Delete</b>. Pomyłka: <b>Ctrl+Z</b>.'],
+    show: { view: 'grid', sel: '#sheettabs', text: 'PK+PH' } },
   { g: 'Nowości', t: 'Parametry taboru – miejsca, masy, długość, prędkość', ic: '📋', kw: 'parametry taboru miejsca siedzące stojące masa długość prędkość seria en57 sa133 sa136 sa137 sa138 hybryda',
     s: ['Na dolnym pasku, w każdym miesiącu, jest zakładka <b>PARAMETRY TABORU</b>.',
       'Kliknij ją. Zobaczysz tabelkę: seria pojazdu, miejsca siedzące i stojące, masy, długość i prędkość maksymalna.',
