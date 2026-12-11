@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="d38209ce749c">
+<head><meta name="app-ver" content="694ca5ba36c0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1091,6 +1091,8 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.pkhost .grid.ss tr.pkr td.nx{white-space:normal}
 #sheethost.pkhost .grid.ss tr.pkr .fct{font-size:calc(15px * var(--gfs,1));font-weight:800;padding:2px 7px;color:#111}
 #sheethost.pkhost .grid.ss tr.pkr td .k1two{font-size:calc(14px * var(--gfs,1));font-weight:800}
+.grid.ss tr.pkr td .pk2{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;vertical-align:middle}
+.grid.ss tr.pkr td .pk2 small{font-size:.62em;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -9723,7 +9725,9 @@ function renderParSheet(m) {
 }
 
 /* PK+PH: kolor wpisu przeglądu (tekst, bez tła) */
-function pkColor(v, av) { return String(v).split(/(\+|\s+)/).map(t => { const u = t.toUpperCase(); const col = /^(P1|PK)$/.test(u) ? '#000' : /^PH$/.test(u) ? '#6d0019' : /^(P2|PU2)/.test(u) ? (av === 'CH' ? '#a34100' : '#0d3c8c') : ''; return col ? `<b class="pkw" style="color:${col}">${esc(t)}</b>` : esc(t); }).join(''); }
+function pkColor(v, av) {
+  { const m = /^\s*(P2|PU2)\s*[-–]?\s*(gdy\w*|gd|ch\w*\.?)\s*$/i.exec(String(v)); if (m) { const ch = /^ch/i.test(m[2]); return `<span class="pk2"><b class="pkw" style="color:${ch ? '#a34100' : '#0d3c8c'}">${esc(m[1].toUpperCase())}</b><small style="color:${ch ? '#a34100' : '#0d3c8c'}">${ch ? 'Chojn.' : 'Gdynia'}</small></span>`; } } // „P2 Gdynia” / „P2 Chojn.” – dwie linie, mieści się w kratce
+  return String(v).split(/(\+|\s+)/).map(t => { const u = t.toUpperCase(); const col = /^(P1|PK)$/.test(u) ? '#000' : /^PH$/.test(u) ? '#6d0019' : /^(P2|PU2)/.test(u) ? (av === 'CH' ? '#a34100' : '#0d3c8c') : ''; return col ? `<b class="pkw" style="color:${col}">${esc(t)}</b>` : esc(t); }).join(''); }
 
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
