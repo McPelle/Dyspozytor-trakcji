@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="6d8b23e946df">
+<head><meta name="app-ver" content="6aa37ca369a0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1604,7 +1604,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:06</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:16</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -10009,14 +10009,14 @@ function renderParSheet(m) {
       <span class="sub syhint">👉 wpis w ostatnim wierszu (＋) dodaje serię · Ctrl+Del usuwa · Ctrl+Z cofa</span>`,
     rows: () => [...parList(), NEW], cols: () => COLS,
     rowCls: r => r._new ? 'newrow' : '',
-    cell: (r, c) => r._new ? { text: c.k === 'ser' ? '+' : '', cls: 'muted' } : { text: r[c.k] ?? '' },
+    cell: (r, c) => r._new ? { text: c.k === 'ser' ? '+' : '', raw: '', cls: 'muted' } : { text: r[c.k] ?? '' },
     setVal: (r, c, v) => { r[c.k] = String(v ?? '').replace(/\s+/g, ' ').trim(); },
     newRow: () => { const r = { id: uid() }; PAR_K.forEach(k => r[k] = ''); parList().push(r); return r; },
     resolve: r => (r && r.id && parList().find(x => x.id === r.id)) || r,
     dropRow: r => { S.par = parList().filter(x => x !== r && x.id !== r.id); },
     reAddRow: r => { if (!parList().some(x => x === r || x.id === r.id)) S.par.push(r); },
     delRow: async r => { if (!r || r._new) return; if (!(await uiConfirm(`Usunąć wiersz ${r.ser || ''}? Ctrl+Z cofa.`))) return; const id = r.id; parStruct('Parametry taboru: usunięcie wiersza', () => { S.par = parList().filter(x => x.id !== id); }); },
-    ctxExtra: s => [{ sep: 1 }, { t: 'Usuń wiersz', k: 'Ctrl+Del', f: () => s.cfg.delRow(s.rows[s.sel.r]) }],
+    ctxExtra: s => [{ sep: 1 }, { t: 'Wstaw wiersz (seria)', k: 'Ctrl+Insert', f: () => host.querySelector('[data-act="par-add"]')?.click() }, { t: 'Usuń wiersz', k: 'Ctrl+Del', f: () => s.cfg.delRow(s.rows[s.sel.r]) }],
   });
   host.querySelector('[data-act="par-add"]')?.addEventListener('click', () => { const t = host.querySelector('tr.newrow td'); if (t) t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); else parStruct('Parametry taboru: nowy wiersz', () => { parList().push({ id: uid(), ser: '', msi: '', mst: '', mld: '', msl: '', dl: '', v: '' }); }); });
   return sheet;
@@ -12724,7 +12724,7 @@ const TUT = [
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
   { g: 'Nowości', t: 'Skróty Excela we wszystkich zakładkach (Ctrl+R, Ctrl+strzałka, Ctrl+−)', ic: '⌨️', kw: 'skróty excel ctrl+r wypełnij w prawo ctrl+strzałka skok koniec danych ctrl+minus usuń wiersz ctrl+plus wstaw wiersz ctrl+insert oznaczenia paliwo sytuacja liczniki',
-    s: ['Działa w Paliwie, PK+PH, Sytuacji, Licznikach, Oznaczeniach i Parametrach – tak jak w Excelu.', '<b>Ctrl+R</b> – wypełnij w prawo: zaznacz kilka komórek w wierszu, pierwsza wartość skopiuje się w prawo (Ctrl+D – w dół).', '<b>Ctrl+strzałka</b> – skok do końca wypełnionych komórek, a potem do następnej wypełnionej (Ctrl+Shift+strzałka zaznacza po drodze).', '<b>Ctrl+Insert</b> albo <b>Ctrl++</b> – wstaw wiersz (Paliwo, Oznaczenia SA). <b>Ctrl+−</b> albo Ctrl+Del – usuń wiersz. Ctrl+Z cofa.'] },
+    s: ['Działa w Paliwie, PK+PH, Sytuacji, Licznikach, Oznaczeniach i Parametrach – tak jak w Excelu.', '<b>Ctrl+R</b> – wypełnij w prawo: zaznacz kilka komórek w wierszu, pierwsza wartość skopiuje się w prawo (Ctrl+D – w dół).', '<b>Ctrl+strzałka</b> – skok do końca wypełnionych komórek, a potem do następnej wypełnionej (Ctrl+Shift+strzałka zaznacza po drodze).', '<b>Ctrl+Insert</b> albo <b>Ctrl++</b> – wstaw wiersz (Paliwo, Oznaczenia SA, Parametry taboru; w Sytuacji i Licznikach otwiera okienko „Dodaj pojazd”). <b>Ctrl+−</b> albo Ctrl+Del – usuń wiersz. Ctrl+Z cofa.'] },
   { g: 'Nowości', t: 'PALIWO: wiersze jak w Excelu (wstaw, usuń kilka naraz)', ic: '⛽', kw: 'paliwo usuń wiersz wstaw wiersz kilka wierszy nazwisko wyczyść ctrl+del ctrl+insert',
     s: ['<b>Wstaw wiersz:</b> Ctrl+Insert albo prawy przycisk → Wstaw wiersz (ten sam dzień). Nowy wiersz dopisuje się też sam na dole, gdy zaczniesz pisać.', '<b>Usuń wiersze:</b> zaznacz jeden albo kilka wierszy (Shift+strzałki lub myszką) i naciśnij <b>Ctrl+Del</b> – usuwa wszystkie zaznaczone.', '<b>Wyczyść komórkę</b> (np. nazwisko): klawisz Delete.', 'Formatowanie (kolory, pogrubienie, Ctrl+1) i kopiuj / wklej jak w innych zakładkach. <b>Ctrl+Z</b> cofa wszystko.'] },
   { g: 'Nowości', t: 'Sytuacja: numer wyjazdowy - numer handlowy', ic: '🚉', kw: 'sytuacja praca numer pociągu wyjazd postojowa cisowa gp cis pwj pwm handlowy',
