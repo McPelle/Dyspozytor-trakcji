@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="6998fb8deeed">
+<head><meta name="app-ver" content="50cbecebf698">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1602,7 +1602,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 05:47</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 05:55</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -10939,6 +10939,7 @@ function genMergeInto(p, R, opt) {
       if (!c.r.vf || c.r.vf < cut) c.r = { ...c.r, vf: cut }; if (!c.f.includes('vf')) c.f.push('vf');
     }
     for (const c of D.chg) for (const f of c.f) { const v = c.r[f]; if (v == null || v === '') { if (['vf', 'vt', 'nx', 'vd'].includes(f)) delete c.old[f]; else c.old[f] = ''; } else c.old[f] = v; }
+    { const inF = new Set([...R.obs.keys()].map(gkey)); for (const ob of p.obiegi) if (inF.has(gkey(ob.id))) for (const x of ob.rows) if (x.fix && x.nr !== '?') delete x.fix; } /* plan z pliku zastępuje stare oznaczenia „!” ze Szkicu */
     const timed = new Set(D.chg.filter(c => c.f.includes('odj')).map(c => c.ob)); // zmienione godziny – kolejność kursów wg nowego rozkładu (służby i maszyniści zostają)
     for (const a of D.add) {
       let ob = p.obiegi.find(o => o.id === a.ob); if (!ob) { if (!opt.addOb) continue; ob = { id: a.ob, rows: [] }; p.obiegi.push(ob); }
@@ -12182,6 +12183,7 @@ function prepState(s) {
     }
     s.tur1 = true; s._t = Date.now(); setTimeout(() => { try { save(); } catch (e) {} }, 0);
   }
+  if (!s.impFix3) { try { let n = 0; for (const p of s.prace || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) if (r.fix && r.nr !== '?') { delete r.fix; n++; } if (n) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: `Usunięto stare oznaczenia „!” ze Szkicu przy ${n} kursach (plan obiegów jest aktualny)` }); } } catch (e) { console.warn(e); } s.impFix3 = true; }
   if (!s.impFix2) { try { let n = 0; const comp = r => { const k = parseInt(String(r.ile ?? '').trim(), 10); if (k >= 2 && k <= 6 && r.seria && !/\+/.test(r.seria)) { r.seria = Array(k).fill(r.seria).join('+'); n++; } };
       for (const p of s.prace || []) if (/Generator|dodatek:|z rozkładu/.test(p.source || '')) for (const ob of p.obiegi) ob.rows.forEach(comp);
       if (s.planFile && s.planFile.obs) for (const [, L] of s.planFile.obs) L.forEach(comp);
@@ -12711,7 +12713,8 @@ const TUT = [
         'Gdy jest 2, seria wpisuje się jako skład, np. <b>EN57+EN57</b> (obieg 803-30), a nie pojedyncze EN57. Tak samo w D i w C.',
         'Gdy jest 1 – zostaje jedna seria, tak jak w pliku.',
         'Plan wczytany wcześniej, bez zestawień, program <b>poprawi sam</b> przy pierwszym otwarciu – nic nie musisz robić.',
-        'Dodatki do planu też trafiają we właściwe dni w D i w C, a kursy kończą się dokładnie w dniu podanym w pliku.'] },
+        'Dodatki do planu też trafiają we właściwe dni w D i w C, a kursy kończą się dokładnie w dniu podanym w pliku.',
+        'Stare wykrzykniki <b>„!”</b> przy kursach (np. obiegi helskie – uwagi ze starego Szkicu) program usuwa sam: raz przy otwarciu i zawsze przy wczytaniu planu.'] },
   { g: 'Nowości', t: 'Wczytanie planu obiegów – 1:1, bez dubli', ic: '📥', kw: 'import wczytaj plan obiegów rozkład dubel zdublowane chojnice tur hel styczeń luty marzec zakładki podpowiedzi',
     s: ['Rozkład / import → wybierz plik z planem obiegów → <b>Nanieś</b>.',
         'Każdy arkusz wchodzi tylko w swoje dni: „PKM D do 31.12” – grudzień (D), „PKM C do 27.12” – grudzień (C), „PKM od 01.01.27” – od stycznia. Pociąg nie pojawia się dwa razy.',
