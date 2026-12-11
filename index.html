@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="54c984913a68">
+<head><meta name="app-ver" content="fd20b3de844e">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -6014,6 +6014,21 @@ function rowStillRuns(r, from, to) {
   if (r.vd) return String(r.vd).split(';').some(d => d >= from) ;
   return true;
 }
+/* nowy miesiąc z wczytanego rozkładu (S.planFile) zamiast kopii poprzedniego – służby i maszyniści przechodzą po numerze pociągu */
+function planFillMonth(s, np, cal, m) {
+  const P = s.planFile; if (!P || !P.obs || P.from > monLast(m) || P.to < `${m}-01`) return false;
+  const dates = calDates(cal, np.from, np.to), nn = x => String(x || '').replace(/\D/g, '');
+  const crew = new Map(); for (const ob of np.obiegi) for (const r of ob.rows) if (r.sl && nn(r.nr)) crew.set(nn(r.nr), r);
+  const obiegi = [];
+  for (const [id, L] of P.obs) {
+    const keep = L.filter(r => dates.some(d => runsOn(r, d))); if (!keep.length) continue;
+    obiegi.push({ id, rows: keep.map((r, i) => { const x = { ...r, uid: 'p' + fbkId(np.id + '|' + id + '|' + i + '|' + r.nr + '|' + r.odj), sl: '', m1: '', m2: '' }; x.uw = x.uw || (/paliw/i.test(x.uwagi || '') ? 'PALIWO' : ''); const c = crew.get(nn(r.nr)); if (c) { x.sl = c.sl; x.m1 = c.m1 || ''; x.m2 = c.m2 || ''; x.carry = true; } return x; }) });
+  }
+  if (!obiegi.length) return false;
+  np.obiegi = obiegi; np.source = 'Automatycznie z rozkładu: ' + (P.files || []).join(', ');
+  if (np.autoInfo) { np.autoInfo.obiegi = obiegi.length; np.autoInfo.kursy = obiegi.reduce((a, o) => a + o.rows.length, 0); np.autoInfo.dropped = []; np.autoInfo.droppedOb = []; }
+  return true;
+}
 function clonePracaForMonth(src, m, extra, fmtStore) {
   const srcs = [src, ...(extra || []).filter(x => x !== src)];
   const did = 'm' + fbkId(src.id + '|' + m); // stały identyfikator: dwóch edytorów na żywo tworzy ten sam miesiąc, a nie dwa różne
@@ -6075,6 +6090,7 @@ function ensureMonths(s, today, force) {
       const srcs = monthSources(s, cal, m); if (!srcs.length) continue;
       const main = srcs.find(p => p.from === `${m}-01`) || srcs[0];
       const np = clonePracaForMonth(main, nm, srcs, s.fmt || null);
+      planFillMonth(s, np, cal, nm);
       if (!np.obiegi.length) continue;
       s.prace.push(np); made.push(np.name); any = true;
       const I = np.autoInfo; s.log = s.log || [];
@@ -10469,6 +10485,8 @@ const GEN_HDR = [ // [pole, wzorzec nagłówka]
   ['prz', /^(godz\.?\s*|godzina\s*|czas\s*)?prz(?!ej)|przyjazd|^(godz\.?\s*)?przyj/],
   ['km', /^km|kilometr|^d[łl]ugo/],
   ['vmax', /vmax|pr[ęe]dk/],
+  ['mpu', /^macierzyst|punkt utrzym/],
+  ['dt', /^dru[żz]yna trakc/],
   ['seria', /seria|tabor|^pojazd|^typ/],
   ['ile', /^ile|^liczba/],
   ['uw', /uwagi przej/],
@@ -10597,7 +10615,7 @@ function genRanges(txt, ref) { // „20.06-24.06, 27.06, 1-3.07, 6, 13, 20.12”
 function genValidity(txt, ref, column) {
   let t = ' ' + String(txt || '').toLowerCase().replace(/[–—]/g, '-').replace(/\s+/g, ' ') + ' ';
   if (!t.trim() || !/\d{1,2}\.\d{1,2}/.test(t)) return null;
-  if (/\d{1,2}:\d{2}/.test(t) || /\b(godz|odj|przyj|post[óo]j)\w*\.?\s*\d{1,2}\.\d{2}\b/.test(t) || [...t.matchAll(/\b\d{1,2}\.(\d{2})\b(?!\.\d)/g)].some(x => +x[1] > 12)) return null; // godziny w tekście („20-21.12 kursuje 0:28 – 0:35”) to inne godziny w dniach, nie okres
+  if (/\d{1,2}:\d{2}/.test(t) || /\b(godz|odj|przyj|post[óo]j)\w*\.?\s*\d{1,2}\.\d{2}\b/.test(t) || [...t.matchAll(/(?<![\d.])\b\d{1,2}\.(\d{2})\b(?!\.\d)/g)].some(x => +x[1] > 12)) return null; // godziny w tekście („20-21.12 kursuje 0:28 – 0:35”) to inne godziny w dniach, nie okres
   const kw = /kurs|w\s*dn|okres|obowi|wa[żz]n|sezon|tylko|oprócz|opr\.|z wyj[ąa]t/.test(t);
   if (!column && !kw) return null; // „przejazd do 5.10 Gdynia”, „postój do 10.05” – to nie okres kursowania
   const o = {}; const nx = [], vd = [];
@@ -10637,7 +10655,7 @@ function genParseGrid(g) {
   const headTxt = [g.name, ...C.slice(0, Math.max(0, hr)).map(a => (a || []).map(v => v instanceof Date ? `${v.getUTCDate()}.${v.getUTCMonth() + 1}.${v.getUTCFullYear()}` : String(v ?? '')).join(' '))].join(' ');
   const fd = /\d{1,2}\.(\d{1,2})\.(\d{4})/.exec(headTxt), fyy = /\b(20\d{2})\s*\/\s*(?:20)?\d{2}\b/.exec(headTxt), fy = /\b(20\d{2})\b/.exec(headTxt);
   const ref = fd ? `${fd[2]}-${fd[1].padStart(2, '0')}-15` : fyy ? `${fyy[1]}-12-15` : fy ? `${fy[1]}-${todayIso().slice(5, 7)}-15` : todayIso();
-  const shV = genValidity(headTxt, ref, true); let meta = null;
+  const shV = genValidity(headTxt.slice(String(g.name).length), ref, true) || genValidity(headTxt, ref, true); let meta = null; // najpierw wiersze nad tabelą („obowiązujący od … do …”), potem nazwa arkusza
   if (shV && shV.vf && shV.vt) meta = { from: shV.vf, to: shV.vt };
   const obFrom = t => { const m = /obieg\w*\s*(?:nr\.?\s*)?([A-Z0-9ĄĆĘŁŃÓŚŹŻ][\w\-\/.]*(?:\s\d+)?)/i.exec(String(t || '')); return m ? m[1].trim() : ''; };
   const rows = []; let curOb = map.ob == null ? (obFrom(g.name) || obFrom(headTxt.replace(g.name, ''))) : '', obV = null;
@@ -10656,7 +10674,7 @@ function genParseGrid(g) {
     const nr = String(get('nr') ?? '').trim();
     if (!nr || !/\d|jazda|manewr/i.test(nr) || /σ|suma|razem/i.test(nonEmpty.join(' '))) continue;
     const row = { ob: curOb, _src: `${g.name} w.${r + 1}` };
-    for (const f of ['sl', 'm1', 'rodz', 'linia', 'kurs', 'od', 'do', 'seria', 'uwagi', 'uw', 'vmax', 'ile', 'okres']) { const v0 = get(f); row[f] = v0 instanceof Date ? (f === 'okres' ? `${v0.getUTCDate()}.${v0.getUTCMonth() + 1}.${v0.getUTCFullYear()}` : genTime(v0)) : String(v0 ?? '').trim(); }
+    for (const f of ['sl', 'm1', 'rodz', 'linia', 'kurs', 'od', 'do', 'seria', 'uwagi', 'uw', 'vmax', 'ile', 'okres', 'mpu', 'dt']) { const v0 = get(f); row[f] = v0 instanceof Date ? (f === 'okres' ? `${v0.getUTCDate()}.${v0.getUTCMonth() + 1}.${v0.getUTCFullYear()}` : genTime(v0)) : String(v0 ?? '').trim(); }
     // godzina w kolumnie stacji = przesunięte kolumny w pliku: godzina do „przyj.”/„odj.”, stacja zostaje pusta (do uzupełnienia), zamiast śmieci
     for (const [f, t] of [['do', 'prz'], ['od', 'odj']]) if (/^\d{1,2}:\d{2}$/.test(row[f])) { if (map[t] == null || !String(get(t) ?? '').trim()) row['_' + t] = row[f]; row[f] = ''; }
     { const v = (row.okres && genValidity(row.okres, ref, true)) || genValidity(row.uwagi, ref, false) || obV; if (v) Object.assign(row, v); delete row.okres; }
@@ -10780,10 +10798,32 @@ function genNewPraca(R, o) { // o: { name, from, to, cal }
   for (const ob of obiegi) for (const x of ob.rows) { const dd = x._src._days; delete x._src; if (dd) for (const [d, v] of Object.entries(dd)) if (d >= o.from && d <= o.to) setCellRaw(p, x.uid, d, v); }
   return p;
 }
+// miesiące, do których rozkład wchodzi od razu: te, które już są w programie, bieżący i pierwszy miesiąc pliku
+function genTabsNow(tabs) {
+  const have = new Set(S.prace.map(q => q.from.slice(0, 7))), now = todayIso().slice(0, 7), first = tabs.length ? tabs[0].m : now;
+  return tabs.filter(t => have.has(t.m) || t.m === now || t.m === first);
+}
+// puste zakładki przyszłych miesięcy (bez żadnego wpisu), założone automatycznie albo z poprzedniego wczytania – rozkład je zastępuje
+function genDropEmptyFuture(tabs) {
+  const now = todayIso().slice(0, 7), first = tabs.length ? tabs[0].m : now, lim = first > now ? first : now, out = [];
+  const used = q => Object.values(q.cells || {}).some(c => c && Object.keys(c).length);
+  for (const q of [...S.prace]) if (q.from.slice(0, 7) > lim && (q.auto || /^Generator/.test(q.source || '')) && !used(q) && S.prace.length > 1) { S.prace = S.prace.filter(z => z !== q); out.push(q.name); }
+  return out;
+}
+// rozkład na dalsze miesiące – zapamiętany; Praca na kolejny miesiąc zakłada się z niego (5 dni przed końcem miesiąca, jak zawsze)
+function genStorePlan(R, later) {
+  if (!later.length) { if (S.planFile && S.planFile.to < todayIso()) delete S.planFile; return; }
+  const from = later[0].from, to = later[later.length - 1].to;
+  const obs = [...R.obs].map(([id, L]) => [id, L.filter(r => !r.vt || r.vt >= from).map(r => { const o = {}; for (const f of GEN_FIELDS) if (r[f] != null && r[f] !== '') o[f] = r[f]; return o; })]).filter(([, L]) => L.length);
+  S.planFile = { files: R.files, from, to, at: new Date().toISOString(), obs };
+}
 function genApplyAuto(opt) {
   const R = GEN.res; const before = JSON.stringify(S.prace); const curBefore = S.cur;
-  const tabs = genPlanTabs(R, opt.from, opt.to); if (!tabs.length) { toast('W tym okresie żaden kurs z pliku nie kursuje', 'warn'); return; }
-  const made = [], merged = [], removed = [], doneH = new Set();
+  const all = genPlanTabs(R, opt.from, opt.to); if (!all.length) { toast('W tym okresie żaden kurs z pliku nie kursuje', 'warn'); return; }
+  const removed = genDropEmptyFuture(all);
+  const tabs = genTabsNow(all), later = all.filter(t => !tabs.includes(t));
+  genStorePlan(R, later);
+  const made = [], merged = [], doneH = new Set();
   for (const t of tabs) {
     // puste miesiące założone automatycznie (bez wpisów taboru) w tym okresie – zastępuje je rozkład z pliku
     for (const q of S.prace.filter(q => q.auto === t.m && q.from <= t.to && q.to >= t.from && !Object.keys(q.cells || {}).length && !tabs.some(x => x.m === t.m && x.cal === q.cal))) { S.prace = S.prace.filter(z => z !== q); removed.push(q.name); }
@@ -10792,6 +10832,7 @@ function genApplyAuto(opt) {
     const tcal = ex && ex.cal === 'H' ? 'H' : t.cal;
     const dts = calDates(tcal, t.from, t.to); const Rf = { ...R, obs: new Map([...R.obs].map(([id, L]) => [id, L.filter(r => dts.some(d => runsOn(r, d)))]).filter(([, L]) => L.length)) };
     if (ex) {
+      delete ex.auto; delete ex.autoInfo; for (const ob of ex.obiegi) delete ob.prop; // po wczytaniu rozkładu – bez podpowiedzi pojazdów z poprzedniego miesiąca
       const cut = R.meta && R.meta.from;
       if (!Object.keys(ex.cells || {}).length && (!cut || cut <= ex.from)) { // arkusz bez wpisów (np. założony automatycznie) – cały w nowym rozkładzie
         const np = genNewPraca(R, { ...t, from: ex.from < t.from ? ex.from : t.from, to: ex.to > t.to ? ex.to : t.to, cal: ex.cal });
@@ -10802,7 +10843,8 @@ function genApplyAuto(opt) {
   S.prace.sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : (a.cal || '').localeCompare(b.cal || ''));
   const first = S.prace.find(q => q.name === (made[0] || merged[0])); if (first) S.cur = first.id;
   genAfterApply({ mode: 'new', quiet: true }, first || S.prace[0], before, curBefore);
-  toast(`Rozkład z pliku: ${made.length ? 'nowe zakładki – ' + made.join(', ') : ''}${merged.length ? (made.length ? ' · ' : '') + 'zaktualizowane – ' + merged.join(', ') : ''}${removed.length ? ' · zastąpione puste: ' + removed.join(', ') : ''} (Ctrl+Z cofa)`, 'ok');
+  if (later.length) try { const mm = ensureMonths(S); if (mm.length) MECH.invalidate(); } catch (e) {}
+  toast(`Rozkład z pliku: ${made.length ? 'nowe zakładki – ' + made.join(', ') : ''}${merged.length ? (made.length ? ' · ' : '') + 'zaktualizowane – ' + merged.join(', ') : ''}${removed.length ? ' · usunięte puste: ' + removed.join(', ') : ''}${later.length ? ` · kolejne miesiące (${[...new Set(later.map(t => MONTHS[+t.m.slice(5) - 1]))].join(', ')}) program założy sam z tego rozkładu w swoim czasie` : ''} (Ctrl+Z cofa)`, 'ok');
 }
 function genApply(opt) {
   const R = GEN.res; if (!R) return;
@@ -10902,6 +10944,19 @@ function genApplySelfFixes() {
   S.tab = 'p:' + p.id; logChange(`Generator: ${n} poprawek w „${p.name}”`); renderAll(); showView('grid'); toast(`Naniesiono ${n} poprawek (Ctrl+Z cofa)`, 'ok');
 }
 
+/* ---------- obiegi innych sekcji (Chojnice): wczytujemy tylko te, które dojeżdżają w rejon Gdyni (tur Chojnice – Hel) ---------- */
+const GEN_HOME = /gdyni|\bhel\b|w[łl]adys[łl]aw|wejherow|\breda\b|rumia|puck|jastarn/i;
+function genDropForeign(obs, log) {
+  const drop = [];
+  for (const [id, L] of obs) {
+    const own = L.map(r => String(r.mpu || '') + ' ' + String(r.dt || '')).join(' ');
+    if (!/chojnic/i.test(own) || /gdyni/i.test(L.map(r => r.mpu || '').join(' '))) continue; // obieg z Gdyni (punkt utrzymania Gdynia) zostaje zawsze
+    if (L.some(r => GEN_HOME.test(r.od || '') || GEN_HOME.test(r.do || ''))) { log.push({ lv: 'info', ob: id, nr: '', txt: 'obieg Chojnic dojeżdżający do Gdyni / na Hel – wczytany' }); continue; }
+    obs.delete(id); drop.push(id);
+  }
+  if (drop.length) log.push({ lv: 'info', ob: '', nr: '', txt: `Pominięte obiegi Chojnic (nie dojeżdżają do Gdyni): ${drop.join(', ')}` });
+  for (const L of obs.values()) for (const r of L) { delete r.mpu; delete r.dt; }
+}
 /* ---------- wgranie plików ---------- */
 const genBusy = t => { const o = document.getElementById('genOut'); if (o) o.innerHTML = `<div class="gbusy">⏳ ${esc(t)}</div>`; };
 async function genLoad(files) {
@@ -10922,6 +10977,7 @@ async function genLoad_(files) {
   genBusy('Sprawdzam i poprawiam kursy…'); await new Promise(r => setTimeout(r, 0));
   if (!all.length) { GEN.res = { files: names, obs: new Map(), log }; genRender(); toast('Nie znaleziono kursów w pliku', 'warn'); return; }
   const obs = genFixAndCheck(all, log);
+  genDropForeign(obs, log);
   GEN.res = { files: names, obs, log, meta };
   genRender();
 }
@@ -10967,7 +11023,7 @@ function genRender() {
     const auto = genPlanTabs(R, M.from || today, M.to || monLast(today.slice(0, 7)));
     const cal = h('select', { class: 'inp', onchange: () => { nm.disabled = cal.value === 'AUTO'; }, html: `<option value="AUTO" selected>Automatycznie wg pliku (zalecane)</option>` + Object.entries(CAL_LABEL).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('') });
     const autoInfo = h('div', { class: 'muted gauto' });
-    const upd = () => { const t = fr.value && to.value && to.value >= fr.value ? genPlanTabs(R, fr.value, to.value) : []; autoInfo.textContent = cal.value === 'AUTO' ? (t.length ? 'Powstaną zakładki: ' + t.map(x => x.name + ` (${plDate(x.from).slice(0, 5)}–${plDate(x.to).slice(0, 5)})`).join(', ') : 'W tym okresie żaden kurs z pliku nie kursuje') : ''; };
+    const upd = () => { const t = fr.value && to.value && to.value >= fr.value ? genPlanTabs(R, fr.value, to.value) : []; autoInfo.textContent = cal.value === 'AUTO' ? (t.length ? (() => { const now = genTabsNow(t), lat = t.filter(x => !now.includes(x)); return 'Rozkład wejdzie do: ' + now.map(x => x.name + ` (${plDate(x.from).slice(0, 5)}–${plDate(x.to).slice(0, 5)})`).join(', ') + (lat.length ? ` · kolejne miesiące (${[...new Set(lat.map(x => MONTHS[+x.m.slice(5) - 1]))].join(', ')}) program założy sam z tego rozkładu, 5 dni przed końcem miesiąca` : ''); })() : 'W tym okresie żaden kurs z pliku nie kursuje') : ''; };
     void auto;
     const tg = h('select', { class: 'inp', onchange: e => { target = e.target.value; show('diff'); }, html: S.prace.map(p => `<option value="${esc(p.id)}"${p.id === target ? ' selected' : ''}>${esc(p.name)}</option>`).join('') });
     const delC = h('input', { type: 'checkbox' }), addC = h('input', { type: 'checkbox', checked: true }), mulC = h('input', { type: 'checkbox', checked: true });
@@ -12600,6 +12656,14 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
+  { g: 'Nowości', t: 'Wczytanie planu obiegów – 1:1, bez dubli', ic: '📥', kw: 'import wczytaj plan obiegów rozkład dubel zdublowane chojnice tur hel styczeń luty marzec zakładki podpowiedzi',
+    s: ['Rozkład / import → wybierz plik z planem obiegów → <b>Nanieś</b>.',
+        'Każdy arkusz wchodzi tylko w swoje dni: „PKM D do 31.12” – grudzień (D), „PKM C do 27.12” – grudzień (C), „PKM od 01.01.27” – od stycznia. Pociąg nie pojawia się dwa razy.',
+        'Ukryte arkusze w pliku (stare plany) są pomijane.',
+        'Obiegi Chojnic <b>nie są wczytywane</b> – poza turem Chojnice – Hel (on dojeżdża do Gdyni).',
+        'Rozkład wchodzi do miesięcy, które już masz (i do bieżącego). Kolejne miesiące (np. styczeń, luty, marzec) program <b>założy sam</b> z tego rozkładu, 5 dni przed końcem miesiąca – nie tworzy ich od razu.',
+        'Puste zakładki przyszłych miesięcy z wcześniejszego wczytania są usuwane. Podpowiedzi pojazdów (szare numery z poprzedniego miesiąca) znikają po wczytaniu.',
+        'Twoje wpisy pojazdów, służby i maszyniści przy tych samych pociągach zostają. Ctrl+Z cofa całe wczytanie.'] },
 ];
 const TUTN = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/<[^>]+>/g, ' ');
 function tutOpen(start) {
