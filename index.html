@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="d1333f100975">
+<head><meta name="app-ver" content="6998fb8deeed">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1602,7 +1602,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 05:38</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 05:47</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -10735,7 +10735,7 @@ function genParseGrid(g) {
 }
 
 /* ---------- auto-poprawki + kontrola ---------- */
-function genFixAndCheck(rows, log) {
+function genFixAndCheck(rows, log, fromFile) {
   const dict = genStations(), series = genSeries(); const fix = (r, f, a, b) => { if (String(a ?? '') !== String(b ?? '')) log.push({ lv: 'fix', ob: r.ob, nr: r.nr, txt: `${GEN_LBL[f] || f}: „${a ?? ''}” → „${b}”` }); };
   // km z istniejących planów wg relacji
   const kmOf = new Map(); for (const p of S.prace) for (const ob of p.obiegi) for (const r of ob.rows) if (r.km) { kmOf.set(gkey(r.od) + '>' + gkey(r.do), r.km); kmOf.set(gkey(r.do) + '>' + gkey(r.od), r.km); }
@@ -10749,6 +10749,7 @@ function genFixAndCheck(rows, log) {
     for (const f of ['odj', 'prz']) { const raw = r[f]; v = genTime(raw); if (typeof raw === 'string' || raw === '') fix(r, f, raw, v); r[f] = v; }
     for (const f of ['od', 'do']) { v = genStationFix(r[f], dict); fix(r, f, r[f], v); r[f] = v; }
     v = genSeria(r.seria, series); fix(r, 'seria', r.seria, v); r.seria = v;
+    if (fromFile) { const n = parseInt(String(r.ile ?? '').trim(), 10); if (n >= 2 && n <= 6 && r.seria && !/[+\/\s,;&]|lub|albo/i.test(r.seria)) r.seria = Array(n).fill(r.seria).join('+'); } // zestawienie: „Liczba pojazdów” 2 × EN57 → EN57+EN57
     let km = typeof r.km === 'number' ? r.km : parseFloat(String(r.km ?? '').replace(',', '.'));
     if (!(km > 0)) { const k = kmOf.get(gkey(r.od) + '>' + gkey(r.do)); if (k) { log.push({ lv: 'fix', ob: r.ob, nr: r.nr, txt: `km uzupełnione z planu: ${Math.round(k * 10) / 10}` }); km = k; } }
     r.km = km > 0 ? km : 0;
@@ -10768,7 +10769,7 @@ function genFixAndCheck(rows, log) {
   const known = new Set(); try { for (const ob of curPraca().obiegi) for (let i = 1; i < ob.rows.length; i++) known.add(normNr(ob.rows[i - 1].nr) + '>' + normNr(ob.rows[i].nr)); } catch (e) {}
   const lvOf = (a, b) => known.has(normNr(a.nr) + '>' + normNr(b.nr)) ? 'info' : 'warn';
   for (const [id, L] of obs) {
-    fixTechSeria(L, (r, a, b) => log.push({ lv: 'fix', ob: id, nr: r.nr, txt: `seria przejazdu technicznego wg składu obiegu: „${a}” → „${b}”` }));
+    if (!fromFile) fixTechSeria(L, (r, a, b) => log.push({ lv: 'fix', ob: id, nr: r.nr, txt: `seria przejazdu technicznego wg składu obiegu: „${a}” → „${b}”` }));
     const seen = new Map();
     for (let i = L.length - 1; i >= 0; i--) { const k = [L[i].nr, L[i].odj, L[i].kurs, L[i].od, L[i].do, L[i].vf, L[i].vt, L[i].nx, L[i].vd].map(x => x ?? '').join('|'); if (seen.has(k)) { const keep = seen.get(k); if (L[i]._days) keep._days = { ...L[i]._days, ...(keep._days || {}) }; log.push({ lv: 'fix', ob: id, nr: L[i].nr, txt: 'usunięto zdublowany wiersz (wpisy pojazdów połączone)' }); L.splice(i, 1); } else seen.set(k, L[i]); }
     for (let i = 1; i < L.length; i++) {
@@ -10912,7 +10913,7 @@ function genApply(opt) {
     if (M.from && M.to && daysBetween(M.from, M.to) >= 27 && M.from <= p0.to && M.to >= p0.from) return genApplyAuto({ from: M.from, to: M.to, del: !!opt.del }); // plan na cały okres rozkładu (≥ 4 tygodnie), także gdy zaczyna się w środku miesiąca
     // plik obejmuje dalsze miesiące, których jeszcze nie ma – załóż je (kopia obiegów)
     // dalszych miesięcy NIE zakładamy – program zakłada je sam (5 dni przed końcem miesiąca); dodatek trafia do zakładek, które już są
-    const targets = opt.multi ? S.prace.filter(x => x.cal === p0.cal && x.to >= p0.from && (!M.from || x.to >= M.from) && (!M.to || x.from <= M.to)) : [p0];
+    const targets = (opt.multi || M.from) ? S.prace.filter(x => (x.cal === p0.cal || x.from <= p0.to && x.to >= p0.from || x.from > p0.to) && x.to >= p0.from && (!M.from || x.to >= M.from) && (!M.to || x.from <= M.to)) : [p0];
     if (!targets.includes(p0)) targets.unshift(p0);
     for (const tp of targets) { const dts = calDates(tp.cal, tp.from, tp.to); const Rf = { ...R, obs: new Map([...R.obs].map(([id, L]) => [id, L.filter(r => dts.some(d => runsOn(r, d)))]).filter(([, L]) => L.length)) }; genMergeInto(tp, Rf, opt); }
     p = p0; S.cur = p0.id;
@@ -10946,7 +10947,7 @@ function genMergeInto(p, R, opt) {
     }
     if (opt.del || opt.replace) for (const x of D.del) {
       const ob = p.obiegi.find(o => o.id === x.ob); if (!ob) continue;
-      if (cut && !(x.old.vf && x.old.vf >= cut)) { if (!x.old.vt || x.old.vt > cutPrev) x.old.vt = cutPrev; const C = p.cells[x.old.uid]; if (C) for (const d of Object.keys(C)) if (d >= cut) delete C[d]; continue; } // kursuje do dnia przed zmianą rozkładu
+      if (cut && !(x.old.vf && x.old.vf >= cut)) { if (!x.old.vt || x.old.vt > cutPrev) x.old.vt = cutPrev; const C = p.cells[x.old.uid]; if (C) { const nx = [...fresh].find(o => normNr(o.nr) && normNr(o.nr) === normNr(x.old.nr) && ob.rows.includes(o)) || [...fresh].find(o => normNr(o.nr) && normNr(o.nr) === normNr(x.old.nr)); if (nx) for (const d of Object.keys(C)) if (d >= cut) { const T = (p.cells[nx.uid] ||= {}); if (T[d] == null || T[d] === '') T[d] = C[d]; delete C[d]; } } continue; } /* wpisy od dnia zmiany przechodzą na ten sam pociąg w nowym rozkładzie; gdy go nie ma – zostają zachowane */ // kursuje do dnia przed zmianą rozkładu
       ob.rows = ob.rows.filter(r => r !== x.old); delete p.cells[x.old.uid];
     }
     if (opt.replace) p.obiegi = p.obiegi.filter(o => o.rows.length);
@@ -11013,14 +11014,14 @@ async function genLoad_(files) {
   GEN.skipped = [];
   for (const f of files) {
     try { const x = await genReadFile(f); names.push(f.name); const anyHdr = x.sheets.some(s => !s.noHdr); for (const sh of x.sheets) { { const okT = v => v instanceof Date || /\d{1,2}[:.]\d{2}/.test(String(v ?? '')); const n = sh.rows.length, good = sh.rows.filter(r => okT(r.odj) || okT(r.prz) || /\d{1,2}[:.]\d{2}/.test(String(r.od ?? '') + ' ' + String(r.do ?? ''))).length; if (!n || good < Math.max(1, n * 0.2)) { log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: pominięty (to nie jest tabela rozkładu: ${good}/${n} wierszy z godzinami)` }); continue; } }
-        if (anyHdr && sh.noHdr) { log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: pominięty (brak nagłówka rozkładu)` }); continue; } if (sh.meta && new Set(x.sheets.filter(z => z.meta && !z.noHdr).map(z => z.meta.from + z.meta.to)).size > 1) for (const r of sh.rows) if (!r.vf && !r.vt && !r.vd) { r.vf = sh.meta.from; r.vt = sh.meta.to; } // kilka arkuszy z różnymi okresami (Czerwiec, Lipiec…)
+        if (anyHdr && sh.noHdr) { log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: pominięty (brak nagłówka rozkładu)` }); continue; } if (sh.meta) for (const r of sh.rows) if (!r.vf && !r.vt && !r.vd) { r.vf = sh.meta.from; r.vt = sh.meta.to; } // kilka arkuszy z różnymi okresami (Czerwiec, Lipiec…)
         if (sh.meta) meta = meta ? { from: sh.meta.from < meta.from ? sh.meta.from : meta.from, to: sh.meta.to > meta.to ? sh.meta.to : meta.to } : { ...sh.meta }; all.push(...sh.rows); log.push({ lv: 'info', ob: '', nr: '', txt: `${f.name} › ${sh.name}: ${sh.rows.length} kursów${sh.headerRow ? ` (nagłówek w wierszu ${sh.headerRow})` : ''}${sh.days ? `, ${sh.days} kolumn dni` : ''}` }); } }
     catch (e) { log.push({ lv: 'err', ob: '', nr: '', txt: `${f.name}: ${e.message || e}` }); }
   }
   if (GEN.skipped.length) log.push({ lv: 'info', ob: '', nr: '', txt: 'Pominięte ukryte arkusze (stare plany): ' + GEN.skipped.join(', ') });
   genBusy('Sprawdzam i poprawiam kursy…'); await new Promise(r => setTimeout(r, 0));
   if (!all.length) { GEN.res = { files: names, obs: new Map(), log }; genRender(); toast('Nie znaleziono kursów w pliku', 'warn'); return; }
-  const obs = genFixAndCheck(all, log);
+  const obs = genFixAndCheck(all, log, true); // z pliku: treść 1:1 (bez przestawiania serii przejazdów technicznych)
   genDropForeign(obs, log);
   GEN.res = { files: names, obs, log, meta };
   genRender();
@@ -12181,6 +12182,10 @@ function prepState(s) {
     }
     s.tur1 = true; s._t = Date.now(); setTimeout(() => { try { save(); } catch (e) {} }, 0);
   }
+  if (!s.impFix2) { try { let n = 0; const comp = r => { const k = parseInt(String(r.ile ?? '').trim(), 10); if (k >= 2 && k <= 6 && r.seria && !/\+/.test(r.seria)) { r.seria = Array(k).fill(r.seria).join('+'); n++; } };
+      for (const p of s.prace || []) if (/Generator|dodatek:|z rozkładu/.test(p.source || '')) for (const ob of p.obiegi) ob.rows.forEach(comp);
+      if (s.planFile && s.planFile.obs) for (const [, L] of s.planFile.obs) L.forEach(comp);
+      if (n) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: `Zestawienia z planu obiegów (Liczba pojazdów): poprawiono ${n} kursów, np. EN57 → EN57+EN57` }); setTimeout(() => { try { save(); } catch (e) {} }, 300); } } catch (e) {} s.impFix2 = true; }
   if (!s.impFix1) { try { const r = repairImport1(s); if (r) { s._t = Date.now(); s._impFixMsg = r; setTimeout(() => { try { save(); toast('Naprawiono rozkład: ' + r, 'ok'); } catch (e) {} }, 300); } } catch (e) {} s.impFix1 = true; }
   s._newMonths = ensureMonths(s);
   if (s._newMonths.length) setTimeout(() => { try { save(); } catch (e) {} }, 0);
@@ -12701,6 +12706,12 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
+  { g: 'Nowości', t: 'Zestawienia pociągów z planu (np. EN57+EN57)', ic: '🚃', kw: 'zestawienie skład liczba pojazdów w obiegu dwa en57 sa136 seria plus podwójny',
+    s: ['Przy wczytaniu planu program czyta kolumnę <b>„Liczba pojazdów w obiegu”</b>.',
+        'Gdy jest 2, seria wpisuje się jako skład, np. <b>EN57+EN57</b> (obieg 803-30), a nie pojedyncze EN57. Tak samo w D i w C.',
+        'Gdy jest 1 – zostaje jedna seria, tak jak w pliku.',
+        'Plan wczytany wcześniej, bez zestawień, program <b>poprawi sam</b> przy pierwszym otwarciu – nic nie musisz robić.',
+        'Dodatki do planu też trafiają we właściwe dni w D i w C, a kursy kończą się dokładnie w dniu podanym w pliku.'] },
   { g: 'Nowości', t: 'Wczytanie planu obiegów – 1:1, bez dubli', ic: '📥', kw: 'import wczytaj plan obiegów rozkład dubel zdublowane chojnice tur hel styczeń luty marzec zakładki podpowiedzi',
     s: ['Rozkład / import → wybierz plik z planem obiegów → <b>Nanieś</b>.',
         'Każdy arkusz wchodzi tylko w swoje dni: „PKM D do 31.12” – grudzień (D), „PKM C do 27.12” – grudzień (C), „PKM od 01.01.27” – od stycznia. Pociąg nie pojawia się dwa razy.',
