@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="6aa37ca369a0">
+<head><meta name="app-ver" content="902c2f718ab1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1604,7 +1604,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:16</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:26</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6022,7 +6022,7 @@ function rowStillRuns(r, from, to) {
 }
 /* nowy miesiąc z wczytanego rozkładu (S.planFile) zamiast kopii poprzedniego – służby i maszyniści przechodzą po numerze pociągu */
 function planFillMonth(s, np, cal, m) {
-  const P = s.planFile; if (!P || !P.obs || P.from > monLast(m) || P.to < `${m}-01`) return false;
+  const P = (s.planFileCal && s.planFileCal[cal] && s.planFileCal[cal].to >= `${m}-01` && s.planFileCal[cal]) || s.planFile; if (!P || !P.obs || P.from > monLast(m) || P.to < `${m}-01`) return false;
   const dates = calDates(cal, np.from, np.to), nn = x => String(x || '').replace(/\D/g, '');
   const crew = new Map(); for (const ob of np.obiegi) for (const r of ob.rows) if (r.sl && nn(r.nr)) crew.set(nn(r.nr), r);
   const obiegi = [];
@@ -10874,7 +10874,8 @@ function genDropEmptyFuture(tabs) {
   return out;
 }
 // rozkład na dalsze miesiące – zapamiętany; Praca na kolejny miesiąc zakłada się z niego (5 dni przed końcem miesiąca, jak zawsze)
-function genStorePlan(R, later) {
+function genStorePlan(R, later, only) {
+  if (only) { later = later.filter(t => t.cal === only); if (!later.length) return; const from = later[0].from, to = later[later.length - 1].to; const obs = [...R.obs].map(([id, L]) => [id, L.filter(r => !r.vt || r.vt >= from).map(r => { const o = {}; for (const f of GEN_FIELDS) if (r[f] != null && r[f] !== '') o[f] = r[f]; return o; })]).filter(([, L]) => L.length); S.planFileCal = { ...(S.planFileCal || {}), [only]: { files: R.files, from, to, at: new Date().toISOString(), obs } }; return; } // „tylko D / tylko C” – plan na dalsze miesiące tylko dla tego kalendarza
   if (!later.length) { if (S.planFile && S.planFile.to < todayIso()) delete S.planFile; return; }
   const from = later[0].from, to = later[later.length - 1].to;
   const obs = [...R.obs].map(([id, L]) => [id, L.filter(r => !r.vt || r.vt >= from).map(r => { const o = {}; for (const f of GEN_FIELDS) if (r[f] != null && r[f] !== '') o[f] = r[f]; return o; })]).filter(([, L]) => L.length);
@@ -10882,15 +10883,16 @@ function genStorePlan(R, later) {
 }
 function genApplyAuto(opt) {
   const R = GEN.res; const before = JSON.stringify(S.prace); const curBefore = S.cur;
-  const all = genPlanTabs(R, opt.from, opt.to); if (!all.length) { toast('W tym okresie żaden kurs z pliku nie kursuje', 'warn'); return; }
+  const all0 = genPlanTabs(R, opt.from, opt.to), only = opt.only === 'D' || opt.only === 'C' ? opt.only : null; const all = only ? all0.filter(t => t.cal === only) : all0; if (!all.length) { if (only) { toast(`W pliku nie ma kursów kalendarza ${only} w tym okresie`, 'warn'); return; } toast('W tym okresie żaden kurs z pliku nie kursuje', 'warn'); return; }
   const removed = genDropEmptyFuture(all);
   const tabs = genTabsNow(all), later = all.filter(t => !tabs.includes(t));
-  genStorePlan(R, later);
+  genStorePlan(R, later, only); if (!only && S.planFileCal) delete S.planFileCal;
   const made = [], merged = [], doneH = new Set();
   for (const t of tabs) {
     // puste miesiące założone automatycznie (bez wpisów taboru) w tym okresie – zastępuje je rozkład z pliku
     for (const q of S.prace.filter(q => q.auto === t.m && q.from <= t.to && q.to >= t.from && !Object.keys(q.cells || {}).length && !tabs.some(x => x.m === t.m && x.cal === q.cal))) { S.prace = S.prace.filter(z => z !== q); removed.push(q.name); }
     const ex = S.prace.find(q => (q.cal === t.cal || q.cal === 'H') && q.from <= t.to && q.to >= t.from && q.from.slice(0, 7) === t.m);
+    if (only && ex && ex.cal !== only) continue; // „tylko D / tylko C” – inne zakładki zostają bez zmian
     if (ex && ex.cal === 'H' && t.cal !== 'H') { if (doneH.has(ex)) continue; doneH.add(ex); } // arkusz „codziennie” – plik D i C nanosimy raz, razem
     const tcal = ex && ex.cal === 'H' ? 'H' : t.cal;
     const dts = calDates(tcal, t.from, t.to); const Rf = { ...R, obs: new Map([...R.obs].map(([id, L]) => [id, L.filter(r => dts.some(d => runsOn(r, d)))]).filter(([, L]) => L.length)) };
@@ -10926,12 +10928,13 @@ function genApply(opt) {
     const p0 = S.prace.find(x => x.id === opt.target); if (!p0) return;
     const M = R.meta || {};
     // pełny plan obiegów (okres pliku obejmuje całą zakładkę) – zawsze ta sama droga co „Automatycznie wg pliku”: 1:1, bez dubli, bez zakładania dalszych miesięcy
-    if (M.from && M.to && daysBetween(M.from, M.to) >= 27 && M.from <= p0.to && M.to >= p0.from) return genApplyAuto({ from: M.from, to: M.to, del: !!opt.del }); // plan na cały okres rozkładu (≥ 4 tygodnie), także gdy zaczyna się w środku miesiąca
+    if (M.from && M.to && daysBetween(M.from, M.to) >= 27 && M.from <= p0.to && M.to >= p0.from) return genApplyAuto({ from: M.from, to: M.to, del: !!opt.del, only: opt.only }); // plan na cały okres rozkładu (≥ 4 tygodnie), także gdy zaczyna się w środku miesiąca
     // plik obejmuje dalsze miesiące, których jeszcze nie ma – załóż je (kopia obiegów)
     // dalszych miesięcy NIE zakładamy – program zakłada je sam (5 dni przed końcem miesiąca); dodatek trafia do zakładek, które już są
     const targets = (opt.multi || M.from) ? S.prace.filter(x => (x.cal === p0.cal || x.from <= p0.to && x.to >= p0.from || x.from > p0.to) && x.to >= p0.from && (!M.from || x.to >= M.from) && (!M.to || x.from <= M.to)) : [p0];
     if (!targets.includes(p0)) targets.unshift(p0);
-    for (const tp of targets) { const dts = calDates(tp.cal, tp.from, tp.to); const Rf = { ...R, obs: new Map([...R.obs].map(([id, L]) => [id, L.filter(r => dts.some(d => runsOn(r, d)))]).filter(([, L]) => L.length)) }; genMergeInto(tp, Rf, opt); }
+    if (opt.only && !targets.some(x => x.cal === opt.only)) { toast(`Wybrana Praca nie jest z kalendarza ${opt.only} – wybierz zakładkę (${opt.only}) albo „wszystko”`, 'warn'); return; }
+    for (const tp of targets.filter(x => !opt.only || x.cal === opt.only)) { const dts = calDates(tp.cal, tp.from, tp.to); const Rf = { ...R, obs: new Map([...R.obs].map(([id, L]) => [id, L.filter(r => dts.some(d => runsOn(r, d)))]).filter(([, L]) => L.length)) }; genMergeInto(tp, Rf, opt); }
     p = p0; S.cur = p0.id;
   }
   genAfterApply(opt, p, before, curBefore);
@@ -11089,16 +11092,18 @@ function genRender() {
     const upd = () => { const t = fr.value && to.value && to.value >= fr.value ? genPlanTabs(R, fr.value, to.value) : []; autoInfo.textContent = cal.value === 'AUTO' ? (t.length ? (() => { const now = genTabsNow(t), lat = t.filter(x => !now.includes(x)); return 'Rozkład wejdzie do: ' + now.map(x => x.name + ` (${plDate(x.from).slice(0, 5)}–${plDate(x.to).slice(0, 5)})`).join(', ') + (lat.length ? ` · kolejne miesiące (${[...new Set(lat.map(x => MONTHS[+x.m.slice(5) - 1]))].join(', ')}) program założy sam z tego rozkładu, 5 dni przed końcem miesiąca` : ''); })() : 'W tym okresie żaden kurs z pliku nie kursuje') : ''; };
     void auto;
     const tg = h('select', { class: 'inp', onchange: e => { target = e.target.value; show('diff'); }, html: S.prace.map(p => `<option value="${esc(p.id)}"${p.id === target ? ' selected' : ''}>${esc(p.name)}</option>`).join('') });
+    const onlyS = h('select', { class: 'inp', title: 'Które zakładki ma zmienić wczytany plik', html: '<option value="">wszystko (D i C)</option><option value="D">tylko D (dni robocze)</option><option value="C">tylko C (soboty, niedziele, święta)</option>' }); GEN.only = ''; onlyS.addEventListener('change', () => { GEN.only = onlyS.value; });
     const delC = h('input', { type: 'checkbox' }), addC = h('input', { type: 'checkbox', checked: true }), mulC = h('input', { type: 'checkbox', checked: true });
     act.append(
+      h('div', { class: 'gmode gonly' }, h('label', { class: 'ufield' }, h('span', {}, '📅 Wczytaj do'), onlyS), h('span', { class: 'muted' }, ' wszystko albo tylko D / tylko C – pozostałe zakładki zostają bez zmian (dotyczy ① i ②)')),
       h('div', { class: 'gmode' }, h('h4', {}, '① Dodatek do istniejącej Pracy'), h('p', { class: 'muted' }, 'Zmienia godziny, relacje i serie wg pliku; dodaje nowe kursy (z ciągłością służby), zachowuje tabor w dniach, służby, maszynistów i formatowanie.'),
         h('label', { class: 'ufield' }, h('span', {}, 'Praca'), tg),
         h('label', { class: 'gchk' }, delC, ' usuń kursy nieobecne w pliku (tylko w obiegach z pliku)'), h('label', { class: 'gchk' }, addC, ' dodaj nowe obiegi z pliku'),
         h('label', { class: 'gchk' }, mulC, ' nanieś też na kolejne miesiące tego kalendarza (i załóż brakujące wg dat w pliku)'),
-        h('button', { class: 'btn pri', onclick: async () => { if (cnt('err') && !(await uiConfirm(`Plik ma ${cnt('err')} błędów (zob. zakładkę). Nanieść mimo to?`))) return; genApply({ mode: 'merge', target, del: delC.checked, addOb: addC.checked, multi: mulC.checked }); } }, '✔ Nanieś dodatek')),
+        h('button', { class: 'btn pri', onclick: async () => { if (cnt('err') && !(await uiConfirm(`Plik ma ${cnt('err')} błędów (zob. zakładkę). Nanieść mimo to?`))) return; genApply({ mode: 'merge', target, del: delC.checked, addOb: addC.checked, multi: mulC.checked, only: GEN.only }); } }, '✔ Nanieś dodatek')),
       h('div', { class: 'gmode' }, h('h4', {}, '② Nowe zakładki z pliku (np. nowy rozkład, sezon)'), h('p', { class: 'muted' }, 'Program sam odczyta z pliku dni i okresy kursowania: gdy wszystkie pociągi jeżdżą codziennie – jedna zakładka na miesiąc, gdy osobno dni robocze i weekendy – zakładki (D) i (C); okres dłuższy niż miesiąc – zakładki na każdy miesiąc. Kursy jeżdżące tylko w części okresu (np. od 20.06, sezon do 24.06) mają X w pozostałe dni. Istniejące zakładki tego miesiąca są aktualizowane (tabor, służby i maszyniści zostają), puste zakładki założone automatycznie są zastępowane.'),
         h('label', { class: 'ufield' }, h('span', {}, 'Nazwa'), nm), h('label', { class: 'ufield' }, h('span', {}, 'Od – do'), h('span', {}, fr, ' – ', to)), h('label', { class: 'ufield' }, h('span', {}, 'Kalendarz'), cal), autoInfo,
-        h('button', { class: 'btn', onclick: async () => { if (!fr.value || !to.value || to.value < fr.value) { toast('Podaj poprawny zakres dat', 'warn'); return; } if (cnt('err') && !(await uiConfirm(`Plik ma ${cnt('err')} błędów. Utworzyć mimo to?`))) return; genApply({ mode: 'new', name: nm.value.trim() || 'Nowa Praca', from: fr.value, to: to.value, cal: cal.value }); } }, '＋ Utwórz zakładki z pliku')));
+        h('button', { class: 'btn', onclick: async () => { if (!fr.value || !to.value || to.value < fr.value) { toast('Podaj poprawny zakres dat', 'warn'); return; } if (cnt('err') && !(await uiConfirm(`Plik ma ${cnt('err')} błędów. Utworzyć mimo to?`))) return; genApply({ mode: 'new', name: nm.value.trim() || 'Nowa Praca', from: fr.value, to: to.value, cal: cal.value, only: GEN.only }); } }, '＋ Utwórz zakładki z pliku')));
     nm.disabled = true; [fr, to, cal].forEach(x => x.addEventListener('change', upd)); upd();
   }
   host.append(act, tabs, body); show(R.self ? 'fix' : 'diff');
@@ -12723,6 +12728,8 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
+  { g: 'Nowości', t: 'Wczytaj rozkład tylko do D albo tylko do C', ic: '📅', kw: 'wczytaj rozkład import plan obiegów tylko d tylko c dni robocze soboty niedziele święta przełącznik',
+    s: ['Rozkład → przeciągnij plik planu. Na górze podglądu jest pole <b>📅 Wczytaj do</b>.', '<b>wszystko (D i C)</b> – jak dotąd, rozkład wchodzi do wszystkich zakładek.', '<b>tylko D</b> albo <b>tylko C</b> – zmieni się tylko ta zakładka (np. same godziny w C). Druga zostaje bez zmian.', 'Kolejne miesiące tego kalendarza program też założy z tego pliku. Przed wczytaniem robi się kopia – Ctrl+Z cofa.'] },
   { g: 'Nowości', t: 'Skróty Excela we wszystkich zakładkach (Ctrl+R, Ctrl+strzałka, Ctrl+−)', ic: '⌨️', kw: 'skróty excel ctrl+r wypełnij w prawo ctrl+strzałka skok koniec danych ctrl+minus usuń wiersz ctrl+plus wstaw wiersz ctrl+insert oznaczenia paliwo sytuacja liczniki',
     s: ['Działa w Paliwie, PK+PH, Sytuacji, Licznikach, Oznaczeniach i Parametrach – tak jak w Excelu.', '<b>Ctrl+R</b> – wypełnij w prawo: zaznacz kilka komórek w wierszu, pierwsza wartość skopiuje się w prawo (Ctrl+D – w dół).', '<b>Ctrl+strzałka</b> – skok do końca wypełnionych komórek, a potem do następnej wypełnionej (Ctrl+Shift+strzałka zaznacza po drodze).', '<b>Ctrl+Insert</b> albo <b>Ctrl++</b> – wstaw wiersz (Paliwo, Oznaczenia SA, Parametry taboru; w Sytuacji i Licznikach otwiera okienko „Dodaj pojazd”). <b>Ctrl+−</b> albo Ctrl+Del – usuń wiersz. Ctrl+Z cofa.'] },
   { g: 'Nowości', t: 'PALIWO: wiersze jak w Excelu (wstaw, usuń kilka naraz)', ic: '⛽', kw: 'paliwo usuń wiersz wstaw wiersz kilka wierszy nazwisko wyczyść ctrl+del ctrl+insert',
