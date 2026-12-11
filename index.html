@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="edecfab4c780">
+<head><meta name="app-ver" content="c02325ae73b6">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1139,6 +1139,9 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 
 /* ZNAK WODNY na wydruku – ZAWSZE dokładnie na środku kartki, każda zakładka, każdy miesiąc */
 @media print{body::before{content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:50!important;pointer-events:none!important;background:var(--wm, none) center center/60% auto no-repeat!important;opacity:.08!important;mix-blend-mode:multiply;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* Sytuacja / Liczniki: seria i numer ZAWSZE czarne – także pojazd z Chojnic dopisany do Gdyni (kolor ręczny nadal działa) */
+.grid.ss tr.pkr.syr.loc-CH td.vid:not(.fmtc),.grid.ss tr.pkr.syr td.vid:not(.fmtc){color:#000!important;-webkit-text-fill-color:#000}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -9005,7 +9008,7 @@ async function sytuExportOrig(m, only) {
         const v = k => sytuGet(d, r, k); const num = r.id.replace(/^.*-/, '');
         const x = ws.addRow([r.lp, sytuSer(r.id), /^\d+$/.test(num) ? +num : num, v('pd'), v('pg'), v('p2'), v('puc'), v('pr'), v('pol'), v('uw')]);
         x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.font = { name: 'Calibri', size: i === 10 ? 20 : 22, bold: i !== 1 && i !== 9 }; c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i >= 8 }; fmtCellX(c, `s|SYTU ${d}|${r.id}|${['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'][i - 1]}`); }); x.height = 34;
-        if (!x.getCell(2).font || !x.getCell(2).font.color) x.getCell(2).font = x.getCell(3).font = { ...x.getCell(2).font, bold: true, ...(MECH.avail(r.id, d) === 'CH' ? { color: { argb: 'FFD4001A' } } : {}) };
+        if (!x.getCell(2).font || !x.getCell(2).font.color) x.getCell(2).font = x.getCell(3).font = { ...x.getCell(2).font, bold: true,  };
       }
       ws.views = [{ state: 'frozen', ySplit: 4 }]; ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, horizontalCentered: true, margins: { left: 0.2, right: 0.2, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }; ws.pageSetup.printTitlesRow = '2:4';
     }
@@ -9030,7 +9033,7 @@ function sytuPrintHtml(kind, d) {
     for (const r of lkRows(d)) {
       if (r.lbl) { body += `<tr class="lbl"><td colspan="7">${E(r.lbl)}</td></tr>`; continue; }
       const g = k => lkGet(d, r, k); const n = k => /^\d+$/.test(g(k)) ? NF0.format(+g(k)) : E(g(k));
-      const fk = k => `s|${fn}|${r.id}|${k}`; const ch = MECH.avail(r.id, d) === 'CH' ? 'color:#d4001a;' : '';
+      const fk = k => `s|${fn}|${r.id}|${k}`; const ch = ''; /* Sytuacja: numer i seria zawsze czarne (także pojazd z Chojnic dopisany do Gdyni) */
       body += `<tr><td class="c"${st(fk('lp'))}>${E(lkGet(d, r, 'lp') || (lkIsClr(d, r, 'lp') ? '' : lkIdDef(r, 'lp')))}</td><td class="c b"${st(fk('veh'), ch)}>${E(lkGet(d, r, 'veh') || (lkIsClr(d, r, 'veh') ? '' : lkIdDef(r, 'veh')))}</td><td class="c"${st(fk('pol'))}>${E(g('pol'))}</td><td class="r"${st(fk('km'))}>${n('km')}</td>` +
         ['ma', 'mb'].map(k => lkNoMg(r, k) && !g(k) ? '<td class="na"></td>' : `<td class="r"${st(fk(k))}>${n(k)}</td>`).join('') + `<td${st(fk('uw'))}>${E(g('uw'))}</td></tr>`;
     }
@@ -9043,7 +9046,7 @@ function sytuPrintHtml(kind, d) {
     for (const r of sytuRows(d)) {
       if (r.lbl) { body += `<tr class="lbl"><td colspan="10">${E(r.lbl)}</td></tr>`; g = r.grp; continue; }
       if (r.hala) { body += `<tr><td class="c">${r.n}</td><td colspan="9">${E(SYTU_F.map(k => sytuGet(d, r, k)).filter(Boolean).join(' · '))}</td></tr>`; continue; }
-      const fk = k => `s|${fn}|${r.id}|${k}`; const ch = MECH.avail(r.id, d) === 'CH' ? 'color:#d4001a;' : '';
+      const fk = k => `s|${fn}|${r.id}|${k}`; const ch = ''; /* Sytuacja: numer i seria zawsze czarne (także pojazd z Chojnic dopisany do Gdyni) */
       body += `<tr><td class="c"${st(fk('lp'))}>${E(sytuGet(d, r, 'lp') || (syIsClr(d, r, 'lp') ? '' : syIdDef(r, 'lp')))}</td><td class="c b"${st(fk('ser'), ch)}>${E(sytuGet(d, r, 'ser') || (syIsClr(d, r, 'ser') ? '' : syIdDef(r, 'ser')))}</td><td class="c b"${st(fk('nr'), ch)}>${E(sytuGet(d, r, 'nr') || (syIsClr(d, r, 'nr') ? '' : syIdDef(r, 'nr')))}</td>` +
         ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'].map(k => `<td class="${k === 'uw' || k === 'pr' ? 'w' : 'c'}"${st(fk(k))}>${E(sytuGet(d, r, k))}</td>`).join('') + '</tr>';
     }
@@ -9073,7 +9076,7 @@ function fit(){
   var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows);
   var gaps=rows.filter(function(r){return r.className==='gap'}).length,n=rows.length-gaps;
   var used=pg.querySelector('h1').offsetHeight+pg.querySelector('thead').offsetHeight+pg.querySelector('.foot').offsetHeight+3*MM;
-  var avail=276*MM-used,rh=Math.max(3.6*MM,Math.min(6.2*MM,(avail-gaps*1.6*MM)/n));
+  var avail=276*MM-used,rh=Math.max(2.6*MM,Math.min(6.2*MM,(avail-gaps*1.6*MM)/n));
   document.documentElement.style.setProperty('--rh',rh.toFixed(2)+'px');
   rows.forEach(function(r){if(r.className==='gap')return;[].forEach.call(r.cells,function(td){
     var x=td.firstChild;if(!x||x.className!=='x'){x=document.createElement('div');x.className='x';var sp=document.createElement('span');while(td.firstChild)sp.appendChild(td.firstChild);x.appendChild(sp);td.appendChild(x);}
@@ -9081,7 +9084,8 @@ function fit(){
     for(var i=0;i<14&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.92;sp.style.fontSize=fs.toFixed(2)+'px';}
   });});
 }
-fit();window.addEventListener('beforeprint',fit);})();<\/script></body></html>`;
+function one(){var p=document.getElementById('pg');p.style.zoom='';p.style.transform='';var H=283*MM,h=p.scrollHeight;if(h>H){var z=H/h;if(z>=0.55)p.style.zoom=z.toFixed(4);}}
+fit();one();window.addEventListener('beforeprint',function(){fit();one();});})();<\/script></body></html>`;
 }
 function sytuPrint(kind, d) {
   if (!d) return; if (curTabKey() !== kind + ':' + d) { openTab(kind + ':' + d); }
@@ -9169,8 +9173,8 @@ function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody')
  rows.forEach(function(r){r.style.height=rh.toFixed(2)+'px';[].forEach.call(r.cells,function(td){var x=td.firstChild,sp=x.firstChild,fs=parseFloat(td.dataset.fs)*f;td.style.height=rh.toFixed(2)+'px';x.style.height=(rh-1).toFixed(2)+'px';sp.style.fontSize=fs.toFixed(2)+'px';
   for(var i=0;i<16&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.92;sp.style.fontSize=fs.toFixed(2)+'px';}});});
 }
-fit();var pg0=document.getElementById('pg'),H0=283*MM;if(pg0.scrollHeight>H0){pg0.style.transform='scale('+(H0/pg0.scrollHeight).toFixed(4)+')';pg0.style.transformOrigin='top center';}
-window.addEventListener('beforeprint',fit);})();<\/script></body></html>`;
+function one(){var p=document.getElementById('pg');p.style.zoom='';p.style.transform='';var H=283*MM,h=p.scrollHeight;if(h>H){var z=H/h;if(z>=0.55)p.style.zoom=z.toFixed(4);}}
+fit();one();window.addEventListener('beforeprint',function(){fit();one();});})();<\/script></body></html>`;
 }
 
 /* ====================== ARKUSZE: dodatkowe funkcje jak w Excelu ======================
@@ -12486,6 +12490,11 @@ const TUT = [
     s: ['Znak wodny (herb) jest zawsze na środku tabeli Sytuacji taborowej – na ekranie, na wydruku A4, w PDF i w Excelu.',
       'W Excelu to przezroczysty obrazek na środku tabeli, więc <b>drukuje się</b>, a linie i tekst są pod nim widoczne.',
       'Działa w <b>każdej zakładce i każdym miesiącu</b>: Praca D i C, PALIWO, PK+PH, Sytuacja taborowa, Liczniki, Oznaczenia SA, Parametry taboru. Zawsze <b>dokładnie na środku</b>.'] },
+  { g: 'Nowości', t: 'Sytuacja zawsze na jednej kartce', ic: '📄', kw: 'jedna kartka strona wydruk zmniejsza ściska nowe pojazdy chojnice przepisane',
+    s: ['Gdy dopisujesz nowe pojazdy (np. przepisane z Chojnic do Gdyni), wydruk Sytuacji <b>sam się zmniejsza</b>, żeby wszystko zmieściło się na <b>jednej kartce A4</b>.',
+      'Dopiero gdy pojazdów byłoby tak dużo, że tekst stałby się nieczytelny, wydruk przechodzi na drugą kartkę. Excel też drukuje się na jednej stronie.'] },
+  { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
+    s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
 ];
 const TUTN = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/<[^>]+>/g, ' ');
 function tutOpen(start) {
