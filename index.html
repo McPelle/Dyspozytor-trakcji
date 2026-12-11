@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="4049ae1290ba">
+<head><meta name="app-ver" content="9cffa9fe8628">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1604,7 +1604,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:36</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:58</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -9302,7 +9302,7 @@ function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody')
  rows.forEach(function(r){r.style.breakBefore='';r.style.pageBreakBefore='';});SPLIT=0;
  var q=fitL(rows,avail),hz=rows.filter(function(r){return /\\bhz\\b/.test(r.className);});
  /* za ciasno na jednej kartce → I, II i III RZUT – HALA przechodzą na drugą kartkę, pojazdy zostają większe na pierwszej */
- if(SY&&hz.length&&MODE!=='one'&&(MODE==='split'||(MODE===''&&q<0.85))){var vs=rows.filter(function(r){return !/\\bhz\\b/.test(r.className);});var q2=fitL(vs,avail);if(MODE==='split'||q2>q+0.05){lay(hz,rh0,f0);hz[0].style.breakBefore='page';hz[0].style.pageBreakBefore='always';SPLIT=1;}else fitL(rows,avail);}
+ if(SY&&hz.length&&MODE==='split'){var vs=rows.filter(function(r){return !/\\bhz\\b/.test(r.className);});var q2=fitL(vs,avail);if(MODE==='split'||q2>q+0.05){lay(hz,rh0,f0);hz[0].style.breakBefore='page';hz[0].style.pageBreakBefore='always';SPLIT=1;}else fitL(rows,avail);}
 }
 var SPLIT=0;function one(){var p=document.getElementById('pg');p.style.zoom='';p.style.transform='';if(SPLIT)return;var H=283*MM,h=p.scrollHeight;if(h>H){var z=H/h;if(z>=0.55)p.style.zoom=z.toFixed(4);}}
 fit();one();window.addEventListener('beforeprint',function(){fit();one();});})();<\/script></body></html>`;
@@ -9525,6 +9525,24 @@ function xlTight(ws) {
       let lines = 1; if (t) lines = t.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(tw(l, f) / Math.max(20, colPx - 10))), 0); h = Math.max(h, lines * sz * 1.28 + 6); }
     if (h) row.height = Math.round(Math.max(h, 15)); }
 }
+/* Sytuacja do Excela – wydruk z Excela na CAŁĄ szerokość kartki A4 (jak wydruk z programu): jeśli tabela jest za wysoka względem kartki,
+   litery zmniejszają się równo (wszystkie komórki), a wiersze dostają dopasowaną wysokość – kolumny bez zmian, treść 1:1 */
+function xlFitA4(ws) {
+  const cv = xlTight.cv || (xlTight.cv = document.createElement('canvas')); const cx = cv.getContext('2d');
+  const tw = (t, f, sz) => { cx.font = `${f && f.italic ? 'italic ' : ''}${f && f.bold ? '700 ' : ''}${sz}pt "${(f && f.name) || 'Calibri'}", Calibri, Carlito, Arial`; return cx.measureText(t).width; };
+  const txt = c => { const v = c.value; if (v == null) return ''; if (typeof v === 'object' && v.richText) return v.richText.map(x => x.text).join(''); if (v instanceof Date) return '00.00.0000'; return String(v); };
+  const N = ws.columnCount, R = ws.rowCount; const span = {}; for (const m of ((ws.model && ws.model.merges) || [])) { const [a, b] = m.split(':'); const ca = ws.getCell(a), cb = ws.getCell(b); span[ca.row + ':' + ca.col] = cb.col; }
+  const WR = []; let Wpx = 0; for (let c = 1; c <= N; c++) { WR[c] = (ws.getColumn(c).width || 9) * 7; Wpx += WR[c]; }
+  const M = (ws.pageSetup && ws.pageSetup.margins) || {}; const ratio = (11.69 - (M.top || 0.3) - (M.bottom || 0.3)) / (8.27 - (M.left || 0.25) - (M.right || 0.25));
+  const cells = []; for (let r = 1; r <= R; r++) for (let c = 1; c <= N; c++) { const cell = ws.getCell(r, c); if (cell.isMerged && cell.master !== cell) continue; const t = txt(cell); if (!t) continue; const rt = cell.value && cell.value.richText; const f = rt ? (rt.map(x => x.font || {}).sort((x, y) => (y.size || 0) - (x.size || 0))[0] || {}) : (cell.font || {}); let colPx = WR[c]; const e = span[r + ':' + c]; if (e) { colPx = 0; for (let k = c; k <= e; k++) colPx += WR[k]; } cells.push({ r, t, f, sz: f.size || 11, colPx }); }
+  const heights = k => { const H = Array(R + 1).fill(0); for (const x of cells) { const sz = x.sz * k; const lines = x.t.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(tw(l, x.f, sz) / Math.max(20, x.colPx - 10))), 0); H[x.r] = Math.max(H[x.r], lines * sz * 1.28 + 4); } for (let r = 1; r <= R; r++) H[r] = Math.max(H[r] || 0, 15 * k, 8); return H; };
+  const tot = H => H.reduce((a, b) => a + b, 0), lim = Wpx * 0.75 * ratio; /* pt */
+  if (tot(heights(1)) <= lim) return 1; /* mieści się – bez zmian */
+  let lo = 0.25, hi = 1; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (tot(heights(mid)) <= lim) lo = mid; else hi = mid; }
+  const k = lo, H = heights(k); const sc = f => f && f.size ? { ...f, size: Math.max(4, Math.round(f.size * k * 2) / 2) } : f;
+  for (let r = 1; r <= R; r++) { for (let c = 1; c <= N; c++) { const cell = ws.getCell(r, c); if (cell.isMerged && cell.master !== cell) continue; if (cell.font) cell.font = sc(cell.font); if (cell.value && cell.value.richText) cell.value = { richText: cell.value.richText.map(x => ({ ...x, font: sc(x.font) })) }; } ws.getRow(r).height = Math.round(H[r] * 10) / 10; }
+  return k;
+}
 /* czcionka 1:1 z programu do Excela: krój (nazwa jak w Excelu), rozmiar = rozmiar z programu (jak na wstążce), pogrubienie, kursywa */
 const XL_FAM = { carlito: 'Calibri', calibri: 'Calibri', inter: 'Segoe UI', 'system-ui': 'Segoe UI', '-apple-system': 'Segoe UI', 'sans-serif': 'Segoe UI', 'liberation sans': 'Arial', arimo: 'Arial', 'liberation serif': 'Times New Roman', tinos: 'Times New Roman', serif: 'Times New Roman', 'liberation mono': 'Consolas', monospace: 'Consolas', 'dejavu sans': 'Segoe UI' };
 function xlFam(ff) { const f = String(ff || '').split(',')[0].replace(/["']/g, '').trim(); return XL_FAM[f.toLowerCase()] || f || 'Calibri'; }
@@ -9609,6 +9627,7 @@ async function sytuExport(m, only) {
       } catch (e) { }
       if (kind === 'y') try { for (let cc = 1; cc <= ws.columnCount; cc++) { const c = ws.getCell(2, cc); if (c.font) c.font = { ...c.font, size: 22, bold: true }; } const t1 = ws.getCell(1, 1); if (t1.value && t1.value.richText) t1.value = { richText: t1.value.richText.map(x => ({ ...x, font: { ...(x.font || {}), size: 22 } })) }; if (t1.font) t1.font = { ...t1.font, size: 22 }; } catch (e) { } /* nagłówki i tytuł = rozmiar pasków grup (22) */
       try { xlTight(ws); } catch (e) { } /* kolumny i wiersze dopasowane do tekstu – wydruk z Excela wygląda jak wydruk z programu */
+      if (kind === 'y' && (S.sytu[d] || {})._prn !== 'split') try { xlFitA4(ws); } catch (e) { } /* jedna kartka A4 na całą szerokość – pojazdy i hala razem */
       if (kind === 'y' && (S.sytu[d] || {})._prn === 'split') try { for (let rr = 3; rr <= ws.rowCount; rr++) { const txt = (ws.getRow(rr).values || []).map(v => v && v.richText ? v.richText.map(x => x.text).join('') : String(v ?? '')).join(' '); if (/RZUT\s*[–-]\s*HALA/i.test(txt)) { ws.getRow(rr - 1).addPageBreak(); ws.pageSetup.fitToHeight = 2; break; } } } catch (e) { } /* wybrana wersja: hala na 2. kartce */
       
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
@@ -12728,6 +12747,8 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
+  { g: 'Nowości', t: 'Sytuacja: wydruk zawsze na jednej kartce z halą', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
+    s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem.', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
   { g: 'Nowości', t: 'Tabela przestawna i Konsoliduj (pełne, jak w Excelu)', ic: '⊞', kw: 'tabela przestawna konsoliduj suma ile średnia min max wiersze wartości zakładki d c km obieg pojazd excel',
     s: ['<b>Tabela przestawna:</b> zaznacz kolumny (np. od Obiegu do KM) → Wstawianie → ⊞ Tabela przestawna. Wybierz <b>Wiersze</b> (np. Obieg), <b>Wartości</b> (np. KM) i funkcję: SUMA, ILE, ŚREDNIA, MIN, MAX → Pokaż.', '<b>Konsoliduj:</b> Dane → Konsoliduj. Zaznacz kolumny w jednej zakładce (np. D) → <b>＋ Dodaj</b>. Przejdź do innej zakładki (np. C), zaznacz → Dane → Konsoliduj → <b>＋ Dodaj</b>. <b>Pokaż wynik</b> – suma wg etykiety z każdej zakładki i razem.', 'Wynik można skopiować do Excela albo zrobić wykres. Dane w zakładkach się nie zmieniają.'] },
   { g: 'Nowości', t: 'Ostatnio używane funkcje (★)', ic: '★', kw: 'ostatnio używane funkcje formuły suma średnia excel biblioteka funkcji',
