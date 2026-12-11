@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="ba05c863d6b1">
+<head><meta name="app-ver" content="12e89639c0ae">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -9860,6 +9860,30 @@ function pkColor(v, av) {
   { const m = /^\s*(P2|PU2)\s*[-–]?\s*(g\w*\.?|ch\w*\.?|c\.?)?\s*$/i.exec(String(v)); if (m) { const ch = m[2] ? /^c/i.test(m[2]) : av === 'CH'; /* samo P2 – miejsce wg lokalizacji pojazdu */ return `<span class="pk2"><b class="pkw" style="color:${ch ? '#a34100' : '#0d3c8c'}">${esc(m[1].toUpperCase())}</b><small style="color:${ch ? '#a34100' : '#0d3c8c'}">${ch ? 'CHOJN.' : 'GDYNIA'}</small></span>`; } } // „P2 Gdynia” / „P2 Chojn.” – dwie linie, mieści się w kratce
   return String(v).toUpperCase().split(/(\+|\s+)/).map(t => { const u = t.toUpperCase(); const col = /^CH$/.test(u) ? '#d4001a' : /^(P1|PK)$/.test(u) ? '#000' : /^PH$/.test(u) ? '#6d0019' : /^(P2|PU2)/.test(u) ? (av === 'CH' ? '#a34100' : '#0d3c8c') : ''; return col ? `<b class="pkw" style="color:${col}">${esc(t)}</b>` : esc(t); }).join(''); }
 
+/* jednorazowo: przykładowa, w pełni wypełniona Sytuacja taborowa (do sprawdzenia wydruku) – nowy dzień, nic nie nadpisuje */
+function syMakeSample() {
+  try {
+    S.settings = S.settings || {}; if (S.settings.sySample1) return; sytuInit();
+    const cand = ['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17']; const day = cand.find(d => !S.sytu[d]); S.settings.sySample1 = 1; if (!day) return;
+    S.sytu[day] = {}; const D = S.sytu[day]; const nd = n => { const x = addDays(day, n); return x.slice(8) + '.' + x.slice(5, 7) + '.' + x.slice(0, 4); };
+    const POL = ['GDYNIA CIS.', 'SMĘTOWO', 'MALBORK', 'SŁUPSK', 'GDYNIA POST.', 'LĘBORK', 'KOŚCIERZYNA', 'HEL', 'CHOJNICE', 'GDAŃSK GŁ.'];
+    const PR = ['55403', '55286', 'MYCIE OKRESOWE po P2', '50673', '50691', 'P2', '55405', 'REZERWA', 'PK', '90404', 'PO – POSTÓJ', 'USTERKA – DRZWI CZŁON B'];
+    const UW = ['PK', 'P2', '210 KM ODSTAWIĆ NA P2', 'ZDEMONTOWANY MONITOR PODGLĄDU KABINA B DO NAPRAWY', 'NIESPRAWNE OGRZEWANIE CZŁON A', 'PK LEKKIE STUKI POD KABINĄ RA', 'WYMIANA WYCIERACZKI KABINA A', 'PO MYCIU – GOTOWY DO PRACY'];
+    const HG = ['09:00', '10:30', '12:15', '13:45', '14:30', '15:15', '17:10', '18:00', '19:20', '20:40'];
+    let i = 0;
+    for (const r of sytuRows(day)) {
+      if (r.lbl) continue;
+      if (r.hala) { D._hala = D._hala || {}; D._hala[`${r.hala}-${r.n}`] = { pr: ['EN57-1250 MYCIE OKRESOWE PO P2 – DO 14:00', 'SA136-015 WYMIANA ZESTAWÓW KOŁOWYCH – CZŁON B', 'EN57AP-1603 PRZEGLĄD PK – GOTOWY 18:15'][(r.n - 1) % 3] + ` (${r.hala} RZUT)` }; continue; }
+      const o = {}; const km = typeof syKmCell === 'function' && syKmCell(day, r);
+      if (km) o.pd = String(800 + (i * 137) % 4200); else { o.pd = nd(1 + i % 5); o.pg = HG[i % HG.length]; }
+      if (i % 3 === 0) o.p2 = nd(-(i % 4) - 1); if (i % 4 === 1) o.puc = nd(-(i % 3) - 2);
+      o.pr = PR[i % PR.length]; o.pol = POL[i % POL.length]; o.uw = UW[i % UW.length];
+      D[r.id] = o; i++;
+    }
+    save(); if (typeof logChange === 'function') logChange('Przykładowa sytuacja taborowa ' + day);
+  } catch (e) { console.warn('syMakeSample', e); }
+}
+
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
    czcionka, rozmiar, B/I/U/S, kolor tekstu, wypełnienie, wyrównanie,
@@ -11985,6 +12009,7 @@ function monthNow() {
 function boot() {
   BOOT = JSON.parse($('#bootData').textContent);
   S = prepState(load());
+  if (typeof syMakeSample === 'function') syMakeSample();
   buildShell(); applyGfs(); if (typeof fmtInit === "function") fmtInit(); if (typeof mapExtBoot === "function") mapExtBoot(); G.planEdit = !S.settings.planLock; { const b = $("#btnPlanEdit"); if (b) b.classList.toggle("on", G.planEdit); }
   initGridEvents();
   // nowy miesiąc się zaczął, a otwarty jest arkusz z poprzedniego – przejdź na ten sam arkusz bieżącego miesiąca
