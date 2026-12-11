@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="c2b235a6ebe9">
+<head><meta name="app-ver" content="ba05c863d6b1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1127,6 +1127,9 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss thead tr:last-child th{border-bottom:1.5px solid #33435a!important}
 
 #sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.syhm{text-align:left!important;padding-left:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Sytuacja: tytuł (z miesiącem i datą) i nagłówki kolumn tą samą czcionką co paski grup – Calibri 22, pogrubione */
+#sheethost.syhost .grid.ss thead th,#sheethost.syhost .grid.ss thead th *,#sheethost.syhost .ssttlw table.ssttlt th.title,#sheethost.syhost .ssttlw table.ssttlt th.title .sytt,#sheethost.syhost .ssttlw table.ssttlt th.title .sym,#sheethost.syhost .grid.ss th.title .sytt,#sheethost.syhost .grid.ss th.title .sym,#sheethost.syhost .grid.ss th.title .sytd{font-size:calc(22px * var(--gfs,1))!important;font-family:Calibri,Carlito,'Segoe UI',Arial!important;font-weight:700!important}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -9146,11 +9149,12 @@ td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
 thead tr:first-child th{border-top:2.2px solid #33435a!important}
 tr.glbl td{background:#dfe6f0;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:0.9mm solid #fff!important;border-bottom:none!important;box-shadow:inset 0 1.2px #33435a,inset 0 -1.2px #33435a;background-clip:padding-box}
 ${/^Sytuacja/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
-<script>(function(){var K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
+<script>(function(){var SY=${/^Sytuacja/.test(docTitle || '') ? 1 : 0},K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
 function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
  [].forEach.call(pg.querySelectorAll('th'),function(th){th.style.fontSize=(parseFloat(th.dataset.fs)*K*1.35).toFixed(2)+'px';});
  var used=pg.querySelector('h1').offsetHeight+pg.querySelector('thead').offsetHeight+pg.querySelector('.foot').offsetHeight+6*MM;
  var rh=Math.max(2.3*MM,(279*MM-used)/n),f=Math.min(K*1.5,rh/RH*1.55);
+ if(SY){var hf=(22*f).toFixed(2)+'px';[].forEach.call(pg.querySelectorAll('th'),function(th){th.style.fontSize=hf;th.style.fontWeight='700';th.style.wordBreak='keep-all';var z=22*f;for(var i=0;i<20&&th.scrollWidth>th.clientWidth+0.5;i++){z*=0.94;th.style.fontSize=z.toFixed(2)+'px';}});var h1=pg.querySelector('h1');h1.style.fontSize=hf;[].forEach.call(h1.querySelectorAll('*'),function(e){e.style.fontSize=hf;});used=h1.offsetHeight+pg.querySelector('thead').offsetHeight+pg.querySelector('.foot').offsetHeight+6*MM;rh=Math.max(2.3*MM,(279*MM-used)/n);f=Math.min(K*1.5,rh/RH*1.55);}
  rows.forEach(function(r){r.style.height=rh.toFixed(2)+'px';[].forEach.call(r.cells,function(td){var x=td.firstChild,sp=x.firstChild,fs=parseFloat(td.dataset.fs)*f;td.style.height=rh.toFixed(2)+'px';x.style.height=(rh-1).toFixed(2)+'px';sp.style.fontSize=fs.toFixed(2)+'px';
   for(var i=0;i<16&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.92;sp.style.fontSize=fs.toFixed(2)+'px';}});});
 }
@@ -9366,7 +9370,7 @@ function xlTight(ws) {
   const CAP = 420; /* px – dłuższe teksty (Uwagi, Praca) zawijają się */
   for (let c = 1; c <= N; c++) { const px = Math.min(CAP, Math.max(W[c], 18)) + 14; ws.getColumn(c).width = Math.round(px / 7 * 10) / 10; WR[c] = px; }
   for (let r = 1; r <= R; r++) { let h = 0; const row = ws.getRow(r);
-    for (let c = 1; c <= N; c++) { const cell = ws.getCell(r, c); if (cell.isMerged && cell.master !== cell) continue; const t = txt(cell); const f = cell.font || {}; const sz = f.size || 11; let colPx = WR[c]; if (merged.has(r + ':' + c)) { colPx = 0; for (let k = c; k <= N; k++) colPx += WR[k]; }
+    for (let c = 1; c <= N; c++) { const cell = ws.getCell(r, c); if (cell.isMerged && cell.master !== cell) continue; const t = txt(cell); const rt = cell.value && cell.value.richText; const f = rt ? (rt.map(x => x.font || {}).sort((a, b) => (b.size || 0) - (a.size || 0))[0] || {}) : (cell.font || {}); const sz = f.size || 11; let colPx = WR[c]; if (merged.has(r + ':' + c)) { colPx = 0; for (let k = c; k <= N; k++) colPx += WR[k]; }
       let lines = 1; if (t) lines = t.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(tw(l, f) / Math.max(20, colPx - 10))), 0); h = Math.max(h, lines * sz * 1.28 + 6); }
     if (h) row.height = Math.round(Math.max(h, 15)); }
 }
@@ -9386,7 +9390,7 @@ function xlSheetFromView(wb, sh, wsName, titleRuns) {
     const bside = (cs, side) => { const w = parseFloat(cs['border' + side + 'Width']) || 0; if (!w) return undefined; let col = cssArgb(cs['border' + side + 'Color']) || 'FF7D8796'; if (/^FF(F[0-9A-F]){3}$/.test(col)) col = 'FF7D8796'; /* biała/niewidoczna linia → zwykła ramka */ return { style: w >= 3 ? 'thick' : w >= 2 ? 'medium' : 'thin', color: { argb: col } }; };
     const styleCell = (cell, el, fillDef) => { const cs = getComputedStyle(el); cell.font = font(cs); const bg = cssArgb(cs.backgroundColor) || fillDef; if (bg) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } }; const ta = cs.textAlign; cell.alignment = { horizontal: /left|start/.test(ta) ? 'left' : /right|end/.test(ta) ? 'right' : 'center', vertical: /top/.test(cs.verticalAlign) ? 'top' : /bottom/.test(cs.verticalAlign) ? 'bottom' : 'middle', wrapText: true }; cell.border = { top: bside(cs, 'Top'), bottom: bside(cs, 'Bottom'), left: bside(cs, 'Left') || { style: 'thin', color: { argb: 'FF7D8796' } }, right: bside(cs, 'Right') || { style: 'thin', color: { argb: 'FF7D8796' } } }; if (!cell.border.top) cell.border.top = { style: 'thin', color: { argb: 'FF7D8796' } }; if (!cell.border.bottom) cell.border.bottom = { style: 'thin', color: { argb: 'FF7D8796' } }; };
     // tytuł (jak w programie: zielony napis + czerwona data)
-    ws.mergeCells(1, 1, 1, N); const t = ws.getCell(1, 1); const tf = xlFontOf(sh.wrap.querySelector('th.title .sytt') || sh.wrap.querySelector('th.title') || (sh.host && sh.host.querySelector && (sh.host.querySelector('th.title .sytt') || sh.host.querySelector('th.title'))) || document.querySelector('#sheethost th.title .sytt') || document.querySelector('#sheethost th.title')) || { name: 'Segoe UI', size: 14 }; t.value = { richText: titleRuns.map(r => ({ text: r.t, font: { name: tf.name, size: tf.size, bold: true, color: { argb: r.red ? 'FFD4001A' : 'FF006600' } } })) };
+    ws.mergeCells(1, 1, 1, N); const t = ws.getCell(1, 1); const tf = xlFontOf(sh.wrap.querySelector('th.title .sytt') || sh.wrap.querySelector('th.title') || (sh.host && sh.host.querySelector && (sh.host.querySelector('th.title .sytt') || sh.host.querySelector('th.title'))) || document.querySelector('#sheethost th.title .sytt') || document.querySelector('#sheethost th.title')) || { name: 'Segoe UI', size: 14 }; t.value = { richText: titleRuns.map(r => ({ text: r.t, font: { name: tf.name, size: tf.size, bold: true, color: { argb: r.red ? 'FFD4001A' : 'FF006600' } } })) }; t.font = { name: tf.name, size: tf.size, bold: true, color: { argb: 'FF006600' } };
     t.alignment = { horizontal: 'center', vertical: 'middle' }; t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF4EA' } }; ws.getRow(1).height = Math.max(30, Math.round((tf.size || 14) * 1.6));
     // nagłówek kolumn
     const hr = tbl.querySelector('thead tr.h2s'); let r = 2;
@@ -9432,6 +9436,12 @@ async function sytuExport(m, only) {
       let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d); name = name.replace(/[\\/*?:\[\]]/g, '.'); while (used.has(name)) name += '_'; used.add(name);
       const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(d.slice(0, 7)) || '').toUpperCase() + '   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
       XL_HINTS = []; const ws = xlSheetFromView(wb, sh, name, runs); const hints = XL_HINTS; XL_HINTS = null; if (!ws) continue; n++;
+      if (kind === 'y') try { /* rozmiary niezależne od ekranu: Seria (kol. B) wiersza pojazdu = 22, reszta proporcjonalnie (Uwagi 20, nagłówki 19, tytuł 19) */
+        const cnt = {}; for (let rr = 3; rr <= ws.rowCount; rr++) { const c = ws.getCell(rr, 2); if (!c.isMerged && c.value && c.font && c.font.size) cnt[c.font.size] = (cnt[c.font.size] || 0) + 1; }
+        const base = +Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0]; const k = base ? 22 / base : 1;
+        if (Math.abs(k - 1) > 0.01) { const sc2 = f => f && f.size ? { ...f, size: Math.round(f.size * k * 2) / 2 } : f; for (let rr = 1; rr <= ws.rowCount; rr++) for (let cc = 1; cc <= ws.columnCount; cc++) { const c = ws.getCell(rr, cc); if (c.isMerged && c.master !== c) continue; if (c.font) c.font = sc2(c.font); if (c.value && c.value.richText) c.value = { richText: c.value.richText.map(x => ({ ...x, font: sc2(x.font) })) }; } }
+      } catch (e) { }
+      if (kind === 'y') try { for (let cc = 1; cc <= ws.columnCount; cc++) { const c = ws.getCell(2, cc); if (c.font) c.font = { ...c.font, size: 22, bold: true }; } const t1 = ws.getCell(1, 1); if (t1.value && t1.value.richText) t1.value = { richText: t1.value.richText.map(x => ({ ...x, font: { ...(x.font || {}), size: 22 } })) }; if (t1.font) t1.font = { ...t1.font, size: 22 }; } catch (e) { } /* nagłówki i tytuł = rozmiar pasków grup (22) */
       try { xlTight(ws); } catch (e) { } /* kolumny i wiersze dopasowane do tekstu – wydruk z Excela wygląda jak wydruk z programu */
       if (wmId != null) try { ws.addBackgroundImage(wmId); } catch (e) { } /* znak wodny jako tło arkusza – nie zasłania linii i nie drukuje się na ramkach */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
@@ -12343,6 +12353,7 @@ const TUT = [
       '<b>Excel 1:1</b>: przy zapisie do Excela (Praca, PALIWO, PK+PH, Sytuacja, Liczniki i inne zakładki) każda komórka dostaje tę samą czcionkę, rozmiar i pogrubienie co w programie – rozmiar w Excelu = rozmiar widoczny na wstążce. Zmienisz czcionkę w programie → Excel zmieni się sam.',
       'Wiersze hal (I, II, III RZUT – HALA, wiersze 1, 2, 3): od Serii do Uwag to <b>jedna scalona komórka</b> – piszesz cały tekst w jednej linii. Tak samo na wydruku, w PDF i w Excelu.',
       'Pole <b>km</b> i kropki <b>……</b>: kolor tła ich nie usuwa. Chcesz je przywrócić – wpisz <b>km</b> (albo skopiuj z innego pojazdu i wklej). Chcesz je zdjąć – Delete na pustym polu km. Zapamiętane na stałe dla pojazdu.',
+      'Tytuł Sytuacji (nazwa, miesiąc, data) i nagłówki kolumn (Lp, Seria… UWAGI) mają tę samą czcionkę co paski grup: <b>Calibri 22, pogrubione</b> – na ekranie, na wydruku i w Excelu, w każdej Sytuacji.',
       'Obok tytułu Sytuacji zawsze stoi <b>nazwa miesiąca</b> (zielona), a potem data, np. GRUDZIEŃ 11/12.12.2026r.',
       'Pojazdy na km mają w kolumnie „PK Godz.” kropki <b>……</b> – tak jak w Excelu. Wpisz godzinę, jeśli trzeba.',
       'Pojazdy rozliczane tylko na km (SA133-029…031, SA136-013…019, EN57ALd, 36WEhb) mają w kolumnie Termin PK samo fioletowe pole <b>km</b>. SA133-029…031 mają jasnoniebieski wiersz. Własny kolor z Formatowania ma pierwszeństwo.'],
