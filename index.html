@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="4c02183a6eb9">
+<head><meta name="app-ver" content="d43e2e6d79a4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -9355,7 +9355,7 @@ function xlSheetFromView(wb, sh, wsName, titleRuns) {
   for (const el of tbl.querySelectorAll('td,th,tr')) { const cl = HL.filter(c => el.classList.contains(c)); if (cl.length) { saved.push([el, cl]); el.classList.remove(...cl); } }
   try {
     const cols = sh.cols, N = cols.length; const fs0 = parseFloat(getComputedStyle(tbl.querySelector('tbody td') || tbl).fontSize) || 16; const gfs0 = parseFloat(getComputedStyle(tbl.querySelector('tbody td') || tbl).getPropertyValue('--gfs')) || 1; const sc = 1 / (gfs0 * 0.75); // skala: rozmiar w Excelu = rozmiar z programu (jak na wstążce), czcionka po czcionce
-    const ws = wb.addWorksheet(wsName.slice(0, 31), { properties: { defaultRowHeight: 15 }, views: [{ state: 'frozen', ySplit: 2, xSplit: cols.filter(c => c.fz).length, showGridLines: false }] });
+    const ws = wb.addWorksheet(wsName.slice(0, 31), { properties: { defaultRowHeight: 15 }, views: [{ state: 'frozen', ySplit: 2, xSplit: 0, showGridLines: false }] });
     cols.forEach((c, i) => ws.getColumn(i + 1).width = Math.max(3, Math.round(c.w * sc / 7 * 10) / 10));
     const font = (cs, extra) => { const fam = xlFam(cs.fontFamily); const f = { name: fam, size: Math.max(6, Math.round(parseFloat(cs.fontSize) * 0.75 * sc * 2) / 2), bold: +cs.fontWeight >= 600, italic: cs.fontStyle === 'italic' }; const col = cssArgb(cs.color); if (col) f.color = { argb: col }; if (/underline/.test(cs.textDecorationLine)) f.underline = true; if (/line-through/.test(cs.textDecorationLine)) f.strike = true; return Object.assign(f, extra || {}); };
     const bside = (cs, side) => { const w = parseFloat(cs['border' + side + 'Width']) || 0; if (!w) return undefined; let col = cssArgb(cs['border' + side + 'Color']) || 'FF7D8796'; if (/^FF(F[0-9A-F]){3}$/.test(col)) col = 'FF7D8796'; /* biała/niewidoczna linia → zwykła ramka */ return { style: w >= 3 ? 'thick' : w >= 2 ? 'medium' : 'thin', color: { argb: col } }; };
