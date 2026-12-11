@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="66d4618d04eb">
+<head><meta name="app-ver" content="69cc36a75d17">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -9153,7 +9153,10 @@ function ssPrintSnapshot(sheet, titleHtml, docTitle, prnMode) {
   const saved = []; for (const el of tbl.querySelectorAll('td,th')) { const cl = HL.filter(c => el.classList.contains(c)); if (cl.length) { saved.push([el, cl]); el.classList.remove(...cl); } }
   const trs = [...tbl.querySelectorAll('tr')]; const rowsOn = trs.map(tr => tr.classList.contains('rowhl') || tr.classList.contains('cur'));
   trs.forEach(tr => tr.classList.remove('rowhl', 'cur'));
-  const colW = [...tbl.querySelectorAll('colgroup col')].map(c => parseFloat(c.style.width) || 0); const totW = colW.reduce((a, b) => a + b, 0) || 1;
+  const colW = [...tbl.querySelectorAll('colgroup col')].map(c => parseFloat(c.style.width) || 0);
+  /* Sytuacja / Liczniki: UWAGI zawsze szerokie na kartce (min. 29% szerokości), niezależnie od szerokości kolumny na ekranie */
+  if (/^(Sytuacja|Liczniki)/.test(docTitle || '') && colW.length > 3) { const li = colW.length - 1; const rest = colW.slice(0, li).reduce((a, b) => a + b, 0); const minU = 0.29; if (rest > 0 && colW[li] / (rest + colW[li]) < minU) colW[li] = rest * minU / (1 - minU); }
+  const totW = colW.reduce((a, b) => a + b, 0) || 1;
   const k = (191 * 96 / 25.4) / totW; // skala: szerokość arkusza → szerokość kartki A4 (196 mm)
   const st = (el, isTh) => { const c = getComputedStyle(el); const fs = parseFloat(c.fontSize) || 14;
     const bd = side => { const w = parseFloat(c['border' + side + 'Width']) || 0; return w ? `border-${side.toLowerCase()}:${Math.max(0.6, w * k * 1.6).toFixed(2)}px solid ${c['border' + side + 'Color']};` : ''; };
@@ -9202,11 +9205,11 @@ function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody')
  function lay(L,rh,f){var tot=0;L.forEach(function(r){setH(r,rh);var need=rh;[].forEach.call(r.cells,function(td){var x=td.firstChild,sp=x.firstChild,b=parseFloat(td.dataset.fs)*f,fs=b;sp.style.fontSize=fs.toFixed(2)+'px';
    for(var i=0;i<16&&fs>b*0.8&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.95;sp.style.fontSize=fs.toFixed(2)+'px';}
    if(sp.offsetHeight>x.clientHeight+0.5)need=Math.max(need,Math.min(rh*5,sp.offsetHeight+2));});
-  if(need>rh+0.5)setH(r,need);
+  if(need>rh+0.5)setH(r,Math.ceil(need*2)/2);
   [].forEach.call(r.cells,function(td){var x=td.firstChild,sp=x.firstChild,fs=parseFloat(sp.style.fontSize);for(var i=0;i<16&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.92;sp.style.fontSize=fs.toFixed(2)+'px';}});
   tot+=r.getBoundingClientRect().height;});return tot;}
  var avail=279*MM-used,rh0=rh,f0=f;
- function fitL(L,av){if(lay(L,rh0,f0)<=av+1)return 1;var lo=2.3*MM,hi=rh0,best=lo;for(var it=0;it<9;it++){var m=(lo+hi)/2;if(lay(L,m,f0*m/rh0)<=av+1){best=m;lo=m;}else hi=m;}lay(L,best,f0*best/rh0);return best/rh0;} /* największe wiersze i czcionka, przy których wszystko mieści się na kartce */
+ function fitL(L,av){if(lay(L,rh0,f0)<=av+1)return 1;var lo=1.8*MM,hi=rh0,best=lo;for(var it=0;it<9;it++){var m=(lo+hi)/2;if(lay(L,m,f0*m/rh0)<=av+1){best=m;lo=m;}else hi=m;}best=Math.max(1.8*MM,Math.floor(best*2)/2);lay(L,best,f0*best/rh0);return best/rh0;} /* równe wiersze: wysokość zaokrąglona do 0,5 px – linie siatki proste i jednakowe */ /* największe wiersze i czcionka, przy których wszystko mieści się na kartce */
  rows.forEach(function(r){r.style.breakBefore='';r.style.pageBreakBefore='';});SPLIT=0;
  var q=fitL(rows,avail),hz=rows.filter(function(r){return /\\bhz\\b/.test(r.className);});
  /* za ciasno na jednej kartce → I, II i III RZUT – HALA przechodzą na drugą kartkę, pojazdy zostają większe na pierwszej */
@@ -12562,6 +12565,9 @@ const TUT = [
     s: ['Liczniki na koniec miesiąca (np. 31.12–01.01, 30.11–01.12, 28.02–01.03) same biorą <b>Położenie</b> z Sytuacji taborowej z tej samej nocy (31/1, 30/1, 28/1…). Tak w każdym miesiącu, wg kalendarza.',
       'Tylko pojazdy w Gdyni – elektryczne i spalinowe. Pojazdy w Chojnicach są pomijane.',
       'Zmienisz położenie w Sytuacji – w Licznikach zmieni się samo. Wpisz coś ręcznie w Licznikach – Twój wpis ma pierwszeństwo (Ctrl+Z cofa).'] },
+  { g: 'Nowości', t: 'Wydruk Sytuacji – szerokie UWAGI, równe linie', ic: '📏', kw: 'wydruk pdf uwagi szerokość wąska tabela krzywe linie równe wiersze',
+    s: ['Na wydruku i w PDF kolumna <b>UWAGI</b> jest zawsze szeroka (co najmniej ok. 1/3 kartki), nawet jeśli na ekranie jest węższa. Tabela zawsze na całą szerokość kartki.',
+      'Wszystkie wiersze mają tę samą wysokość – linie siatki są proste i równe. Wyższy jest tylko wiersz z długą uwagą.'] },
   { g: 'Nowości', t: 'EZT – bez podpowiedzi terminu PK', ic: '🚫', kw: 'termin pk dzień ezt elektryczne podpowiedź szara usunięta',
     s: ['W Sytuacji taborowej przy <b>elektrycznych zespołach (EZT)</b> program nie podpowiada już sam „Termin PK – Dzień”.',
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
