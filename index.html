@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="5b9741a3a5e8">
+<head><meta name="app-ver" content="7351a0ca1105">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -5413,7 +5413,7 @@ const MECH = {
       for (let i = 0; i < 120; i++) {
         const d = addDays(t0, i); const kmD = (U[d] && U[d].km) || 0;
         const byKm = cyc.km && used != null && kmD > 0 && used + kmD > cyc.km;
-        const byDni = cyc.dni && last && daysBetween(last, d) > cyc.dni && kmD > 0;
+        const byDni = cyc.dni && last && daysBetween(last, d) > cyc.dni && !/^(X|UTK)$/.test(MECH.avail(id, d)); // termin wg dni wypada zawsze (także gdy pojazd nie jeździ), ale nie dla pojazdu wyłączonego (X / decyzja UTK)
         if (byKm || byDni) {
           const pd = addDays(d, -1);
           const why = byKm ? `${NF0.format(Math.round(used))} km od ${typ} + ${NF0.format(Math.round(kmD))} km w dniu ${plDate(d)} > ${NF0.format(cyc.km)} km` : `${daysBetween(last, d)} dni od ${typ} (cykl ${cyc.dni} dni)`;
