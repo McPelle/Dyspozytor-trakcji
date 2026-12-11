@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="ee43f7f0c606">
+<head><meta name="app-ver" content="d38209ce749c">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1087,6 +1087,10 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.pkhost .grid.ss:has(tr.pkr) thead th .dw{font-size:calc(13px * var(--gfs,1))}
 /* PK+PH: wpisy przeglądów – ta sama czcionka co CH, ciemne kolory, bez tła */
 .grid.ss tr.pkr td b.pkw{font:inherit;font-weight:800}
+/* PK+PH: prognoza przeglądów i „Do P1” – większa, wyraźna czcionka */
+#sheethost.pkhost .grid.ss tr.pkr td.nx{white-space:normal}
+#sheethost.pkhost .grid.ss tr.pkr .fct{font-size:calc(15px * var(--gfs,1));font-weight:800;padding:2px 7px;color:#111}
+#sheethost.pkhost .grid.ss tr.pkr td .k1two{font-size:calc(14px * var(--gfs,1));font-weight:800}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
