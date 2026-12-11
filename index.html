@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="30e949603759">
+<head><meta name="app-ver" content="d1333f100975">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1161,6 +1161,7 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7)):not([style*="font-weight"]){font-weight:700!important}
 #sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td .syhint{font-weight:inherit!important}
 #sheethost.lkhost .grid.ss tbody tr.pkr.syr td.vid:not(.fmtc){color:#000!important}
+
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1584,6 +1585,9 @@ body.offline #offBadge{display:block}
 .updbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9000;display:flex;gap:10px;align-items:center;background:#1f2933;color:#fff;padding:9px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 13px Segoe UI,system-ui,sans-serif}
 @media print{.updbar{display:none}}
 .uidlg:focus{outline:none}
+
+.top .appver{flex:none;white-space:nowrap;font:800 12px "Segoe UI",Arial;letter-spacing:.3px;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:4px 12px;margin-right:6px;cursor:default}
+.top .appver::before{content:"\2713";display:inline-block;margin-right:6px;color:#3ddc84;text-shadow:0 0 6px #3ddc84}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d4001a"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="application-name" content="Dyspozytor Trakcji PRS Gdynia">
 </head>
@@ -1591,14 +1595,14 @@ body.offline #offBadge{display:block}
 <div id="bg3d"></div>
 <div id="app">
   <header class="top">
-    <div class="logo"><span id="logoSlot"></span><div>Dyspozytor Trakcji PRS Gdynia<small>Praca EZT + SA · POLREGIO · Pomorski Zakład w Gdyni · plan obiegów RJ 2026/2027 · <b style="background:#fff;color:#b00012;padding:0 6px;border-radius:4px">wersja z 11.12.2026 05:21</b></small></div></div>
+    <div class="logo"><span id="logoSlot"></span><div>Dyspozytor Trakcji PRS Gdynia<small>Praca EZT + SA · POLREGIO · Pomorski Zakład w Gdyni · plan obiegów RJ 2026/2027</small></div></div>
     <div id="monSel" class="monsel" title="Miesiąc – arkusze Pracy (D), (C), PALIWO i PK+PH tego miesiąca"></div>
     <select id="pracaSel" class="inp" title="Arkusz (Alt+PgUp/PgDn)"></select>
     <span id="pracaInfo" class="dysp"></span>
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 05:38</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6067,6 +6071,35 @@ function clonePracaForMonth(src, m, extra, fmtStore) {
   return np;
 }
 const FIXED_COLS_KEYS = () => (typeof FIXED_COLS !== 'undefined' ? FIXED_COLS.map(c => c.k) : ['sl', 'm1', 'm2', 'rodz', 'nr', 'kurs', 'km', 'seria', 'od', 'odj', 'do', 'prz', 'uw']);
+/* naprawa danych po starym wczytaniu planu obiegów (raz, sama, przy otwarciu – także „Na żywo”):
+   • kursy z arkusza, któremu program nie odczytał okresu (np. „PKM od 01.01.27”), weszły też do grudnia – zostają tylko kursy z okresem,
+   • obiegi Chojnic (bez dojazdu do Gdyni / na Hel) – usunięte, tur Chojnice – Hel zostaje,
+   • puste zakładki przyszłych miesięcy założone tym wczytaniem – usunięte, podpowiedzi pojazdów – usunięte. Wpisy pojazdów zostają. */
+function repairImport1(s, today) {
+  const now = (today || isoToday()).slice(0, 7), isImp = q => /Generator|dodatek:/.test(q.source || ''); let n = 0; const info = [];
+  if (!(s.prace || []).some(isImp)) return null;
+  const used = q => Object.values(q.cells || {}).some(c => c && Object.keys(c).length);
+  const home = /gdyni|\bhel\b|w[łl]adys[łl]aw|wejherow|\breda\b|rumia|puck|jastarn/i;
+  const gone = s.prace.filter(q => isImp(q) && q.from.slice(0, 7) > now && !used(q));
+  if (gone.length && gone.length < s.prace.length) { s.prace = s.prace.filter(q => !gone.includes(q)); info.push('usunięte puste zakładki: ' + gone.map(q => q.name).join(', ')); }
+  let dup = 0, ch = [];
+  for (const p of s.prace) {
+    if (!isImp(p)) continue;
+    const bounded = p.obiegi.some(o => o.rows.some(r => r.vf || r.vt));
+    for (const ob of p.obiegi) {
+      const drop = r => { if (p.cells) delete p.cells[r.uid]; };
+      if (bounded && (ob.rows.some(r => r.vf || r.vt) || /Generator/.test(p.source || ''))) { /* obieg tylko z arkusza bez okresu (np. PKM 8a w C) */ const keep = ob.rows.filter(r => r.vf || r.vt || r.vd || (p.cells && p.cells[r.uid] && Object.keys(p.cells[r.uid]).length)); ob.rows.filter(r => !keep.includes(r)).forEach(r => { drop(r); dup++; }); ob.rows = keep; }
+      const st = ob.rows.map(r => (r.od || '') + ' ' + (r.do || '')).join(' ');
+      if (/chojnic/i.test(st) && !home.test(st)) { ob.rows.forEach(drop); ob.rows = []; if (!ch.includes(ob.id)) ch.push(ob.id); }
+      delete ob.prop;
+    }
+    p.obiegi = p.obiegi.filter(o => o.rows.length); delete p.auto; delete p.autoInfo;
+  }
+  if (dup) info.push(`usunięte zdublowane kursy: ${dup}`); if (ch.length) info.push('usunięte obiegi Chojnic: ' + ch.join(', '));
+  if (!gone.length && !dup && !ch.length) return null;
+  s.log = s.log || []; s.log.unshift({ t: new Date().toISOString(), who: 'auto', txt: 'Naprawa po wczytaniu planu obiegów – ' + info.join('; ') });
+  return info.join('; ');
+}
 function ensureMonths(s, today, force) {
   if (!s || !s.prace || !s.prace.length || (!force && s.settings && s.settings.autoMonth === false)) return [];
   today = today || isoToday();
@@ -10876,13 +10909,9 @@ function genApply(opt) {
     const p0 = S.prace.find(x => x.id === opt.target); if (!p0) return;
     const M = R.meta || {};
     // pełny plan obiegów (okres pliku obejmuje całą zakładkę) – zawsze ta sama droga co „Automatycznie wg pliku”: 1:1, bez dubli, bez zakładania dalszych miesięcy
-    if (M.from && M.to && M.from <= p0.from && M.to >= p0.to) return genApplyAuto({ from: M.from, to: M.to, del: !!opt.del });
+    if (M.from && M.to && daysBetween(M.from, M.to) >= 27 && M.from <= p0.to && M.to >= p0.from) return genApplyAuto({ from: M.from, to: M.to, del: !!opt.del }); // plan na cały okres rozkładu (≥ 4 tygodnie), także gdy zaczyna się w środku miesiąca
     // plik obejmuje dalsze miesiące, których jeszcze nie ma – załóż je (kopia obiegów)
-    if (opt.multi && M.to) for (let g = 0; g < 24; g++) {
-      const last = S.prace.filter(x => x.cal === p0.cal).sort((a, b) => a.to < b.to ? 1 : -1)[0];
-      if (!last || last.to >= M.to || last.to !== monLast(last.to.slice(0, 7))) break;
-      S.prace.push(clonePracaForMonth(last, monNext(last.to.slice(0, 7))));
-    }
+    // dalszych miesięcy NIE zakładamy – program zakłada je sam (5 dni przed końcem miesiąca); dodatek trafia do zakładek, które już są
     const targets = opt.multi ? S.prace.filter(x => x.cal === p0.cal && x.to >= p0.from && (!M.from || x.to >= M.from) && (!M.to || x.from <= M.to)) : [p0];
     if (!targets.includes(p0)) targets.unshift(p0);
     for (const tp of targets) { const dts = calDates(tp.cal, tp.from, tp.to); const Rf = { ...R, obs: new Map([...R.obs].map(([id, L]) => [id, L.filter(r => dts.some(d => runsOn(r, d)))]).filter(([, L]) => L.length)) }; genMergeInto(tp, Rf, opt); }
@@ -12152,6 +12181,7 @@ function prepState(s) {
     }
     s.tur1 = true; s._t = Date.now(); setTimeout(() => { try { save(); } catch (e) {} }, 0);
   }
+  if (!s.impFix1) { try { const r = repairImport1(s); if (r) { s._t = Date.now(); s._impFixMsg = r; setTimeout(() => { try { save(); toast('Naprawiono rozkład: ' + r, 'ok'); } catch (e) {} }, 300); } } catch (e) {} s.impFix1 = true; }
   s._newMonths = ensureMonths(s);
   if (s._newMonths.length) setTimeout(() => { try { save(); } catch (e) {} }, 0);
   return s;
