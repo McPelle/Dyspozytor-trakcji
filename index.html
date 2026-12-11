@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="7351a0ca1105">
+<head><meta name="app-ver" content="ee43f7f0c606">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1085,6 +1085,8 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.pkhost .grid.ss tbody tr.pkr td.nx{font-size:calc(14px * var(--gfs,1))!important}
 #sheethost.pkhost .grid.ss:has(tr.pkr) thead th{font-size:calc(14.5px * var(--gfs,1))!important}
 #sheethost.pkhost .grid.ss:has(tr.pkr) thead th .dw{font-size:calc(13px * var(--gfs,1))}
+/* PK+PH: wpisy przeglądów – ta sama czcionka co CH, ciemne kolory, bez tła */
+.grid.ss tr.pkr td b.pkw{font:inherit;font-weight:800}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -5409,7 +5411,7 @@ const MECH = {
       out.left[typ] = { km: used != null ? Math.round(cyc.km - used) : null, dni: cyc.dni && last ? cyc.dni - daysBetween(last, t0) : null };
       const R = new Set(MECH.events(id, typ).map(e => e.d));
       const limKm = cyc.km ? cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100)) : 0, limD = cyc.dni ? cyc.dni + (cyc.tolDni || 0) + (cyc.tolH || 0) / 24 : 0;
-      const add = (d, x) => { (out.by[d] ||= []).push({ typ, ...x }); if (!out.next[typ]) out.next[typ] = d; };
+      const add = (d, x) => { if (MECH.avail(id, d) !== 'GD') return; /* Chojnice / wyłączony – bez przeglądów */ (out.by[d] ||= []).push({ typ, ...x }); if (!out.next[typ]) out.next[typ] = d; };
       for (let i = 0; i < 120; i++) {
         const d = addDays(t0, i); const kmD = (U[d] && U[d].km) || 0;
         const byKm = cyc.km && used != null && kmD > 0 && used + kmD > cyc.km;
@@ -8105,6 +8107,7 @@ function renderPkphSheet(m) {
       if (c.k === 'id') return { html: `<span class="vdot ${MECH.worst(r.id, at)}"></span>${esc(r.id)}`, title: `${r.id} · cykl ${r.cyk}\nOstatni P2: ${r.p2Data ? plDate(r.p2Data) + ' (' + r.p2Typ + ')' : '—'}` };
       if ((c.k === 'baza' || c.k === 'lic') && pkClrV(m, r.id, '_' + c.k) === pkCurV(r.id, c.k, at)) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – wpisz wartość, aby uzupełnić' };
       if (c.k === 'baza') { const a = MECH.avail(r.id, at); return { html: `<span class="base b-${a}">${MECH.availLabel[a] || a}</span>`, raw: a }; }
+      if (['lic', 'k1', 'kpk', 'nx'].includes(c.k) && MECH.avail(r.id, at) !== 'GD') return { text: '—', title: 'Pojazd poza Gdynią / wyłączony – bez przeglądów' };
       if (c.k === 'lic') { const v = MECH.counter(r.id, at); return { text: v == null ? '—' : NF0.format(Math.round(v)) }; }
       if (c.k === 'k1') { const L = MECH.forecast(r.id).left.P1; if (!L) return { text: '—' }; const cy = MECH.cycle(r).P1 || {}; const lo = (L.km != null && cy.km && L.km < cy.km * .15) || (L.dni != null && L.dni <= 1); const pp = [L.km != null ? NF0.format(L.km) + ' km' : '', L.dni != null ? 'do ' + plDate(addDays(todayIso(), L.dni)).slice(0, 5) : ''].filter(Boolean); return { html: `<span class="${L.km != null && L.km < 0 || L.dni != null && L.dni < 0 ? 'fcerr' : lo ? 'fcwarn' : ''}${pp.length > 1 ? ' k1two' : ''}">${pp.join('<br>')}</span>`, title: `P1: ${cy.opis || ''}${L.km != null ? `\nZostało ${NF0.format(L.km)} km` : ''}${L.dni != null ? `\nWg dni cyklu może jeździć do ${plDate(addDays(todayIso(), L.dni))} włącznie (PK po zjeździe tego dnia)` + (L.dni >= 0 ? ` – zostało ${L.dni} dni` : ` – PO TERMINIE o ${-L.dni} dni`) + (cy.tolDni || cy.tolH ? `\nTolerancja: ${cy.tolDni ? cy.tolDni + ' dni' : ''}${cy.tolH ? cy.tolH + ' h' : ''}` : '') : ''}` }; }
       if (c.k === 'kpk') { if (!kmpkVeh(r)) return { html: '<span class="muted">—</span>', title: 'Pojazd rozliczany wg dni (nie km od PK)' }; const cyc = MECH.cycle(r).P1 || {}; const u = kUsed(r.id); if (u == null) return { text: '—', title: 'Brak danych o ostatnim PK – wpisz P1 w dniu wykonania' }; const pct = cyc.km ? Math.min(100, u / cyc.km * 100) : 0; return { html: `<span class="kmbar" style="--p:${pct.toFixed(0)}%"></span><b>${NF0.format(Math.round(u))}</b>`, cls: kmpkLevel(u, cyc), title: `${NF0.format(Math.round(u))} km od PK${cyc.km ? ' z ' + NF0.format(cyc.km) + ' km (' + pct.toFixed(0) + '%)' : ''}` }; }
@@ -8115,15 +8118,14 @@ function renderPkphSheet(m) {
         const v = (S.pkph[m][r.id] || {})[+c.date.slice(8)] || ''; const clr = !v && pkIsClr(m, r.id, c.date);
         const av = MECH.avail(r.id, c.date); const U = fleetUsage().get(r.id); const use = U && U[c.date];
         let cls = '';
-        if (/P1|PK/.test(v)) cls += ' pk'; if (/P2|PU2/.test(v)) cls += ' p2'; if (/PH/.test(v)) cls += ' ph';
+        /* bez tła – kolor czcionki wg rodzaju przeglądu (P1/PK czarny, PH bordowy, P2 Gdynia niebieski, P2 Chojnice pomarańczowy) */
         if (av !== 'GD') cls += ' ' + (AV_CLS[av] || 'av-x');
         if (use && av !== 'GD') cls += ' conflict';
         const hint = av !== 'GD' ? (av === 'CH' ? 'CH' : 'X') : use ? [...use.obiegi].join(',').replace(/PKM /g, 'P') : '';
         const fc = clr ? [] : (MECH.forecast(r.id).by[c.date] || []).filter(x => !new RegExp('\\b' + x.typ + '\\b').test(v.replace(/PK/, 'P1')));
-        if (fc.length) cls += fc.some(x => x.k === 'late') ? ' fclate' : ' fc';
-        const fcH = fc.length ? `<span class="fctag">${fc.map(x => x.typ).join('+')}?</span>` : '';
+        const fcH = fc.length ? pkColor(fc.map(x => x.typ).join('+'), av) : '';
         let kmH = '', kmT = '', raw = v; if (kmpkVeh(r)) { const x = kser(r.id)[c.date]; if (x && x.used != null && (x.kmD || x.pk || x.corr || c.date === at || c.date === days[0])) { const cy = MECH.cycle(r).P1 || {}; const lv = kmpkLevel(x.used, cy); kmH = `<span class="kmh ${lv}${x.corr ? ' kcorr' : ''}">${NF0.format(Math.round(x.used))}${x.corr ? '✎' : ''}</span>`; kmT = `od PK: ${NF0.format(Math.round(x.used))} km${cy.km ? ' z ' + NF0.format(cy.km) : ''}${x.corr ? ' (korekta ręczna)' : ''}${x.pk ? ' – PK po zjeździe, od jutra 0' : ''}`; if (x.corr && !v) raw = String(Math.round(x.used)); } }
-        return { html: (v ? esc(v) : '') + fcH + (!v && !clr && !fc.length && hint ? `<span class="hint">${esc(hint)}</span>` : '') + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
+        return { html: (v ? pkColor(v, av) : '') + fcH + (!v && !clr && !fc.length && hint ? `<span class="hint">${esc(hint)}</span>` : '') + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
       }
       if (c.k === 'P1' || c.k === 'P2' || c.k === 'PH') { const s = MECH.status(r.id, c.k, at); return { html: lvChip(s, c.k), title: s ? `${c.k}: ${s.cyc.opis}\nOstatni: ${s.last ? plDate(s.last) : 'brak'}${s.due ? '\nPrognoza terminu: ' + plDate(s.due) : ''}` : 'nie dotyczy' }; }
       if (c.k === 'sw') { const ce = MECH.cert(r.id, at); return ce ? { html: `<span class="chip ${ce.lv === 'err' ? 'err' : ce.lv === 'warn' ? 'warn' : 'ok'}">${plDate(ce.d)}</span>`, title: ce.left < 0 ? `Wygasło ${-ce.left} dni temu` : `Zostało ${ce.left} dni` } : { text: '—' }; }
@@ -9715,6 +9717,9 @@ function renderParSheet(m) {
   host.querySelector('[data-act="par-add"]')?.addEventListener('click', () => { const t = host.querySelector('tr.newrow td'); if (t) t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); else parStruct('Parametry taboru: nowy wiersz', () => { parList().push({ id: uid(), ser: '', msi: '', mst: '', mld: '', msl: '', dl: '', v: '' }); }); });
   return sheet;
 }
+
+/* PK+PH: kolor wpisu przeglądu (tekst, bez tła) */
+function pkColor(v, av) { return String(v).split(/(\+|\s+)/).map(t => { const u = t.toUpperCase(); const col = /^(P1|PK)$/.test(u) ? '#000' : /^PH$/.test(u) ? '#6d0019' : /^(P2|PU2)/.test(u) ? (av === 'CH' ? '#a34100' : '#0d3c8c') : ''; return col ? `<b class="pkw" style="color:${col}">${esc(t)}</b>` : esc(t); }).join(''); }
 
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
