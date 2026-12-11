@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="92d3b00e818e">
+<head><meta name="app-ver" content="4b9b11660dba">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1604,7 +1604,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 05:59</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 06:17</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6443,7 +6443,7 @@ const FIXED_COLS = [
   { k: 'uw', t: 'UWAGI PRZEJŚCIA', w: 120, cls: 'p uw', ed: 1, ac: 'tag', fz: 1 },
 ];
 const DATE_W = 104;
-const G = { rows: [], cols: [], tds: [], sel: { r: 0, c: 0, ar: 0, ac: 0 }, ed: null, planEdit: false, flags: {}, issues: [], hits: [], hitIdx: -1 };
+const G = { rows: [], cols: [], tds: [], sel: { r: 0, c: 0, ar: 0, ac: 0 }, ed: null, planEdit: true, flags: {}, issues: [], hits: [], hitIdx: -1 };
 
 /* szerokość kolumny dnia rośnie z najdłuższym wpisem (2, 3 jednostki…) */
 /* wszystkie dni tej samej szerokości – mieszczą 3 jednostki (np. 64+66+22); dłuższy wpis zmniejsza czcionkę zamiast poszerzać kolumnę */
@@ -6821,11 +6821,11 @@ function renderGrid(keepScroll = true) {
     : `<tr class="h0"><th class="title fz" colspan="${nfzc}" style="left:0">${ttl}</th>`;
   fzh += `<tr class="h0"><th class="title fz" colspan="${nfzc}">${ttl}</th></tr><tr class="h1">`;
   const xfB = (c, ci) => (typeof XF !== 'undefined' && XF.on) ? `<b class="xfbtn${XF.f[c.k] ? ' on' : ''}" data-ci="${ci}" title="Filtr kolumny">${XF.f[c.k] ? '⧩' : '⏷'}</b>` : '';
-  FZ.forEach(([c, ci]) => { fzh += `<th class="fz" data-hc="${ci}" rowspan="2">${esc(c.t)}${c.plan && G.planEdit ? ' ✎' : ''}${xfB(c, ci)}</th>`; });
+  FZ.forEach(([c, ci]) => { fzh += `<th class="fz" data-hc="${ci}" rowspan="2">${esc(c.t)}${xfB(c, ci)}</th>`; });
   fzh += '</tr><tr class="h2"></tr></thead><tbody>';
   G.cols.forEach((c, ci) => { if (c.date) { const hn = holName(c.date); html += `<th class="dow dw${dow(c.date)}${hn ? ' hol' : ''}${c.date === today ? ' today' : ''}" data-hc="${ci}" title="${hn ? esc(hn) : ''}">${hn ? 'ŚWIĘTO' : DOW[dow(c.date)]}</th>`; } });
   html += '</tr><tr class="h1">';
-  G.cols.forEach((c, ci) => { if (!c.date) html += `<th class="${c.fz ? 'fz' : ''}" data-hc="${ci}" rowspan="2" ${c.fz ? `style="left:${c.left}px"` : ''}>${esc(c.t)}${c.plan && G.planEdit ? ' ✎' : ''}${xfB(c, ci)}</th>`; else html += `<th data-hc="${ci}" class="dw${dow(c.date)} ${isHol(c.date) ? 'hol' : ''}${c.date === today ? ' today' : ''}">${MONTHS[+c.date.slice(5, 7) - 1].slice(0, 3)} ${c.date.slice(0, 4)}</th>`; });
+  G.cols.forEach((c, ci) => { if (!c.date) html += `<th class="${c.fz ? 'fz' : ''}" data-hc="${ci}" rowspan="2" ${c.fz ? `style="left:${c.left}px"` : ''}>${esc(c.t)}${xfB(c, ci)}</th>`; else html += `<th data-hc="${ci}" class="dw${dow(c.date)} ${isHol(c.date) ? 'hol' : ''}${c.date === today ? ' today' : ''}">${MONTHS[+c.date.slice(5, 7) - 1].slice(0, 3)} ${c.date.slice(0, 4)}</th>`; });
   html += '</tr><tr class="h2">';
   G.cols.forEach((c, ci) => { if (c.date) html += `<th data-hc="${ci}" class="dw${dow(c.date)} ${isHol(c.date) ? 'hol' : ''}${c.date === today ? ' today' : ''}">${+c.date.slice(8)}</th>`; });
   html += '</tr></thead><tbody>';
@@ -7426,7 +7426,6 @@ function gridKey(ev) {
     if (kk === 'd' && sh) { ev.preventDefault(); copyPrevDay(); return; }
     if (kk === 'd') { ev.preventDefault(); fillDir('down'); return; }
     if (kk === 'r') { ev.preventDefault(); fillDir('right'); return; }
-    if (kk === 'e') { ev.preventDefault(); togglePlanEdit(); return; }
     if (kk === 'c' || kk === 'x' || kk === 'v') {
       // obsługa przez zdarzenia copy/cut/paste; awaryjnie gdy schowek systemowy niedostępny
       if (kk === 'v' && G.clip && !navigator.clipboard) { ev.preventDefault(); pasteTSV(G.clip.tsv); }
@@ -7443,7 +7442,7 @@ function gridKey(ev) {
 }
 const RJ_COLS = ['prz_k', 'czysz', 'dk', 'uwagi'];
 function toggleRjCols() { const st = S.settings; const h = new Set(st.ukryte || []); const on = RJ_COLS.some(k => h.has(k)); RJ_COLS.forEach(k => on ? h.delete(k) : h.add(k)); st.ukryte = [...h]; save(); renderGrid(); toast(on ? 'Pokazano wszystkie dane z planu obiegów' : 'Ukryto dodatkowe kolumny planu obiegów'); }
-function togglePlanEdit() { G.planEdit = !G.planEdit; S.settings.planLock = !G.planEdit; save(); toast(G.planEdit ? 'Edycja rozkładu WŁĄCZONA – wszystkie kolumny są edytowalne' : 'Rozkład ZABLOKOWANY przed zmianami (Ctrl+E odblokowuje)'); $('#btnPlanEdit').classList.toggle('on', G.planEdit); renderGrid(); }
+function togglePlanEdit() { G.planEdit = true; delete S.settings.planLock; toast('Rozkład jest zawsze edytowalny – jak w Excelu (Ctrl+Z cofa)', 'ok'); }
 /* Ctrl+0 – „zerówka”: jednostki z komórki wyjechały po P1 (0 km) */
 function zerowkaHere() {
   const row = G.rows[G.sel.r], col = G.cols[G.sel.c]; if (!row || !col || !col.date) { toast('Ustaw kursor w kolumnie dnia, w wierszu z pojazdem lub w wierszu Σ', 'warn'); return; }
@@ -11994,7 +11993,6 @@ function commands() {
     { t: 'Paliwo: zbiorniki, spalanie, rezerwa', k: '', f: () => fuelCfgDlg() },
     { t: 'Szukaj w arkuszu', k: 'Ctrl+F', f: () => openSearch() },
     { t: 'Zatwierdź propozycje obsady z poprzedniej Pracy EZT + SA', k: '', f: acceptProposals },
-    { t: 'Edycja rozkładu (kolumny planu) wł./wył.', k: 'Ctrl+E', f: togglePlanEdit },
     { t: 'Importuj nowy plan obiegów (xlsx)', k: '', f: () => { showView('rozklad'); setTimeout(() => { const i = $('.gen input[type=file]'); if (i) i.click(); }, 80); } },
     { t: 'Kopia zapasowa – zapisz JSON', k: '', f: backupSave },
     { t: 'Kopie zapasowe – przywróć / zrób kopię', k: '', f: () => showBackups() },
@@ -12181,6 +12179,7 @@ function prepState(s) {
     s.tur1 = true; s._t = Date.now(); setTimeout(() => { try { save(); } catch (e) {} }, 0);
   }
   if (s.settings && s.settings.zwin) delete s.settings.zwin; // zwijanie obiegów usunięte – wszystko rozwinięte
+  if (!s.impFix4) { try { let n = 0; for (const p of s.prace || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) if (!r.uw && /paliw/i.test(r.uwagi || '')) { r.uw = 'PALIWO'; n++; } if (n) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: `Zjazd po paliwo z planu obiegów („*)”) → PALIWO w uwagach przejścia: uzupełniono ${n} kursów` }); } } catch (e) { console.warn(e); } s.impFix4 = true; }
   if (!s.impFix3) { try { let n = 0; for (const p of s.prace || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) if (r.fix && r.nr !== '?') { delete r.fix; n++; } if (n) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: `Usunięto stare oznaczenia „!” ze Szkicu przy ${n} kursach (plan obiegów jest aktualny)` }); } } catch (e) { console.warn(e); } s.impFix3 = true; }
   if (!s.impFix2) { try { let n = 0; const comp = r => { const k = parseInt(String(r.ile ?? '').trim(), 10); if (k >= 2 && k <= 6 && r.seria && !/\+/.test(r.seria)) { r.seria = Array(k).fill(r.seria).join('+'); n++; } };
       for (const p of s.prace || []) if (/Generator|dodatek:|z rozkładu/.test(p.source || '')) for (const ob of p.obiegi) ob.rows.forEach(comp);
@@ -12214,7 +12213,7 @@ function monthNow() {
 function boot() {
   BOOT = JSON.parse($('#bootData').textContent);
   S = prepState(load());
-  buildShell(); applyGfs(); if (typeof fmtInit === "function") fmtInit(); if (typeof mapExtBoot === "function") mapExtBoot(); G.planEdit = !S.settings.planLock; { const b = $("#btnPlanEdit"); if (b) b.classList.toggle("on", G.planEdit); }
+  buildShell(); applyGfs(); if (typeof fmtInit === "function") fmtInit(); if (typeof mapExtBoot === "function") mapExtBoot(); G.planEdit = true; delete S.settings.planLock; { const b = $("#btnPlanEdit"); if (b) b.classList.toggle("on", G.planEdit); }
   initGridEvents();
   // nowy miesiąc się zaczął, a otwarty jest arkusz z poprzedniego – przejdź na ten sam arkusz bieżącego miesiąca
   try { const nowM = todayIso().slice(0, 7), m = curMonth(); if (m < nowM && months().includes(nowM)) { const k = curTabKey(); const cp = k.startsWith('p:') ? S.prace.find(x => x.id === k.slice(2)) : null; const tabs = sheetTabsAll().filter(x => monthOfKey(x.key) === nowM); const t = (cp ? tabs.find(x => x.key.startsWith('p:') && (S.prace.find(p => p.id === x.key.slice(2)) || {}).cal === cp.cal) : tabs.find(x => x.key[0] === k[0])) || tabs[0]; if (t) { S.tab = t.key; if (t.key.startsWith('p:')) S.cur = t.key.slice(2); } } } catch (e) { console.warn(e); }
@@ -12269,7 +12268,6 @@ function simpleMore(ev) {
     { t: 'Większe napisy w tabeli', k: 'Alt++', f: () => setGfs(1) },
     { t: 'Mniejsze napisy w tabeli', k: 'Alt+−', f: () => setGfs(-1) },
     { sep: 1 }, { hd: 'Inne' },
-    { t: 'Edycja rozkładu (godziny, stacje) – ' + (G.planEdit ? 'teraz odblokowana' : 'teraz zablokowana'), k: 'Ctrl+E', f: () => togglePlanEdit() },
     { t: 'Szukaj poleceń', k: 'Ctrl+K', f: () => openPalette() },
     { t: 'Wszystkie skróty klawiszowe', k: 'F1', f: () => showHelp() },
     { t: simpleOn() ? 'Tryb pełny (wszystkie przyciski na wierzchu)' : 'Tryb prosty (mniej przycisków)', k: '', f: () => simpleSet(!simpleOn()) },
@@ -12706,6 +12704,10 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
+  { g: 'Nowości', t: 'Kopiuj, wytnij, wklej – w każdej zakładce, także godziny', ic: '📋', kw: 'kopiuj wklej wytnij ctrl+c ctrl+v ctrl+x godziny rozkład blokada ctrl+e edycja rozkładu',
+    s: ['<b>Ctrl+C</b> kopiuj, <b>Ctrl+X</b> wytnij, <b>Ctrl+V</b> wklej – działa w każdej zakładce: Praca (D), (C), PALIWO, PK+PH, Sytuacja, Liczniki, Oznaczenia, Parametry.', 'W Pracy także <b>godziny, stacje, km i serie</b> – np. godzinę z jednego obiegu wklejasz w inny.', 'Stara blokada rozkładu (Ctrl+E) została <b>usunięta</b> – wszystkie kolumny zawsze edytowalne jak w Excelu. <b>Ctrl+Z</b> cofa każdą zmianę.'] },
+  { g: 'Nowości', t: 'Paliwo z planu zawsze w UWAGACH PRZEJŚCIA', ic: '⛽', kw: 'paliwo zjazd gwiazdka uwagi przejścia 556305 pkm 8',
+    s: ['Gdy w planie obiegów przy pociągu jest <b>„*)”</b> albo uwaga „zjazd po paliwo”, program wpisuje <b>PALIWO</b> w kolumnę UWAGI PRZEJŚCIA – także przy kursach, które już były w zakładce (np. 556305 w PKM 8).', 'Wcześniej wczytane plany program uzupełnił sam przy otwarciu.'] },
   { g: 'Nowości', t: 'Przesuwanie zakładek myszką (jak w Excelu)', ic: '↔️', kw: 'przesuń zakładkę kolejność przeciągnij myszką arkusz grudzień d c',
     s: ['Na dolnym pasku <b>chwyć zakładkę</b> lewym przyciskiem myszy, przesuń w lewo albo w prawo i <b>puść</b>.', 'Czerwona kreska pokazuje, gdzie zakładka wskoczy. Esc przerywa.', 'Kolejność zostaje zapamiętana dla danego miesiąca. <b>Ctrl+Z</b> cofa.', 'Działa dla wszystkich zakładek: Praca (D), (C), PALIWO, PK+PH, Sytuacja, Oznaczenia, Parametry.'] },
   { g: 'Nowości', t: 'Obiegi zawsze w całości – bez zwijania', ic: '📋', kw: 'zwiń rozwiń obieg ukryj strzałka minus plus grupuj',
