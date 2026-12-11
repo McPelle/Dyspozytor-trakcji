@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="edae11856dbd">
+<head><meta name="app-ver" content="076a5df4ea8e">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1099,6 +1099,12 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 /* Sytuacja: paski grup (EZT, hybrydowe, SA, hala – rzuty) większe */
 .grid.ss tbody tr.pkr.syr.sylbl td{height:calc(54px * var(--gfs,1))!important}
 .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-size:calc(22px * var(--gfs,1))!important}
+/* Sytuacja: domyślne kolory – pole „km” fioletowe, wiersz SA133 PKM (029–031) jasnoniebieski; formatowanie ręczne ma pierwszeństwo */
+.grid.ss tbody tr.pkr.syr td.sykmbg:not([style*="background"]){background-color:#e3ddeb!important}
+.grid.ss tbody tr.pkr.syr.sypkm.sypkm td:not(.sykmbg):not([style*="background"]){background-color:#dbeef4!important}
+/* PK+PH: CH / X / UTK zawsze tą samą czcionką co wpisy (każdy dzień, każdy pojazd) */
+.grid.ss tr.pkr td.av-ch .hint,.grid.ss tr.pkr td.av-x .hint,.grid.ss tr.pkr td.av-utk .hint,.grid.ss tr.pkr td.av-napr .hint{font:inherit!important;font-weight:800!important;opacity:1!important}
+.grid.ss tr.pkr td.av-x .hint,.grid.ss tr.pkr td.av-utk .hint{color:#555!important}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -8524,7 +8530,9 @@ document.addEventListener('dblclick', e => {
 }, true);
 /* fioletowe pole „Termin PK – Dzień” = pojazd jeździ na kilometry → w polu „km” */
 function syIsPurple(bg) { const m = String(bg || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i); if (!m) return false; const [r, g, b] = [1, 2, 3].map(i => parseInt(m[i], 16)); return b >= g + 6 && r >= g + 2 && b - g <= 90 && Math.min(r, b) > 150; }
-function syKmCell(day, r) { const f = S.fmt && S.fmt[`s|SYTU ${day}|${r.id}|pd`]; return !!(f && syIsPurple(f.bg)); }
+function syKmCell(day, r) { const f = S.fmt && S.fmt[`s|SYTU ${day}|${r.id}|pd`]; if (f && f.bg) return syIsPurple(f.bg); return syKmOnly(r); } /* pole „km” samo dla pojazdów rozliczanych tylko na km (np. SA133-029…031, SA136-013…019) – kolor ręczny ma pierwszeństwo */
+function syKmOnly(r) { try { const v = r && !r.hala && MECH.veh(r.id); if (!v) return false; const c = MECH.cycle(v).P1; return !!(c && c.km && !c.dni); } catch (e) { return false; } }
+function syPkm(r) { return !!(r && !r.hala && /^SA133-0*(29|30|31)$/i.test(r.id || '')); } /* SA133 PKM – jasnoniebieski wiersz jak w sytuacji */
 /* ---- dane ---- */
 /* komórka wyczyszczona przez użytkownika (Delete) – bez podpowiedzi i wartości automatycznych */
 function syObj(day, r) { const D = S.sytu[day]; return D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null; }
@@ -8693,7 +8701,7 @@ function renderSytuSheet(day) {
       ${sytuTitleBtns(key)}
       <span class="sub syhint">szare = podpowiedź programu</span>`,
     rows: () => sytuRows(day), cols: () => COLS,
-    rowCls: (r, ri) => { const L = ssVis(sytuRows(day)); const p = L[ri - 1]; return 'pkr syr' + (r.lbl ? ' sylbl' : (r.hala ? ' syh' : '') + syLoc(syAv(r, day))) + (p && p.lbl ? ' afl' : ''); },
+    rowCls: (r, ri) => { const L = ssVis(sytuRows(day)); const p = L[ri - 1]; return 'pkr syr' + (r.lbl ? ' sylbl' : (r.hala ? ' syh' : '') + (syPkm(r) ? ' sypkm' : '') + syLoc(syAv(r, day))) + (p && p.lbl ? ' afl' : ''); },
     readonly: (r, c) => !!r.lbl,
     cell: (r, c) => {
       if (r.lbl) return c.k === 'lp' ? { html: sylLblHtml('y', r), cls: 'sylc', title: 'Kliknij ▾/▸ (albo Enter) – zwiń / rozwiń grupę' } : { text: '' };
@@ -8705,8 +8713,8 @@ function renderSytuSheet(day) {
         return { text: v, raw: v }; }
       const kmC = c.k === 'pd' && !r.hala && syKmCell(day, r);
       if (!v && !kmC && syIsClr(day, r, c.k)) return { text: '', raw: '' };
-      if (v) return kmC && /^\d[\d\s\u00a0]*([.,]\d+)?$/.test(String(v).trim()) ? { text: String(v).trim() + ' km', raw: v, cls: 'sykmv', title: 'Pojazd rozliczany na kilometry – wpisz km' } : { text: v, raw: v };
-      if (kmC) return { text: 'km', raw: '', cls: 'sykm0', title: 'Pojazd rozliczany na kilometry – wpisz km (np. 0,29 albo 12 500)' };
+      if (v) return kmC && /^\d[\d\s\u00a0]*([.,]\d+)?$/.test(String(v).trim()) ? { text: String(v).trim() + ' km', raw: v, cls: 'sykmv sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km' } : { text: v, raw: v };
+      if (kmC) return { text: 'km', raw: '', cls: 'sykm0 sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km (np. 0,29 albo 12 500)' };
       const hn = sytuHint(day, r, c.k, prev);
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz wartość albo Alt+P, żeby ją przepisać' } : { text: '', raw: '' };
     },
@@ -9756,7 +9764,7 @@ function renderParSheet(m) {
 /* PK+PH: kolor wpisu przeglądu (tekst, bez tła) */
 function pkColor(v, av) {
   { const m = /^\s*(P2|PU2)\s*[-–]?\s*(g\w*\.?|ch\w*\.?|c\.?)?\s*$/i.exec(String(v)); if (m) { const ch = m[2] ? /^c/i.test(m[2]) : av === 'CH'; /* samo P2 – miejsce wg lokalizacji pojazdu */ return `<span class="pk2"><b class="pkw" style="color:${ch ? '#a34100' : '#0d3c8c'}">${esc(m[1].toUpperCase())}</b><small style="color:${ch ? '#a34100' : '#0d3c8c'}">${ch ? 'CHOJN.' : 'GDYNIA'}</small></span>`; } } // „P2 Gdynia” / „P2 Chojn.” – dwie linie, mieści się w kratce
-  return String(v).toUpperCase().split(/(\+|\s+)/).map(t => { const u = t.toUpperCase(); const col = /^(P1|PK)$/.test(u) ? '#000' : /^PH$/.test(u) ? '#6d0019' : /^(P2|PU2)/.test(u) ? (av === 'CH' ? '#a34100' : '#0d3c8c') : ''; return col ? `<b class="pkw" style="color:${col}">${esc(t)}</b>` : esc(t); }).join(''); }
+  return String(v).toUpperCase().split(/(\+|\s+)/).map(t => { const u = t.toUpperCase(); const col = /^CH$/.test(u) ? '#d4001a' : /^(P1|PK)$/.test(u) ? '#000' : /^PH$/.test(u) ? '#6d0019' : /^(P2|PU2)/.test(u) ? (av === 'CH' ? '#a34100' : '#0d3c8c') : ''; return col ? `<b class="pkw" style="color:${col}">${esc(t)}</b>` : esc(t); }).join(''); }
 
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
@@ -12244,7 +12252,8 @@ const TUT = [
     s: ['W każdej Sytuacji taborowej (każdy dzień, każdy miesiąc) czcionki są stałe: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA / USTERKA, Położenie – <b>22</b>, UWAGI – <b>18</b>.',
       'Paski grup (Elektryczne, Hybrydowe, Spalinowe, I/II/III RZUT – HALA) są wyższe i mają większy napis.',
       'Chcesz inaczej w jednej komórce? Zaznacz ją i zmień rozmiar w <b>Formatowaniu</b> – Twój wybór ma pierwszeństwo.',
-      '<b>🖨 Drukuj A4</b> zawsze mieści całą sytuację na jednej kartce pionowo.'],
+      '<b>🖨 Drukuj A4</b> zawsze mieści całą sytuację na jednej kartce pionowo.',
+      'Pojazdy rozliczane tylko na km (SA133-029…031, SA136-013…019, EN57ALd, 36WEhb) mają w kolumnie Termin PK samo fioletowe pole <b>km</b>. SA133-029…031 mają jasnoniebieski wiersz. Własny kolor z Formatowania ma pierwszeństwo.'],
     show: { view: 'grid', sel: '#sheettabs', text: 'SYTUACJA' } },
   { g: 'Nowości', t: 'Kopiowanie i wklejanie razem z kolorami (Ctrl+C / Ctrl+V)', ic: '📋', kw: 'kopiuj wklej ctrl+c ctrl+v format kolor km pole sytuacja taborowa przeciągnij',
     s: ['Zaznacz komórkę albo kilka komórek (przytrzymaj <b>Shift</b> i kliknij ostatnią).',
