@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="49dd4751f120">
+<head><meta name="app-ver" content="3d4f7480f670">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -906,7 +906,7 @@ body::before{z-index:50;background:var(--wm, none) center 60%/min(58vh,620px) no
 .btn.sydlb:focus,.btn.sydlb:hover{outline:2px solid #d4001a;outline-offset:1px}
 
 /* sytuacja: wartości z Pracy / rozbieżność z Pracą (tylko na ekranie) */
-@media screen { td.syau { box-shadow: inset 3px 0 0 #2e7d32; } td.sydf { box-shadow: inset 3px 0 0 #e65100; } }
+@media screen { td.sydf { box-shadow: inset 3px 0 0 #e65100; } }
 
 /* wąskie ekrany (1366 px): nagłówek i wstążki bez ucinania */
 @media (max-width: 1500px) {
@@ -7596,8 +7596,8 @@ class SimpleSheet {
     if (SimpleSheet._mu) window.removeEventListener('mouseup', SimpleSheet._mu); SimpleSheet._mu = () => drag = false; window.addEventListener('mouseup', SimpleSheet._mu);
     this.wrap.addEventListener('dblclick', e => { const td = e.target.closest('td[data-r]'); if (td) { this.setSel(+td.dataset.r, +td.dataset.c); this.edit(); } });
     this.wrap.addEventListener('contextmenu', e => { e.preventDefault(); const td = e.target.closest('td[data-r]'); if (td) this.setSel(+td.dataset.r, +td.dataset.c); this.ctx(e.clientX, e.clientY); });
-    this.wrap.addEventListener('copy', e => { if (this.ed) return; e.preventDefault(); e.clipboardData.setData('text/plain', this.tsv()); toast('Skopiowano'); });
-    this.wrap.addEventListener('cut', e => { if (this.ed) return; e.preventDefault(); e.clipboardData.setData('text/plain', this.tsv()); const n = this.set(this.cells().map(x => ({ ...x, v: '' })), this.cfg.name + ': wycięcie'); toast(`Wycięto ${n} kom.`); });
+    this.wrap.addEventListener('copy', e => { if (this.ed) return; e.preventDefault(); e.clipboardData.setData('text/plain', this.tsv()); this.clipKeep(); toast('Skopiowano'); });
+    this.wrap.addEventListener('cut', e => { if (this.ed) return; e.preventDefault(); e.clipboardData.setData('text/plain', this.tsv()); this.clipKeep(); const n = this.set(this.cells().map(x => ({ ...x, v: '' })), this.cfg.name + ': wycięcie'); toast(`Wycięto ${n} kom.`); });
     this.wrap.addEventListener('paste', e => { if (this.ed) return; e.preventDefault(); this.paste(e.clipboardData.getData('text/plain')); });
     this.wrap.addEventListener('scroll', () => { if (this.ed && performance.now() - this.ed.t0 > 400) this.commit(); });
     this.wrap.addEventListener('mousemove', e => { const td = e.target.closest('td[data-r]'); if (td) this.cross(+td.dataset.r, +td.dataset.c, 'colhov', 'rowhov'); });
@@ -7741,8 +7741,19 @@ class SimpleSheet {
   cancel() { const e = this.ed; if (!e) return; this.ed = null; e.inp.remove(); e.ac && e.ac.remove(); this.wrap.focus({ preventScroll: true }); }
   cells() { const { r0, r1, c0, c1 } = this.rect(); const o = []; const RR = this.rows, CC = this.cols; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { if (!RR[r] || !CC[c]) continue; o.push({ row: RR[r], col: CC[c], r, c }); } return o; }
   tsv() { const { r0, r1, c0, c1 } = this.rect(); const L = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) a.push(this.val(this.rows[r], this.cols[c])); L.push(a.join('\t')); } return L.join('\n'); }
+  /* schowek wewnętrzny: wartości + formatowanie (kolor, tło, pole „km”) – jak w Excelu, na każdej zakładce */
+  clipKeep() { const { r0, r1, c0, c1 } = this.rect(); const F = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) { const row = this.rows[r], col = this.cols[c]; const f = row && col && !row._new && !row._sum && !row.lbl && S.fmt ? S.fmt[this.fmtKey(row, col)] : null; a.push(f ? JSON.parse(JSON.stringify(f)) : null); } F.push(a); } SimpleSheet._clip = { t: this.tsv(), f: F }; }
+  clipFmt(t) { const C = SimpleSheet._clip; const n = x => String(x ?? '').replace(/\r/g, '').replace(/\n+$/, ''); if (!C || n(C.t) !== n(t) || !C.f.some(a => a.some(Boolean))) return null; const { r0, c0 } = this.rect(); const keys = [], news = [];
+    const one = C.f.length === 1 && C.f[0].length === 1; const add = (row, col, f) => { if (!row || !col || row._new || row._sum || row.lbl) return; keys.push(this.fmtKey(row, col)); news.push(f ? JSON.parse(JSON.stringify(f)) : null); };
+    if (one) for (const x of this.cells()) add(x.row, x.col, C.f[0][0]); else C.f.forEach((a, i) => a.forEach((f, j) => add(this.rows[r0 + i], this.cols[c0 + j], f)));
+    if (!keys.length) return null; const st = S.fmt || (S.fmt = {}); const olds = keys.map(k => st[k] ? JSON.parse(JSON.stringify(st[k])) : null);
+    const put = arr => { const st = S.fmt || (S.fmt = {}); keys.forEach((k, i) => { if (arr[i]) st[k] = arr[i]; else delete st[k]; }); save(); };
+    put(news); return { olds, news, put }; }
   paste(t) {
-    if (t == null || !String(t).replace(/[\r\n\t]/g, '').trim()) { toast('Schowek jest pusty – nic nie wklejono', 'warn'); return; }
+    const before = undoStack.length; const fx = this.clipFmt(t);
+    const emptyT = t == null || !String(t).replace(/[\r\n\t]/g, '').trim(); if (fx && emptyT) t = String(t ?? ''); /* pusta komórka z formatem (np. pole „km”) – wkleja format i czyści wartość jak w Excelu */
+    if (fx) { const s0 = this; setTimeout(() => { const E = undoStack.length > before ? undoStack.pop() : null; undoStack.push({ label: this.cfg.name + ': wklejenie (z formatem)', custom: true, snap: true, undo: () => { fx.put(fx.olds); E && E.undo(); s0.render(); }, redo: () => { E && E.redo(); fx.put(fx.news); s0.render(); }, view: S.view }); redoStack.length = 0; s0.render(); }, 0); }
+    if (emptyT && !fx) { toast('Schowek jest pusty – nic nie wklejono', 'warn'); return; }
     const data = ssParseTsv(String(t)); const { r0, c0 } = this.rect(); const ch = [];
     if (data.length === 1 && data[0].length === 1) for (const x of this.cells()) ch.push({ row: x.row, col: x.col, v: data[0][0].trim() });
     else { const R0 = this.rows; data.forEach((line, i) => line.forEach((v, j) => { let row = R0[r0 + i]; const col = this.cols[c0 + j]; if (this.cfg.newRow && (!row || row._new)) row = { _new: true, _k: i }; if (row && col) ch.push({ row, col, v: v.trim() }); })); }
@@ -8686,8 +8697,8 @@ function renderSytuSheet(day) {
         if (sr === 'auto') return { text: v, raw: v, cls: 'syau', title: 'Automatycznie z Pracy:\n' + a.src.join('\n') + '\nZmienia się sama, gdy zmienisz Pracę. Wpisz wartość, żeby ją nadpisać.' };
         if (a && a[c.k] && a[c.k] !== v) return { text: v, raw: v, cls: 'sydf', title: `Wpis ręczny. W Pracy: ${a[c.k]}\n${a.src.join('\n')}\nUsuń wpis (Delete), żeby wróciła wartość z Pracy.` };
         return { text: v, raw: v }; }
-      if (!v && syIsClr(day, r, c.k)) return { text: '', raw: '' };
       const kmC = c.k === 'pd' && !r.hala && syKmCell(day, r);
+      if (!v && !kmC && syIsClr(day, r, c.k)) return { text: '', raw: '' };
       if (v) return kmC && /^\d[\d\s\u00a0]*([.,]\d+)?$/.test(String(v).trim()) ? { text: String(v).trim() + ' km', raw: v, cls: 'sykmv', title: 'Pojazd rozliczany na kilometry – wpisz km' } : { text: v, raw: v };
       if (kmC) return { text: 'km', raw: '', cls: 'sykm0', title: 'Pojazd rozliczany na kilometry – wpisz km (np. 0,29 albo 12 500)' };
       const hn = sytuHint(day, r, c.k, prev);
@@ -12223,6 +12234,13 @@ const TUT = [
       'Kliknij <b>Zainstaluj</b>. Na pulpicie i w menu Start pojawi się ikonka z herbem POLREGIO: <b>Dyspozytor Trakcji PRS Gdynia</b>.',
       'Od teraz otwierasz program dwuklikiem na ikonkę – jak każdy program. Dane są te same, nic nie trzeba przenosić. Robisz to tylko raz.'],
     show: { view: 'grid', sel: '#btnFmt' } },
+  { g: 'Nowości', t: 'Kopiowanie i wklejanie razem z kolorami (Ctrl+C / Ctrl+V)', ic: '📋', kw: 'kopiuj wklej ctrl+c ctrl+v format kolor km pole sytuacja taborowa przeciągnij',
+    s: ['Zaznacz komórkę albo kilka komórek (przytrzymaj <b>Shift</b> i kliknij ostatnią).',
+      'Naciśnij <b>Ctrl+C</b>. Kliknij miejsce docelowe i naciśnij <b>Ctrl+V</b>.',
+      'Wkleja się tekst <b>i formatowanie</b>: kolor tła, kolor czcionki, pogrubienie. Tak samo fioletowe pole <b>km</b> w Sytuacji taborowej – po wklejeniu pojazd też jest rozliczany na km.',
+      'Działa na każdej zakładce: Praca, Sytuacja taborowa, PK+PH, Liczniki, PALIWO, Oznaczenia SA, Parametry taboru.',
+      'Pomyłka: <b>Ctrl+Z</b> cofa wklejenie razem z formatem.'],
+    show: { view: 'grid', sel: '#sheettabs', text: 'SYTUACJA' } },
   { g: 'Nowości', t: 'PK+PH – skąd są liczby i jak je poprawić lub usunąć', ic: '🔧', kw: 'pk ph prognoza przeglądów licznik do p1 km od pk usuń wyczyść edytuj delete wyliczone',
     s: ['<b>Licznik dziś</b> = stan licznika z karty pojazdu (Tabor) + kilometry z zakładki <b>Praca</b> od dnia spisania. Wpisz nową liczbę, gdy spiszesz licznik.',
       '<b>Prognoza przeglądów</b>, <b>Do P1</b> i <b>Km od PK</b> program liczy sam: ostatni wpisany przegląd (P1, P2, PH) + cykl serii (przycisk ⚙ Cykle przeglądów) + kilometry z Pracy.',
