@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="520653ae5224">
+<head><meta name="app-ver" content="c2b235a6ebe9">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -9354,6 +9354,22 @@ const plAscii = t => String(t).replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g
    Ukryty arkusz „_dyspozytor” przechowuje formatowanie programu – ponowny import odtwarza je 1:1. */
 const cssArgb = c => { const m = String(c || '').match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/); if (!m) return null; if (m[4] != null && +m[4] < 0.05) return null; return 'FF' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join('').toUpperCase(); };
 let XL_HINTS = null;
+/* dopasowanie szerokości kolumn i wysokości wierszy do tekstu (jak Autodopasowanie w Excelu) */
+function xlTight(ws) {
+  const cv = xlTight.cv || (xlTight.cv = document.createElement('canvas')); const cx = cv.getContext('2d');
+  const tw = (t, f) => { cx.font = `${f && f.italic ? 'italic ' : ''}${f && f.bold ? '700 ' : ''}${(f && f.size) || 11}pt "${(f && f.name) || 'Calibri'}", Calibri, Carlito, Arial`; return cx.measureText(t).width; };
+  const txt = c => { const v = c.value; if (v == null) return ''; if (typeof v === 'object' && v.richText) return v.richText.map(x => x.text).join(''); if (v instanceof Date) return '00.00.0000'; return String(v); };
+  const N = ws.columnCount, R = ws.rowCount; const merged = new Set(); const mr = (ws.model && ws.model.merges) || [];
+  for (const m of mr) { const [a, b] = m.split(':'); const ca = ws.getCell(a), cb = ws.getCell(b); if (ca.col !== cb.col) for (let r = ca.row; r <= cb.row; r++) merged.add(r + ':' + ca.col); }
+  const W = Array(N + 1).fill(0); const WR = [];
+  for (let r = 1; r <= R; r++) for (let c = 1; c <= N; c++) { if (merged.has(r + ':' + c)) continue; const cell = ws.getCell(r, c); if (cell.isMerged && cell.master !== cell) continue; const t = txt(cell); if (!t) continue; const lines = t.split('\n'); const w = Math.max(...lines.map(l => tw(l, cell.font))); W[c] = Math.max(W[c], w); }
+  const CAP = 420; /* px – dłuższe teksty (Uwagi, Praca) zawijają się */
+  for (let c = 1; c <= N; c++) { const px = Math.min(CAP, Math.max(W[c], 18)) + 14; ws.getColumn(c).width = Math.round(px / 7 * 10) / 10; WR[c] = px; }
+  for (let r = 1; r <= R; r++) { let h = 0; const row = ws.getRow(r);
+    for (let c = 1; c <= N; c++) { const cell = ws.getCell(r, c); if (cell.isMerged && cell.master !== cell) continue; const t = txt(cell); const f = cell.font || {}; const sz = f.size || 11; let colPx = WR[c]; if (merged.has(r + ':' + c)) { colPx = 0; for (let k = c; k <= N; k++) colPx += WR[k]; }
+      let lines = 1; if (t) lines = t.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(tw(l, f) / Math.max(20, colPx - 10))), 0); h = Math.max(h, lines * sz * 1.28 + 6); }
+    if (h) row.height = Math.round(Math.max(h, 15)); }
+}
 /* czcionka 1:1 z programu do Excela: krój (nazwa jak w Excelu), rozmiar = rozmiar z programu (jak na wstążce), pogrubienie, kursywa */
 const XL_FAM = { carlito: 'Calibri', calibri: 'Calibri', inter: 'Segoe UI', 'system-ui': 'Segoe UI', '-apple-system': 'Segoe UI', 'sans-serif': 'Segoe UI', 'liberation sans': 'Arial', arimo: 'Arial', 'liberation serif': 'Times New Roman', tinos: 'Times New Roman', serif: 'Times New Roman', 'liberation mono': 'Consolas', monospace: 'Consolas', 'dejavu sans': 'Segoe UI' };
 function xlFam(ff) { const f = String(ff || '').split(',')[0].replace(/["']/g, '').trim(); return XL_FAM[f.toLowerCase()] || f || 'Calibri'; }
@@ -9416,6 +9432,7 @@ async function sytuExport(m, only) {
       let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d); name = name.replace(/[\\/*?:\[\]]/g, '.'); while (used.has(name)) name += '_'; used.add(name);
       const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(d.slice(0, 7)) || '').toUpperCase() + '   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
       XL_HINTS = []; const ws = xlSheetFromView(wb, sh, name, runs); const hints = XL_HINTS; XL_HINTS = null; if (!ws) continue; n++;
+      try { xlTight(ws); } catch (e) { } /* kolumny i wiersze dopasowane do tekstu – wydruk z Excela wygląda jak wydruk z programu */
       if (wmId != null) try { ws.addBackgroundImage(wmId); } catch (e) { } /* znak wodny jako tło arkusza – nie zasłania linii i nie drukuje się na ramkach */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
