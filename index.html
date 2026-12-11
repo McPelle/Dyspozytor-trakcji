@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="76740a1d06f3">
+<head><meta name="app-ver" content="d229975a4917">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -8728,7 +8728,7 @@ function sytuTitleBtns(key, extra) {
     <button class="btn sm cykbtn ssimple" data-act="sy-more" data-key="${key}" title="Pozostałe polecenia: wczytaj z Excela, nowa zakładka, usuń">⋯ Więcej</button>`;
 }
 function renderSytuSheet(day) {
-  if (!(S.settings || {}).syBold1) { S.settings = S.settings || {}; for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && !/\|pr$/.test(k) && v && 'b' in v) { delete v.b; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syBold1 = 1; } /* raz: pogrubienie tylko w PRACA / USTERKA (zasada domyślna) */
+  if (!(S.settings || {}).syBold1) { S.settings = S.settings || {}; for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && !/\|pr$/.test(k) && v && 'b' in v) { delete v.b; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syBold1 = 1; } if (!S.settings.syFs1) { for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && v) { delete v.fs; delete v.ff; delete v.b; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syFs1 = 1; } /* raz: rozmiar/czcionka/pogrubienie z importu → domyślne Calibri 22/20 */ /* raz: pogrubienie tylko w PRACA / USTERKA (zasada domyślna) */
   const host = $('#sheethost'); host.innerHTML = ''; const prev = sytuPrev(day); const nd = addDays(day, 1);
   const COLS = [
     { k: 'lp', t: 'Lp', w: 64, cls: 'c', fz: 1 },
@@ -9971,6 +9971,7 @@ function fmtSync() {
   const tg = (c, on) => { const b = bar.querySelector('.' + c); if (b) b.classList.toggle('on', !!on); };
   tg('fB', f.b); tg('fI', f.i); tg('fU', f.u); tg('fS', f.s); tg('fL', f.al === 'left'); tg('fC', f.al === 'center'); tg('fR', f.al === 'right'); tg('fpaint', FMT.painter); tg('fWr', f.wr); tg('fVt', f.va === 'top'); tg('fVm', f.va === 'middle'); tg('fVb', f.va === 'bottom'); tg('fFilt', typeof XF !== 'undefined' && XF.on);
   FMT.ui.ff.value = f.ff || 'Domyślna'; FMT.ui.fs.value = f.fs || '';
+  { const sh = fmtSheetOn && fmtSheetOn(); const td = sh && sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; if (td) { const cs = getComputedStyle(td); if (!f.fs) { const g = parseFloat(cs.getPropertyValue('--gfs')) || 1; const px = Math.round(parseFloat(cs.fontSize) / g); if (px) { if (![...FMT.ui.fs.options].some(o => o.value == px)) FMT.ui.fs.append(h('option', { value: px }, String(px))); FMT.ui.fs.value = String(px); } } if (f.ff == null) { const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(); if (fam && [...FMT.ui.ff.options].some(o => o.value === fam)) FMT.ui.ff.value = fam; } if (f.b == null) tg('fB', +cs.fontWeight >= 600); } }
   FMT.ui.fcBar.style.background = FMT.lastFc; FMT.ui.bgBar.style.background = FMT.lastBg;
 }
 // skróty klawiszowe (gdy fokus w rozkładzie/arkuszu i nie trwa edycja)
