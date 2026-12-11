@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="6c1e07563fd9">
+<head><meta name="app-ver" content="54c984913a68">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -5501,10 +5501,13 @@ const MECH = {
           const pd = addDays(d, -1);
           const why = byKm ? `${NF0.format(Math.round(used))} km od ${typ} + ${NF0.format(Math.round(kmD))} km w dniu ${plDate(d)} > ${NF0.format(cyc.km)} km` : `${daysBetween(last, d)} dni od ${typ} (cykl ${cyc.dni} dni)`;
           if (pd >= t0) add(pd, { k: 'due', run: d, txt: `${typ} najpóźniej po zjeździe ${plDate(pd)} (przed wyjazdem ${plDate(d)}) – ${why}` });
-          else if ((cyc.km && used != null && used + kmD > limKm) || (cyc.dni && last && daysBetween(last, d) > limD)) { /* termin wg dni minął wcześniej → zaznacz w DNIU TERMINU (np. PH 1. dnia + 7 dni = 8. dzień), nie dopiero dziś */
-            const dd = byDni && !byKm ? addDays(last, cyc.dni) : d; add(dd, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(dd)} (${typ} ${plDate(last)} + ${cyc.dni} dni): ${why}` }); if (byDni && !byKm) { used = cyc.km ? 0 : null; last = dd; while (cyc.dni && addDays(last, cyc.dni) < t0) { last = addDays(last, cyc.dni); add(last, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(last)} (cykl ${cyc.dni} dni)` }); } continue; } /* kolejne terminy co cykl od dnia terminu: 1 → 7 → 13 → 19… */ }
-          else if (byDni && !byKm) { const dd = addDays(last, cyc.dni); add(dd, { k: 'late', txt: `${typ} – termin ${plDate(dd)} (${typ} ${plDate(last)} + ${cyc.dni} dni) minął, jeszcze w tolerancji – zrób przegląd jak najszybciej` }); used = cyc.km ? 0 : null; last = dd; continue; }
-          else add(d, { k: 'due', run: d, txt: `${typ} w tolerancji – pojazd jedzie ${plDate(d)} bez ${typ}, zrób przegląd jak najszybciej: ${why}` });
+          else { /* termin już minął: zaznacz go w DNIU TERMINU – wcześniejszy z: ostatni przegląd + cykl dni, albo dzień, po którym km z Pracy przekroczyły limit; dalej co cykl od tego dnia */
+            let dd = null; if (last) { const c1 = cyc.dni ? addDays(last, cyc.dni) : null; let c2 = null; if (cyc.km) { let sum = 0; for (let x = addDays(last, 1); x <= d; x = addDays(x, 1)) { sum += (U[x] && U[x].km) || 0; if (sum > cyc.km) { c2 = addDays(x, -1); break; } } } dd = [c1, c2].filter(Boolean).sort()[0] || null; if (dd && dd >= t0) dd = null; }
+            const isLate = (cyc.km && used != null && used + kmD > limKm) || (cyc.dni && last && daysBetween(last, d) > limD);
+            if (dd) { add(dd, { k: 'late', txt: `${typ} – termin minął ${plDate(dd)} (${typ} ${plDate(last)}${cyc.dni ? ' + ' + cyc.dni + ' dni' : ''}${cyc.km ? ' / ' + NF0.format(cyc.km) + ' km' : ''})${isLate ? '' : ' – jeszcze w tolerancji'}: zrób przegląd jak najszybciej` }); used = cyc.km ? 0 : null; last = dd; if (used != null) for (let x = addDays(dd, 1); x < d; x = addDays(x, 1)) used += (U[x] && U[x].km) || 0; while (cyc.dni && addDays(last, cyc.dni) < t0) { last = addDays(last, cyc.dni); used = cyc.km ? 0 : null; add(last, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(last)} (cykl ${cyc.dni} dni)` }); } if (used != null) used += kmD; continue; }
+            if (isLate) add(d, { k: 'late', txt: `${typ} PO TERMINIE – pojazd jedzie ${plDate(d)} bez ${typ}: ${why}` });
+            else add(d, { k: 'due', run: d, txt: `${typ} w tolerancji – pojazd jedzie ${plDate(d)} bez ${typ}, zrób przegląd jak najszybciej: ${why}` });
+          }
           used = cyc.km ? 0 : null; last = pd;
         }
         if (used != null) used += kmD;
