@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="c57338c15433">
+<head><meta name="app-ver" content="30e949603759">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1591,7 +1591,7 @@ body.offline #offBadge{display:block}
 <div id="bg3d"></div>
 <div id="app">
   <header class="top">
-    <div class="logo"><span id="logoSlot"></span><div>Dyspozytor Trakcji PRS Gdynia<small>Praca EZT + SA · POLREGIO · Pomorski Zakład w Gdyni · plan obiegów RJ 2026/2027</small></div></div>
+    <div class="logo"><span id="logoSlot"></span><div>Dyspozytor Trakcji PRS Gdynia<small>Praca EZT + SA · POLREGIO · Pomorski Zakład w Gdyni · plan obiegów RJ 2026/2027 · <b style="background:#fff;color:#b00012;padding:0 6px;border-radius:4px">wersja z 11.12.2026 05:21</b></small></div></div>
     <div id="monSel" class="monsel" title="Miesiąc – arkusze Pracy (D), (C), PALIWO i PK+PH tego miesiąca"></div>
     <select id="pracaSel" class="inp" title="Arkusz (Alt+PgUp/PgDn)"></select>
     <span id="pracaInfo" class="dysp"></span>
@@ -6753,6 +6753,18 @@ function layoutObLabels() {
   }
   for (const [d, v] of hs) if (d.style.height !== v) d.style.height = v;
 }
+// zdublowane kursy w zakładce (np. po starym wczytaniu planu) – wyraźny pasek z przyciskiem do ponownego wczytania
+function dupWarn(p) {
+  const wrap = $('#gridwrap'); if (!wrap) return; let bar = document.getElementById('dupBar');
+  const seen = new Map(); let n = 0;
+  for (const ob of p.obiegi) for (const r of ob.rows) { // ten sam pociąg, ta sama godzina, nakładające się okresy kursowania
+    const k = ob.id + '|' + normNr(r.nr) + '|' + r.odj + '|' + gkey(r.od || ''); const a0 = r.vf || '0000', a1 = r.vt || '9999';
+    const L = seen.get(k) || []; if (L.some(([b0, b1]) => a0 <= b1 && b0 <= a1)) n++; L.push([a0, a1]); seen.set(k, L); }
+  if (!n) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = h('div', { id: 'dupBar', style: 'background:#fff3cd;border:2px solid #d39e00;color:#5c3d00;font-weight:700;padding:8px 12px;margin:4px 0;border-radius:6px;display:flex;gap:12px;align-items:center' }); wrap.parentNode.insertBefore(bar, wrap); }
+  bar.innerHTML = ''; bar.append(h('span', {}, `⚠ W tej zakładce jest ${n} zdublowanych kursów (stare wczytanie planu). Wczytaj plan obiegów jeszcze raz – program sam je usunie, Twoje wpisy zostaną.`),
+    h('button', { class: 'btn pri', onclick: () => { showView('rozklad'); setTimeout(() => { const i = $('.gen input[type=file]'); if (i) i.click(); }, 80); } }, '📥 Wczytaj plan obiegów'));
+}
 function renderGrid(keepScroll = true) {
   const p = curPraca(); const wrap = $('#gridwrap');
   const sx = G._sx != null ? G._sx : wrap.scrollLeft, sy = G._sy != null ? G._sy : wrap.scrollTop;
@@ -6761,6 +6773,7 @@ function renderGrid(keepScroll = true) {
   G.rows = buildRows(p); G.cols = gridCols(p); G._pid = p.id;
   if (_pk && _pk[0]) { const i = G.rows.findIndex(x => x.r.uid === _pk[0]); if (i >= 0 && i !== G.sel.r) { const j = G.rows.findIndex(x => x.r.uid === _pk[1]); G.sel.ar = j >= 0 ? j : i; G.sel.r = i; } }
   const v = validate(p); G.flags = v.cellFlags; G.issues = v.issues; updateIssueBadge();
+  dupWarn(p);
   const today = todayIso();
   let html = '<table class="grid gmain"><colgroup>' + G.cols.map(c => `<col style="width:${c.w}px">`).join('') + '</colgroup><thead>';
   const FZ = G.cols.map((c, ci) => [c, ci]).filter(([c]) => c.fz); let fzh = '<table class="grid gfz"><colgroup>' + FZ.map(([c]) => `<col style="width:${c.w}px">`).join('') + '</colgroup><thead>';
