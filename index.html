@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="be6940013793">
+<head><meta name="app-ver" content="76740a1d06f3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1101,6 +1101,7 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:400!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(n+2):nth-child(-n+8):not([style*="font-weight"]){font-weight:700!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10):not([style*="font-weight"]){font-weight:700!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td:not([style*="font-weight"]){font-weight:700!important;font-family:Calibri,Carlito,"Segoe UI",Arial!important}
 /* Sytuacja: paski grup (EZT, hybrydowe, SA, hala – rzuty) większe */
 .grid.ss tbody tr.pkr.syr.sylbl td{height:calc(54px * var(--gfs,1))!important}
 .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-size:calc(22px * var(--gfs,1))!important}
@@ -12307,7 +12308,7 @@ const TUT = [
       'Chcesz inaczej w jednej komórce? Zaznacz ją i zmień rozmiar w <b>Formatowaniu</b> – Twój wybór ma pierwszeństwo.',
       '<b>🖨 Drukuj A4</b> zawsze mieści całą sytuację na jednej kartce pionowo.',
       'Tytuł, nagłówki kolumn i paski grup są pogrubione, w Calibri. Zmiana tekstu: <b>dwuklik</b> na tytule, nagłówku kolumny albo pasku grupy (np. ELEKTRYCZNE…, I RZUT – HALA). Puste pole = tekst domyślny. Zmiana obowiązuje we wszystkich dniach.',
-      'Domyślne czcionki Sytuacji (każdy dzień, wszystkie grupy): Calibri. Lp, Seria, Numer, Termin PK, Godz., P2, Mycie, Praca, Położenie – 22; Uwagi – 20. <b>Pogrubione</b>: od Serii do Mycia, Praca i Uwagi. Lp i Położenie – zwykłe. Własne formatowanie z wstążki ma pierwszeństwo.',
+      'Domyślne czcionki Sytuacji (każdy dzień, wszystkie grupy): Calibri. Lp, Seria, Numer, Termin PK, Godz., P2, Mycie, Praca, Położenie – 22; Uwagi – 20. <b>Pogrubione</b>: od Serii do Mycia, Praca i Uwagi. Lp i Położenie – zwykłe. Wiersze hal (I, II, III RZUT – HALA 1, 2, 3) – całe pogrubione. Własne formatowanie z wstążki ma pierwszeństwo.',
       'Obok tytułu Sytuacji zawsze stoi <b>nazwa miesiąca</b> (zielona), a potem data, np. GRUDZIEŃ 11/12.12.2026r.',
       'Pojazdy na km mają w kolumnie „PK Godz.” kropki <b>……</b> – tak jak w Excelu. Wpisz godzinę, jeśli trzeba.',
       'Pojazdy rozliczane tylko na km (SA133-029…031, SA136-013…019, EN57ALd, 36WEhb) mają w kolumnie Termin PK samo fioletowe pole <b>km</b>. SA133-029…031 mają jasnoniebieski wiersz. Własny kolor z Formatowania ma pierwszeństwo.'],
