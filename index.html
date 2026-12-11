@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="b9dd1e646943">
+<head><meta name="app-ver" content="3523821361c4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -66,7 +66,7 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:12.5px;table-layo
 .grid thead th.dow{font-size:10.5px;letter-spacing:.2px}
 .grid th.we,.grid td.we{background-color:var(--we)}
 .grid th.hol{background:#f7c5c5!important;color:#8a0000}
-.grid th.today{box-shadow:inset 0 -3px 0 var(--accent)}
+
 .grid .fz{position:sticky;z-index:2}
 .grid thead .fz{z-index:4}
 .grid td{background:#fff}
@@ -417,7 +417,7 @@ select.inp,input.inp,.inp{background:#fff;color:var(--ink);border:1px solid var(
 .grid thead th.fz{z-index:9!important;background:var(--hdr)!important}
 .grid thead tr.h2 th{font:800 18px "Segoe UI",Arial;color:var(--graf)}
 .grid thead th.dow{font-size:10.5px;letter-spacing:.6px;font-weight:800}
-.grid th.today{box-shadow:inset 0 -3px 0 var(--pr)}
+
 /* obiegi – naprzemienne tło jak w Pracy SA, gruba ramka */
 .grid tr.obA td{background-color:#ffffff}
 .grid tr.obB td{background-color:#f1f6ea}
@@ -1136,7 +1136,7 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#ffffff 0%,#eef1f6 55%,
 .grid thead tr.h1 th[rowspan]{border-bottom:3px solid var(--prL)!important;box-shadow:inset 0 1px 0 #fff,0 4px 8px -2px rgba(16,24,40,.18)}
 .grid thead th.title{background:linear-gradient(#f7faf7,#e4ece4)!important}
 .grid thead tr.h2 th{font:900 22px "Segoe UI",Arial!important;text-shadow:0 1px 0 #fff,0 2px 3px rgba(0,0,0,.12)}
-.grid thead th.today{background:linear-gradient(#fff4c2,#ffe27a)!important}
+/* dzisiejszy dzień w nagłówku wygląda jak zwykły dzień (bez żółtego) */
 .grid thead tr.h1 th:first-child{background:linear-gradient(#ffe066,#f5c400)!important}
 
 /* komórki – delikatny relief */
@@ -5348,7 +5348,7 @@ const MECH = {
     if (typ === 'P1') for (const p of f.p1 || []) ev.push({ d: p.d, km: p.km });
     if (typ === 'P2' && f.p2Data) ev.push({ d: f.p2Data });
     if (typ === 'PH') for (const p of f.ph || []) ev.push({ d: p.d });
-    for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const u = String(v).toUpperCase(); const re = typ === 'P1' ? /\bP1\b|\bPK\b|\bP2|\bPU2/ : /* P2 obejmuje P1 – od P2 liczy się nowy cykl P1 */ typ === 'P2' ? /\bP2|PU2/ : /\bPH\b/; if (re.test(u)) ev.push({ d: `${mon}-${pad(+day)}`, man: true }); } }
+    for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const u = String(v).toUpperCase(); const re = typ === 'P1' ? /\bP1\b|\bPK\b|\bP2|\bPU2/ : /* P2 obejmuje P1 – od P2 liczy się nowy cykl P1 */ typ === 'P2' ? /\bP2|PU2/ : /\bPH\b|\bP1\b|\bPK\b|\bP2|\bPU2/; /* P1 i P2 obejmują próbę hamulca – od nich liczy się nowy cykl PH */ if (re.test(u)) ev.push({ d: `${mon}-${pad(+day)}`, man: true }); } }
     if (typ === 'P1') { const U = fleetUsage().get(id) || {}; for (const [d, x] of Object.entries(U)) if (x.rows.some(q => /\bPK\b|\bP1\b|PK\+PM/i.test(q.v))) ev.push({ d, praca: true }); }
     return ev.sort((a, b) => a.d.localeCompare(b.d));
   },
@@ -5413,13 +5413,14 @@ const MECH = {
       const cyc = MECH.cycle(f)[typ]; if (!cyc) continue;
       const st = MECH.status(id, typ, addDays(t0, -1));
       let used = cyc.km && st && st.kmLeft != null ? cyc.km - st.kmLeft : null; let last = st && st.last;
-      if (used == null && !(cyc.dni && last)) continue;
-      out.left[typ] = { km: used != null ? Math.round(cyc.km - used) : null, dni: cyc.dni && last ? cyc.dni - daysBetween(last, t0) : null };
       const R = new Set(MECH.events(id, typ).map(e => e.d));
+      if (used == null && !(cyc.dni && last) && ![...R].some(d => d >= t0)) continue; /* przegląd wpisany dziś lub naprzód – prognoza liczy się od niego */
+      out.left[typ] = { km: used != null ? Math.round(cyc.km - used) : null, dni: cyc.dni && last ? cyc.dni - daysBetween(last, t0) : null };
       const limKm = cyc.km ? cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100)) : 0, limD = cyc.dni ? cyc.dni + (cyc.tolDni || 0) + (cyc.tolH || 0) / 24 : 0;
-      const add = (d, x) => { if (MECH.avail(id, d) !== 'GD') return; /* Chojnice / wyłączony – bez przeglądów */ (out.by[d] ||= []).push({ typ, ...x }); if (!out.next[typ]) out.next[typ] = d; };
+      const add = (d, x) => { if (MECH.avail(id, d) !== 'GD' || R.has(d)) return; /* Chojnice / wyłączony – bez przeglądów */ (out.by[d] ||= []).push({ typ, ...x }); if (!out.next[typ]) out.next[typ] = d; };
       for (let i = 0; i < 120; i++) {
         const d = addDays(t0, i); const kmD = (U[d] && U[d].km) || 0;
+        { const pq = addDays(d, -1); if (typ === 'PH' && last && pq > last && (out.by[pq] || []).some(x => x.typ !== 'PH' && x.k !== 'late')) last = pq; } /* prognozowane P1/P2 obejmuje próbę hamulca */
         const byKm = cyc.km && used != null && kmD > 0 && used + kmD > cyc.km;
         const byDni = cyc.dni && last && daysBetween(last, d) > cyc.dni && !/^(X|UTK)$/.test(MECH.avail(id, d)); // termin wg dni wypada zawsze (także gdy pojazd nie jeździ), ale nie dla pojazdu wyłączonego (X / decyzja UTK)
         if (byKm || byDni) {
@@ -8131,7 +8132,7 @@ function renderPkphSheet(m) {
         const hint = av !== 'GD' ? (av === 'CH' ? 'CH' : 'X') : use ? [...use.obiegi].join(',').replace(/PKM /g, 'P') : '';
         const fc = clr ? [] : (MECH.forecast(r.id).by[c.date] || []).filter(x => !new RegExp('\\b' + x.typ + '\\b').test(v.replace(/PK/, 'P1')));
         const fcH = fc.length ? pkColor(fc.map(x => x.typ).join('+'), av) : '';
-        let kmH = '', kmT = '', raw = v; if (kmpkVeh(r)) { const x = kser(r.id)[c.date]; if (x && x.used != null && (x.kmD || x.pk || x.corr || c.date === at || c.date === days[0])) { const cy = MECH.cycle(r).P1 || {}; const lv = kmpkLevel(x.used, cy); kmH = `<span class="kmh ${lv}${x.corr ? ' kcorr' : ''}">${NF0.format(Math.round(x.used))}${x.corr ? '✎' : ''}</span>`; kmT = `od PK: ${NF0.format(Math.round(x.used))} km${cy.km ? ' z ' + NF0.format(cy.km) : ''}${x.corr ? ' (korekta ręczna)' : ''}${x.pk ? ' – PK po zjeździe, od jutra 0' : ''}`; if (x.corr && !v) raw = String(Math.round(x.used)); } }
+        let kmH = '', kmT = '', raw = v; if (kmpkVeh(r) && !clr) { /* Delete czyści też km od PK w dniu */ const x = kser(r.id)[c.date]; if (x && x.used != null && (x.kmD || x.pk || x.corr || c.date === at || c.date === days[0])) { const cy = MECH.cycle(r).P1 || {}; const lv = kmpkLevel(x.used, cy); kmH = `<span class="kmh ${lv}${x.corr ? ' kcorr' : ''}">${NF0.format(Math.round(x.used))}${x.corr ? '✎' : ''}</span>`; kmT = `od PK: ${NF0.format(Math.round(x.used))} km${cy.km ? ' z ' + NF0.format(cy.km) : ''}${x.corr ? ' (korekta ręczna)' : ''}${x.pk ? ' – PK po zjeździe, od jutra 0' : ''}`; if (x.corr && !v) raw = String(Math.round(x.used)); } }
         return { html: (v ? pkColor(v, av) : '') + fcH + (!v && !clr && !fc.length && hint ? `<span class="hint">${esc(hint)}</span>` : '') + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
       }
       if (c.k === 'P1' || c.k === 'P2' || c.k === 'PH') { const s = MECH.status(r.id, c.k, at); return { html: lvChip(s, c.k), title: s ? `${c.k}: ${s.cyc.opis}\nOstatni: ${s.last ? plDate(s.last) : 'brak'}${s.due ? '\nPrognoza terminu: ' + plDate(s.due) : ''}` : 'nie dotyczy' }; }
@@ -9732,7 +9733,7 @@ function renderParSheet(m) {
 
 /* PK+PH: kolor wpisu przeglądu (tekst, bez tła) */
 function pkColor(v, av) {
-  { const m = /^\s*(P2|PU2)\s*[-–]?\s*(gdy\w*|gd|ch\w*\.?)\s*$/i.exec(String(v)); if (m) { const ch = /^ch/i.test(m[2]); return `<span class="pk2"><b class="pkw" style="color:${ch ? '#a34100' : '#0d3c8c'}">${esc(m[1].toUpperCase())}</b><small style="color:${ch ? '#a34100' : '#0d3c8c'}">${ch ? 'CHOJN.' : 'GDYNIA'}</small></span>`; } } // „P2 Gdynia” / „P2 Chojn.” – dwie linie, mieści się w kratce
+  { const m = /^\s*(P2|PU2)\s*[-–]?\s*(g\w*\.?|ch\w*\.?|c\.?)?\s*$/i.exec(String(v)); if (m) { const ch = m[2] ? /^c/i.test(m[2]) : av === 'CH'; /* samo P2 – miejsce wg lokalizacji pojazdu */ return `<span class="pk2"><b class="pkw" style="color:${ch ? '#a34100' : '#0d3c8c'}">${esc(m[1].toUpperCase())}</b><small style="color:${ch ? '#a34100' : '#0d3c8c'}">${ch ? 'CHOJN.' : 'GDYNIA'}</small></span>`; } } // „P2 Gdynia” / „P2 Chojn.” – dwie linie, mieści się w kratce
   return String(v).toUpperCase().split(/(\+|\s+)/).map(t => { const u = t.toUpperCase(); const col = /^(P1|PK)$/.test(u) ? '#000' : /^PH$/.test(u) ? '#6d0019' : /^(P2|PU2)/.test(u) ? (av === 'CH' ? '#a34100' : '#0d3c8c') : ''; return col ? `<b class="pkw" style="color:${col}">${esc(t)}</b>` : esc(t); }).join(''); }
 
 /* ==================================================================
@@ -12222,7 +12223,10 @@ const TUT = [
       '<b>Prognoza przeglądów</b>, <b>Do P1</b> i <b>Km od PK</b> program liczy sam: ostatni wpisany przegląd (P1, P2, PH) + cykl serii (przycisk ⚙ Cykle przeglądów) + kilometry z Pracy.',
       'Każdą z tych komórek możesz zmienić: kliknij, wpisz swój tekst i naciśnij <b>Enter</b>.',
       'Kliknij komórkę i naciśnij <b>Delete</b> – komórka będzie pusta. Naciśnij <b>Delete</b> drugi raz – wróci wartość wyliczona przez program.',
-      'Prognozę w dniu (np. P1 16-go) też usuniesz klawiszem <b>Delete</b>. Pomyłka: <b>Ctrl+Z</b>.'],
+      'Prognozę w dniu (np. P1 16-go) też usuniesz klawiszem <b>Delete</b>. Pomyłka: <b>Ctrl+Z</b>.',
+      'Przegląd hamulca <b>PH</b> liczy się od ostatniego PH, P1 albo P2 (P1 i P2 obejmują próbę hamulca). Przykład SA133-025: P1 1-go, P2 5-go → PH 12-go, 19-go, P1 20-go, PH 27-go.',
+      'Prognoza sama przechodzi na kolejne miesiące (styczeń, luty…) – otwórz zakładkę PK+PH nowego miesiąca, przeglądy już tam są. Działa dla każdego pojazdu spalinowego i elektrycznego.',
+      'Wpisz samo <b>P2</b> – program dopisze pod spodem GDYNIA albo CHOJN. wg lokalizacji pojazdu. Możesz też wpisać „P2 G” albo „P2 CH”.'],
     show: { view: 'grid', sel: '#sheettabs', text: 'PK+PH' } },
   { g: 'Nowości', t: 'Parametry taboru – miejsca, masy, długość, prędkość', ic: '📋', kw: 'parametry taboru miejsca siedzące stojące masa długość prędkość seria en57 sa133 sa136 sa137 sa138 hybryda',
     s: ['Na dolnym pasku, w każdym miesiącu, jest zakładka <b>PARAMETRY TABORU</b>.',
