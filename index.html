@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="14508768c921">
+<head><meta name="app-ver" content="121f95e841cb">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1194,6 +1194,8 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost .cykbtn.syimp{background:#f4faf2;border:1px solid #9cc59a;color:#1d5e22;font-weight:600}
 #sheethost .cykbtn.syimp:hover{background:#e3f2df;border-color:#5f9f5c}
 .modal .syskip table{border-collapse:collapse;width:100%;margin:6px 0}.modal .syskip td,.modal .syskip th{border:1px solid #d6dde6;padding:4px 8px;text-align:left}.modal .syskip td.r{text-align:right}.modal .syskip td.b{font-weight:700;white-space:nowrap}
+#sheethost .pktolb{font-weight:700;margin-left:4px}#sheethost .pktolb.err{background:#fde2e2;border:1px solid #e57373;color:#b71c1c}#sheethost .pktolb.err:hover{background:#fbcaca}#sheethost span.pktolb.ok{color:#2e7d32;font-size:.9em;padding:2px 6px}
+#sheethost .syimplast{font-size:12px;color:#4b6b47;margin:0 6px 0 -2px;white-space:nowrap;align-self:center}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1636,7 +1638,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:46</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:51</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8330,8 +8332,10 @@ function renderPkphSheet(m) {
   const kCorr = (id, d) => (S.kmpk && S.kmpk[id] && S.kmpk[id][d]) ?? null;
   const sheet = new SimpleSheet(host, {
     name: 'PK+PH ' + monName(m), fmtName: 'PK+PH ' + m,
-    title: () => { const t0 = todayIso(), t2 = addDays(t0, 2); const near = []; for (const f of S.fleet) { if (!pkAuto(f.id)) continue; const F = MECH.forecast(f.id); for (const t of ['P1', 'P2', 'PH']) { const d = F.next[t]; if (d && d <= t2) near.push({ id: f.id, t, d, late: (F.by[d] || []).some(x => x.k === 'late' && x.typ === t) }); } } near.sort((a, b) => a.d.localeCompare(b.d));
-      return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> <button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory, skróty i cykle przeglądów – prosto, krok po kroku">📘 LEGENDA i CYKLE</button> <button class="btn sm cykbtn" data-act="pkcyc" title="Nowy licznik przeglądów w kalendarzu: dni x/y i km x/y w każdym dniu, kolory zielony / żółty / czerwony, P1? – opis w Samouczku „CYKL PRZEGLĄDÓW krok po kroku”">${pkCyOn() ? '🚦 Licznik przeglądów: WŁ.' : '🚦 Licznik przeglądów: WYŁ.'}</button> <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + `<div class="pklegs"><b>LEGENDA:</b> <span class="lg ok">🟢 dobrze</span> <span class="lg warn">🟡 zbliża się termin</span> <span class="lg err">🔴 jedzie na tolerancji – granica krytyczna</span> <span class="lg err">🔴 ! zaległy (ponad tolerancję)</span> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>P1?</b> = prognoza (jeszcze nie zrobiony)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span> <span class="lg">„4/6 dni” = dni od przeglądu / granica · „2 100/3 600” = km / granica</span></div>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
+    title: () => { const t0 = todayIso(), t2 = addDays(t0, 2); let tolB = '';
+      if (pkCyOn()) { const tol = []; for (const f of S.fleet) { if (MECH.avail(f.id, t0) !== 'GD') continue; let L = null; try { L = pkCycLine({ id: f.id }, t0, kmpkVeh(f) && t0.slice(0, 7) === m ? (kser(f.id)[t0] || {}).used : null); } catch (e) { } if (L && L.lv === 'err') tol.push(f.id); }
+        tolB = tol.length ? ` <button class="btn sm cykbtn pktolb err" data-act="pktol" data-ids="${esc(tol.join(','))}" title="Dziś na tolerancji albo po tolerancji: ${esc(tol.join(', '))} – kliknij, przejdzie do pojazdu (kolejne kliknięcie = następny)">⚠ ${tol.length} na tolerancji</button>` : ` <span class="pktolb ok" title="Dziś żaden pojazd nie jedzie na tolerancji">✓ 0 na tolerancji</span>`; } const near = []; for (const f of S.fleet) { if (!pkAuto(f.id)) continue; const F = MECH.forecast(f.id); for (const t of ['P1', 'P2', 'PH']) { const d = F.next[t]; if (d && d <= t2) near.push({ id: f.id, t, d, late: (F.by[d] || []).some(x => x.k === 'late' && x.typ === t) }); } } near.sort((a, b) => a.d.localeCompare(b.d));
+      return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> <button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory, skróty i cykle przeglądów – prosto, krok po kroku">📘 LEGENDA i CYKLE</button> <button class="btn sm cykbtn" data-act="pkcyc" title="Nowy licznik przeglądów w kalendarzu: dni x/y i km x/y w każdym dniu, kolory zielony / żółty / czerwony, P1? – opis w Samouczku „CYKL PRZEGLĄDÓW krok po kroku”">${pkCyOn() ? '🚦 Licznik przeglądów: WŁ.' : '🚦 Licznik przeglądów: WYŁ.'}</button>${tolB} <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + `<div class="pklegs"><b>LEGENDA:</b> <span class="lg ok">🟢 dobrze</span> <span class="lg warn">🟡 zbliża się termin</span> <span class="lg err">🔴 jedzie na tolerancji – granica krytyczna</span> <span class="lg err">🔴 ! zaległy (ponad tolerancję)</span> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>P1?</b> = prognoza (jeszcze nie zrobiony)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span> <span class="lg">„4/6 dni” = dni od przeglądu / granica · „2 100/3 600” = km / granica</span></div>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
     rows: () => pkRows(), cols: () => COLS, delRow: r => r && r.id && fleetDelVeh(r.id),
     rowCls: (r, ri) => { const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (MECH.avail(r.id, at) === 'CH' ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + ' obA'; },
     readonly: (r, c) => c.k === 'id' || !!c.cy,
@@ -8580,6 +8584,13 @@ function kmpkSeries(id, days) {
   }
   return out;
 }
+/* PK+PH: „⚠ N na tolerancji” – klik przechodzi do kolejnego pojazdu w dniu dzisiejszym */
+document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-act="pktol"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation();
+  const ids = String(b.dataset.ids || '').split(',').filter(Boolean); if (!ids.length) return; const sh = XA.sh(); if (!sh) return;
+  window.PKTOL_I = ((window.PKTOL_I ?? -1) + 1) % ids.length; const id = ids[window.PKTOL_I];
+  const ri = sh.rows.findIndex(r => r.id === id); let ci = sh.cols.findIndex(c => c.date === todayIso()); if (ci < 0) ci = sh.cols.findIndex(c => c.date); if (ri < 0) return;
+  sh.setSel(ri, ci); try { const td = sh.tds && sh.tds[ri] && sh.tds[ri][ci]; if (td) td.scrollIntoView({ block: 'center', inline: 'center' }); } catch (x) { }
+  toast(`${id} – na tolerancji (${window.PKTOL_I + 1} z ${ids.length})`, 'warn'); }, true);
 function pkCycLine(r, d, kmP1) {
   let best = null; const all = [];
   for (const t of ['P1', 'P2', 'PH']) {
@@ -9012,10 +9023,13 @@ const syAv = (r, day) => r.f ? MECH.avail(r.id, day) : 'GD';
 const syLoc = av => av === 'CH' ? ' loc-CH' : av === 'X' || av === 'UTK' ? ' loc-X' : ' loc-GD';
 /* przycisk „Aa Formatowanie” – w każdej zakładce (Praca, PALIWO, PK+PH, Sytuacja, Liczniki) */
 function fmtBtnHtml() { return `<button class="btn sm cykbtn btnfmt2${S.settings.fmtHide ? '' : ' on'}" onmousedown="event.preventDefault()" onclick="fmtToggleBar()" title="Pokaż / schowaj pasek formatowania: kolory, czcionka, pogrubienie, obramowania (Ctrl+F1)">Aa Formatowanie</button>`; }
+/* przy przycisku „Wczytaj z Excela”: kiedy i z jakiego pliku ostatnio wczytano */
+function syImpLastHtml() { const L = S.settings && S.settings.syImpLast; if (!L || !L.t) return ''; const d = new Date(L.t); if (isNaN(d)) return ''; const p = plParts(d); const when = `${pad(p.d)}.${pad(p.mo)} ${pad(p.h)}:${pad(p.mi)}`; const fn = String(L.f || '').replace(/\.(xlsx|xlsm)$/i, '').replace(/_/g, ' ');
+  return `<span class="syimplast" title="Ostatnie wczytanie z Excela: ${esc(when)}${fn ? ' · plik: ' + esc(fn) : ''}${L.n != null ? ` · ${plN(L.n, 'doba sytuacji', 'doby sytuacji', 'dób sytuacji')}, ${plN(L.l || 0, 'zakładka liczników', 'zakładki liczników', 'zakładek liczników')}` : ''}">ostatnio: ${esc(when)}${fn ? ' · ' + esc(fn.length > 34 ? fn.slice(0, 33) + '…' : fn) : ''}</span>`; }
 function sytuTitleBtns(key, extra) {
   return `<button class="btn sm cykbtn adv" data-act="sy-new" title="Nowa zakładka sytuacji na następny dzień – kopia ostatniej (jak kopiowanie arkusza w Excelu)">＋ Sytuacja</button>
     <button class="btn sm cykbtn adv" data-act="lk-new" title="Nowa zakładka liczników (km, motogodziny na godz. 6:00) – raz w miesiącu">＋ Liczniki</button>${extra || ''}
-    <button class="btn sm cykbtn syimp" data-act="sy-imp" title="Wczytaj plik Excel z sytuacją taborową / licznikami – każda doba z pliku trafia do swojej zakładki, tylko pojazdy, które są w naszym taborze. Ctrl+Z cofa.">📥 Wczytaj z Excela</button>
+    <button class="btn sm cykbtn syimp" data-act="sy-imp" title="Wczytaj plik Excel z sytuacją taborową / licznikami – każda doba z pliku trafia do swojej zakładki, tylko pojazdy, które są w naszym taborze. Ctrl+Z cofa.">📥 Wczytaj z Excela</button>${syImpLastHtml()}
     <button class="btn sm cykbtn pri" data-act="sy-dl" title="Pobierz na komputer (np. na pulpit) jako PDF albo Excel – ta zakładka albo cały miesiąc (wszystkie sytuacje + liczniki), np. do wysłania mailem">⬇ Pobierz PDF / Excel</button>
     <button class="btn sm cykbtn" data-act="sy-print" title="Drukuj tę zakładkę na jednej stronie A4 pionowo (Ctrl+P)">🖨 Drukuj A4</button>
     <button class="btn sm cykbtn" data-act="sy-del" data-key="${key}" title="Usuń tę zakładkę (Ctrl+Z przywraca). Każdą zakładkę usuniesz też prawym przyciskiem myszy na jej nazwie.">🗑 Usuń zakładkę</button>
@@ -9242,6 +9256,7 @@ async function sytuImport(file) {
   sytuUndoable(`Import sytuacji z Excela (${a.length} dni, ${b.length} liczn.)`, () => { sytuInit(); for (const d of a) { const old = S.sytu[d] || {}; const nw = res.sy[d]; for (const k of ['_x', '_hn', '_lbl', '_hid']) if (!(k in nw) && old[k]) nw[k] = old[k]; S.sytu[d] = nw; } for (const d of b) { const ol = S.lk[d]; if (ol) for (const k of ['_lbl', '_x', '_hid']) if (ol[k] && !res.lk[d][k]) res.lk[d][k] = ol[k]; S.lk[d] = res.lk[d]; } const st = fmtStore(); for (const [sh, cells] of Object.entries(res.fmt || {})) { sytuFmtCopy(sh, null, true); for (const [k, v] of Object.entries(cells)) st['s|' + sh + '|' + k] = v; } S.tab = last; }, () => openTab(last));
   syHalaWhite(); save(); renderSheet();
   logChange(`Import sytuacji taborowej: ${a.length} dni, liczniki: ${b.length}`);
+  S.settings = S.settings || {}; S.settings.syImpLast = { t: new Date().toISOString(), f: String(file && file.name || '').slice(0, 120), n: a.length, l: b.length }; save(); try { renderSheet(); } catch (e) { }
   try { sytuSkipDlg(res, a, b); } catch (e) { }
   toast(`Wczytano: ${plN(a.length, 'zakładkę sytuacji', 'zakładki sytuacji', 'zakładek sytuacji')}${b.length ? ', ' + plN(b.length, 'zakładkę liczników', 'zakładki liczników', 'zakładek liczników') : ''}${res.skipped.length ? ` · pominięto ${res.skipped.length} jednostek spoza naszego taboru` : ''} – Ctrl+Z cofa`, 'ok');
 }
@@ -12804,6 +12819,10 @@ const TUT = [
       '<b>Coś zniknęło?</b> → kopie zapasowe (kliknij „Zapisano …” na dole).',
       'Nigdy nikomu nie podawaj swojego <b>hasła</b> – program go nie potrzebuje.'],
     show: { view: 'grid', sel: '#saveInd' } },
+  { g: 'Nowości', t: 'PK+PH: „⚠ ile na tolerancji” jednym kliknięciem', ic: '⚠', kw: 'tolerancja na tolerancji czerwony licznik pk ph przegląd zaległy',
+    s: ['Włącz <b>🚦 Licznik przeglądów</b> w zakładce PK+PH.', 'Obok pojawi się czerwony przycisk <b>⚠ 3 na tolerancji</b> – tyle pojazdów DZIŚ jedzie na tolerancji albo jest po tolerancji.', 'Kliknij – program przejdzie do pierwszego takiego pojazdu. Kliknij znowu – do następnego.', 'Gdy nikt nie jedzie na tolerancji, jest zielone <b>✓ 0 na tolerancji</b>. Pojazdy w Chojnicach się nie liczą.'] },
+  { g: 'Nowości', t: 'Sytuacja: kiedy ostatnio wczytano z Excela', ic: '🕒', kw: 'ostatnio wczytano excel data godzina plik sytuacja',
+    s: ['Obok przycisku <b>📥 Wczytaj z Excela</b> widać napis <b>ostatnio: 11.12 16:40 · nazwa pliku</b>.', 'Od razu wiesz, czy sytuacja jest świeża i z którego pliku.', 'Najedź myszką – zobaczysz ile dób i liczników wczytano.'] },
   { g: 'Nowości', t: 'Nazwy pobieranych plików: miesiąc i rok', ic: '🏷', kw: 'nazwa pliku pobierz pdf excel zapisz miesiąc rok pulpit',
     s: ['Przy pobieraniu PDF albo Excela program sam podpowiada ładną nazwę z miesiącem i rokiem, np. <b>Sytuacja taborowa grudzień 2026</b>.', 'Jedna zakładka: <b>Sytuacja taborowa grudzień 2026 dzień 13-14</b>, liczniki: <b>Liczniki grudzień 2026 dzień 01</b>, inne: <b>Paliwo grudzień 2026</b>, <b>PK+PH grudzień 2026</b>, <b>Praca EZT SA grudzień 2026</b>.', 'To tylko podpowiedź – w okienku zapisu możesz wpisać własną nazwę.'] },
   { g: 'Nowości', t: 'Po wczytaniu z Excela: lista pominiętych pojazdów', ic: '⏭', kw: 'wczytaj excel pominięte pominięto pojazdy lista tabor',
