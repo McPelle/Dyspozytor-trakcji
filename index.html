@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="fd20b3de844e">
+<head><meta name="app-ver" content="c57338c15433">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -10861,8 +10861,10 @@ function genApply(opt) {
     return genAfterApply(opt, p, before, curBefore);
   } else {
     const p0 = S.prace.find(x => x.id === opt.target); if (!p0) return;
-    // plik obejmuje dalsze miesiące, których jeszcze nie ma – załóż je (kopia obiegów)
     const M = R.meta || {};
+    // pełny plan obiegów (okres pliku obejmuje całą zakładkę) – zawsze ta sama droga co „Automatycznie wg pliku”: 1:1, bez dubli, bez zakładania dalszych miesięcy
+    if (M.from && M.to && M.from <= p0.from && M.to >= p0.to) return genApplyAuto({ from: M.from, to: M.to, del: !!opt.del });
+    // plik obejmuje dalsze miesiące, których jeszcze nie ma – załóż je (kopia obiegów)
     if (opt.multi && M.to) for (let g = 0; g < 24; g++) {
       const last = S.prace.filter(x => x.cal === p0.cal).sort((a, b) => a.to < b.to ? 1 : -1)[0];
       if (!last || last.to >= M.to || last.to !== monLast(last.to.slice(0, 7))) break;
