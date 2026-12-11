@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="902c2f718ab1">
+<head><meta name="app-ver" content="a8872f769bf5">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1604,7 +1604,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:26</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:30</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -12728,6 +12728,8 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
+  { g: 'Nowości', t: 'Suma częściowa (np. km dla każdego obiegu)', ic: 'Σ', kw: 'suma częściowa sumy częściowe konspekt km obieg grupa excel dane',
+    s: ['Zaznacz kolumny od <b>grupy</b> do <b>liczb</b>, np. od Obiegu do KM (w każdej zakładce).', 'Wstążka → <b>Dane → Konspekt → Suma częściowa</b>.', 'Program pokaże sumę dla każdej grupy i <b>SUMĘ KOŃCOWĄ</b>. Puste komórki grupy liczą się do grupy powyżej (jak scalone komórki obiegu).', 'Przyciski: ⧉ Kopiuj tabelę (do Excela) i 📊 Wykres. Dane w zakładce się nie zmieniają.'] },
   { g: 'Nowości', t: 'Wczytaj rozkład tylko do D albo tylko do C', ic: '📅', kw: 'wczytaj rozkład import plan obiegów tylko d tylko c dni robocze soboty niedziele święta przełącznik',
     s: ['Rozkład → przeciągnij plik planu. Na górze podglądu jest pole <b>📅 Wczytaj do</b>.', '<b>wszystko (D i C)</b> – jak dotąd, rozkład wchodzi do wszystkich zakładek.', '<b>tylko D</b> albo <b>tylko C</b> – zmieni się tylko ta zakładka (np. same godziny w C). Druga zostaje bez zmian.', 'Kolejne miesiące tego kalendarza program też założy z tego pliku. Przed wczytaniem robi się kopia – Ctrl+Z cofa.'] },
   { g: 'Nowości', t: 'Skróty Excela we wszystkich zakładkach (Ctrl+R, Ctrl+strzałka, Ctrl+−)', ic: '⌨️', kw: 'skróty excel ctrl+r wypełnij w prawo ctrl+strzałka skok koniec danych ctrl+minus usuń wiersz ctrl+plus wstaw wiersz ctrl+insert oznaczenia paliwo sytuacja liczniki',
@@ -15093,6 +15095,21 @@ function xrPivot() {
     h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: () => { navigator.clipboard && navigator.clipboard.writeText(tsv).then(() => toast('Skopiowano – wklej do Excela', 'ok')).catch(() => { }); } }, '⧉ Kopiuj tabelę'), h('button', { class: 'btn', onclick: () => xrChart('col', L) }, '📊 Wykres'), h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
   const ov = h('div', { class: 'uiov' }, box); ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); ov.addEventListener('mousedown', e => { if (e.target === ov) close(); }); document.body.append(ov);
 }
+/* suma częściowa jak w Excelu: grupuj wg pierwszej zaznaczonej kolumny, sumuj liczby z ostatniej (np. obieg → KM); działa w każdej zakładce (XA) */
+function xrSubtotal() {
+  if (!XA.ok()) return; const R0 = XA.rect(), sh0 = XA.sh(); const sumRow = r => { if (sh0) { const x = sh0.rows[r]; return !x || x._new || x._sum || x.lbl; } const g = G.rows[r]; return !g || !g.r || g.sum || g.r.sum; }; // wiersze podsumowań / nagłówki grup nie liczą się drugi raz
+  const M = XA.matrix().filter((a, i) => !sumRow(R0.r0 + i)); if (!M.length || !M[0] || M[0].length < 2) { toast('Suma częściowa: zaznacz co najmniej 2 kolumny – pierwsza = grupa (np. Obieg), ostatnia = liczby (np. KM)', 'warn'); return; }
+  const num = v => { const t = String(v ?? '').replace(/\s|km/gi, '').replace(',', '.'); return t !== '' && !isNaN(+t) ? +t : null; };
+  const GR = new Map(); let last = ''; for (const a of M) { let g = String(a[0] ?? '').trim(); if (!g) g = last; else last = g; if (!g) continue; const n = num(a[a.length - 1]); const o = GR.get(g) || { s: 0, n: 0 }; if (n != null) { o.s += n; o.n++; } GR.set(g, o); }
+  const L = [...GR].filter(([, o]) => o.n); if (!L.length) { toast('W ostatniej zaznaczonej kolumnie nie ma liczb', 'warn'); return; }
+  const tot = L.reduce((a, [, o]) => a + o.s, 0), f = x => xrFmt(Math.round(x * 100) / 100);
+  const tsv = 'Grupa\tSuma\tIle\n' + L.map(([k, o]) => `${k}\t${f(o.s)}\t${o.n}`).join('\n') + `\nSUMA KOŃCOWA\t${f(tot)}\t${L.reduce((a, [, o]) => a + o.n, 0)}`;
+  const close = () => ov.remove(); const td = (t, r) => h('td', { style: 'padding:2px 10px' + (r ? ';text-align:right' : '') }, t);
+  const tb = h('table', { class: 'grid', style: 'border-collapse:collapse;min-width:300px' }, h('tr', {}, h('th', {}, 'Grupa'), h('th', {}, 'Suma'), h('th', {}, 'Ile')), ...L.slice(0, 1000).map(([k, o]) => h('tr', {}, td(k), td(f(o.s), 1), td(String(o.n), 1))), h('tr', { style: 'font-weight:700' }, td('SUMA KOŃCOWA'), td(f(tot), 1), td(String(L.reduce((a, [, o]) => a + o.n, 0)), 1)));
+  const box = h('div', { class: 'uidlg' }, h('div', { class: 'uimsg' }, `Suma częściowa – ${L.length} grup (przy każdej zmianie w pierwszej kolumnie, suma liczb z ostatniej)`), h('div', { style: 'max-height:55vh;overflow:auto' }, tb),
+    h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: () => { navigator.clipboard && navigator.clipboard.writeText(tsv).then(() => toast('Skopiowano – wklej do Excela', 'ok')).catch(() => { }); } }, '⧉ Kopiuj tabelę'), h('button', { class: 'btn', onclick: () => xrChart('col', L.map(([k, o]) => [k, o.s])) }, '📊 Wykres'), h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
+  const ov = h('div', { class: 'uiov' }, box); ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); ov.addEventListener('mousedown', e => { if (e.target === ov) close(); }); document.body.append(ov);
+}
 /* wykresy z zaznaczenia: liczby → wartości; tekst → ile razy */
 function xrChart(type, data) {
   if (!data) { if (!XA.ok()) return; const M = XA.matrix(); const num = v => { const t = String(v).replace(/\s|km/gi, '').replace(',', '.'); return t !== '' && !isNaN(+t) ? +t : null; };
@@ -15224,7 +15241,7 @@ function xrBuild(bar, B) {
   const dat = pane('dat', grp('Dane zewnętrzne', B('📥 Z pliku (Excel / PDF / tekst)', 'Wczytaj rozkład / obiegi', () => showView('rozklad')), B('⟳ Odśwież wszystko', 'Przelicz i odśwież', xrRecalc)), sep(),
     grp('Sortowanie i filtrowanie', B('A→Z', 'Sortuj rosnąco', () => xaSort(1)), B('Z→A', 'Sortuj malejąco', () => xaSort(-1)), B('Sortuj…', 'Sortowanie niestandardowe', xaSortCustom), B('⏷ Filtruj', 'Autofiltr', () => xfToggle()), B('Wyczyść', 'Wyczyść filtry', () => xaFilterClear(true)), B('Zastosuj ponownie', 'Odśwież filtr', xaReapply), dd('Zaawansowane', 'Filtr wg wartości / koloru', () => [{ t: 'Wg wartości zaznaczonej komórki', f: () => xaFilterBy('val') }, { t: 'Wg koloru komórki', f: () => xaFilterBy('bg') }, { t: 'Wg koloru czcionki', f: () => xaFilterBy('fc') }])), sep(),
     grp('Narzędzia danych', B('Tekst jako kolumny', 'Rozdziel np. „1450+1250” na kolumny', xrTextToCols), B('Usuń duplikaty', 'Usuń powtórzenia w zaznaczeniu', xrDedupe), B('Poprawność danych', 'Dozwolone wpisy w kolumnie', xrValidation), B('Konsoliduj', 'Zestawienie wartości (tabela przestawna)', xrPivot)), sep(),
-    grp('Konspekt', B('Suma częściowa', 'Zestawienie zaznaczenia', xrPivot)));
+    grp('Konspekt', B('Suma częściowa', 'Zaznacz kolumny: pierwsza = grupa (np. Obieg), ostatnia = liczby (np. KM) – suma dla każdej grupy', xrSubtotal)));
   const rev = pane('rev', grp('Sprawdzanie', B('ABC Pisownia', 'Sprawdzanie pisowni przy wpisywaniu – włącz / wyłącz', xrSpell), B('🔍 Poszukaj', 'Szukaj w programie (Ctrl+F)', () => xrFind('find'))), sep(),
     grp('Komentarze', B('📝 Nowy komentarz', 'Shift+F2', () => fmtNote()), B('Usuń', 'Usuń komentarz', () => fmtNote(true)), B('◀ Poprzedni', 'Poprzedni komentarz', () => xrNoteGo(-1)), B('Następny ▶', 'Następny komentarz', () => xrNoteGo(1)), B('Pokaż wszystkie komentarze', 'Lista komentarzy zakładki', xrNotesAll)), sep(),
     grp('Zmiany', B('🔒 Chroń arkusz', 'Zablokuj zmiany w tej zakładce, opcjonalnie hasłem (ponowny klik odblokowuje)', () => protDlg(curTabKey())), B('🔒 Chroń skoroszyt', 'Chroń wszystkie arkusze miesiąca', () => xpProtAll(true)), B('🔓 Nie chroń skoroszytu', 'Zdejmij ochronę ze wszystkich arkuszy miesiąca', () => xpProtAll(false)), B('● Udostępnij skoroszyt', 'Praca na żywo – link dla innych dyspozytorów', () => typeof showLive === 'function' && showLive()), B('Śledź zmiany', 'Ostatnie zmiany', xrLog)));
