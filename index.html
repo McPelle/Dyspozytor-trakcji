@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="7841a2942e81">
+<head><meta name="app-ver" content="fab676160768">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -355,6 +355,11 @@ body.ssmode #sheethost .sstt .btnfmt2, body.ssmode #sheethost .title .btnfmt2, b
 
 /* żywe formuły */
 td.xf-show{font-family:Consolas,'Courier New',monospace!important;color:#1f4e8c!important;text-align:left!important;white-space:nowrap;overflow:hidden}
+
+/* PK+PH – tabela cyklu przeglądów */
+.grid.ss td.cyc{font:600 14px Arial!important;white-space:nowrap;background:#f7f9fc}
+.grid.ss td.cyc .small{font-size:11px}
+.grid.ss td.cyc0{border-left:3px solid #1f4e8c!important}
 /* ======================================================================
    MOTYW „POLREGIO” – jasny, czytelny jak arkusz, w barwach przewoźnika
    czerwień POLREGIO, biel, grafit; herb jako znak wodny; głębia 3D
@@ -1165,6 +1170,9 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td .syhint{font-weight:inherit!important}
 #sheethost.lkhost .grid.ss tbody tr.pkr.syr td.vid:not(.fmtc){color:#000!important}
 
+
+/* czerwone przyciski w tytule arkusza – zawsze biały napis (tytuł Liczników/Sytuacji nadaje kolor tekstu) */
+.grid.ss th.title .btn.pri,.grid.ss th.title .btn.pri *{-webkit-text-fill-color:#fff!important;color:#fff!important}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1607,7 +1615,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:14</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:32</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8276,6 +8284,8 @@ function renderPkphSheet(m) {
     { k: 'nx', t: 'Prognoza<br>przeglądów', w: 124, cls: 'nx', fz: 1, htitle: 'Najbliższe przeglądy wg km z obiegów w Pracy i wg dni cyklu. W kalendarzu: P1? = prognoza (wpisz P1 albo Alt+P, gdy wykonany)' },
     ...days.map(d => ({ k: 'd:' + d, date: d, t: `<span class="dw">${DOW_S[dow(d)]}</span><br>${+d.slice(8)}`, w: 100, cls: 'c dd', hcls: (isHol(d) || dow(d) === 0 ? 'hol' : (dow(d) === 6 ? 'wehd' : '')) + (d === todayIso() ? ' today' : ''), htitle: holName(d) || DOW[dow(d)] })),
     { k: 'P1', t: 'P1 · przegląd kontrolny', w: 250 }, { k: 'P2', t: 'P2 · okresowy', w: 250 }, { k: 'PH', t: 'PH · hamulec', w: 170 }, { k: 'sw', t: 'Świadectwo', w: 120, cls: 'c' }, { k: 'uw', t: 'Uwagi', w: 260 },
+    /* CYKL PRZEGLĄDÓW – dla każdej jednostki (także Chojnice): cykl, ostatni, następny (co pierwsze: dni albo km), zostało */
+    ...['P1', 'P2', 'PH'].flatMap(t => [['cyk', 'cykl', 240], ['ost', 'ostatni', 112], ['nast', 'następny', 200], ['zost', 'zostało', 200]].map(([q, lab, w], i) => ({ k: 'cy:' + t + ':' + q, cy: t, cq: q, t: `<b>${t}</b><br>${lab}`, w, cls: 'cyc' + (i === 0 ? ' cyc0' : '') + (q === 'cyk' ? '' : ' c'), htitle: `Cykl przeglądów ${t}: ${lab} – wyliczane samo z cyklu serii i wpisów ${t} w kalendarzu (Ustawienia cykli w tytule zakładki)` }))),
   ];
   let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
   let KSER = null, KREV = -1; const kser = id => { if (KREV !== MECH._rev) { KSER = {}; KREV = MECH._rev; } return KSER[id] || (KSER[id] = kmpkSeries(id, days)); };
@@ -8287,7 +8297,7 @@ function renderPkphSheet(m) {
       return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
     rows: () => pkRows(), cols: () => COLS, delRow: r => r && r.id && fleetDelVeh(r.id),
     rowCls: (r, ri) => { const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (MECH.avail(r.id, at) === 'CH' ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + ' obA'; },
-    readonly: (r, c) => c.k === 'id',
+    readonly: (r, c) => c.k === 'id' || !!c.cy,
     resolve: r => (r && r.id && MECH.veh(r.id)) || r,
     oldVal: (r, c) => PK_OVK.includes(c.k) ? JSON.stringify({ ov: pkOvG(m, r.id, c.k) ?? null }) : c.k === 'lic' ? JSON.stringify({ lic: r.lic ?? null, licData: r.licData ?? null, c: pkIsClr(m, r.id, '_lic') }) : c.k === 'baza' ? JSON.stringify({ bz: MECH.avail(r.id, at), c: pkIsClr(m, r.id, '_baza') }) : c.date && kmpkVeh(r) ? JSON.stringify({ kv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', corr: kCorr(r.id, c.date), c: pkIsClr(m, r.id, c.date) }) : c.date ? JSON.stringify({ pv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', c: pkIsClr(m, r.id, c.date) }) : null,
     cell: (r, c) => {
@@ -8304,6 +8314,7 @@ function renderPkphSheet(m) {
       if (c.k === 'nx') { const F = MECH.forecast(r.id); const L = ['P1', 'P2', 'PH'].filter(t => F.next[t]).map(t => { const d = F.next[t]; const late = (F.by[d] || []).some(x => x.typ === t && x.k === 'late'); const soon = daysBetween(todayIso(), d) <= 1; return `<span class="fct ${late ? 'fcerr' : soon ? 'fcwarn' : ''}">${t} ${plDate(d).slice(0, 5)}</span>`; });
         const tt = ['P1', 'P2', 'PH'].filter(t => F.next[t]).map(t => (F.by[F.next[t]] || []).filter(x => x.typ === t).map(x => x.txt).join('\n')).join('\n');
         return { html: L.join(' ') || '<span class="muted">—</span>', title: tt || 'Brak przeglądu w prognozie (120 dni) albo brak danych o ostatnim przeglądzie' }; }
+      if (c.cy) return pkCycCell(r, c.cy, c.cq, at);
       if (c.date) {
         const v = (S.pkph[m][r.id] || {})[+c.date.slice(8)] || ''; const clr = !v && pkIsClr(m, r.id, c.date);
         const av = MECH.avail(r.id, c.date); const U = fleetUsage().get(r.id); const use = U && U[c.date];
@@ -8610,7 +8621,8 @@ function lkRows(d) {
   const LD = (d && S.lk[d]) || {};
   const key = (d || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('l') + '|' + JSON.stringify([LD._lbl || null, LD._x || null, LD._hid || null]); if (_lkRC && _lkRK === key) return _lkRC;
   const out = []; let lp = 0, g0 = -1;
-  const hid = syDayHid(LD); const own = S.fleet.filter(f => !(d && MECH.isCH(f.id, d)) && !hid.has(f.id)); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id)).map(id => ({ id, _x: 1 }));
+  const lkCH = id => !!d && (MECH.isCH(id, d) || MECH.avail(id, d) === 'CH'); /* lokalizacja jak w kolumnie „Lokalizacja” w PK+PH */
+  const hid = syDayHid(LD); const own = S.fleet.filter(f => !lkCH(f.id) && !hid.has(f.id)); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !(S.fleet.some(f => f.id === id) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
   for (const f of sytuFleet(own.concat(xs))) { const g = sytuGrp(f); if (g !== g0) { g0 = g; lp = 0; out.push({ id: g === 2 ? 'L:SZYNOBUSY' : 'L:G' + g, lbl: syLblOf(LD, String(g), SY_GRP_LBL[g]), grp: g }); } out.push({ id: f.id, f, lp: ++lp, grp: g, ...(f._x ? { x: 1 } : {}) }); }
   _lkRK = key; return (_lkRC = syCollFilter('l', out));
 }
@@ -8754,6 +8766,33 @@ function sytuSet(day, r, k, v) {
 }
 /* PK+PH: dzień wyczyszczony przez użytkownika (Delete) – bez podpowiedzi obiegu / prognozy */
 /* PK+PH: wpis ręczny w kolumnach wyliczanych (Do P1, Km od PK, Prognoza, P1/P2/PH, świadectwo); '' = wyczyszczone, brak = wyliczone */
+/* tabela CYKL PRZEGLĄDÓW na końcu PK+PH: jedna komórka (cykl / ostatni / następny / zostało) dla P1, P2, PH */
+function pkCycCell(r, typ, q, at) {
+  const f = MECH.veh(r.id); if (!f) return { text: '' };
+  const cyc = MECH.cycle(f)[typ]; const nd = { html: '<span class="muted">nie dotyczy</span>', raw: '', title: `Seria ${f.ser}: brak przeglądu ${typ} w cyklu` };
+  if (!cyc) return q === 'cyk' ? nd : { html: '<span class="muted">—</span>', raw: '' };
+  if (q === 'cyk') { const o = String(cyc.opis || '').replace(/\s*\(.*?\)\s*$/, ''); return { text: o, raw: o, title: `${typ} – ${cyc.opis || o}` }; }
+  const st = MECH.status(r.id, typ, at);
+  if (q === 'ost') { if (!st || !st.last) return { html: '<span class="muted">brak wpisu</span>', raw: '', title: `Wpisz ${typ} w kalendarzu w dniu wykonania – od tego dnia liczy się cykl` }; return { text: plDate(st.last), raw: plDate(st.last), title: `Ostatni ${typ}: ${plDate(st.last)} (${DOW[dow(st.last)].toLowerCase()})` }; }
+  let F = null; try { F = MECH.forecast(r.id); } catch (e) { }
+  const byD = st && st.due ? st.due : null, byK = F && F.next && F.next[typ] ? F.next[typ] : null;
+  if (q === 'nast') {
+    const c = [byD && { d: byD, w: 'wg dni' }, byK && byK !== byD && { d: byK, w: 'wg km z Pracy' }].filter(Boolean).sort((a, b) => a.d.localeCompare(b.d));
+    if (!c.length && st && st.kmLeft != null && cyc.km) { let cnt = null; try { cnt = MECH.counter(r.id, at); } catch (e) { } if (cnt != null && isFinite(cnt)) { const at2 = Math.round(cnt + st.kmLeft); return { html: `<span class="fct">przy ${NF0.format(at2)} km</span> <span class="small">licznika</span>`, raw: NF0.format(at2) + ' km', title: `${typ} wg km: przy stanie licznika ok. ${NF0.format(at2)} km (dziś ${NF0.format(Math.round(cnt))} km + zostało ${NF0.format(st.kmLeft)} km). Dokładna data pojawi się, gdy w Pracy będą km pojazdu.` }; } }
+    if (!c.length) return { html: `<span class="muted">${st && st.last ? (cyc.km && !cyc.dni ? 'wg km – brak km w Pracy' : '—') : 'wpisz ostatni ' + typ}</span>`, raw: '', title: cyc.km && !cyc.dni ? `${typ} tylko wg km (${cyc.opis}) – termin pojawi się, gdy w Pracy są km pojazdu` : `Brak ostatniego ${typ} – wpisz go w kalendarzu` };
+    const n = c[0]; const late = n.d < todayIso(); const soon = !late && daysBetween(todayIso(), n.d) <= 1;
+    const tol = cyc.tolDni ? ` (najpóźniej ${plDate(addDays(n.d, cyc.tolDni)).slice(0, 5)})` : cyc.tolH ? ` (±${cyc.tolH} h)` : '';
+    return { html: `<span class="fct ${late ? 'fcerr' : soon ? 'fcwarn' : ''}">${plDate(n.d).slice(0, 5)} ${DOW_S[dow(n.d)]}</span> <span class="small">${n.w}${tol}</span>`, raw: plDate(n.d), title: c.map(x => `${typ} ${x.w}: ${plDate(x.d)}`).join('\n') + (c.length > 1 ? '\nLiczy się wcześniejszy termin (co pierwsze).' : '') };
+  }
+  if (q === 'zost') {
+    if (!st) return { text: '' };
+    const p = []; if (st.kmLeft != null) p.push(st.kmLeft >= 0 ? NF0.format(st.kmLeft) + ' km' : 'przekroczono o ' + NF0.format(-st.kmLeft) + ' km'); if (st.dniLeft != null) p.push(st.dniLeft >= 0 ? st.dniLeft + ' dni' : 'po terminie ' + (-st.dniLeft) + ' dni');
+    if (!p.length) return { html: `<span class="muted">wpisz ostatni ${typ}</span>`, raw: '', title: st.parts.join(' · ') + ` – wpisz ${typ} w kalendarzu w dniu wykonania` };
+    const c = { ok: 'ok', warn: 'warn', err: 'err', unk: 'inf' }[st.lv] || 'inf'; const t = p.join(' / ');
+    return { html: `<span class="chip ${c}">${esc(t)}</span>`, raw: t, title: st.parts.join(' · ') };
+  }
+  return { text: '' };
+}
 const PK_OVK = ['k1', 'kpk', 'nx', 'P1', 'P2', 'PH', 'sw'];
 function pkOvG(m, id, k) { const O = ((S.settings.pkOv || {})[m] || {})[id]; return O && k in O ? O[k] : undefined; }
 function pkOvS(m, id, k, v) { const A = S.settings.pkOv = S.settings.pkOv || {}; const M = A[m] = A[m] || {}; if (v == null) { if (M[id]) { delete M[id][k]; if (!Object.keys(M[id]).length) delete M[id]; } } else { M[id] = M[id] || {}; M[id][k] = String(v); } if (!Object.keys(M).length) delete A[m]; }
@@ -12752,6 +12791,12 @@ const TUT = [
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
   { g: 'Nowości', t: 'Sytuacja: wydruk zawsze na jednej kartce z halą', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
     s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem.', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
+  { g: 'Nowości', t: 'PK+PH: tabela CYKL PRZEGLĄDÓW (P1, P2, PH) dla każdej jednostki', ic: '🔧', kw: 'pk ph p1 p2 cykl przegląd następny ostatni zostało km dni chojnice tabela koniec kalendarza',
+    s: ['W zakładce <b>PK+PH</b> przewiń w prawo za kalendarz i Uwagi – jest tabela <b>CYKL PRZEGLĄDÓW</b> dla <b>każdej jednostki</b> (także w Chojnicach).', 'Dla <b>P1, P2 i PH</b>: <b>cykl</b> (np. 1 700 km lub 8 dni), <b>ostatni</b> (data z kalendarza), <b>następny</b> (co pierwsze: wg dni albo wg km z Pracy; gdy tylko km – przy jakim stanie licznika) i <b>zostało</b> (km / dni; czerwone = po terminie).', 'Wszystko liczy się samo – wpisz przegląd w kalendarzu w dniu wykonania (P1, P2, PH), a tabela się przeliczy.'] },
+  { g: 'Nowości', t: 'Liczniki współgrają z PK+PH i Sytuacją', ic: '🔢', kw: 'liczniki chojnice pk+ph lokalizacja położenie sytuacja przełom miesiąca automatycznie',
+    s: ['Pojazd, który w <b>PK+PH</b> ma lokalizację <b>Chojnice</b>, nie pojawia się w <b>Licznikach</b> (tak jak w Sytuacji) – także dopisany ręcznie. Wróci do Gdyni – sam wróci do Liczników.', '<b>Położenie</b> w Licznikach bierze się samo z <b>Sytuacji taborowej</b> (np. Liczniki 31.12-01.01 z Sytuacji 31.12/01.01 – także na przełomie miesiąca). Twój wpis ma pierwszeństwo; Delete przywraca podpowiedź.'] },
+  { g: 'Nowości', t: 'Formuły: kopiowanie, wypełnianie, $ i F4', ic: '🧮', kw: 'formuła kopiuj wklej wypełnij ctrl+d ctrl+r uchwyt dolar stały adres f4 względny',
+    s: ['Skopiujesz komórkę z formułą (Ctrl+C → Ctrl+V), wypełnisz w dół / w prawo (<b>Ctrl+D</b>, <b>Ctrl+R</b>, uchwyt w rogu) albo wpiszesz formułę do kilku komórek (<b>Ctrl+Enter</b>) – adresy przesuwają się jak w Excelu: <b>=C1+D1</b> → <b>=C2+D2</b>.', 'Znak <b>$</b> blokuje adres: <b>=$C$1+D1</b> → <b>=$C$1+D2</b>. W trakcie pisania formuły <b>F4</b> przełącza: C1 → $C$1 → C$1 → $C1.'] },
   { g: 'Nowości', t: 'Żywe formuły w komórkach (=SUMA, =A1+B2…)', ic: '🧮', kw: 'formuła formuły żywe przelicz suma jeżeli średnia odwołanie a1 komórka pokaż formuły śledź poprzedniki zależności f9 obliczanie ręczne automatyczne excel',
     s: ['W dowolnej zakładce wpisz w komórkę znak <b>=</b> i formułę, np. <b>=B5+B6</b>, <b>=SUMA(C2:C10)</b>, <b>=JEŻELI(D3>100;"dużo";"mało")</b> → Enter. W komórce pojawi się wynik.', 'Zmienisz liczbę, z której liczy formuła – wynik <b>sam się przeliczy</b>. <b>Ctrl+Z</b> cofa wpis razem z przeliczeniem. Wpiszesz w komórkę zwykłą wartość – formuła znika (jak w Excelu).', 'Adresy jak w polu nazwy po lewej od paska fx (np. N12). Funkcje: SUMA, ŚREDNIA, MIN, MAX, ILE.LICZB, ILE.NIEPUSTYCH, JEŻELI, ORAZ, LUB, ZAOKR, SUMA.JEŻELI, LICZ.JEŻELI, ZŁĄCZ.TEKSTY, DZIŚ, JEŻELI.BŁĄD. Argumenty rozdziela średnik <b>;</b>.', 'Formułę widać w pasku <b>fx</b> i po <b>F2</b>. <b>Ctrl+`</b> (lub Formuły → Pokaż formuły) – formuły zamiast wyników. Formuły → <b>Śledź poprzedniki / zależności</b> – kolorowe ramki na komórkach. <b>Opcje obliczania</b>: automatyczne albo ręczne (przelicz <b>F9</b>).'] },
   { g: 'Nowości', t: 'Tabela przestawna i Konsoliduj (pełne, jak w Excelu)', ic: '⊞', kw: 'tabela przestawna konsoliduj suma ile średnia min max wiersze wartości zakładki d c km obieg pojazd excel',
@@ -16211,6 +16256,102 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && XFM.hl.length) xfClearHl();
 }, true);
 addEventListener('scroll', () => XFM.hl.length && xfClearHl(), true);
+
+/* ====================== kopiowanie / wypełnianie formuł (adresy względne, $ = stały) ====================== */
+// przesuwa adresy w formule o dr wierszy i dc kolumn; $ blokuje przesunięcie (jak w Excelu)
+function xfShift(f, dr, dc) {
+  let out = '', i = 0; const s = String(f);
+  while (i < s.length) {
+    if (s[i] === '"') { const j = s.indexOf('"', i + 1); const e = j < 0 ? s.length : j + 1; out += s.slice(i, e); i = e; continue; }
+    const prev = i ? s[i - 1] : '';
+    const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d{1,6})(?![A-Za-z0-9_.(])/.exec(s.slice(i));
+    if (m && !/[A-Za-z0-9_.ĄĆĘŁŃÓŚŹŻąćęłńóśźż]/.test(prev)) {
+      let c = xfColIdx(m[2].toUpperCase()), r = +m[4];
+      if (!m[1]) c += dc; if (!m[3]) r += dr;
+      out += c < 0 || r < 1 ? '#ADR!' : m[1] + colName(c) + m[3] + r; i += m[0].length; continue;
+    }
+    const w = /^[A-Za-z0-9_.ĄĆĘŁŃÓŚŹŻąćęłńóśźż]+/.exec(s.slice(i)); if (w) { out += w[0]; i += w[0].length; continue; }
+    out += s[i++];
+  }
+  return out;
+}
+// wpisuje formuły w wiele komórek naraz (w jednym kroku cofania); L = [{r,c,f}]
+function xfPlace(L) {
+  if (!L.length) return 0; S.xfx = S.xfx || {}; let n = 0;
+  for (const x of L) { const k = XA.fkey(x.r, x.c); if (!k) continue; S.xfx[k] = { f: x.f, c: null, v: null }; n++; }
+  return n;
+}
+XFM.clip = null; XFM.paste = 0; XFM.fill = 0; XFM.fillUntil = 0;
+// zapamiętaj formuły kopiowanego obszaru
+function xfClipRec() {
+  if (xfOff() || !xfOn()) { XFM.clip = null; return; }
+  const R = XA.rect(); const cells = [];
+  for (let r = R.r0; r <= R.r1; r++) for (let c = R.c0; c <= R.c1; c++) { const k = xfKeyAt(r, c); if (k) cells.push({ dr: r - R.r0, dc: c - R.c0, f: S.xfx[k].f, v: XA.txt(r, c), r, c }); }
+  XFM.clip = cells.length ? { cells, t: Date.now(), tab: curTabKey() } : null;
+}
+// po wklejeniu: komórki, które dostały wartość skopiowanej formuły, dostają formułę z przesuniętymi adresami
+function xfAfterPaste(R) {
+  const C = XFM.clip; if (!C || Date.now() - C.t > 3600e3) return 0; const L = [];
+  for (const x of C.cells) { const r = R.r0 + x.dr, c = R.c0 + x.dc; if (r >= XA.nR() || c >= XA.nC()) continue; if (XA.txt(r, c) !== x.v) continue; L.push({ r, c, f: xfShift(x.f, r - x.r, c - x.c) }); }
+  return xfPlace(L);
+}
+// po wypełnieniu (Ctrl+D, Ctrl+R, uchwyt, Wypełnij): komórka z tą samą wartością co formuła w tej samej kolumnie / wierszu dostaje przesuniętą formułę
+function xfAfterFill(R) {
+  const { at } = xfPos(); if (!at.size) return 0; const F = []; for (const [k, [r, c]] of at) if (r >= R.r0 && r <= R.r1 && c >= R.c0 && c <= R.c1) F.push({ r, c, f: S.xfx[k].f, v: XA.txt(r, c), stale: S.xfx[k].v != null && XA.txt(r, c) !== S.xfx[k].v });
+  if (!F.length) return 0; const L = [];
+  for (let r = R.r0; r <= R.r1; r++) for (let c = R.c0; c <= R.c1; c++) {
+    if (xfKeyAt(r, c)) continue; const v = XA.txt(r, c); if (v === '') continue;
+    let best = null, bd = 1e9; for (const x of F) { if (x.stale || x.v !== v || (x.r !== r && x.c !== c)) continue; const d = Math.abs(x.r - r) + Math.abs(x.c - c); if (d < bd) { bd = d; best = x; } }
+    if (best) L.push({ r, c, f: xfShift(best.f, r - best.r, c - best.c) });
+  }
+  return xfPlace(L);
+}
+const xfUnion = (A, B) => ({ r0: Math.min(A.r0, B.r0), r1: Math.max(A.r1, B.r1), c0: Math.min(A.c0, B.c0), c1: Math.max(A.c1, B.c1) });
+// tryb operacji ustawiany przez skróty / uchwyt / menu, zużywany w xfGroup
+(function xfHook2() {
+  const oGroup = xfGroup;
+  xfGroup = function (fn, label) {
+    const mode = XFM.paste ? 'paste' : (XFM.fill || Date.now() < XFM.fillUntil) ? 'fill' : null;
+    if (!mode || xfOff()) return oGroup(fn, label);
+    const R0 = XA.rect();
+    return oGroup(() => { const res = fn(); try { const R1 = XA.rect(); if (mode === 'paste') xfAfterPaste(R0); else xfAfterFill(xfUnion(R0, R1)); } catch (e) { console.warn('xf fill', e); } return res; }, label);
+  };
+  const SP = SimpleSheet.prototype;
+  const oTsv = SP.tsv; SP.tsv = function () { try { if (this === XA.sh()) xfClipRec(); } catch (e) { } return oTsv.apply(this, arguments); };
+  const oCopy = copyTSV; copyTSV = function () { try { if (XA.grid()) xfClipRec(); } catch (e) { } return oCopy.apply(this, arguments); };
+  const wrapPaste = o => function (t, mode) { if (mode === 'values' || mode === 'formats') return o.apply(this, arguments); XFM.paste++; try { return o.apply(this, arguments); } finally { XFM.paste--; } };
+  SP.paste = wrapPaste(SP.paste); pasteTSV = wrapPaste(pasteTSV);
+  const wrapFill = o => function () { XFM.fill++; try { return o.apply(this, arguments); } finally { XFM.fill--; } };
+  fillDir = wrapFill(fillDir); if (typeof x2Fill === 'function') x2Fill = wrapFill(x2Fill);
+  const oKey = SP.key; SP.key = function (e) { const k = String(e && e.key || '').toLowerCase(); if (e && (e.ctrlKey || e.metaKey) && !e.altKey && (k === 'd' || k === 'r')) { XFM.fill++; try { return oKey.apply(this, arguments); } finally { XFM.fill--; } } return oKey.apply(this, arguments); };
+  // Ctrl+D / Ctrl+R w Pracy i przeciąganie uchwytu (arkusze i Praca)
+  document.addEventListener('keydown', e => { const k = String(e.key || '').toLowerCase(); if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'd' || k === 'r') && !(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) XFM.fillUntil = Date.now() + 400; }, true);
+  document.addEventListener('mousedown', e => { if (e.target && e.target.closest && e.target.closest('#xlFill, .ssfh')) XFM.fillUntil = Date.now() + 3600e3; }, true);
+  document.addEventListener('mouseup', () => { if (XFM.fillUntil > Date.now() + 1000) XFM.fillUntil = Date.now() + 600; }, true);
+  // Ctrl+Enter z formułą w kilku komórkach arkusza – każda dostaje formułę z przesuniętymi adresami
+  const oSet = SP.set;
+  SP.set = function (changes, label) {
+    const ch = (changes || []).filter(x => x && x.row && x.col);
+    if (XFM.busy || ch.length < 2 || this !== XA.sh() || !ch.every(x => x.v === ch[0].v) || xfPrep(String(ch[0].v || '').trim()) == null) return oSet.call(this, changes, label);
+    const f0 = String(ch[0].v).trim(); const r0 = this.sel.r, c0 = this.sel.c; const self = this;
+    return xfGroup(() => {
+      const L = ch.map(x => ({ x, r: self.rows.indexOf(x.row), c: self.cols.indexOf(x.col) })).filter(o => o.r >= 0 && o.c >= 0 && !o.x.row._new);
+      S.xfx = S.xfx || {}; L.forEach(o => { o.f = xfShift(f0, o.r - r0, o.c - c0); const k = XA.fkey(o.r, o.c); if (k) S.xfx[k] = { f: o.f, c: null, v: null }; });
+      XFM.busy++; try { return oSet.call(self, L.map(o => ({ row: o.x.row, col: o.x.col, v: '' })), label); } finally { XFM.busy--; }
+    }, label);
+  };
+})();
+// F4 w trakcie pisania formuły: A1 → $A$1 → A$1 → $A1 → A1
+document.addEventListener('keydown', e => {
+  if (e.key !== 'F4' || e.ctrlKey || e.altKey) return; const t = e.target; if (!t || t.tagName !== 'INPUT' || !(t.classList.contains('editor') || t.id === 'fxInp')) return;
+  const v = t.value; if (!/^=/.test(v)) return; e.preventDefault(); e.stopImmediatePropagation();
+  const pos = t.selectionStart; const re = /\$?[A-Za-z]{1,3}\$?\d{1,6}/g; let m, hit = null;
+  while ((m = re.exec(v))) { if (pos >= m.index && pos <= m.index + m[0].length) { hit = m; break; } }
+  if (!hit) return; const p = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)$/.exec(hit[0]); const st = (p[1] ? 2 : 0) + (p[3] ? 1 : 0);
+  const nx = { 0: 3, 3: 1, 1: 2, 2: 0 }[st]; const rep = (nx & 2 ? '$' : '') + p[2] + (nx & 1 ? '$' : '') + p[4];
+  t.value = v.slice(0, hit.index) + rep + v.slice(hit.index + hit[0].length); const np = hit.index + rep.length; t.setSelectionRange(np, np);
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+}, true);
 
 </script>
 </body>
