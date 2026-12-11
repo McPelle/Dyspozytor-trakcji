@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="431fb504d868">
+<head><meta name="app-ver" content="85cf5bc3b974">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1115,6 +1115,8 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td{border-top:3px solid #33435a!important;border-bottom:3px solid #33435a!important}
 #sheethost.syhost .grid.ss thead tr:last-child th{border-bottom:3px solid #33435a!important;box-shadow:none!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:first-child td{border-top:3px solid #33435a!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr td.sydots:not([style*="color"]){color:#000!important}
+#sheethost.syhost th.title .sytt{cursor:text}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -8547,6 +8549,17 @@ function syRename(kind, day, r, initial) {
     sytuUndoable('Zmiana nazwy grupy: ' + (v || def), () => { const st = kind === 'l' ? (S.lk[day] = S.lk[day] || { od: addDays(day, -1), rows: {} }) : (S.sytu[day] = S.sytu[day] || {});
       const L = { ...(st._lbl || {}) }; if (v && v !== def) L[k] = v; else delete L[k]; if (Object.keys(L).length) st._lbl = L; else delete st._lbl; }); });
 }
+/* Sytuacja: dwuklik na nagłówku kolumny albo tytule – zmiana tekstu (dla wszystkich dni); puste = domyślny */
+document.addEventListener('dblclick', e => {
+  if (!e.target.closest || !e.target.closest('#sheethost.syhost')) return; const sh = SimpleSheet.active; if (!sh) return;
+  const tt = e.target.closest('.sytt'); const th = !tt && e.target.closest('thead th[data-hc]'); if (!tt && !th) return;
+  if (th) { const b = th.getBoundingClientRect(); if (e.clientX > b.right - 7 || e.clientX < b.left + 5) return; }
+  const col = th ? sh.cols[+th.dataset.hc] : null; if (th && !col) return; e.preventDefault(); e.stopPropagation();
+  S.settings = S.settings || {}; const H = S.settings.syHdr = S.settings.syHdr || {};
+  const cur = tt ? (S.settings.syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') : (H[col.k] || th.innerText.replace(/\s*\n\s*/g, ' ').trim());
+  uiDialog(tt ? 'Tytuł sytuacji taborowej (wszystkie dni). Puste = domyślny.' : 'Nagłówek kolumny (wszystkie dni). Puste = domyślny.', true, cur).then(v => { if (v == null) return; v = String(v).replace(/\s+/g, ' ').trim();
+    if (tt) { if (v) S.settings.syTitle = v; else delete S.settings.syTitle; } else { if (v) H[col.k] = v; else delete H[col.k]; } save(); renderSheet(); toast(v ? 'Zmieniono' : 'Przywrócono domyślny'); });
+});
 document.addEventListener('dblclick', e => {
   const tr = e.target.closest && e.target.closest('tr.sylbl'); if (!tr || e.target.closest('.sytg')) return; const sh = SimpleSheet.active; const td = e.target.closest('td[data-r]'); if (!sh || !td) return;
   const k = curTabKey(); if (!/^[yl]:/.test(k)) return; const row = sh.rows[+td.dataset.r]; if (!row || !row.lbl) return; e.preventDefault(); e.stopImmediatePropagation(); syRename(k[0], k.slice(2), row);
@@ -8721,11 +8734,12 @@ function renderSytuSheet(day) {
     { k: 'pol', t: 'Położenie', w: 230, cls: 'c', htitle: 'Gdzie pojazd nocuje – wpisuje się samo z Pracy (stacja końcowa ostatniego kursu); wpis ręczny ma pierwszeństwo' },
     { k: 'uw', t: 'UWAGI', w: 760, cls: 'sywr' },
   ];
+  { const H = (S.settings || {}).syHdr || {}; for (const c of COLS) if (H[c.k]) c.t = esc(H[c.k]).replace(/\n/g, '<br>'); } /* nagłówki kolumn zmienione przez użytkownika (dwuklik) */
   let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
   const key = 'y:' + day;
   const sheet = new SimpleSheet(host, {
     name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
-    title: () => `SYTUACJA TABOROWA PRS GDYNIA <span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>
+    title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz szare podpowiedzi</button>
       <button class="btn sm cykbtn" data-act="sy-addrow" title="Dodaj wiersz: nowy pojazd (np. z innego zakładu) albo – gdy zaznaczona jest hala – kolejny wiersz w hali (Ctrl+Shift++ jak w Excelu). Usuwanie: Ctrl+Delete. Nazwę grupy zmienisz dwuklikiem.">＋ Dodaj wiersz</button>
@@ -8745,6 +8759,7 @@ function renderSytuSheet(day) {
       const kmC = c.k === 'pd' && !r.hala && syKmCell(day, r);
       if (!v && !kmC && syIsClr(day, r, c.k)) return { text: '', raw: '' };
       if (v) return kmC && /^\d[\d\s\u00a0]*([.,]\d+)?$/.test(String(v).trim()) ? { text: String(v).trim() + ' km', raw: v, cls: 'sykmv sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km' } : { text: v, raw: v };
+      if (c.k === 'pg' && !r.hala && syKmCell(day, r)) return { text: '……', raw: '', cls: 'sydots', title: 'Pojazd rozliczany na km – bez godziny PK (……). Wpisz godzinę, jeśli trzeba.' }; /* kropki jak w Excelu sytuacji */
       if (kmC) return { text: 'km', raw: '', cls: 'sykm0 sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km (np. 0,29 albo 12 500)' };
       const hn = sytuHint(day, r, c.k, prev);
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz wartość albo Alt+P, żeby ją przepisać' } : { text: '', raw: '' };
@@ -8990,7 +9005,7 @@ function sytuPrintHtml(kind, d) {
     }
   } else {
     const nd = addDays(d, 1); const fn = 'SYTU ' + d;
-    title = `SYTUACJA TABOROWA PRS GDYNIA <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+    title = `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
     cols = [3.5, 7, 6, 8, 5, 8, 8, 21, 11, 22.5];
     head = '<tr><th rowspan="2">Lp</th><th colspan="2">Pojazd</th><th colspan="2">Termin „PK”</th><th rowspan="2">„P2”</th><th rowspan="2">Mycie „PUC4”</th><th rowspan="2">PRACA / USTERKA / REZERWA / PO</th><th rowspan="2">Położenie</th><th rowspan="2">UWAGI</th></tr><tr><th>Seria</th><th>Numer</th><th>Dzień</th><th>Godz.</th></tr>';
     let g = -1;
@@ -9041,7 +9056,7 @@ function sytuPrint(kind, d) {
   if (!d) return; if (curTabKey() !== kind + ':' + d) { openTab(kind + ':' + d); }
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; let html = null;
   try { if (sh && sh.wrap && sh.wrap.isConnected) { const nd = addDays(d, 1); const od = (S.lk[d] || {}).od || addDays(d, -1);
-    const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `SYTUACJA TABOROWA PRS GDYNIA <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+    const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
     html = ssPrintSnapshot(sh, t, kind === 'l' ? 'Liczniki ' + lkLabel(d) : 'Sytuacja ' + sytuLabel(d)); } } catch (e) { html = null; }
   if (!html) html = sytuPrintHtml(kind, d);
   const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1';
@@ -9233,7 +9248,7 @@ function sytuSnapHtml(key) {
   if (curTabKey() !== key) openTab(key);
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) return null;
   const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
-  const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `SYTUACJA TABOROWA PRS GDYNIA <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+  const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
   return ssPrintSnapshot(sh, t, kind === 'l' ? 'Liczniki ' + lkLabel(d) : 'Sytuacja ' + sytuLabel(d));
 }
 // strona A4 (794×1123 px) → obraz JPEG przez SVG foreignObject (bez internetu, bez bibliotek)
@@ -12284,6 +12299,8 @@ const TUT = [
       'Paski grup (Elektryczne, Hybrydowe, Spalinowe, I/II/III RZUT – HALA) są wyższe i mają większy napis.',
       'Chcesz inaczej w jednej komórce? Zaznacz ją i zmień rozmiar w <b>Formatowaniu</b> – Twój wybór ma pierwszeństwo.',
       '<b>🖨 Drukuj A4</b> zawsze mieści całą sytuację na jednej kartce pionowo.',
+      'Tytuł, nagłówki kolumn i paski grup są pogrubione, w Calibri. Zmiana tekstu: <b>dwuklik</b> na tytule, nagłówku kolumny albo pasku grupy (np. ELEKTRYCZNE…, I RZUT – HALA). Puste pole = tekst domyślny. Zmiana obowiązuje we wszystkich dniach.',
+      'Pojazdy na km mają w kolumnie „PK Godz.” kropki <b>……</b> – tak jak w Excelu. Wpisz godzinę, jeśli trzeba.',
       'Pojazdy rozliczane tylko na km (SA133-029…031, SA136-013…019, EN57ALd, 36WEhb) mają w kolumnie Termin PK samo fioletowe pole <b>km</b>. SA133-029…031 mają jasnoniebieski wiersz. Własny kolor z Formatowania ma pierwszeństwo.'],
     show: { view: 'grid', sel: '#sheettabs', text: 'SYTUACJA' } },
   { g: 'Nowości', t: 'Kopiowanie i wklejanie razem z kolorami (Ctrl+C / Ctrl+V)', ic: '📋', kw: 'kopiuj wklej ctrl+c ctrl+v format kolor km pole sytuacja taborowa przeciągnij',
