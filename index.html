@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="89867c3bc584">
+<head><meta name="app-ver" content="6aa323c1ffcc">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1130,6 +1130,12 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 
 /* Sytuacja: tytuł (z miesiącem i datą) i nagłówki kolumn tą samą czcionką co paski grup – Calibri 22, pogrubione */
 #sheethost.syhost .grid.ss thead th,#sheethost.syhost .grid.ss thead th *,#sheethost.syhost .ssttlw table.ssttlt th.title,#sheethost.syhost .ssttlw table.ssttlt th.title .sytt,#sheethost.syhost .ssttlw table.ssttlt th.title .sym,#sheethost.syhost .grid.ss th.title .sytt,#sheethost.syhost .grid.ss th.title .sym,#sheethost.syhost .grid.ss th.title .sytd{font-size:calc(22px * var(--gfs,1))!important;font-family:Calibri,Carlito,'Segoe UI',Arial!important;font-weight:700!important}
+
+/* Sytuacja taborowa – OFICJALNE barwy domyślne (każdy dzień, każdy miesiąc); kolor wpisany ręcznie (Formatowanie) ma zawsze pierwszeństwo */
+#sheethost.syhost .ssttlw table.ssttlt th.title,#sheethost.syhost .grid.ss th.title{background:#e2efda!important;background-color:#e2efda!important;box-shadow:inset 0 0 0 3px #a9d08e!important}
+#sheethost.syhost .grid.ss thead tr:not(.h0) th:not(.title):not(.fmtbg){background:#e2efda!important;background-color:#e2efda!important;color:#1d2b3e}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl,#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td:not(.fmtbg),#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td.fz:not(.fmtbg){background:#ddebf7!important;background-color:#ddebf7!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td:not(.fmtbg){background:#fff!important;background-color:#fff!important}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -9042,10 +9048,10 @@ function sytuPrintHtml(kind, d) {
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Calibri,'Segoe UI',Arial,sans-serif}
 #pg{width:196mm;transform-origin:0 0}
-h1{font-size:13pt;margin:0 0 2mm;text-align:center;font-weight:800;letter-spacing:.2px}
+h1{font-size:13pt;margin:0 0 2mm;text-align:center;font-weight:800;letter-spacing:.2px;color:#006600;background:#e2efda;border:2px solid #a9d08e;border-radius:2mm;padding:.8mm 0}
 h1 .dt{display:inline-block;margin-left:8px;padding:0 8px;border-radius:5px;background:#d4001a;color:#fff}
 table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7.6pt;line-height:1.15}
-th{background:#e8eef6;font-weight:800;border:.6pt solid #555;padding:1px 2px;text-align:center;vertical-align:middle}
+th{background:#e2efda;font-weight:800;border:.6pt solid #555;padding:1px 2px;text-align:center;vertical-align:middle}
 td{border:.5pt solid #777;padding:0 2px;vertical-align:middle;overflow-wrap:anywhere;height:var(--rh,5mm)}
 tbody tr{height:var(--rh,5mm);page-break-inside:avoid;break-inside:avoid}
 td>.x{height:calc(var(--rh,5mm) - 1px);display:flex;align-items:center;justify-content:flex-start;overflow:hidden;line-height:1.08}
@@ -9053,7 +9059,7 @@ td>.x{justify-content:center;text-align:center}
 td>.x>span{display:block;max-width:100%}
 td,td.c,td.r,td.w{text-align:center}td.b{font-weight:700}
 td.na{background:#eef1f5}
-tr.lbl td{background:#f2f4f7;font-weight:800;text-align:center}
+tr.lbl td{background:#ddebf7;font-weight:800;text-align:center}
 tr.gap{height:1.6mm}tr.gap td{border-left:0;border-right:0;height:1.6mm;padding:0}
 .foot{margin-top:1.5mm;font-size:6.5pt;color:#666;text-align:right}
 </style></head><body><div id="pg"><h1>${title}</h1><table><colgroup>${cols.map(w => `<col style="width:${w}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div><script>(function(){
@@ -9147,8 +9153,8 @@ td>.x{display:flex;align-items:center;justify-content:center;text-align:center;o
 td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
 .foot{margin-top:1.5mm;font:6.5pt "Segoe UI",Arial,sans-serif;color:#777;text-align:right}
 thead tr:first-child th{border-top:2.2px solid #33435a!important}
-tr.glbl td{background:#dfe6f0;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:0.9mm solid #fff!important;border-bottom:none!important;box-shadow:inset 0 1.2px #33435a,inset 0 -1.2px #33435a;background-clip:padding-box}
-${/^Sytuacja/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
+tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:0.9mm solid #fff!important;border-bottom:none!important;box-shadow:inset 0 1.2px #33435a,inset 0 -1.2px #33435a;background-clip:padding-box}
+${/^Sytuacja/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}h1{background:#e2efda;border:2px solid #a9d08e;border-radius:2mm;padding:.8mm 0;color:#006600}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
 <script>(function(){var SY=${/^Sytuacja/.test(docTitle || '') ? 1 : 0},K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
 function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
  [].forEach.call(pg.querySelectorAll('th'),function(th){th.style.fontSize=(parseFloat(th.dataset.fs)*K*1.35).toFixed(2)+'px';});
@@ -9391,7 +9397,7 @@ function xlSheetFromView(wb, sh, wsName, titleRuns) {
     const styleCell = (cell, el, fillDef) => { const cs = getComputedStyle(el); cell.font = font(cs); const bg = cssArgb(cs.backgroundColor) || fillDef; if (bg) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } }; const ta = cs.textAlign; cell.alignment = { horizontal: /left|start/.test(ta) ? 'left' : /right|end/.test(ta) ? 'right' : 'center', vertical: /top/.test(cs.verticalAlign) ? 'top' : /bottom/.test(cs.verticalAlign) ? 'bottom' : 'middle', wrapText: true }; cell.border = { top: bside(cs, 'Top'), bottom: bside(cs, 'Bottom'), left: bside(cs, 'Left') || { style: 'thin', color: { argb: 'FF7D8796' } }, right: bside(cs, 'Right') || { style: 'thin', color: { argb: 'FF7D8796' } } }; if (!cell.border.top) cell.border.top = { style: 'thin', color: { argb: 'FF7D8796' } }; if (!cell.border.bottom) cell.border.bottom = { style: 'thin', color: { argb: 'FF7D8796' } }; };
     // tytuł (jak w programie: zielony napis + czerwona data)
     ws.mergeCells(1, 1, 1, N); const t = ws.getCell(1, 1); const tf = xlFontOf(sh.wrap.querySelector('th.title .sytt') || sh.wrap.querySelector('th.title') || (sh.host && sh.host.querySelector && (sh.host.querySelector('th.title .sytt') || sh.host.querySelector('th.title'))) || document.querySelector('#sheethost th.title .sytt') || document.querySelector('#sheethost th.title')) || { name: 'Segoe UI', size: 14 }; t.value = { richText: titleRuns.map(r => ({ text: r.t, font: { name: tf.name, size: tf.size, bold: true, color: { argb: r.red ? 'FFD4001A' : 'FF006600' } } })) }; t.font = { name: tf.name, size: tf.size, bold: true, color: { argb: 'FF006600' } };
-    t.alignment = { horizontal: 'center', vertical: 'middle' }; t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF4EA' } }; ws.getRow(1).height = Math.max(30, Math.round((tf.size || 14) * 1.6));
+    t.alignment = { horizontal: 'center', vertical: 'middle' }; t.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2EFDA' } }; { const g = { style: 'medium', color: { argb: 'FFA9D08E' } }; for (let c = 1; c <= N; c++) { const x = ws.getCell(1, c); x.fill = t.fill; x.border = { top: g, bottom: g, left: c === 1 ? g : undefined, right: c === N ? g : undefined }; } } ws.getRow(1).height = Math.max(30, Math.round((tf.size || 14) * 1.6));
     // nagłówek kolumn
     const hr = tbl.querySelector('thead tr.h2s'); let r = 2;
     if (hr) { [...hr.cells].forEach((th, i) => { const c = ws.getCell(r, i + 1); c.value = th.innerHTML.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim(); styleCell(c, th, 'FFE4E8EE'); c.font = { ...c.font, bold: true }; c.border = { ...(c.border || {}), top: { style: 'thick', color: { argb: 'FF33435A' } } }; }); ws.getRow(r).height = Math.round(parseFloat(getComputedStyle(hr.cells[0]).height) * 0.75 * sc) || 30; }
@@ -12452,6 +12458,10 @@ const TUT = [
     s: ['Po odświeżeniu (Ctrl+F5) w Sytuacji taborowej pojawia się nowa zakładka <b>12/13</b> – wypełniona przykładowa sytuacja.',
       'Ma <b>te same kolory i położenia</b> co Twoja ostatnia sytuacja; puste pola są wypełnione przykładowym tekstem.',
       'Kliknij <b>Drukuj A4</b> albo <b>Pobierz PDF / Excel</b>, żeby sprawdzić wydruk. Niepotrzebną usuń przyciskiem <b>Usuń zakładkę</b>.'] },
+  { g: 'Nowości', t: 'Oficjalne kolory Sytuacji taborowej', ic: '🎨', kw: 'kolory barwy sytuacja zielony niebieski tytuł nagłówek grupy hala domyślne',
+    s: ['Każda Sytuacja taborowa ma od razu te same kolory: <b>tytuł</b> na jasnozielonym tle w jasnozielonej ramce, ciemnozielony napis, data na czerwono z białym tekstem.',
+      '<b>Nagłówki kolumn</b> (Lp, Seria, Numer…) – jasnozielone. <b>Paski grup</b> (EZT, hybrydowe, spalinowe, I/II/III rzut hala) – jasnoniebieskie. Reszta biała.',
+      'Tak samo na ekranie, na wydruku, w PDF i w Excelu. Możesz dowolnie kolorować po swojemu (Formatowanie) – Twój kolor zawsze wygrywa.'] },
 ];
 const TUTN = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/<[^>]+>/g, ' ');
 function tutOpen(start) {
