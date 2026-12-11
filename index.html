@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="d43e2e6d79a4">
+<head><meta name="app-ver" content="ab94cbf04310">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1125,6 +1125,8 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 
 #sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td{border-top:8px solid #fff!important;border-bottom:0!important;box-shadow:inset 0 1.5px #33435a,inset 0 -1.5px #33435a!important;background-clip:padding-box!important}
 #sheethost.syhost .grid.ss thead tr:last-child th{border-bottom:1.5px solid #33435a!important}
+
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.syhm{text-align:left!important;padding-left:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -7659,18 +7661,19 @@ class SimpleSheet {
     html += `<tr class="h2s">${cols.map((c, i) => `<th data-hc="${i}" class="${c.hcls || ''}${dc(c)}${c.fz ? ' fz' : ''}" ${c.fz ? `style="left:${c.left}px"` : ''} title="${esc(c.htitle || '')}">${c.t}</th>`).join('')}</tr></thead><tbody>`;
     rows.forEach((row, ri) => {
       html += `<tr class="${this.cfg.rowCls ? this.cfg.rowCls(row, ri) : ''}">` + cols.map((c, ci) => {
+        const spn = this.cfg.span ? this.cfg.span(row, c, ci) : 1; if (spn === 0) return '';
         const x = this.cfg.cell(row, c, ri) || {}; const ro = this.cfg.readonly && this.cfg.readonly(row, c);
         const dd = c.date ? ' sd' : '';
         const ddb = c.list && !ro && !row._sum ? '<i class="ddb" title="Wybierz z listy (Alt+↓)">▾</i>' : '';
         let fa = S.fmt && !row._new && !row._sum ? fmtAttr(this.fmtKey(row, c)) : null; const ff = fa && S.fmt[this.fmtKey(row, c)];
         if (ff && ff.nt) x.title = (x.title ? x.title + '\n' : '') + '📝 ' + ff.nt;
         if (!row.lbl && typeof cfMatch === 'function' && S.settings.cf && S.settings.cf.length) { try { const cm = cfMatch(x.text != null ? x.text : String(x.html || '').replace(/<[^>]+>/g, ''), c, true); if (cm) fa = { cls: fa ? fa.cls : '', css: (fa ? fa.css : '') + cm }; } catch (e) { } }
-        return `<td data-r="${ri}" data-c="${ci}" class="${c.cls || ''} ${x.cls || ''}${dd}${ro ? ' ro' : ''}${c.fz ? ' fz' : ''}${c.list ? ' haslist' : ''}${fa ? fa.cls : ''}" ${c.fz || fa ? `style="${c.fz ? `left:${c.left}px;` : ''}${fa ? fa.css : ''}"` : ''} ${x.title ? `title="${esc(x.title)}"` : ''}>${x.html != null ? x.html : esc(x.text ?? '')}${ddb}</td>`;
+        return `<td data-r="${ri}" data-c="${ci}"${spn > 1 ? ` colspan="${spn}"` : ''} class="${c.cls || ''} ${x.cls || ''}${dd}${ro ? ' ro' : ''}${c.fz ? ' fz' : ''}${c.list ? ' haslist' : ''}${fa ? fa.cls : ''}" ${c.fz || fa ? `style="${c.fz ? `left:${c.left}px;` : ''}${fa ? fa.css : ''}"` : ''} ${x.title ? `title="${esc(x.title)}"` : ''}>${x.html != null ? x.html : esc(x.text ?? '')}${ddb}</td>`;
       }).join('') + '</tr>';
     });
     html += '</tbody></table>';
     this.wrap.innerHTML = html;
-    this.tds = []; for (const td of this.wrap.querySelectorAll('td[data-r]')) (this.tds[+td.dataset.r] = this.tds[+td.dataset.r] || [])[+td.dataset.c] = td;
+    this.tds = []; for (const td of this.wrap.querySelectorAll('td[data-r]')) (this.tds[+td.dataset.r] = this.tds[+td.dataset.r] || [])[+td.dataset.c] = td; if (this.cfg.span) this.tds.forEach(R => { let last = null; for (let c = 0; c < cols.length; c++) { if (R[c]) last = R[c]; else if (last) R[c] = last; } }); /* komórka scalona: zakryte kolumny wskazują tę samą komórkę */
     this.wrap.scrollLeft = sx; this.wrap.scrollTop = sy; this.clamp(); this.paint();
     if (this.cfg.narrow) { const tw = cols.reduce((s, c) => s + (+c.w || 0), 0) + 26; this.wrap.style.flex = '1 1 auto'; this.wrap.style.width = tw + 'px'; this.wrap.style.maxWidth = '100%'; this.wrap.style.overflowY = 'scroll'; this.wrap.classList.add('ssnarrow'); }
     if (this.hbar) { const fzW = cols.filter(c => c.fz).reduce((s, c) => s + c.w, 0), tot = cols.reduce((s, c) => s + c.w, 0); this.hbar.style.marginLeft = fzW + 'px'; if (this.hbarTop) this.hbarTop.style.marginLeft = fzW + 'px'; const fit = () => { if (!this.hbar || !this.wrap.isConnected) return; for (const b of [this.hbar, this.hbarTop].filter(Boolean)) { b.firstChild.style.width = Math.max(0, this.wrap.scrollWidth - this.wrap.clientWidth + b.clientWidth) + 'px'; if (b.scrollLeft !== this.wrap.scrollLeft) { b._prog = this.wrap.scrollLeft; b.scrollLeft = this.wrap.scrollLeft; } } }; this._fit = fit; fit(); requestAnimationFrame(fit); const tt = this.wrap.querySelector('.sstt'); if (tt) tt.style.transform = `translateX(${this.wrap.scrollLeft}px)`; }
@@ -8574,7 +8577,9 @@ document.addEventListener('dblclick', e => {
 }, true);
 /* fioletowe pole „Termin PK – Dzień” = pojazd jeździ na kilometry → w polu „km” */
 function syIsPurple(bg) { const m = String(bg || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i); if (!m) return false; const [r, g, b] = [1, 2, 3].map(i => parseInt(m[i], 16)); return b >= g + 6 && r >= g + 2 && b - g <= 90 && Math.min(r, b) > 150; }
-function syKmCell(day, r) { const f = S.fmt && S.fmt[`s|SYTU ${day}|${r.id}|pd`]; if (f && f.bg) return syIsPurple(f.bg); return syKmOnly(r); } /* pole „km” samo dla pojazdów rozliczanych tylko na km (np. SA133-029…031, SA136-013…019) – kolor ręczny ma pierwszeństwo */
+function syKmCell(day, r) { const o = ((S.settings || {}).syKm || {})[r.id]; if (o != null) return !!o; const f = S.fmt && S.fmt[`s|SYTU ${day}|${r.id}|pd`]; if (f && f.bg && syIsPurple(f.bg)) return true; return syKmOnly(r); } /* „km” + kropki: wpis km/…… włącza, Delete na pustym polu km wyłącza – na stałe dla pojazdu, kolor tła nic nie zmienia */
+function sySetKm(id, on) { S.settings = S.settings || {}; S.settings.syKm = S.settings.syKm || {}; S.settings.syKm[id] = on ? 1 : 0; } /* pole „km” samo dla pojazdów rozliczanych tylko na km (np. SA133-029…031, SA136-013…019) – kolor ręczny ma pierwszeństwo */
+function syHalaTxt(day, r) { const pr = sytuGet(day, r, 'pr'); const rest = ['ser', 'nr', ...SYTU_F].filter(k => k !== 'pr').map(k => sytuGet(day, r, k)).filter(Boolean); return [pr, ...rest].filter(Boolean).join(' · '); }
 function syKmOnly(r) { try { const v = r && !r.hala && MECH.veh(r.id); if (!v) return false; const c = MECH.cycle(v).P1; return !!(c && c.km && !c.dni); } catch (e) { return false; } }
 function syPkm(r) { return !!(r && !r.hala && /^SA133-0*(29|30|31)$/i.test(r.id || '')); } /* SA133 PKM – jasnoniebieski wiersz jak w sytuacji */
 /* ---- dane ---- */
@@ -8756,7 +8761,9 @@ function renderSytuSheet(day) {
     rows: () => sytuRows(day), cols: () => COLS,
     rowCls: (r, ri) => { const L = ssVis(sytuRows(day)); const p = L[ri - 1]; return 'pkr syr' + (r.lbl ? ' sylbl' : (r.hala ? ' syh' : '') + (syPkm(r) ? ' sypkm' : '') + syLoc(syAv(r, day))) + (p && p.lbl ? ' afl' : ''); },
     readonly: (r, c) => !!r.lbl,
+    span: (r, c) => { if (!r.hala || c.k === 'lp') return 1; if (c.k === 'ser') return COLS.length - COLS.findIndex(x => x.k === 'ser'); return 0; }, /* hala: Seria…Uwagi = jedna scalona komórka */
     cell: (r, c) => {
+      if (r.hala && c.k !== 'lp') { const hv = syHalaTxt(day, r); return { text: hv, raw: hv, cls: 'syhm', title: 'Hala – jedna scalona komórka (Seria…Uwagi): wpisz tekst w jednej linii' }; }
       if (r.lbl) return c.k === 'lp' ? { html: sylLblHtml('y', r), cls: 'sylc', title: 'Kliknij ▾/▸ (albo Enter) – zwiń / rozwiń grupę' } : { text: '' };
       if (SY_ID_F.includes(c.k)) { const ov = sytuGet(day, r, c.k); const df = syIdDef(r, c.k); if (!ov && syIsClr(day, r, c.k)) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – wpisz wartość, aby uzupełnić' }; return ov ? { text: ov, raw: ov, title: `Wpis ręczny (domyślnie: ${df || 'puste'}) – Delete czyści` } : { text: df, raw: df, ...(c.k === 'nr' && !r.hala ? { title: r.id } : {}) }; }
       const v = sytuGet(day, r, c.k);
@@ -8765,15 +8772,15 @@ function renderSytuSheet(day) {
         if (a && a[c.k] && a[c.k] !== v) return { text: v, raw: v, cls: 'sydf', title: `Wpis ręczny. W Pracy: ${a[c.k]}\n${a.src.join('\n')}\nUsuń wpis (Delete), żeby wróciła wartość z Pracy.` };
         return { text: v, raw: v }; }
       const kmC = c.k === 'pd' && !r.hala && syKmCell(day, r);
-      if (!v && !kmC && syIsClr(day, r, c.k)) return { text: '', raw: '' };
+      if (!v && !kmC && !(c.k === 'pg' && !r.hala && syKmCell(day, r)) && syIsClr(day, r, c.k)) return { text: '', raw: '' };
       if (v) return kmC && /^\d[\d\s\u00a0]*([.,]\d+)?$/.test(String(v).trim()) ? { text: String(v).trim() + ' km', raw: v, cls: 'sykmv sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km' } : { text: v, raw: v };
-      if (c.k === 'pg' && !r.hala && syKmCell(day, r)) return { text: '……', raw: '', cls: 'sydots', title: 'Pojazd rozliczany na km – bez godziny PK (……). Wpisz godzinę, jeśli trzeba.' }; /* kropki jak w Excelu sytuacji */
-      if (kmC) return { text: 'km', raw: '', cls: 'sykm0 sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km (np. 0,29 albo 12 500)' };
+      if (c.k === 'pg' && !r.hala && syKmCell(day, r)) return { text: '……', raw: '……', cls: 'sydots', title: 'Pojazd rozliczany na km – bez godziny PK (……). Wpisz godzinę, jeśli trzeba.' }; /* kropki jak w Excelu sytuacji */
+      if (kmC) return { text: 'km', raw: 'km', cls: 'sykm0 sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km (np. 0,29 albo 12 500)' };
       const hn = sytuHint(day, r, c.k, prev);
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz wartość albo Alt+P, żeby ją przepisać' } : { text: '', raw: '' };
     },
     oldVal: (r, c) => { if (r.lbl || (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k))) return null; const o = syObj(day, r) || {}; return '\u0001SY' + JSON.stringify({ v: o[c.k] || '', s: !!(o._s && o._s[c.k]), c: !!(o._c && o._c[c.k]) }); },
-    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001SY')) { if (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k)) return; const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s && !r.hala) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } syClr(day, r, c.k, !!x.c); return; }
+    setVal: (r, c, v) => { if (r.lbl) return; if (r.hala && c.k !== 'lp' && !(typeof v === 'string' && v.startsWith('\u0001SY'))) { for (const k of ['ser', 'nr', ...SYTU_F]) if (k !== 'pr') sytuSet(day, r, k, ''); sytuSet(day, r, 'pr', String(v ?? '')); syClr(day, r, 'pr', false); return; } if (!r.hala && (c.k === 'pd' || c.k === 'pg') && typeof v === 'string') { const t = v.trim(); if ((c.k === 'pd' && /^km$/i.test(t)) || (c.k === 'pg' && /^(…+|\.{2,})$/.test(t))) { sySetKm(r.id, 1); v = ''; } else if (!t && syKmCell(day, r) && !String(sytuGet(day, r, c.k) || '').trim()) { sySetKm(r.id, 0); } } if (typeof v === 'string' && v.startsWith('\u0001SY')) { if (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k)) return; const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s && !r.hala) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } syClr(day, r, c.k, !!x.c); return; }
       if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === '' && c.k === 'lp'); return; } if (!SYTU_F.includes(c.k)) return; sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); },
     altKeys: { p: s => sytuFill(s, day) },
     delRow: r => syDelRow(day, r),
@@ -9370,7 +9377,7 @@ function xlSheetFromView(wb, sh, wsName, titleRuns) {
     trs.forEach((tr, ri) => {
       r++; const row = sh.rows[ri]; const xr = ws.getRow(r);
       if (tr.classList.contains('sylbl')) { ws.mergeCells(r, 1, r, N); const c = ws.getCell(r, 1); c.value = (tr.querySelector('.sylt') || tr).textContent.trim(); { const lt = tr.querySelector('.sylt') || tr; const lc = getComputedStyle(lt); const lg = parseFloat(getComputedStyle(tr.querySelector('td') || lt).getPropertyValue('--gfs')) || 1; c.font = { name: String(lc.fontFamily || 'Calibri').split(',')[0].replace(/["']/g, '').trim() || 'Calibri', size: Math.round(parseFloat(lc.fontSize) / lg), bold: true, color: { argb: 'FF1D2B3E' } }; ws.getRow(r).height = Math.max(ws.getRow(r).height || 15, Math.round(parseFloat(lc.fontSize) / lg * 1.6)); } c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDFE6F0' } }; { const td0 = tr.querySelector('td'); if (td0 && /\bfmt\b/.test(td0.className)) { const cs = getComputedStyle(tr.querySelector('.sylt') || td0); c.font = font(cs); const bg = cssArgb(getComputedStyle(td0).backgroundColor); if (bg) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } }; } } c.alignment = { horizontal: 'center', vertical: 'middle' }; { const LB = { style: 'medium', color: { argb: 'FF33435A' } }, TB = { style: 'thin', color: { argb: 'FF7D8796' } }; for (let cc = 1; cc <= N; cc++) { const x = ws.getCell(r, cc); x.border = { top: LB, bottom: LB, left: cc === 1 ? TB : undefined, right: cc === N ? TB : undefined }; if (cc > 1) x.fill = c.fill; } } xr.height = Math.max(Math.round(rowH * 0.7), Math.round(((c.font && c.font.size) || 11) * 1.6)); return; }
-      [...tr.cells].forEach((td, ci) => { const col = cols[ci]; const c = ws.getCell(r, ci + 1); let v;
+      let cx = 0; [...tr.cells].forEach((td) => { const ci = cx; cx += td.colSpan || 1; if ((td.colSpan || 1) > 1) { try { ws.mergeCells(r, ci + 1, r, ci + td.colSpan); } catch (e) { } const TB = { style: 'thin', color: { argb: 'FF7D8796' } }; for (let k = ci + 2; k <= ci + td.colSpan; k++) ws.getCell(r, k).border = { top: TB, bottom: TB, right: k === ci + td.colSpan ? TB : undefined }; } const col = cols[ci]; const c = ws.getCell(r, ci + 1); let v;
         if (td.querySelector('.syhint')) { v = td.querySelector('.syhint').textContent.trim(); if (row && col && XL_HINTS) XL_HINTS.push(row.id + '|' + col.k); } else if (td.querySelector('.syna')) v = '—'; else if (td.classList.contains('sykmv') || td.classList.contains('sykm0')) v = td.textContent.trim(); else { const raw = row && col && !(sh.cfg.readonly && sh.cfg.readonly(row, col)) ? sh.val(row, col) : null; v = raw != null && raw !== '' ? String(raw) : td.textContent.replace(/▾/g, '').trim(); }
         if (col && /^(km|ma|mb)$/.test(col.k) && /^\d+$/.test(v)) { c.value = +v; c.numFmt = /\d[\s\u00a0\u202f]\d{3}\b/.test(td.textContent) ? '#,##0' : '0'; } else c.value = v;
         styleCell(c, td, 'FFFFFFFF'); { const hs = td.querySelector('.syhint'); if (hs) { const q = getComputedStyle(hs); c.font = { ...(c.font || {}), color: { argb: cssArgb(q.color) || 'FF8A8F98' }, italic: q.fontStyle === 'italic' }; } } });
@@ -12315,6 +12322,8 @@ const TUT = [
       'Tytuł, nagłówki kolumn i paski grup są pogrubione, w Calibri. Zmiana tekstu: <b>dwuklik</b> na tytule, nagłówku kolumny albo pasku grupy (np. ELEKTRYCZNE…, I RZUT – HALA). Puste pole = tekst domyślny. Zmiana obowiązuje we wszystkich dniach.',
       'Domyślne czcionki Sytuacji (każdy dzień, wszystkie grupy): Calibri. Lp, Seria, Numer, Termin PK, Godz., P2, Mycie, Praca, Położenie – 22; Uwagi – 20. <b>Pogrubione</b>: od Serii do Mycia, Praca i Uwagi. Lp i Położenie – zwykłe. Wiersze hal (I, II, III RZUT – HALA 1, 2, 3) – całe pogrubione. Własne formatowanie z wstążki ma pierwszeństwo.',
       '<b>Excel 1:1</b>: przy zapisie do Excela (Praca, PALIWO, PK+PH, Sytuacja, Liczniki i inne zakładki) każda komórka dostaje tę samą czcionkę, rozmiar i pogrubienie co w programie – rozmiar w Excelu = rozmiar widoczny na wstążce. Zmienisz czcionkę w programie → Excel zmieni się sam.',
+      'Wiersze hal (I, II, III RZUT – HALA, wiersze 1, 2, 3): od Serii do Uwag to <b>jedna scalona komórka</b> – piszesz cały tekst w jednej linii. Tak samo na wydruku, w PDF i w Excelu.',
+      'Pole <b>km</b> i kropki <b>……</b>: kolor tła ich nie usuwa. Chcesz je przywrócić – wpisz <b>km</b> (albo skopiuj z innego pojazdu i wklej). Chcesz je zdjąć – Delete na pustym polu km. Zapamiętane na stałe dla pojazdu.',
       'Obok tytułu Sytuacji zawsze stoi <b>nazwa miesiąca</b> (zielona), a potem data, np. GRUDZIEŃ 11/12.12.2026r.',
       'Pojazdy na km mają w kolumnie „PK Godz.” kropki <b>……</b> – tak jak w Excelu. Wpisz godzinę, jeśli trzeba.',
       'Pojazdy rozliczane tylko na km (SA133-029…031, SA136-013…019, EN57ALd, 36WEhb) mają w kolumnie Termin PK samo fioletowe pole <b>km</b>. SA133-029…031 mają jasnoniebieski wiersz. Własny kolor z Formatowania ma pierwszeństwo.'],
