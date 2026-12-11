@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="9a45919b579c">
+<head><meta name="app-ver" content="fb6e213f28e2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1097,8 +1097,9 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss,#sheethost.syhost .grid.ss th,#sheethost.syhost .grid.ss td,#sheethost.syhost .grid.ss td *,#sheethost.syhost .grid.ss .sylt,#sheethost.syhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(20px * var(--gfs,1))!important}
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not(:nth-child(8)):not([style*="font-weight"]){font-weight:400!important}
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(8):not([style*="font-weight"]){font-weight:700!important}
+/* pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA (nr pociągu); zwykłe: Lp, Położenie, UWAGI */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:400!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(n+2):nth-child(-n+8):not([style*="font-weight"]){font-weight:700!important}
 /* Sytuacja: paski grup (EZT, hybrydowe, SA, hala – rzuty) większe */
 .grid.ss tbody tr.pkr.syr.sylbl td{height:calc(54px * var(--gfs,1))!important}
 .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-size:calc(22px * var(--gfs,1))!important}
@@ -12273,7 +12274,7 @@ const TUT = [
       'Od teraz otwierasz program dwuklikiem na ikonkę – jak każdy program. Dane są te same, nic nie trzeba przenosić. Robisz to tylko raz.'],
     show: { view: 'grid', sel: '#btnFmt' } },
   { g: 'Nowości', t: 'Sytuacja taborowa – domyślne rozmiary czcionek', ic: '🔠', kw: 'sytuacja czcionka rozmiar 22 18 uwagi praca położenie pasek grupy hala rzut druk a4',
-    s: ['W każdej Sytuacji taborowej (każdy dzień, każdy miesiąc) czcionka to <b>Calibri</b>: Lp, Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA / USTERKA, Położenie – <b>22</b>, UWAGI – <b>20</b>. Pogrubiona jest tylko kolumna PRACA / USTERKA / REZERWA / PO.',
+    s: ['W każdej Sytuacji taborowej (każdy dzień, każdy miesiąc) czcionka to <b>Calibri</b>: Lp, Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA / USTERKA, Położenie – <b>22</b>, UWAGI – <b>20</b>. Pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie i PRACA / USTERKA (numer pociągu). Zwykłe: Lp, Położenie, UWAGI.',
       'Paski grup (Elektryczne, Hybrydowe, Spalinowe, I/II/III RZUT – HALA) są wyższe i mają większy napis.',
       'Chcesz inaczej w jednej komórce? Zaznacz ją i zmień rozmiar w <b>Formatowaniu</b> – Twój wybór ma pierwszeństwo.',
       '<b>🖨 Drukuj A4</b> zawsze mieści całą sytuację na jednej kartce pionowo.',
