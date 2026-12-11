@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="85cf5bc3b974">
+<head><meta name="app-ver" content="df6c430e60ee">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1117,6 +1117,9 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:first-child td{border-top:3px solid #33435a!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr td.sydots:not([style*="color"]){color:#000!important}
 #sheethost.syhost th.title .sytt{cursor:text}
+
+.grid.ss th.title .sym,.grid.ss th.title .sytt{color:#006600!important;-webkit-text-fill-color:#006600}
+.grid.ss th.title .sym{margin-left:10px;font-weight:800}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -8739,7 +8742,7 @@ function renderSytuSheet(day) {
   const key = 'y:' + day;
   const sheet = new SimpleSheet(host, {
     name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
-    title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>
+    title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(day.slice(0, 7)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz szare podpowiedzi</button>
       <button class="btn sm cykbtn" data-act="sy-addrow" title="Dodaj wiersz: nowy pojazd (np. z innego zakładu) albo – gdy zaznaczona jest hala – kolejny wiersz w hali (Ctrl+Shift++ jak w Excelu). Usuwanie: Ctrl+Delete. Nazwę grupy zmienisz dwuklikiem.">＋ Dodaj wiersz</button>
@@ -12300,6 +12303,7 @@ const TUT = [
       'Chcesz inaczej w jednej komórce? Zaznacz ją i zmień rozmiar w <b>Formatowaniu</b> – Twój wybór ma pierwszeństwo.',
       '<b>🖨 Drukuj A4</b> zawsze mieści całą sytuację na jednej kartce pionowo.',
       'Tytuł, nagłówki kolumn i paski grup są pogrubione, w Calibri. Zmiana tekstu: <b>dwuklik</b> na tytule, nagłówku kolumny albo pasku grupy (np. ELEKTRYCZNE…, I RZUT – HALA). Puste pole = tekst domyślny. Zmiana obowiązuje we wszystkich dniach.',
+      'Obok tytułu Sytuacji zawsze stoi <b>nazwa miesiąca</b> (zielona), a potem data, np. GRUDZIEŃ 11/12.12.2026r.',
       'Pojazdy na km mają w kolumnie „PK Godz.” kropki <b>……</b> – tak jak w Excelu. Wpisz godzinę, jeśli trzeba.',
       'Pojazdy rozliczane tylko na km (SA133-029…031, SA136-013…019, EN57ALd, 36WEhb) mają w kolumnie Termin PK samo fioletowe pole <b>km</b>. SA133-029…031 mają jasnoniebieski wiersz. Własny kolor z Formatowania ma pierwszeństwo.'],
     show: { view: 'grid', sel: '#sheettabs', text: 'SYTUACJA' } },
