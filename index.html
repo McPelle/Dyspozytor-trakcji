@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="a84855518b58">
+<head><meta name="app-ver" content="d587cd993457">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -5502,7 +5502,7 @@ const MECH = {
           const why = byKm ? `${NF0.format(Math.round(used))} km od ${typ} + ${NF0.format(Math.round(kmD))} km w dniu ${plDate(d)} > ${NF0.format(cyc.km)} km` : `${daysBetween(last, d)} dni od ${typ} (cykl ${cyc.dni} dni)`;
           if (pd >= t0) add(pd, { k: 'due', run: d, txt: `${typ} najpóźniej po zjeździe ${plDate(pd)} (przed wyjazdem ${plDate(d)}) – ${why}` });
           else if ((cyc.km && used != null && used + kmD > limKm) || (cyc.dni && last && daysBetween(last, d) > limD)) { /* termin wg dni minął wcześniej → zaznacz w DNIU TERMINU (np. PH 1. dnia + 7 dni = 8. dzień), nie dopiero dziś */
-            const dd = byDni && !byKm ? addDays(last, cyc.dni) : d; add(dd, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(dd)} (${typ} ${plDate(last)} + ${cyc.dni} dni): ${why}` }); }
+            const dd = byDni && !byKm ? addDays(last, cyc.dni) : d; add(dd, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(dd)} (${typ} ${plDate(last)} + ${cyc.dni} dni): ${why}` }); if (byDni && !byKm) { used = cyc.km ? 0 : null; last = dd; while (cyc.dni && addDays(last, cyc.dni) < t0) { last = addDays(last, cyc.dni); add(last, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(last)} (cykl ${cyc.dni} dni)` }); } continue; } /* kolejne terminy co cykl od dnia terminu: 1 → 7 → 13 → 19… */ }
           else add(d, { k: 'due', run: d, txt: `${typ} w tolerancji – pojazd jedzie ${plDate(d)} bez ${typ}, zrób przegląd jak najszybciej: ${why}` });
           used = cyc.km ? 0 : null; last = pd;
         }
@@ -12580,7 +12580,7 @@ const TUT = [
     s: ['Kolumna „Prognoza przeglądów” jest na razie pusta. W kalendarzu każdy autobus (także w Chojnicach) ma swój cały cykl: <b>P1 (PK)</b>, <b>P2</b> i – gdzie jest – <b>PH</b> (próba hamulca). Terminy liczą się od Twojego wpisu.'] },
   { g: 'Nowości', t: 'Autobusy – termin PK i PH liczony od wpisu', ic: '📆', kw: 'pk ph przegląd hamulca cykl dni termin autobusy szynowe sa prognoza',
     s: ['Wszystkie autobusy szynowe: kolejny przegląd liczy się od dnia, w którym go wpiszesz. PK 1. dnia przy cyklu 6 dni = PK najpóźniej 7. dnia; PH 1. dnia przy cyklu 7 dni = PH najpóźniej 8. dnia.',
-      'Jeśli termin już minął, program zaznacza go na czerwono W DNIU TERMINU (np. 7. lub 8.), a nie dopiero dziś.',
+      'Jeśli termin już minął, program zaznacza go na czerwono W DNIU TERMINU (np. 7. lub 8.), a nie dopiero dziś.', 'Kolejne terminy idą dalej co cykl od dnia terminu: PK 1. → 7. → 13. → 19. → 25. → 31. (cykl 6 dni); PH 1. → 8. → 15. → 22. → 29. (cykl 7 dni).',
       'Wpisz wykonany przegląd w dniu wykonania – od niego liczy się następny. Tak w każdym miesiącu, bez końca.', 'Dotyczy też autobusów stojących w Chojnicach, przypisanych do Gdyni.'] },
   { g: 'Nowości', t: 'PK+PH – wyliczanie km wyłączone', ic: '⏸️', kw: 'pk ph licznik dziś do p1 km od pk prognoza przeglądów wyłączone wyliczanie',
     s: ['W PK+PH program na razie <b>nie wylicza</b> dla jednostek elektrycznych i hybryd: Licznik dziś, Do P1, Km od PK i Prognoza przeglądów – te kolumny są puste, w kalendarzu nie ma prognoz.', '<b>Wszystkie autobusy szynowe (SA133, SA136, SA137, SA138)</b> – Licznik dziś, Do P1, Km od PK, prognoza i rozpiska przeglądów P1/P2/PH w kalendarzu liczą się automatycznie jak dotąd, zawsze.',
