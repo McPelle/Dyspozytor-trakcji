@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="8851a3ea49a5">
+<head><meta name="app-ver" content="6d8b23e946df">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1604,7 +1604,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 13:55</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 14:06</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -7913,7 +7913,7 @@ class SimpleSheet {
     if (k.length === 1 && ((e.getModifierState && e.getModifierState('AltGraph')) || (e.ctrlKey && e.altKey && /^[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ€]$/.test(k)))) { e.preventDefault(); e.stopPropagation(); this.edit(k); return; } // polskie litery (AltGr)
     if (e.altKey && k === 'ArrowDown' && this.cols[this.sel.c] && this.cols[this.sel.c].list) { e.preventDefault(); this.edit(); return; }
     const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
-    if (mv) { e.preventDefault(); if (ctrl) this.setSel(mv[0] ? (mv[0] > 0 ? this.rows.length - 1 : 0) : this.sel.r, mv[1] ? (mv[1] > 0 ? this.cols.length - 1 : 0) : this.sel.c, sh); else this.setSel(this.sel.r + mv[0], this.sel.c + mv[1], sh); return; }
+    if (mv) { e.preventDefault(); if (ctrl) { const [r, c] = this.jump(mv[0], mv[1]); this.setSel(r, c, sh); } else this.setSel(this.sel.r + mv[0], this.sel.c + mv[1], sh); return; }
     if (k === 'PageDown' || k === 'PageUp') { e.preventDefault(); this.setSel(this.sel.r + (k === 'PageDown' ? 15 : -15), this.sel.c, sh); return; }
     if (k === 'Home') { e.preventDefault(); this.setSel(ctrl ? 0 : this.sel.r, 0, sh); return; }
     if (k === 'End') { e.preventDefault(); this.setSel(ctrl ? this.rows.length - 1 : this.sel.r, this.cols.length - 1, sh); return; }
@@ -7921,8 +7921,12 @@ class SimpleSheet {
     if (k === 'Enter' || k === 'F2') { e.preventDefault(); this.edit(); return; }
     if (!ctrl && (k === 'Delete' || k === 'Backspace')) { e.preventDefault(); const n = this.set(this.cells().map(x => ({ ...x, v: '' })), this.cfg.name + ': wyczyszczenie'); if (n) toast(`Wyczyszczono ${n} kom.`); return; }
     if (ctrl && k.toLowerCase() === 'd') { e.preventDefault(); const { r0, r1, c0, c1 } = this.rect(); const ch = []; for (let c = c0; c <= c1; c++) { const src = this.val(this.rows[r0], this.cols[c]); for (let r = r0 + 1; r <= r1; r++) ch.push({ row: this.rows[r], col: this.cols[c], v: src }); } this.set(ch, this.cfg.name + ': wypełnij w dół'); return; }
+    if (ctrl && !sh && k.toLowerCase() === 'r') { e.preventDefault(); const { r0, r1, c0, c1 } = this.rect(); const ch = []; for (let r = r0; r <= r1; r++) { const src = this.val(this.rows[r], this.cols[c0]); for (let c = c0 + 1; c <= c1; c++) ch.push({ row: this.rows[r], col: this.cols[c], v: src }); } this.set(ch, this.cfg.name + ': wypełnij w prawo'); return; } // Ctrl+R jak w Excelu
+    if (ctrl && !e.altKey && (k === '-' || e.code === 'NumpadSubtract') && this.cfg.delRow) { e.preventDefault(); this.cfg.delRow(this.rows[this.sel.r]); return; } // Ctrl+− = usuń wiersz (jak Ctrl+Delete)
+    if (ctrl && !e.altKey && (k === '+' || e.code === 'NumpadAdd') && !sh) { const it = this.cfg.addRow ? { f: () => this.cfg.addRow(this.sel.r) } : this.cfg.ctxExtra && this.cfg.ctxExtra(this).find(x => /^Wstaw/.test(x.t || '') && x.f); if (it) { e.preventDefault(); it.f(); return; } } // Ctrl++ (klawiatura numeryczna) = wstaw wiersz
     if (ctrl && k.toLowerCase() === 'a') { e.preventDefault(); Object.assign(this.sel, { ar: 0, ac: 0, r: this.rows.length - 1, c: this.cols.length - 1 }); this.paint(); return; }
     if (ctrl && e.shiftKey && (k === '+' || k === '=') && this.cfg.ctxExtra) { const it = this.cfg.ctxExtra(this).find(x => /^Wstaw/.test(x.t || '')); if (it) { e.preventDefault(); it.f(); return; } }
+    if (ctrl && !e.altKey && (k === 'Delete' || k === '-' || e.code === 'NumpadSubtract') && !this.cfg.delRow && this.cfg.ctxExtra) { const it = this.cfg.ctxExtra(this).find(x => /^Usuń wiersz/.test(x.t || '') && x.f); if (it) { e.preventDefault(); it.f(); return; } } // Ctrl+Del / Ctrl+− w Sytuacji i Licznikach
     if (ctrl && k === 'Delete' && this.cfg.delRow) { e.preventDefault(); this.cfg.delRow(this.rows[this.sel.r]); return; }
     if (ctrl && k === 'Insert' && this.cfg.addRow) { e.preventDefault(); this.cfg.addRow(this.sel.r); return; }
     if (ctrl && k === 'Insert' && this.cfg.ctxExtra) { const it = this.cfg.ctxExtra(this).find(x => /^Wstaw/.test(x.t || '') && x.f); if (it) { e.preventDefault(); it.f(); return; } } // Ctrl+Insert – wstaw wiersz w każdej zakładce
@@ -7931,6 +7935,13 @@ class SimpleSheet {
     if (k === 'Escape') { if (this.sel.ar !== this.sel.r || this.sel.ac !== this.sel.c) { e.preventDefault(); this.setSel(this.sel.r, this.sel.c); } return; }
     if (ctrl && (k === ';' || k === ':' || e.code === 'Semicolon')) { e.preventDefault(); e.stopPropagation(); this.edit(sh ? plHM() : plDate(todayIso())); return; }
     if (k.length === 1 && !ctrl && !e.altKey) { e.preventDefault(); e.stopPropagation(); this.edit(k); }
+  }
+  jump(dr, dc) { // Ctrl+strzałka jak w Excelu: do końca bloku danych / do następnej wypełnionej komórki / do krawędzi
+    const R = this.rows.length - 1, C = this.cols.length - 1; let r = this.sel.r, c = this.sel.c;
+    const full = (r, c) => String(this.val(this.rows[r], this.cols[c]) ?? '').trim() !== '', ok = (r, c) => r >= 0 && r <= R && c >= 0 && c <= C;
+    if (!ok(r + dr, c + dc)) return [r, c];
+    if (full(r, c) && full(r + dr, c + dc)) { while (ok(r + dr, c + dc) && full(r + dr, c + dc)) { r += dr; c += dc; } return [r, c]; }
+    r += dr; c += dc; while (ok(r, c) && !full(r, c)) { if (!ok(r + dr, c + dc)) return [r, c]; r += dr; c += dc; } return [r, c];
   }
   ctx(x, y) {
     const items = [{ hd: this.cfg.name }, { t: 'Edytuj', k: 'F2', f: () => this.edit() }, { t: 'Wypełnij w dół', k: 'Ctrl+D', f: () => this.key({ key: 'd', ctrlKey: true, preventDefault() { } }) }, { t: 'Wyczyść', k: 'Del', f: () => this.key({ key: 'Delete', preventDefault() { } }) }];
@@ -12712,6 +12723,8 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
+  { g: 'Nowości', t: 'Skróty Excela we wszystkich zakładkach (Ctrl+R, Ctrl+strzałka, Ctrl+−)', ic: '⌨️', kw: 'skróty excel ctrl+r wypełnij w prawo ctrl+strzałka skok koniec danych ctrl+minus usuń wiersz ctrl+plus wstaw wiersz ctrl+insert oznaczenia paliwo sytuacja liczniki',
+    s: ['Działa w Paliwie, PK+PH, Sytuacji, Licznikach, Oznaczeniach i Parametrach – tak jak w Excelu.', '<b>Ctrl+R</b> – wypełnij w prawo: zaznacz kilka komórek w wierszu, pierwsza wartość skopiuje się w prawo (Ctrl+D – w dół).', '<b>Ctrl+strzałka</b> – skok do końca wypełnionych komórek, a potem do następnej wypełnionej (Ctrl+Shift+strzałka zaznacza po drodze).', '<b>Ctrl+Insert</b> albo <b>Ctrl++</b> – wstaw wiersz (Paliwo, Oznaczenia SA). <b>Ctrl+−</b> albo Ctrl+Del – usuń wiersz. Ctrl+Z cofa.'] },
   { g: 'Nowości', t: 'PALIWO: wiersze jak w Excelu (wstaw, usuń kilka naraz)', ic: '⛽', kw: 'paliwo usuń wiersz wstaw wiersz kilka wierszy nazwisko wyczyść ctrl+del ctrl+insert',
     s: ['<b>Wstaw wiersz:</b> Ctrl+Insert albo prawy przycisk → Wstaw wiersz (ten sam dzień). Nowy wiersz dopisuje się też sam na dole, gdy zaczniesz pisać.', '<b>Usuń wiersze:</b> zaznacz jeden albo kilka wierszy (Shift+strzałki lub myszką) i naciśnij <b>Ctrl+Del</b> – usuwa wszystkie zaznaczone.', '<b>Wyczyść komórkę</b> (np. nazwisko): klawisz Delete.', 'Formatowanie (kolory, pogrubienie, Ctrl+1) i kopiuj / wklej jak w innych zakładkach. <b>Ctrl+Z</b> cofa wszystko.'] },
   { g: 'Nowości', t: 'Sytuacja: numer wyjazdowy - numer handlowy', ic: '🚉', kw: 'sytuacja praca numer pociągu wyjazd postojowa cisowa gp cis pwj pwm handlowy',
