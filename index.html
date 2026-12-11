@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="d81b56cd314d">
+<head><meta name="app-ver" content="e364669468a7">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1619,7 +1619,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:52</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:54</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8340,7 +8340,7 @@ function renderPkphSheet(m) {
         const fcH = fc.length ? pkColor(fc.map(x => x.typ).join('+'), av) : '';
         /* EZT / 36WEhb przy wyłączonym wyliczaniu km: następny przegląd wg dni cyklu jako prognoza „P1?” (nie wpis – wpis P1 oznacza przegląd wykonany); SA bez zmian (mają prognozę z km) */
         const nxH = clr || pkAuto(r.id) || av !== 'GD' ? '' : pkNxMark(r.id, c.date, v);
-        let kmH = '', kmT = '', raw = v; if (kmpkVeh(r) && !clr) { /* Delete czyści też km od PK w dniu */ const x = kser(r.id)[c.date]; if (x && x.used != null && (x.kmD || x.pk || x.corr || c.date === at || c.date === days[0])) { const cy = MECH.cycle(r).P1 || {}; const lv = kmpkLevel(x.used, cy); kmH = `<span class="kmh ${lv}${x.corr ? ' kcorr' : ''}">${NF0.format(Math.round(x.used))}${cy.km ? '/' + NF0.format(cy.km) : ''}${x.corr ? '✎' : ''}</span>`; kmT = `od PK: ${NF0.format(Math.round(x.used))} km${cy.km ? ' z ' + NF0.format(cy.km) : ''}${x.corr ? ' (korekta ręczna)' : ''}${x.pk ? ' – PK po zjeździe, od jutra 0' : ''}`; if (x.corr && !v) raw = String(Math.round(x.used)); } } else if (!clr && av === 'GD' && (use || c.date === at)) { /* pozostałe pojazdy (np. SA spoza listy km od PK): km od ostatniego P1 / granica z cyklu */ const st = MECH.status(r.id, 'P1', c.date); if (st && st.cyc && st.cyc.km && st.kmLeft != null) { const used = st.cyc.km - st.kmLeft; kmH = `<span class="kmh ${st.lv}">${NF0.format(Math.round(used))}/${NF0.format(st.cyc.km)}</span>`; kmT = `od P1: ${NF0.format(Math.round(used))} km z ${NF0.format(st.cyc.km)}${st.due ? ' · wg dni do ' + plDate(st.due) : ''}`; } }
+        let kmH = '', kmT = '', raw = v; if (kmpkVeh(r) && !clr) { /* Delete czyści też km od PK w dniu */ const x = kser(r.id)[c.date]; if (x && x.used != null && (x.kmD || x.pk || x.corr || c.date <= at || c.date === days[0])) { const cy = MECH.cycle(r).P1 || {}; const lv = kmpkLevel(x.used, cy); kmH = `<span class="kmh ${lv}${x.corr ? ' kcorr' : ''}">${kmFrac(x.used, cy)}${x.corr ? '✎' : ''}</span>`; kmT = `od PK: ${NF0.format(Math.round(x.used))} km${kmTolTxt(cy)}${x.corr ? ' (korekta ręczna)' : ''}${x.pk ? ' – PK po zjeździe, od jutra 0' : ''}`; if (x.corr && !v) raw = String(Math.round(x.used)); } } else if (!clr && av === 'GD' && (use || c.date <= at)) { /* pozostałe pojazdy (np. SA spoza listy km od PK): km od ostatniego P1 / granica z cyklu */ const st = MECH.status(r.id, 'P1', c.date); if (st && st.cyc && st.cyc.km && st.kmLeft != null) { const used = st.cyc.km - st.kmLeft; kmH = `<span class="kmh ${kmpkLevel(used, st.cyc)}">${kmFrac(used, st.cyc)}</span>`; kmT = `od P1: ${NF0.format(Math.round(used))} km${kmTolTxt(st.cyc)}${st.due ? ' · wg dni następny ' + plDate(st.due) : ''}`; } }
         return { html: (v ? pkColor(v, av) : '') + fcH + nxH + (hint && (av !== 'GD' || (!v && !clr && !fc.length && !nxH)) ? `${v ? ' ' : ''}<span class="hint">${esc(hint)}</span>` : '') /* poza Gdynią CH / X widać w każdym dniu – także przy wpisie i po Delete */ + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
       }
       if (c.k === 'P1' || c.k === 'P2' || c.k === 'PH') { const s = MECH.status(r.id, c.k, at); return { html: lvChip(s, c.k), title: s ? `${c.k}: ${s.cyc.opis}\nOstatni: ${s.last ? plDate(s.last) : 'brak'}${s.due ? '\nPrognoza terminu: ' + plDate(s.due) : ''}` : 'nie dotyczy' }; }
@@ -8529,6 +8529,12 @@ function kmpkSeries(id, days) {
   }
   return out;
 }
+function kmFrac(used, cyc) { /* „1 535/1 700”; po przekroczeniu 1 700 – granica z tolerancją: „1 750/1 870 tol.” */
+  if (!cyc || !cyc.km) return NF0.format(Math.round(used));
+  const lim = Math.round(cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100)));
+  return used > cyc.km && lim > cyc.km ? `${NF0.format(Math.round(used))}/${NF0.format(lim)} tol.` : `${NF0.format(Math.round(used))}/${NF0.format(cyc.km)}`;
+}
+const kmTolTxt = cyc => { if (!cyc || !cyc.km) return ''; const lim = Math.round(cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100))); return ` · granica ${NF0.format(cyc.km)} km${lim > cyc.km ? ', z tolerancją ' + NF0.format(lim) + ' km' : ' (twarda)'}`; };
 function kmpkLevel(used, cyc) {
   if (used == null || !cyc || !cyc.km) return '';
   const lim = cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100));
@@ -12818,7 +12824,7 @@ const TUT = [
   { g: 'Nowości', t: 'Sytuacja: wydruk zawsze na jednej kartce z halą', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
     s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem.', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
   { g: 'Nowości', t: 'PK+PH: w kalendarzu „1 535/1 700” – km od przeglądu / granica', ic: '🧮', kw: 'przelicznik km granica 1700 od pk p1 kalendarz kolor licznik prosty',
-    s: ['W kalendarzu PK+PH, w dniu w którym pojazd jeździł (i dziś), widać np. <b>1 535/1 700</b> – ile km od ostatniego P1 / granica km z cyklu.', 'Kolor: zielony – dobrze, żółty – blisko granicy, czerwony – przekroczona.', 'Granica dni: dzień następnego przeglądu jest oznaczony w kalendarzu (P1? / prognoza). Co pierwsze – km czy dni – to obowiązuje.', 'Wpis P1 (PK) w dniu = przegląd zrobiony → km liczą się od 0. Km biorą się z Pracy taborowej.'] },
+    s: ['W kalendarzu PK+PH <b>codziennie</b> od dnia z PK widać np. <b>1 535/1 700</b> – ile km od ostatniego P1 / granica km z cyklu. Po przekroczeniu granicy pokazuje granicę z tolerancją, np. <b>1 750/1 870 tol.</b> Najedź myszą – zobaczysz granicę, tolerancję i datę następnego przeglądu wg dni.', 'Kolor: zielony – dobrze, żółty – blisko granicy, czerwony – przekroczona.', 'Granica dni: dzień następnego przeglądu jest oznaczony w kalendarzu (P1? / prognoza). Co pierwsze – km czy dni – to obowiązuje.', 'Wpis P1 (PK) w dniu = przegląd zrobiony → km liczą się od 0. Km biorą się z Pracy taborowej.'] },
   { g: 'Nowości', t: 'PK+PH: km dzienne wpisane ręcznie (np. 412 km) – EZT, hybrydy, SA', ic: '🛤', kw: 'km dzienne ręczne wpis 412 km ezt 36wehb hybryda sa przegląd km od pk wyliczanie km',
     s: ['W dniu w kalendarzu PK+PH wpisz np. <b>412 km</b> (albo <b>P1 412 km</b>). Program liczy te km zamiast km z Pracy w tym dniu – do P1, P2, PH i licznika.', 'Samo <b>412</b> (bez „km”) dalej znaczy <b>km od PK</b> – jak dotąd.', 'Przycisk <b>🔢 Wyliczanie km EZT: WŁ.</b> – EZT i hybrydy 36WEhb liczą się tak jak szynobusy SA: przegląd wg km <b>albo</b> dni, co pierwsze. WYŁ. – tylko wg dni (P1?, P2?).'] },
   { g: 'Nowości', t: 'PK+PH: prognoza przeglądu EZT w kalendarzu (P1?, P2!)', ic: '📅', kw: 'pk ph prognoza p1? p2? ezt en57 36wehb kalendarz termin po terminie cykl dni',
