@@ -1,0 +1,14 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:1600,height:900}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.route(/open-meteo|firebase|gstatic/,r=>r.abort());
+await pg.goto('file://'+process.env.S+'/build/Dyspozytor_Trakcji_PRS_Gdynia.html');await pg.waitForTimeout(2500);
+console.log(await pg.evaluate(()=>{const o=[];let bad=0;const put=(id,d,v)=>{const m=d.slice(0,7),day=+d.slice(8);S.pkph[m]=S.pkph[m]||{};(S.pkph[m][id]=S.pkph[m][id]||{})[day]=v;MECH.invalidate();};
+ const chk=(n,got,exp)=>{o.push((got===exp?'OK  ':'ZLE ')+n+': '+got+' (ma być '+exp+')');if(got!==exp)bad++;};
+ const due=(id,t,at)=>MECH.status(id,t,at).due;
+ put('SA133-029','2026-12-04','PH');chk('SA133-029 PH 4.12 → następny',due('SA133-029','PH','2026-12-10'),'2026-12-11');
+ put('SA133-029','2026-12-12','PH');chk('PH przesunięty na 12.12 (8. doba) → następny',due('SA133-029','PH','2026-12-13'),'2026-12-19');
+ put('SA138-001','2026-12-05','P1');chk('SA138-001 P1 5.12 → następny',due('SA138-001','P1','2026-12-06'),'2026-12-11');
+ put('SA138-001','2026-12-12','P1');chk('P1 wpisany 12.12 (7. dzień) → następny',due('SA138-001','P1','2026-12-13'),'2026-12-18');
+ chk('7. dzień w tolerancji +12 h (nie czerwony)',MECH.status('SA138-001','P1','2026-12-11').lv!=='err'?'tak':'nie','tak');
+ put('EN57-1185','2026-12-30','P1');chk('EN57 P1 30.12 → następny w styczniu',due('EN57-1185','P1','2027-01-02'),'2027-01-06');
+ delete S.pkph['2026-12']['SA138-001'][5];MECH.invalidate();chk('stary wpis usunięty – liczy od ostatniego',due('SA138-001','P1','2026-12-13'),'2026-12-18');
+ return o.join('\n')+'\n'+(bad?'WYNIK BŁĘDY':'WYNIK OK');}));console.log(errs);await b.close();})();

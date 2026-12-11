@@ -1,0 +1,832 @@
+/* ======================================================================
+   MOTYW „POLREGIO” – jasny, czytelny jak arkusz, w barwach przewoźnika
+   czerwień POLREGIO, biel, grafit; herb jako znak wodny; głębia 3D
+   ====================================================================== */
+:root{
+  --pr:#d5001c; --pr2:#a80016; --pr-l:#fde7ea; --graf:#3c3c3b; --graf2:#5a5a59;
+  --bg:#eef1f5; --panel:#ffffff; --ink:#1f2329; --muted:#5f6b7a; --line:#c9d1dc; --line2:#e1e6ed;
+  --hdr:#e4e8ee; --brand:#d5001c; --accent:#1f6fd1; --warn:#d98200; --err:#d5001c; --ok:#14965c;
+  --sl:#7a3e00; --seria:#0070c0; --uw:#c00000; --pw:#7030a0;
+  --day:#f3f6fb; --dayB:#9fb4d0; --sat:#fff0db; --satB:#f0a03c; --sun:#ffe3e6; --sunB:#e0485c;
+  --cur:#1f6fd1; --sel:rgba(31,111,209,.12);
+}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:"Segoe UI","Inter",Roboto,Arial,sans-serif}
+/* znak wodny – herb / logo w tle */
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--wm, none) center 58%/min(52vh,560px) no-repeat;opacity:.075;filter:grayscale(.15)}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--wm2, none) right 26px bottom 70px/150px no-repeat;opacity:.09}
+#bg3d{display:none}
+#app{position:relative;z-index:1;background:transparent}
+.view{perspective:1600px;transform-style:preserve-3d}.main{perspective:1800px;background:transparent}
+
+/* ---------- górny pasek: czerwień POLREGIO ---------- */
+.top{background:linear-gradient(90deg,var(--pr) 0%,#c00019 55%,#9e0015 100%);color:#fff;padding:7px 16px;border-bottom:3px solid #fff;box-shadow:0 4px 16px rgba(120,0,20,.25)}
+.logo{font-size:15px;font-weight:800;color:#fff}.logo small{color:#ffd9de;font-weight:500}
+.logo img,.logo svg{height:38px;width:auto;background:#fff;border-radius:8px;padding:3px 6px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.top select.inp{background:#fff;color:var(--graf);border:0;font-weight:800;min-width:230px;border-radius:8px}
+#pracaInfo{color:#ffe1e5;max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .dysp,.top .dysp b{color:#fff}
+.live{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:20px;padding:3px 10px}
+.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7dffb6;margin-right:6px;animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(125,255,182,0)}0%{box-shadow:0 0 0 0 rgba(125,255,182,.8)}}
+.clock{background:#fff;color:var(--pr);font:800 16px "JetBrains Mono",Consolas,monospace;border-radius:8px;padding:3px 10px;letter-spacing:1px}
+
+/* ---------- nawigacja – jasne „karty” ---------- */
+.nav{background:linear-gradient(#ffffff,#f1f3f6);border-bottom:1px solid var(--line);padding:6px 12px;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.nav .tab{color:var(--graf);font-weight:700;border:1px solid transparent;border-radius:10px;padding:7px 13px;transition:transform .2s,background .2s,box-shadow .2s}
+.nav .tab svg{color:var(--pr)}
+.nav .tab:hover{background:#fff;border-color:var(--line);transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.08)}
+.nav .tab.on{background:var(--pr);color:#fff;border-color:var(--pr2);box-shadow:0 6px 16px rgba(213,0,28,.3)}
+.nav .tab.on svg{color:#fff}
+.nav .tab kbd{background:#fff;border:1px solid var(--line);color:var(--muted)}
+.nav .tab.on kbd{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.4)}
+kbd{background:#f4f6f9;border:1px solid var(--line);color:var(--graf);border-radius:4px}
+.btn{background:#fff;border:1px solid var(--line);color:var(--graf);border-radius:8px;font-weight:600;transition:transform .15s,box-shadow .15s,background .15s}
+.btn:hover{background:#fff;border-color:#9aa8ba;transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,.08)}
+.btn:active{transform:none}
+.btn.pri{background:var(--pr);border-color:var(--pr2);color:#fff;font-weight:800;box-shadow:0 4px 12px rgba(213,0,28,.25)}
+.btn.on{background:#e8f0fb;border-color:var(--accent);color:var(--accent)}
+.toolbar{background:#f7f8fa;border-bottom:1px solid var(--line);padding:6px 12px}
+.toolbar .sep{background:var(--line)}
+.legend{color:var(--muted)}
+select.inp,input.inp,.inp{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px}
+.status{background:#f1f3f6;border-top:1px solid var(--line);color:var(--muted)}.status b{color:var(--ink)}
+
+/* ---------- ARKUSZ PRACY ---------- */
+.gridwrap{background:rgba(255,255,255,.82)}
+.grid{font:13px/1.2 "Segoe UI","Inter",Arial,sans-serif;background:transparent}
+.grid th,.grid td{border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);color:var(--ink)}
+.grid thead th{background:var(--hdr);color:var(--graf);font-weight:700;border-bottom:1px solid var(--line);z-index:5}
+.grid thead th.title{background:#d8d8d8;color:#006600;font:800 15px Arial}
+.grid thead th.title.fz{background:#d8d8d8!important;z-index:9!important}
+.grid thead th.title span{color:#555!important}
+.grid thead th.fz{z-index:9!important;background:var(--hdr)!important}
+.grid thead tr.h2 th{font:800 18px "Segoe UI",Arial;color:var(--graf)}
+.grid thead th.dow{font-size:10.5px;letter-spacing:.6px;font-weight:800}
+
+/* obiegi – naprzemienne tło jak w Pracy SA, gruba ramka */
+.grid tr.obA td{background-color:#ffffff}
+.grid tr.obB td{background-color:#f1f6ea}
+.grid td.p{color:#1c1f24;font-weight:600}
+.grid tr.pw td.p,.grid tr.pw td.nrc{color:var(--pw)!important}
+.grid tr.man td.p{color:#b25f00}
+.grid tr.first td{border-top:3px solid var(--pr)!important}
+.grid tr.last td{border-bottom:3px solid var(--pr)!important}
+.grid td.gap{height:14px;background:repeating-linear-gradient(135deg,#e6e9ee 0 6px,#f3f5f8 6px 12px)!important;border:0!important}
+.grid td.ob{font:900 16px "Segoe UI",Arial;color:var(--pr);border-right:3px solid var(--pr)!important;vertical-align:top;padding-top:6px;letter-spacing:.3px}
+.grid td.slc{color:#663300;font-weight:900;font-size:14.5px}
+.grid td.m{color:#3c2a10;font-weight:800}
+.grid td.m.carry,.grid td.slc.carry{color:#9a7a55}
+.grid td.crewmiss{background-color:#ffe3e6!important;color:var(--pr)}
+.grid td.nrc{font:900 15.5px "Segoe UI",Arial!important;color:#111!important;letter-spacing:.3px}
+.grid td.rel{font:700 14px "Segoe UI",Arial!important;color:#111!important}
+.grid td.t{font:800 14px "Consolas","JetBrains Mono",monospace!important;color:#0b3d91!important}
+.grid td.seria{font-weight:800;color:var(--seria)}
+.grid td.uw{color:var(--uw);font-weight:700}
+.grid td.fz{background-color:#fafbfc!important}
+.grid tr.obB td.fz{background-color:#eef4e6!important}
+.grid td.fz.ob{background:#fff5f6!important}
+.grid td.fz.crewmiss{background-color:#ffe3e6!important}
+/* dni: stonowane, cały obszar dni w osobnym kolorze; weekend / święto wyróżnione */
+.grid td.d{font:800 14.5px "Times New Roman",Georgia,serif;color:#111;letter-spacing:.2px}
+.grid td.d.dw1,.grid td.d.dw2,.grid td.d.dw3,.grid td.d.dw4,.grid td.d.dw5{background-color:var(--day)!important;border-left:2px solid var(--dayB)!important}
+.grid tr.obB td.d.dw1,.grid tr.obB td.d.dw2,.grid tr.obB td.d.dw3,.grid tr.obB td.d.dw4,.grid tr.obB td.d.dw5{background-color:#e9eff8!important}
+.grid thead th.dw1,.grid thead th.dw2,.grid thead th.dw3,.grid thead th.dw4,.grid thead th.dw5{background:#dfe7f3!important;color:#1d3557!important;border-left:2px solid var(--dayB)!important}
+.grid td.d.dw6{background-color:var(--sat)!important;border-left:2px solid var(--satB)!important}
+.grid thead th.dw6{background:#ffd9a8!important;color:#6b3a00!important;border-left:2px solid var(--satB)!important}
+.grid td.d.dw0,.grid td.d.hd{background-color:var(--sun)!important;border-left:2px solid var(--sunB)!important}
+.grid thead th.dw0,.grid thead th.hol{background:#ffc4cb!important;color:#8a0012!important;border-left:2px solid var(--sunB)!important}
+.grid td.d.x{color:#a3adba;font:12px "Segoe UI",Arial;background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.05) 0 6px,transparent 6px 12px)}
+.grid td.d.tag{color:var(--pr)}
+.grid td.d.prop{color:#8b97a8;font-style:italic;font-weight:500}
+/* zaznaczenie i krzyż kursora */
+.grid td.insel{background-image:linear-gradient(var(--sel),var(--sel))}
+.grid td.cur{outline:2px solid var(--cur);outline-offset:-2px;box-shadow:0 0 0 3px rgba(31,111,209,.18);border-radius:2px}
+.grid td.rowhl{background-image:linear-gradient(rgba(255,214,0,.16),rgba(255,214,0,.16))}
+.grid td.colhl{background-image:linear-gradient(rgba(255,214,0,.22),rgba(255,214,0,.22))}
+.grid thead th.colhl{background:#ffd23f!important;color:#3a2a00!important;box-shadow:0 0 0 2px #e0b400 inset}
+.grid td.rowhov{box-shadow:inset 0 1px 0 rgba(31,111,209,.35),inset 0 -1px 0 rgba(31,111,209,.35)}
+.grid td.colhov{background-image:linear-gradient(rgba(31,111,209,.06),rgba(31,111,209,.06))}
+.grid thead th.colhov{filter:brightness(.95)}
+.grid th.colsel{background:#cfe0f7!important}
+.grid td.conf{box-shadow:inset 0 0 0 2px var(--err)}
+.grid td.warnc{box-shadow:inset 0 0 0 1px var(--warn)}
+.grid td.hit{background-color:#fff59d!important}
+.grid .p1{background:#7030a0;color:#fff}
+.grid tbody td.fz.cur{background-color:#fff!important}
+/* wiersz Σ km od P1 */
+.grid tr.sumr td{background:#fff8e1!important;border-top:2px dashed #e0b400!important;border-bottom:3px solid var(--pr)!important;vertical-align:top;padding:3px 4px}
+.grid tr.sumr td.fz{background:#fff8e1!important}
+.grid tr.sumr .slbl{font:900 13px "Segoe UI",Arial;color:var(--pr)}
+.grid tr.sumr .slbl2{font:600 11px "Segoe UI",Arial;color:#7a6a3a}
+.grid td.sum.d{font:700 12px "Segoe UI",Arial!important}
+.sv{position:relative;display:flex;gap:4px;align-items:baseline;justify-content:space-between;padding:1px 4px 3px;margin:1px 0;border-radius:5px;background:#fff;border:1px solid #e6d9a8;white-space:nowrap;overflow:hidden}
+.sv span{color:#333;font-weight:800}.sv b{font:900 13px Consolas,"JetBrains Mono",monospace;color:var(--ok)}
+.sv i{font-style:normal;font-size:10px;color:#777}.sv u{position:absolute;left:0;bottom:0;height:2px;background:var(--ok);text-decoration:none}
+.sv.warn b{color:var(--warn)}.sv.warn u{background:var(--warn)}
+.sv.err{background:#ffe3e6;border-color:#f3a0aa}.sv.err b{color:var(--pr)}.sv.err u{background:var(--pr)}
+.sv.unk b{color:#888}.sv.none{color:#7a6a3a;justify-content:center;background:none;border:0}
+/* edytor, podpowiedzi, menu */
+.editor{background:#fff;color:#111;border:2px solid var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:4px}
+.ac{background:#fff;border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.15);border-radius:0 0 8px 8px}
+.ac div.on{background:#e8f0fb}.ac div small{color:var(--muted)}
+.ctx,.modal{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.ctx{animation:pop .16s cubic-bezier(.2,.8,.2,1);transform-origin:top left}
+@keyframes pop{from{opacity:0;transform:scale(.94) rotateX(-8deg)}}
+.ctx .it:hover,.ctx .it.on{background:#fde7ea}
+.ctx .hd{color:var(--pr)}
+.modal-bg{background:rgba(30,35,45,.35);backdrop-filter:blur(3px);perspective:1400px}
+.modal{animation:mod .32s cubic-bezier(.2,.8,.2,1);border-top:5px solid var(--pr)}
+@keyframes mod{from{opacity:0;transform:translateY(20px) rotateX(10deg) scale(.96)}}
+.modal h4{margin:14px 0 6px;color:var(--pr)}
+.pal .it.on{background:#fde7ea}
+.keys h4{color:var(--pr)}
+.search{background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.side{background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.08);animation:sidein .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes sidein{from{transform:translateX(40px) rotateY(-8deg);opacity:0}}
+.issue:hover,.issue.on{background:#f4f7fb}
+.toast{background:#fff;color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--accent);box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.toast.ok{border-left-color:var(--ok)}.toast.err{border-left-color:var(--pr)}.toast.warn{border-left-color:var(--warn)}
+.toasts{bottom:60px}
+/* zakładki arkuszy – jak w Excelu, z głębią */
+.sheettabs{background:#e9ecf0;border-top:1px solid var(--line);padding:5px 10px 0;gap:3px;perspective:600px;align-items:flex-end}
+.stab{background:linear-gradient(#fdfdfd,#eef0f3);border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;color:var(--graf);font-weight:700;padding:6px 14px;transform-origin:bottom;transition:transform .2s,background .2s}
+.stab:hover{transform:rotateX(14deg) translateY(-2px);background:#fff}
+.stab.on{background:#fff;color:var(--pr);border-color:var(--pr);border-top:3px solid var(--pr);box-shadow:0 -4px 12px rgba(213,0,28,.12)}
+.stab.paliwo{color:#9a5a00}.stab.pkph{color:#5b2a8c}
+.stab.paliwo.on{border-color:#e08a00;border-top-color:#e08a00;color:#9a5a00}
+.stab.pkph.on{border-color:#7030a0;border-top-color:#7030a0;color:#5b2a8c}
+.stab-ic{margin-right:6px}
+/* arkusze proste (PALIWO, PK+PH) */
+.grid.ss thead tr.h2s th{background:var(--hdr);color:var(--graf)}
+.grid.ss td.ro{background:#f8f9fb}
+.grid.ss tr.newrow td{background:#f0fbf5;border-top:1px dashed #7cc8a0}
+.grid.ss th.wehd{background:#ffd9a8}
+.grid.ss td.pk{background:#d6e6fb!important;color:#0b3d91;font-weight:800}
+.grid.ss td.p2{background:#d5f3e3!important;color:#0b6b3f;font-weight:800}
+.grid.ss td.ph{background:#eadcf8!important;color:#5b2a8c;font-weight:800}
+.grid.ss td.av-ch{background:repeating-linear-gradient(135deg,#ffe2b3 0 5px,#fff3de 5px 10px)!important;color:#8a5200}
+.grid.ss td.av-x{background:repeating-linear-gradient(135deg,#ffc9cf 0 5px,#ffeef0 5px 10px)!important;color:var(--pr)}
+.grid.ss td.conflict{box-shadow:inset 0 0 0 2px var(--err)}
+.grid.ss .hint{color:#8b97a8}.grid.ss td.vid{font-family:Consolas,monospace;font-weight:800}
+.grid.ss .small{font-size:11px;color:var(--muted)}
+.grid.ss tr.lv-err td.vid{color:var(--pr)}.grid.ss tr.lv-warn td.vid{color:var(--warn)}
+.vdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0;background:var(--ok)}
+.vdot.warn{background:var(--warn)}.vdot.err{background:var(--pr)}.vdot.unk{background:#9aa6b6}
+.base{display:inline-block;padding:1px 9px;border-radius:12px;font-size:11px;font-weight:800;cursor:pointer}
+.base.b-GD{background:#d5f3e3;color:#0b6b3f}.base.b-CH{background:#ffe2b3;color:#8a5200}.base.b-X,.base.b-UTK,.base.b-NAPR{background:#ffd3d8;color:var(--pr)}
+.chip{background:#eef1f5;color:var(--graf)}.chip.err{background:#ffe3e6;color:var(--pr)}.chip.warn{background:#fff0d6;color:#8a5200}.chip.ok{background:#d5f3e3;color:#0b6b3f}.chip.inf{background:#e3eefc;color:#0b3d91}
+.sumside{background:#fff;border-left:1px solid var(--line)}
+.hbar i{background:linear-gradient(90deg,#f0a03c,var(--pr))}
+.muted{color:var(--muted)}
+.tip{background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.15);color:var(--ink)}
+::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-track{background:#eef1f5}::-webkit-scrollbar-thumb{background:#b9c3d0;border-radius:8px;border:3px solid #eef1f5}::-webkit-scrollbar-thumb:hover{background:#8f9cad}
+
+/* ======================= WIDOKI ======================= */
+.view:not(#v-grid){overflow:auto;padding:0 18px 18px}
+.vhead{display:flex;align-items:center;gap:12px;padding:14px 0 12px;position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 75%,transparent);flex-wrap:wrap}
+.vhead h2{margin:0;font:800 20px "Segoe UI",Arial;display:flex;align-items:center;gap:8px;color:var(--graf)}
+.vhead h2 svg{color:var(--pr)}
+.daynav{display:flex;gap:6px;align-items:center}.dlbl{font-weight:800;color:var(--graf)}.dlbl.cday{color:var(--pr)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}
+.kpi{cursor:pointer;padding:12px 16px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.06);transition:transform .2s,box-shadow .2s;border-left:5px solid #9aa6b6}
+.kpi b{display:block;font:900 30px "Segoe UI",Arial;color:var(--graf)}.kpi span{color:var(--muted);font-weight:700}
+.kpi.ok{border-left-color:var(--ok)}.kpi.ch{border-left-color:#f0a03c}.kpi.err{border-left-color:var(--pr)}.kpi.warn{border-left-color:var(--warn)}
+.kpi.err b{color:var(--pr)}.kpi.on{box-shadow:0 0 0 2px var(--pr),0 10px 24px rgba(213,0,28,.15)}
+.vcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;outline:none}
+.vcard{position:relative;border-radius:16px;padding:12px;background:linear-gradient(170deg,#ffffff,#f4f6f9);border:1px solid var(--line);border-top:4px solid var(--ok);box-shadow:0 10px 26px rgba(30,40,60,.10);transition:transform .2s,box-shadow .2s;cursor:pointer;transform-style:preserve-3d}
+.vcard.cur{box-shadow:0 0 0 3px #ffd23f,0 16px 34px rgba(30,40,60,.18)}
+.vcard.lv-err{border-top-color:var(--pr)}.vcard.lv-warn{border-top-color:var(--warn)}.vcard.lv-unk{border-top-color:#9aa6b6}
+.vcard.av-CH{background:linear-gradient(170deg,#fff7e8,#ffecc9)}
+.vcard.av-X,.vcard.av-UTK{background:repeating-linear-gradient(135deg,#f3f4f6 0 10px,#e8eaee 10px 20px);opacity:.85}
+.vc-top{display:flex;justify-content:space-between;align-items:center}.vc-top b{font:900 17px Consolas,"JetBrains Mono",monospace;color:var(--graf)}
+.vc-pic{height:96px;display:flex;align-items:center;justify-content:center;margin:6px 0;transform:translateZ(30px)}
+.vc-pic svg{max-width:100%;height:auto}.vphoto{max-height:96px;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(0,0,0,.25))}
+.vc-rings{display:flex;justify-content:space-around}.rg{display:flex;flex-direction:column;align-items:center}.rg small{font-weight:800;color:var(--muted)}
+.ring text{fill:var(--graf)!important}
+.vc-foot{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:6px}.vc-foot b{color:var(--ink)}
+.vcard-m .vm-pic{display:flex;justify-content:center;margin-bottom:10px}.vcard-m .vm-pic .vphoto{max-height:200px}
+.vm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.vm-grid div{background:#f4f6f9;padding:6px 10px;border-radius:8px}.vm-grid small{display:block;color:var(--muted)}
+.vm-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.vd{padding:4px 6px;border-radius:7px;background:var(--day);border:1px solid var(--line2);cursor:pointer;text-align:center}
+.vd small{display:block;color:var(--muted)}.vd b{display:block;font-size:11px}.vd i{font-size:10px;color:var(--ok);font-style:normal}
+.vd.cd{background:var(--sun)}.vd.today{box-shadow:0 0 0 2px #e0b400}.vd.av-CH{background:#ffe2b3}.vd.av-X,.vd.av-UTK{background:repeating-linear-gradient(135deg,#ddd 0 5px,#f3f3f3 5px 10px)}
+.vm-form{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.tbl{width:100%;border-collapse:collapse}.tbl td,.tbl th{padding:5px 8px;border-bottom:1px solid var(--line2);text-align:left}.tbl th{background:var(--hdr)}
+.tbl tr.lv-err td{color:var(--pr)}.tbl tr.lv-warn td{color:#8a5200}
+.gantt3d{overflow:auto;border-radius:14px;background:#fff;border:1px solid var(--line);outline:none;max-height:calc(100vh - 290px);box-shadow:0 10px 26px rgba(30,40,60,.10)}
+.gsvg text{font:700 11px "Segoe UI",Arial;fill:#fff}.gsvg .gh,.gsvg .gob,.gsvg .gveh{fill:var(--graf)}.gsvg .gl{stroke:#eef1f5}.gsvg .gl6{stroke:#c9d1dc}
+.gsvg .grow{fill:#fff}.gsvg .grow.b{fill:#f1f6ea}.gsvg .gob{font:900 14px "Segoe UI";fill:var(--pr)}.gsvg .gveh{fill:#663300;font-size:11px}
+.gsvg .bar rect{fill:#2f6fd1;stroke:rgba(0,0,0,.2)}.gsvg .bar.pw rect{fill:#8a4fd8}.gsvg .bar.man rect{fill:#e08a00}
+.gsvg .bar.sel rect{stroke:#ffd23f;stroke-width:3}.gsvg .bar{cursor:pointer}.gsvg .gcrew{fill:#663300!important;font-size:10px}.gsvg .gnow{stroke:var(--pr);stroke-width:2}
+.ginfo{margin-top:8px;padding:8px 12px;border-radius:10px;background:#fff;border:1px solid var(--line)}.ginfo .sl{color:#663300;font-weight:800}
+.dysp-list,.slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;outline:none}
+.dcard,.scard{padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--pr);box-shadow:0 8px 22px rgba(30,40,60,.08)}
+.dc-h,.sc-h{display:flex;gap:10px;justify-content:space-between;align-items:baseline}.dc-h b,.sc-h b{font:900 17px "Segoe UI";color:var(--pr)}
+.dc-v{margin:6px 0;display:flex;gap:5px;flex-wrap:wrap}.vchip{font:800 13px Consolas,monospace;padding:2px 8px;border-radius:6px;background:#d5f3e3;color:#0b6b3f}
+.vchip.lv-warn{background:#fff0d6;color:#8a5200}.vchip.lv-err{background:var(--pr);color:#fff}.vchip.lv-unk{background:#e6e9ee;color:#444}
+.tagc{font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--pr);color:#fff}
+.dc-s div{font-weight:700}.dc-s b,.sc-h span{color:#663300}.dc-r{color:var(--muted);font-size:12px;margin-top:4px}
+.scard.over{border-top-color:#000;background:#fff5f6}.err{color:var(--pr)}
+.sc-t{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.sc-t span{font:800 12px "Segoe UI";background:#eef1f5;padding:1px 6px;border-radius:5px}
+.m3wrap{display:flex;gap:12px;height:calc(100vh - 230px)}.m3host{flex:1;border-radius:14px;overflow:hidden;position:relative;border:1px solid var(--line);background:#fff}
+.m3side{width:280px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px}.m3t{padding:6px 8px;border-radius:8px;cursor:pointer;margin-bottom:4px;background:#f4f6f9}.m3t:hover{background:#fde7ea}.m3t .sl{color:#663300}
+.ust,.rz{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}.ufield{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0}
+.prow{padding:4px 0;border-bottom:1px solid var(--line2)}.empty{padding:40px;text-align:center;color:var(--muted)}
+[data-tilt]{will-change:transform}
+.grid thead tr.h0 th.title:not(.fz){padding-left:100px}
+/* przyjęte oznaczenia: sobota – jasnozielona, niedziela i święto – delikatnie czerwone */
+:root{--sat:#e6f5dc;--satB:#7cbf5a;--sun:#fde8e8;--sunB:#e58a8a}
+.grid td.d.dw6{background-color:var(--sat)!important;border-left:2px solid var(--satB)!important}
+.grid tr.obB td.d.dw6{background-color:#dcefd0!important}
+.grid thead th.dw6{background:#cfeabd!important;color:#2f5a17!important;border-left:2px solid var(--satB)!important}
+.grid td.d.dw0,.grid td.d.hd{background-color:var(--sun)!important;border-left:2px solid var(--sunB)!important}
+.grid tr.obB td.d.dw0,.grid tr.obB td.d.hd{background-color:#f9dede!important}
+.grid thead th.dw0,.grid thead th.hol{background:#f8d0d0!important;color:#8a1a1a!important;border-left:2px solid var(--sunB)!important}
+.grid.ss th.wehd{background:#cfeabd}
+.vd.cd{background:var(--sun)}
+.grid.ss th.hol{background:#f8d0d0!important;color:#8a1a1a!important}
+/* bardzo wyraźne: nazwiska (każde innym kolorem), służby, pojazdy w dniach */
+.grid td.m{font:900 14px "Segoe UI",Arial!important;letter-spacing:.2px}
+.grid td.m .nsep{margin:0 3px;color:#555}
+.grid td.slc{font:900 16px "Segoe UI",Arial!important;color:#663300!important}
+.grid td.d{font:900 16px "Segoe UI",Arial!important;color:#000!important;letter-spacing:.3px}
+.grid td.d.x{font:600 12px "Segoe UI",Arial!important;color:#a3adba!important}
+.grid td.d.prop{color:#7d8a9b!important;font-style:italic;font-weight:600!important}
+.grid td.d.tag{color:#c00000!important}
+.grid td.sum.d{font:700 12px "Segoe UI",Arial!important}
+.grid td.m .nm{display:inline;padding:0;border:0!important;background:none!important;border-radius:0;font-weight:900}
+/* ===== PALIWO i PK+PH – tak samo wyraźnie jak Praca SA ===== */
+.grid.ss td{font:700 13.5px "Segoe UI",Arial}
+.grid.ss td.sd.dw6,.grid.ss tr td.sd.dw6{background-color:var(--sat)}
+.grid.ss td.sd.dw0,.grid.ss td.sd.hd{background-color:var(--sun)}
+.grid.ss th.dw6{background:#cfeabd!important;color:#2f5a17!important}
+.grid.ss th.dw0,.grid.ss th.hd{background:#f8d0d0!important;color:#8a1a1a!important}
+.grid.ss td.sd{border-left:2px solid #c9d6e6;font:900 13px "Segoe UI",Arial;text-align:center}
+.grid.ss td.sd.dw6{border-left-color:var(--satB)}.grid.ss td.sd.dw0,.grid.ss td.sd.hd{border-left-color:var(--sunB)}
+.grid.ss td.vid{font:900 15px Consolas,"JetBrains Mono",monospace!important;color:#111}
+.grid.ss tr.lv-err td.vid{color:var(--pr)}
+/* paliwo: dzień jako blok jak obieg, sobota zielona, niedziela/święto czerwone */
+.grid.ss tr.fd.dw6 td.fday{background:var(--sat)!important}
+.grid.ss tr.fd.dw0 td.fday,.grid.ss tr.fd.hd td.fday{background:var(--sun)!important}
+.grid.ss td.fday b{font:900 17px "Segoe UI",Arial;color:var(--pr)}.grid.ss td.fday small{color:#666;font-weight:700}
+.grid.ss td.ftime{font:900 15px Consolas,monospace!important;color:#0b3d91}
+.grid.ss td.fveh{font:900 15.5px Consolas,"JetBrains Mono",monospace!important;color:#000}
+.grid.ss td.fsl{font:900 15px "Segoe UI",Arial!important;color:#663300}
+.grid.ss td.fname .nm{font-weight:900;font-size:14px}
+.grid.ss td.fl{font:900 16px "Segoe UI",Arial!important;color:#000}
+.grid.ss td.fdsum{font:900 14px "Segoe UI",Arial!important;color:var(--pr);background:#fff8e1!important}
+/* strzałka listy w komórce */
+.grid.ss td.haslist{position:relative;padding-right:18px}
+.grid.ss td .ddb{position:absolute;right:3px;top:50%;transform:translateY(-50%);font-style:normal;font-size:11px;color:#8b97a8;cursor:pointer;padding:0 3px;border-radius:4px;opacity:.55}
+.grid.ss td.cur .ddb,.grid.ss td:hover .ddb{opacity:1;background:#e8f0fb;color:var(--accent)}
+.ac.ddl{max-height:340px;overflow:auto;border-top:3px solid var(--pr)}
+.ac.ddl div{display:flex;justify-content:space-between;gap:14px;padding:5px 10px;font-weight:700}
+.ac.ddl div.hl span{color:var(--ok)}.ac.ddl div.on{background:#fde7ea}
+.nm{font-weight:900;background:none!important;border:0!important;padding:0!important;text-decoration:none!important;box-shadow:none!important}
+
+.dy{font-weight:900;white-space:nowrap}.dy i,.dyd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.dyrow{display:grid;grid-template-columns:118px 1fr 34px 54px;align-items:center;gap:6px;font-size:12px;margin:5px 0}
+.dyrow em{height:8px;background:#eef1f5;border-radius:4px;overflow:hidden}.dyrow em s{display:block;height:100%;border-radius:4px}
+.dyrow small{color:#667;text-align:right}
+
+/* obieg – nazwa kursywą (jak w planie obiegów) */
+.grid td.ob{font-style:italic!important;font-weight:900!important}
+/* zjazd/wyjazd Gdynia Postojowa – niebieski, Gdynia Cisowa – fioletowy: cały wiersz */
+.grid tr.zpost td.p,.grid tr.zpost td.nrc,.grid tr.zpost td.p *{color:#0050d0!important}
+.grid tr.zcis td.p,.grid tr.zcis td.nrc,.grid tr.zcis td.p *{color:#7030a0!important}
+.grid tr.zpost td.p.t,.grid tr.zcis td.p.t,.grid tr.zpost td.nrc,.grid tr.zcis td.nrc{font-weight:900}
+
+/* pociągi handlowe – wszystko na czarno */
+.grid tr.hand td.p,.grid tr.hand td.nrc,.grid tr.hand td.p *{color:#000!important}
+
+/* podwójna gruba kreska między zjazdami a wyjazdami */
+.grid tr.zsep td{border-bottom:4px double #1a1a1a!important}
+/* ostrzejsze linie miedzy rubrykami */
+.grid tbody td:not(.gap){border-right:1px solid #7d8796!important;border-bottom:1px solid #a9b2be!important}
+.grid thead th{border-right:1px solid #7d8796!important;border-bottom:1px solid #7d8796!important}
+.grid tbody tr.zsep td{border-bottom:4px double #1a1a1a!important}
+/* wpisy pojazdów w dniach – ciemne, bardzo wyraźne */
+.grid td.d{font:900 17px "Segoe UI",Arial!important;color:#000!important}
+.grid td.d.prop{color:#0a2a66!important;font-style:normal!important;font-weight:900!important}
+.grid td.d.tag{color:#b00000!important}
+
+/* inne godziny w wybrane dni */
+.grid td.d.alt{box-shadow:inset 0 0 0 2px #e07b00}
+.grid td.d.alt::after{content:"⏱";position:absolute;right:2px;top:0;font:12px "Segoe UI";color:#e07b00}
+.grid td.d{position:relative}
+.grid td.altt::after{content:"*";color:#e07b00;font-weight:900;margin-left:2px}
+.grid td.fixd .fixm{display:inline-block;margin-left:4px;background:#e07b00;color:#fff;border-radius:50%;width:15px;height:15px;font:900 11px/15px "Segoe UI";text-align:center;vertical-align:2px}
+
+.grid td.rj{font-size:12.5px;color:#333}.grid td.uwrj{color:#b00000;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* służba i jej maszynista – identyczny kolor (bez rozjaśniania) */
+.grid td.slc .nm,.grid td.m .nm{opacity:1!important;filter:none!important}
+.grid td.m.carry,.grid td.slc.carry{color:inherit}
+
+/* Gdańsk Południowy – cały wiersz bordowy */
+.grid tr.zgdp td.p,.grid tr.zgdp td.nrc,.grid tr.zgdp td.p *{color:#800020!important;font-weight:900}
+.grid tr.zgdp td.p,.grid tr.zgdp td.nrc{background-image:linear-gradient(#f6e3e8,#f6e3e8)!important}
+
+/* zjazd po paliwo – godzina przyjazdu wyróżniona kolorem PALIWA */
+.grid td.fuelt .fuelp{display:inline-block;background:#c00000;color:#fff!important;font-weight:900;padding:0 5px;border-radius:4px;box-shadow:0 0 0 1px #7a0000}
+.grid tbody tr td.p.fuelt span.fuelp{color:#fff!important}
+.grid td.altt::after{content:none!important}
+
+/* wszystko wyśrodkowane */
+.grid td,.grid th,.grid td.p,.grid td.rel,.grid td.m,.grid td.seria,.grid td.t,.grid td.r,.grid td.uw,.grid td.ob,.grid td.slc,.grid td.nrc{text-align:center!important}
+/* bez czerwonych znaczków przy numerze pociągu */
+.grid td.hasnote{background-image:none!important}
+.grid .fuel{display:none!important}
+/* obiegi jednolicie na biało (bez naprzemiennej zieleni) */
+.grid:not(.ss) tr.obB td{background-color:#fff}
+.grid:not(.ss) tr.obB td.fz{background-color:#fff!important}
+.grid:not(.ss) tr.obB td.d.dw1,.grid:not(.ss) tr.obB td.d.dw2,.grid:not(.ss) tr.obB td.d.dw3,.grid:not(.ss) tr.obB td.d.dw4,.grid:not(.ss) tr.obB td.d.dw5{background-color:var(--day)!important}
+.grid:not(.ss) tr.obB td.d.dw6{background-color:var(--sat)!important}
+.grid:not(.ss) tr.obB td.d.dw0,.grid:not(.ss) tr.obB td.d.hd{background-color:var(--sun)!important}
+/* paliwo – godzina przyjazdu na żółto */
+.grid tbody tr td.p.fuelt span.fuelp{background:#ffd400!important;color:#000!important;box-shadow:0 0 0 1px #c9a400!important}
+/* znaczek P1 czytelny (biały napis na fiolecie) */
+.grid tbody tr td span.p1{display:inline-block;background:#7030a0!important;color:#fff!important;font:900 10px/14px "Segoe UI",Arial!important;padding:0 4px;border-radius:3px;margin-left:4px;vertical-align:3px}
+/* kreska między zjazdami a wyjazdami – fioletowa */
+.grid tbody tr.zsep td{border-bottom:4px double #7030a0!important}
+/* bez kresek między zjazdami/wyjazdami i bez fioletowego znaczka P1 */
+.grid tbody tr.zsep td{border-bottom:1px solid #a9b2be!important}
+.grid tbody tr td span.p1{display:none!important}
+.grid td.bold{font:900 15px "Segoe UI",Arial!important}
+
+/* UWAGI PRZEJŚCIA – scalone pole w obiegu, PALIWO osobno między dwiema kreskami */
+.grid tbody td.uw.uwm{border-bottom-color:transparent!important}
+.grid tbody td.uw.uwset{border-bottom:2px solid #333!important;font-weight:900}
+.grid tbody td.uw.uwtop{border-top:2px solid #333!important}
+.grid tbody td.uw.uwpal{color:#c00000!important;font:900 14px "Segoe UI",Arial!important;letter-spacing:.5px}
+
+/* OBIEG – nazwa bokiem, jedno scalone pole na cały obieg */
+.grid tbody td.ob{vertical-align:top;padding:0!important;overflow:visible!important}
+.grid tbody td.ob.obcont{border-top-color:transparent!important;border-bottom-color:transparent!important}
+.grid tbody td.ob.obfirst{border-bottom-color:transparent!important;z-index:5!important}
+.grid tbody td.ob.obfirst .obv{position:absolute;left:0;top:0;width:100%;display:flex;align-items:center;justify-content:center;pointer-events:none;background:inherit}
+.grid tbody td.ob.obfirst .obv span{writing-mode:vertical-rl;transform:rotate(180deg);font:italic 900 22px "Segoe UI",Arial;color:var(--pr);letter-spacing:1px;white-space:nowrap}
+/* grubsze kreski między obiegami, ciemniejsze i ładniejsze przerwy */
+.grid tr.first td{border-top:4px solid var(--pr)!important}
+.grid tr.last td,.grid tr.sumr td{border-bottom:4px solid var(--pr)!important}
+.grid td.gap{height:12px!important;background:linear-gradient(#5b6270,#3f4551)!important;border:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+
+.grid td.fz,.grid th.fz{position:sticky!important}
+
+/* znak wodny – herb POLREGIO (skrzydlate R) widoczny także nad tabelą */
+body::before{z-index:50;background:var(--wm, none) center 60%/min(58vh,620px) no-repeat;opacity:.07;filter:none;mix-blend-mode:multiply}
+
+/* kreska oddzielająca zjazdy (GP, Cisowa) od wyjazdów (Cisowa, GP) */
+.grid tbody tr.zsep td{border-bottom:5px double #1a1a1a!important}
+
+.grid tbody tr.zsep td.d,.grid tbody tr.zsep td.ob{border-bottom:1px solid #a9b2be!important}
+.grid tbody tr.zsep td.ob{border-bottom-color:transparent!important}
+.grid thead tr.h1 th{white-space:normal;line-height:1.15;overflow:visible;text-overflow:clip}
+
+/* nagłówki kolumn drukowanymi */
+.grid thead tr.h1 th[rowspan]{text-transform:uppercase;font-weight:900;letter-spacing:.3px;font-size:12px}
+
+/* czerwona kreska zamykająca obieg także pod nazwą obiegu */
+.grid tbody td.ob.obfirst .obv{box-sizing:border-box;border-bottom:4px solid var(--pr)}
+.grid tbody tr.last td.ob,.grid tbody tr.sumr td.ob{border-bottom:4px solid var(--pr)!important}
+
+/* puste służby / nazwiska: tylko kolorowa kreska obiegu, bez czerwonego tła */
+.grid td.crewmiss,.grid td.fz.crewmiss{background-color:inherit!important}
+.grid tbody td.crewmiss{background-color:#fff!important}
+.grid td.crewmiss .obdash{font:900 20px "Segoe UI",Arial;line-height:1}
+.grid tbody td.ob,.grid tbody td.ob.obfirst .obv{background:#fff!important}
+
+.sv.run{justify-content:flex-start;flex-wrap:wrap;row-gap:0;white-space:normal}.sv.run span{flex:0 0 auto}.sv.run b{color:#0b3d91;margin-left:auto}.sv.run i{flex-basis:100%;text-align:right;color:#15803d;font-weight:700;line-height:1.05}
+
+/* pogoda na mapie 3D */
+.wxcard{position:absolute;left:12px;top:12px;z-index:5;width:300px;background:rgba(255,255,255,.93);backdrop-filter:blur(6px);border:1px solid rgba(15,23,42,.12);border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.18);font-size:12px;color:#1f2937;overflow:hidden}
+.wxcard .wxh{display:flex;align-items:center;gap:6px;padding:7px 9px;border-bottom:1px solid #eef1f5}.wxcard .wxh b{font-size:13px;flex:1}.wxcard .wxh span{color:#64748b;font-size:11px}.wxcard .wxe{color:#b45309;font-style:normal}
+.wxcard .wxh button{border:1px solid #dbe2ea;background:#fff;border-radius:6px;padding:1px 6px;cursor:pointer;font-size:11px;color:#334155}.wxcard .wxh button:hover{background:#f1f5f9}
+.wxcard.min .wxb{display:none}.wxcard .wxb{padding:8px 10px}.wxcard .wxt{font:800 26px/1 system-ui,sans-serif;display:flex;align-items:baseline;gap:8px}.wxcard .wxt small{font:600 12px system-ui,sans-serif;color:#475569}
+.wxcard .wxg{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin-top:7px;color:#475569}.wxcard .wxg b{color:#0f172a}
+.wxcard .wxw{margin-top:6px;padding:4px 7px;border-radius:7px;font-weight:700}.wxcard .wxw.warn{background:#fff4e0;color:#9a5300}.wxcard .wxw.err{background:#ffe3e6;color:#b4122a}
+.wxcard .wxl{display:flex;flex-wrap:wrap;gap:3px;margin-top:7px}.wxcard .wxl span{padding:1px 6px;border-radius:10px;background:#f1f5f9;font-size:11px;white-space:nowrap}.wxcard .wxl span.on{background:#dbeafe;color:#1e3a8a;font-weight:700}
+.wxcard .wxs{margin-top:6px;color:#94a3b8;font-size:10px}
+
+/* PK+PH: tło białe, numer pojazdu wg lokalizacji (Gdynia czarny, Chojnice czerwony) */
+.grid.ss tr.pkr td:not(.av-x):not(.pk):not(.p2):not(.ph):not(.fc):not(.fclate){color:#000}
+.grid.ss tr.pkr td{background-color:#fff}
+.grid.ss tr.pkr td.fz{background-color:#fff!important}
+.grid.ss tr.pkr.loc-GD td.vid{color:#000!important}
+.grid.ss tr.pkr.loc-CH td.vid{color:#d4001a!important}
+/* lokalizacja: Gdynia zielono, Chojnice czerwono; dni w Chojnicach – żółte tło, czerwone CH */
+.base.b-GD{background:#d5f3e3;color:#0b6b3f}
+.base.b-CH{background:#d4001a;color:#fff}
+.grid.ss tr.pkr td.av-ch{background:repeating-linear-gradient(135deg,#fff176 0 5px,#fff9c4 5px 10px)!important;color:#d4001a!important;font-weight:800}
+
+/* PK+PH: większy kalendarz */
+.grid.ss tbody tr.pkr td{font-size:calc(24px * var(--gfs,1))!important;height:calc(62px * var(--gfs,1))}
+.grid.ss tbody tr.pkr td.vid{font-size:calc(26px * var(--gfs,1))!important;font-weight:900}
+.grid.ss tbody tr.pkr td.dd{font-size:calc(24px * var(--gfs,1))!important;font-weight:800}
+.grid.ss tbody tr.pkr .base{font-size:calc(15px * var(--gfs,1));padding:4px 9px}
+.grid.ss:has(tr.pkr) thead th{font-size:calc(19px * var(--gfs,1))!important}
+.grid.ss:has(tr.pkr) thead th .dw{font-size:calc(16px * var(--gfs,1))}
+.grid.ss tr.pkr td.av-ch .hint{color:#d4001a!important;font-weight:800!important;opacity:1!important;font-size:inherit!important}
+/* tytuł w czerwonym pasku – ładniejsza czcionka */
+.top .logo>div{font-family:"Bahnschrift","Segoe UI Variable Display","Segoe UI Semibold","Segoe UI",system-ui,sans-serif;font-size:25px;font-weight:600;letter-spacing:.8px;line-height:1.1;text-shadow:0 2px 4px rgba(0,0,0,.28)}
+.top .logo>div small{font-family:"Segoe UI",Arial,sans-serif;font-size:12px;font-weight:500;letter-spacing:.2px;text-shadow:none;margin-top:3px}
+.grid.ss tbody tr.pkr td.mono{padding-left:10px!important;padding-right:12px!important}
+/* pojazdy w Chojnicach: kolumny Pojazd…Prognoza na jasnoczerwonym tle */
+.grid.ss tbody tr.pkr.loc-CH td:nth-child(-n+6){background-color:#ffdfe3!important}
+.grid.ss tbody tr.pkr.loc-CH td:nth-child(-n+6).insel,.grid.ss tbody tr.pkr.loc-CH td:nth-child(-n+6).cur{background-color:#f9c7ce!important}
+/* wyraźny pasek przewijania arkuszy (przesuwanie kalendarza w poziomie) */
+.gridwrap::-webkit-scrollbar{width:20px;height:20px}
+.gridwrap{scrollbar-width:auto;overflow:auto!important}
+.gridwrap::-webkit-scrollbar-corner{background:#e6eaf0}
+.gridwrap::-webkit-scrollbar-track{background:#e6eaf0}
+.gridwrap::-webkit-scrollbar-thumb{background:#8d99aa;border-radius:10px;border:3px solid #e6eaf0;min-width:60px}
+.gridwrap::-webkit-scrollbar-thumb:hover,.gridwrap::-webkit-scrollbar-thumb:active{background:#d4001a}
+
+/* PK+PH: pasek przewijania tylko pod kalendarzem */
+.gridwrap.ss.hbarw{overflow-x:hidden!important;overflow-y:auto!important}
+.sshbar{flex:none;height:22px;overflow-x:auto;overflow-y:hidden;background:#e6eaf0;border-top:2px solid #c9d1dc;border-left:3px solid #d4001a}
+.sshin{height:1px}
+.sshbar::-webkit-scrollbar{height:22px}.sshbar::-webkit-scrollbar-track{background:#e6eaf0}
+.sshbar::-webkit-scrollbar-thumb{background:#8d99aa;border-radius:11px;border:3px solid #e6eaf0;min-width:80px}
+.sshbar::-webkit-scrollbar-thumb:hover,.sshbar::-webkit-scrollbar-thumb:active{background:#d4001a}
+.grid.ss tbody tr.pkr td.nx{font-size:calc(16px * var(--gfs,1))!important;white-space:normal;line-height:1.15}
+
+/* KM PO PK */
+.stab.kmpk{color:#0b6b3f}.stab.kmpk.on{border-color:#0b6b3f;border-top-color:#0b6b3f;color:#0b6b3f}
+.grid.ss tr.kmr td.kmd{font-size:calc(19px * var(--gfs,1))!important;font-weight:700}
+.grid.ss tr.kmr td.kmd.kidle{color:#8b97a8!important;font-weight:500}
+.grid.ss tr.kmr td.kmd.kplan{font-style:italic}
+.grid.ss tr.kmr td.knear{background-color:#fff6d6!important;color:#7a5600!important}
+.grid.ss tr.kmr td.kwarn{background-color:#ffe2b3!important;color:#8a3f00!important}
+.grid.ss tr.kmr td.kerr{background-color:#ffd3d8!important;color:#d4001a!important;font-weight:800}
+.grid.ss tr.kmr td.kmd.kpk{background:#d5f3e3!important;color:#0b6b3f!important}
+.grid.ss tr.kmr td.kmd .kpkt{display:block;font-size:.9em;font-weight:900;color:#0b6b3f}
+.grid.ss tr.kmr td.kmd small{display:block;font-size:.6em;color:#555}
+.grid.ss tr.kmr td .kcm{font-style:normal;font-size:.6em;color:#2f6fd1;margin-left:2px}
+.grid.ss tr.kmr td.kmk{position:relative}
+.grid.ss tr.kmr td.kmk .kmbar{position:absolute;left:0;bottom:0;height:5px;width:var(--p);background:linear-gradient(90deg,#20a060,#e0a000 70%,#d4001a)}
+.grid.ss tr.kmr td small{font-size:.65em;color:#555}
+.kmsum{font-size:15px;margin-left:12px}.kmsum b{padding:1px 8px;border-radius:9px}.kmsum .kerr{background:#ffd3d8;color:#d4001a}.kmsum .kwarn{background:#ffe2b3;color:#8a3f00}.kmsum .knear{background:#fff6d6;color:#7a5600}
+
+/* PK+PH: km od PK w jednym arkuszu */
+.grid.ss tr.pkr td.kmk{position:relative;font-weight:800}
+.grid.ss tr.pkr td.kmk .kmbar{position:absolute;left:0;bottom:0;height:5px;width:var(--p);background:linear-gradient(90deg,#20a060,#e0a000 70%,#d4001a)}
+.grid.ss tr.pkr td.kmk.kwarn{color:#a86400!important}.grid.ss tr.pkr td.kmk.kerr{color:#d4001a!important;background:#ffe3e6!important}.grid.ss tr.pkr td.kmk.knear{color:#8a6d00!important}
+.grid.ss tr.pkr td.dd .kmh{display:block;font-size:.62em;font-weight:700;line-height:1.1;color:#2b6cb0;font-style:normal}
+.grid.ss tr.pkr td.dd .kmh.knear{color:#8a6d00}.grid.ss tr.pkr td.dd .kmh.kwarn{color:#a86400}.grid.ss tr.pkr td.dd .kmh.kerr{color:#d4001a}
+.grid.ss tr.pkr td.dd .kmh.kcorr{text-decoration:underline dotted}
+
+.kmsum .kidle{color:#8b97a8}
+.kmzdlg{width:min(1180px,96vw)!important;max-width:96vw!important}
+.kmzdlg .kzbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}
+.kmzdlg .kzwrap{max-height:62vh;overflow:auto;border:1px solid #dde3ec;border-radius:8px}
+.kmzdlg .kztab{width:100%;border-collapse:collapse;font-size:15px}
+.kmzdlg .kztab th{position:sticky;top:0;background:#eef2f8;text-align:left;padding:7px 9px;font-size:13px;z-index:1}
+.kmzdlg .kztab td{padding:6px 9px;border-top:1px solid #edf0f5}
+.kmzdlg .kztab .r{text-align:right;font-variant-numeric:tabular-nums}
+.kmzdlg tr.kzr{cursor:pointer}.kmzdlg tr.kzr:hover td{background:#f5f8ff}
+.kmzdlg tr.kzr.open td{background:#e8f0ff}
+.kmzdlg tr.kzr.kerr td:first-child{box-shadow:inset 5px 0 #d4001a}.kmzdlg tr.kzr.kwarn td:first-child{box-shadow:inset 5px 0 #e0a000}.kmzdlg tr.kzr.knear td:first-child{box-shadow:inset 5px 0 #f3d36b}.kmzdlg tr.kzr.kok td:first-child{box-shadow:inset 5px 0 #20a060}
+.kmzdlg .kerr{color:#d4001a;font-weight:700}
+.kmzdlg .kzp{position:relative;height:18px;background:#eef1f5;border-radius:9px;min-width:150px;overflow:hidden}
+.kmzdlg .kzp i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#20a060,#e0a000 70%,#d4001a);border-radius:9px}
+.kmzdlg .kzp span{position:relative;display:block;text-align:center;font-size:12px;font-weight:800;line-height:18px}
+.kmzdlg .kzp::after{content:'';position:absolute;left:76.9%;top:0;bottom:0;width:2px;background:#333;opacity:.5}
+.kmzdlg .kzhist{padding:8px 4px}
+.kmzdlg .kzchart{position:relative;display:flex;align-items:flex-end;gap:3px;height:170px;padding-bottom:18px;margin-bottom:4px}
+.kmzdlg .kzb{position:relative;flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.kmzdlg .kzb i{display:block;background:#20a060;border-radius:3px 3px 0 0}
+.kmzdlg .kzb.knear i{background:#e8c13a}.kmzdlg .kzb.kwarn i{background:#e0a000}.kmzdlg .kzb.kerr i{background:#d4001a}
+.kmzdlg .kzb.fut i{opacity:.45;background-image:repeating-linear-gradient(45deg,transparent 0 4px,rgba(255,255,255,.6) 4px 7px)}
+.kmzdlg .kzb.now{outline:2px solid #2b6cb0;outline-offset:1px}
+.kmzdlg .kzb span{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;color:#667}
+.kmzdlg .kzb b{position:absolute;top:0;left:0;right:0;text-align:center;font-size:10px;color:#0b6b3f}
+.kmzdlg .kzlim{position:absolute;left:0;right:0;border-top:2px dashed #d4001a;pointer-events:none}
+.kmzdlg .uidlgbtn{display:flex;gap:8px;align-items:center;margin-top:10px}
+
+.grid.ss th.title .sstt{position:relative;left:0;padding-left:12px;will-change:transform;display:block;width:calc(100vw - 80px);text-align:left;white-space:normal;line-height:1.5}
+.grid.ss tr.pkr td .k1two{display:inline-block;font-size:.72em;line-height:1.15}
+.kmzdlg tr.kzfut td{color:#667;font-style:italic}.kmzdlg tr.kzcur td{background:#f3fbf6}
+
+/* Gdynia: część stała (Pojazd … Prognoza) jasnozielona, kalendarz biały */
+.grid.ss tbody tr.pkr.loc-GD td:nth-child(-n+6){background-color:#e6f6ea!important}
+.grid.ss tbody tr.pkr.loc-GD td:nth-child(-n+6).insel,.grid.ss tbody tr.pkr.loc-GD td:nth-child(-n+6).cur{background-color:#c8ead2!important}
+.grid.ss tbody tr.pkr.loc-GD td.kmk.kerr,.grid.ss tbody tr.pkr.loc-CH td.kmk.kerr{background-color:#ffd0d6!important}
+
+/* SYTUACJA TABOROWA + LICZNIKI (wygląd jak PK+PH) */
+.stab.sytu{color:#1d4ed8}.stab.sytu.on{border-color:#1d4ed8;border-top-color:#1d4ed8;color:#1d4ed8}
+.stab.lk{color:#7c3aed}.stab.lk.on{border-color:#7c3aed;border-top-color:#7c3aed;color:#7c3aed}
+.stab.stabadd{color:#0b6b3f;font-weight:800;border-style:dashed}
+.grid.ss tbody tr.pkr.syr.loc-GD td:nth-child(n+4),.grid.ss tbody tr.pkr.syr.loc-CH td:nth-child(n+4),.grid.ss tbody tr.pkr.syr.loc-X td:nth-child(n+4){background-color:#fff!important}
+.grid.ss tbody tr.pkr.syr.loc-GD td:nth-child(-n+3),.grid.ss tbody tr.pkr.syr.loc-CH td:nth-child(-n+3){background-color:#fff!important}.grid.ss tr.pkr.syr.loc-CH td.vid{color:#d4001a!important}
+.grid.ss tbody tr.pkr.syr.loc-X td:nth-child(-n+3){background-color:#fff!important}
+.grid.ss tbody tr.pkr.syr td.sywr{white-space:normal;line-height:1.12;font-size:calc(19px * var(--gfs,1))!important}
+.grid.ss tbody tr.pkr.syr.first td{border-top:3px solid #6b7a90}
+.grid.ss tbody tr.pkr.syr.syh td{background-color:#fffbea!important}.grid.ss tbody tr.pkr.syr td.syhl{font-size:calc(16px * var(--gfs,1))!important;white-space:nowrap;overflow:visible}
+.grid.ss tbody tr.pkr.syr.sylbl td{background-color:#eef2f8!important}
+.grid.ss tr.pkr.syr td .syhint{color:#8b97a8!important;font-style:italic;font-weight:500}
+.grid.ss th.title .sytd{display:inline-block;margin:0 10px;padding:1px 10px;border-radius:8px;background:#d4001a;color:#fff!important;-webkit-text-fill-color:#fff;text-shadow:none!important;font-weight:800;background-clip:padding-box}
+.grid.ss th.title .sydate{height:28px;font-size:14px;padding:0 6px;margin-right:6px}
+
+.sshbar.sstop{border-top:0;border-bottom:2px solid #c9d1dc}
+.grid.ss tr.pkr.syr td .syna{background:none!important;color:#b3bcc8!important;font-weight:400!important}
+/* paski grup w Sytuacji / Licznikach: EZT · 36WEhb · SA · rzuty hali */
+.grid.ss tbody tr.pkr.syr.sylbl{background:#dfe6f0}
+.grid.ss tbody tr.pkr.syr.sylbl td{background:#dfe6f0!important;background-color:#dfe6f0!important;border-left-color:transparent!important;border-right-color:transparent!important;border-top:3px solid #33435a!important;border-bottom:2px solid #55657c!important;height:calc(34px * var(--gfs,1))!important}
+.grid.ss tbody tr.pkr.syr.sylbl td.fz{background:#dfe6f0!important}
+.grid.ss tbody tr.pkr.syr.sylbl td.sylc{overflow:visible!important;white-space:nowrap!important;text-align:left!important;position:sticky;z-index:12!important}
+.grid.ss tbody tr.pkr.syr.sylbl .sylt{display:inline-block;padding-left:10px;font-weight:900;letter-spacing:.8px;color:#1d2b3e;font-size:calc(17px * var(--gfs,1))}
+.grid.ss tbody tr.pkr.syr.afl td{border-top:0!important}
+
+/* arkusze: uchwyt wypełniania, zmiana szerokości kolumn */
+.gridwrap.ss{position:relative}
+.gridwrap.ss .ssfh{position:absolute;width:10px;height:10px;background:#1f6feb;border:2px solid #fff;box-shadow:0 0 0 1px #1f6feb;cursor:crosshair;z-index:20;border-radius:2px}
+.gridwrap.ss td.ssfp{outline:2px dashed #1f6feb;outline-offset:-2px}
+.gridwrap.ss.ssrs,.gridwrap.ss.ssrs th{cursor:col-resize!important}
+
+.uidlg.sydlg{width:min(620px,94vw)}
+.sydlg .sub{font-size:13px;color:#5b6676;margin-top:4px;font-weight:500}
+.sydlgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.btn.sydlb{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px 14px;text-align:left;white-space:normal;height:auto;min-height:74px}
+.btn.sydlb b{font-size:15px}.btn.sydlb small{font-size:12px;color:#5b6676;font-weight:500;line-height:1.3}
+.btn.sydlb:focus,.btn.sydlb:hover{outline:2px solid #d4001a;outline-offset:1px}
+
+/* sytuacja: wartości z Pracy / rozbieżność z Pracą (tylko na ekranie) */
+@media screen { td.sydf { box-shadow: inset 3px 0 0 #e65100; } }
+
+/* wąskie ekrany (1366 px): nagłówek i wstążki bez ucinania */
+@media (max-width: 1500px) {
+  .top { gap: 10px; padding: 5px 10px; }
+  .top .logo > div { font-size: 19px !important; letter-spacing: .3px !important; white-space: nowrap; }
+  .top .logo > div small { display: none !important; }
+  #monSel { flex-shrink: 0; }
+  #pracaInfo { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+  .top .live, .top .dysp, .top .clock { flex-shrink: 0; white-space: nowrap; }
+  .toolbar, .toolbar.fmtbar { flex-wrap: wrap !important; row-gap: 4px; }
+}
+@media (max-width: 1500px) {
+  html body #gridTools, html body #fmtBar { gap: 4px !important; padding: 4px 6px !important; flex-wrap: wrap !important; overflow: visible !important; }
+  #gridTools .btn, #fmtBar .btn { padding-left: 7px !important; padding-right: 7px !important; }
+  #gridTools .sep, #fmtBar .sep { margin: 0 1px !important; }
+  #fmtBar .ffam { width: 128px !important; min-width: 0 !important; }
+}
+
+/* górny pasek przewijania pod nagłówkami kolumn */
+.grid.ss thead tr.ssbr th { position: sticky; height: 24px; padding: 0; border: 0; background: #e6eaf0; z-index: 14; }
+.sshbar.sstop.ssbelow { position: absolute; z-index: 30; height: 24px; border-top: 0; border-bottom: 2px solid #c9d1dc; box-sizing: border-box; }
+
+/* tytuł arkusza nad obszarem przewijania */
+.ssttlw { flex: none; overflow: hidden; }
+.ssttlw table.ssttlt { width: 100%; border-collapse: collapse; }
+.ssttlw table.ssttlt th.title { position: static !important; }
+.grid.ss.noh0 thead tr.h2s th { top: 0 !important; }
+/* zwijanie grup pojazdów */
+td.sylc .sytg { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: 8px; border: 1px solid #8d99aa; border-radius: 5px; background: #fff; color: #1d2b3e; font: 700 13px/1 Arial, sans-serif; cursor: pointer; vertical-align: middle; padding: 0; }
+td.sylc .sytg:hover { background: #d4001a; color: #fff; border-color: #d4001a; }
+td.sylc .sycnt { margin-left: 14px; font-weight: 500; font-size: .8em; color: #5b6b80; }
+@media print { td.sylc .sytg, td.sylc .sycnt { display: none !important; } }
+.ssttlw table.ssttlt th.title { font-size: 19px !important; padding-left: 12px !important; white-space: normal; }
+.ssttlw table.ssttlt th.title .sstt { width: auto !important; transform: none !important; }
+.grid.ss thead tr.ssbr th { border: 0 !important; background: #e6eaf0 !important; box-shadow: none !important; }
+
+/* audyt E: menu i okna zawsze mieszczą się w oknie przeglądarki; menu nad uchwytem wypełniania */
+.ctx{max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;z-index:75}
+.uidlg{max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
+.uiov{overflow:auto}
+
+/* jedna zakładka SYTUACJA TABOROWA + pasek dni 1, 2, 3… */
+.sytabs{display:flex;align-items:center;gap:4px;padding:4px 10px;background:#eef2fb;border-top:1px solid #c7d2fe;overflow-x:auto;flex:0 0 auto;scrollbar-width:thin}
+.sytabs .sylbl{font-weight:800;color:#1d4ed8;font-size:12px;margin-right:6px;white-space:nowrap}
+.sytabs .syd{min-width:34px;padding:3px 9px;border:1px solid #c7d2fe;border-radius:6px;background:#fff;color:#1d4ed8;font-weight:800;font-size:13px;cursor:pointer;flex:0 0 auto}
+.sytabs .syd:hover{background:#e0e7ff}
+.sytabs .syd.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff;box-shadow:0 2px 6px rgba(29,78,216,.35)}
+.sytabs .syd.syadd{color:#0b6b3f;border-style:dashed;border-color:#0b6b3f;white-space:nowrap}
+.stab .sycnt2{display:inline-block;margin-left:6px;padding:0 6px;border-radius:9px;background:#dbe3ff;color:#1d4ed8;font-size:11px}
+
+.sytabs .syd.sylk{color:#7c3aed;border-color:#ddd6fe;white-space:nowrap}
+.sytabs .syd.sylk.on{background:#7c3aed;border-color:#7c3aed;color:#fff;box-shadow:0 2px 6px rgba(124,58,237,.35)}
+.sytabs .sysep{flex:0 0 1px;align-self:stretch;background:#c7d2fe;margin:0 8px}
+
+/* ====== TRYB PROSTY ====== */
+/* .smore/.shelp widoczne w obu trybach – z menu „Więcej” można wrócić do trybu prostego */
+body.simple .adv { display: none !important; }
+body.simple .top .live, body.simple .nav .tab kbd { display: none !important; }
+body.simple .toolbar .btn.sm, body.simple .nav .btn.sm { font-size: 14px; padding: 6px 12px; }
+body.simple .nav .tab { font-size: 16px; }
+body.simple .smore { font-weight: 700; }
+body.simple .shelp { background: #1565c0; color: #fff; border-color: #0d47a1; font-weight: 700; }
+.shelpdlg { max-width: 640px; font-size: 16px; }
+.shelpdlg h2 { margin: 0 0 12px; }
+.shelpdlg details { border: 1px solid #ccd; border-radius: 8px; margin: 6px 0; padding: 8px 12px; background: #fff; }
+.shelpdlg summary { cursor: pointer; font-weight: 700; font-size: 17px; }
+.shelpdlg p { margin: 8px 0 2px; line-height: 1.45; }
+
+/* pasek formuły */
+.fxbar { display: flex; align-items: center; gap: 0; background: #fff; border-bottom: 1px solid #c8cdd6; height: 30px; font-size: 14px; }
+.fxname { min-width: 70px; padding: 0 10px; border-right: 1px solid #c8cdd6; font-weight: 700; color: #333; text-align: center; cursor: pointer; line-height: 30px; }
+.fxf { padding: 0 10px; font-style: italic; font-weight: 700; color: #777; border-right: 1px solid #c8cdd6; line-height: 30px; }
+.fxinp { flex: 1; border: 0; outline: 0; padding: 0 10px; font-size: 15px; height: 28px; font-family: inherit; background: transparent; }
+.fxinp:focus { background: #fffde7; }
+.fxinp.ro { color: #666; }
+/* suwak powiększenia */
+.zoomsl { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; }
+.zoomsl button { border: 0; background: transparent; font-size: 15px; font-weight: 700; cursor: pointer; padding: 0 4px; color: inherit; }
+.zoomsl input { width: 110px; height: 14px; }
+.zoomsl b { min-width: 40px; text-align: right; }
+
+body.simple #pracaInfo { font-weight: 800; font-size: 14px; color: #fff; opacity: 1; letter-spacing: .2px; }
+
+/* ====== Rozkład (Praca): jednolity szary pasek tytułu na całą szerokość – bez podziału kolorami ====== */
+.grid:not(.ss) thead th.title, .grid:not(.ss) thead th.title.fz { background: #d8d8d8 !important; background-image: none !important; color: #006600; text-align: left; padding-left: 12px !important; white-space: nowrap; overflow: visible; }
+.grid:not(.ss) thead th.title.fz { border-right-color: #d8d8d8 !important; }
+.grid:not(.ss) thead th.title.tcont { border-left-color: #d8d8d8 !important; }
+/* nagłówki kolumn rozkładu – jeden kolor po lewej (zamrożone) i po prawej, bez cienia na granicy */
+.grid:not(.ss) thead tr.h1 th:not([class*="dw"]):not(.title):not(.colsel):not(.colhl), .grid:not(.ss) thead th.fz:not(.title):not(.colsel):not(.colhl) { background: #d8d8d8 !important; background-image: none !important; }
+#gridwrap .fzpane { box-shadow: none !important; }
+.grid thead th.title span.tunit { color: #444 !important; font-weight: 800; }
+body.simple .grid.ss th.title .sub { font-size: 13px !important; font-weight: 600; }
+.grid.ss thead th .ssfm { color: #d4001a; font-size: 12px; }
+body.simple #btnPlanEdit.on { display: inline-flex !important; }
+
+/* znak wodny: TYLKO herb POLREGIO – zawsze, w każdej zakładce i widoku (także w nowych miesiącach) */
+body::after{display:none!important}
+body::before{display:block!important;visibility:visible!important}
+
+/* ---------- SAMOUCZEK ---------- */
+.stut{background:#0b7a3b!important;color:#fff!important;border-color:#0b7a3b!important;font-weight:700}
+.tutov{z-index:3000}
+.tutdlg.uidlg{width:min(1180px,96vw);max-width:none;height:min(820px,92vh);display:flex;flex-direction:column;padding:16px 20px;font-size:16px}
+.tuthd{display:flex;align-items:center;justify-content:space-between;gap:12px}.tuthd h2{margin:0;font-size:22px}
+.tutsrch{display:flex;align-items:center;gap:8px;margin:12px 0;border:2px solid #1565c0;border-radius:10px;padding:6px 12px;background:#fff}
+.tutsrch span{font-size:20px}.tutq{flex:1;border:0;outline:0;font-size:18px;padding:6px 2px;background:transparent}
+.tutbody{flex:1;display:flex;gap:16px;min-height:0}
+.tutlist{width:340px;flex:none;overflow:auto;border-right:1px solid #ddd;padding-right:8px}
+.tutg{font-size:13px;font-weight:800;text-transform:uppercase;color:#d4001a;margin:12px 4px 4px;letter-spacing:.4px}
+.tutit{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:8px 8px;border-radius:8px;font-size:15px;cursor:pointer;color:#222}
+.tutit:hover{background:#eef3fb}.tutit.on{background:#1565c0;color:#fff;font-weight:700}
+.tutic{font-size:20px;width:26px;text-align:center;flex:none}
+.tutnone{padding:16px;font-size:16px;line-height:1.5}
+.tutpane{flex:1;overflow:auto;padding:4px 8px}
+.tutnum{color:#666;font-size:14px}.tutpane h3{font-size:24px;margin:6px 0 14px}
+.tutsteps{font-size:19px;line-height:1.55;padding-left:30px}.tutsteps li{margin-bottom:12px}.tutsteps li::marker{font-weight:800;color:#d4001a}
+.tuttip{background:#fff7d6;border-left:5px solid #f0b400;padding:10px 14px;border-radius:6px;font-size:17px;margin:10px 0 16px}
+.tutbtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.tutbtns .btn{font-size:16px;padding:10px 16px}
+.tutring{position:fixed;z-index:3500;pointer-events:none;border:4px solid #d4001a;border-radius:10px;box-shadow:0 0 0 4000px rgba(0,0,0,.18);animation:tutp 1s ease-in-out infinite alternate;transition:opacity 1.5s}
+.tutring.big{box-shadow:none}.tutring.fade{opacity:0}
+@keyframes tutp{from{box-shadow:0 0 0 4000px rgba(0,0,0,.18),0 0 0 0 rgba(212,0,26,.5)}to{box-shadow:0 0 0 4000px rgba(0,0,0,.18),0 0 0 10px rgba(212,0,26,.15)}}
+.tutbub{position:fixed;z-index:3600;background:#fff;border:3px solid #d4001a;border-radius:12px;padding:12px 14px;font-size:16px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.tutbubb{margin-top:10px;display:flex;gap:8px;justify-content:flex-end}
+
+/* ---------- KROK 2: Sytuacja taborowa – prościej ---------- */
+body:not(.simple) .ssimple{display:none!important}
+body.simple .grid.ss th.title .cykbtn,body.simple .grid.ss th.title .btnfmt2{font-size:14px!important;padding:6px 12px!important}
+body.simple .grid.ss th.title .sydate{font-size:15px;padding:4px 8px}
+body.simple .sytabs .syd{font-size:15px;padding:6px 12px;min-height:32px}
+body.simple .sytabs .syd.syadd{font-weight:800}
+
+body.simple .grid.ss th.title .sub.syhint{display:none!important}
+
+/* ---------- KROK 3: Liczniki – krótszy tytuł na ekranie (druk/Excel bez zmian) ---------- */
+.lkshort{display:none}
+body.simple #sheethost .lkshort{display:inline;color:#006600;-webkit-text-fill-color:#006600}
+body.simple #sheethost .lkfull{display:none}
+
+/* ---------- KROK 4: PALIWO – prosta podpowiedź ---------- */
+.fuhint2{display:none}
+body.simple #sheethost .fuhint{display:none}
+body.simple #sheethost .fuhint2{display:inline;font:600 14px "Segoe UI",Arial;color:#0d47a1;-webkit-text-fill-color:#0d47a1;margin:0 8px}
+body.simple #sheethost .fuhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
+
+/* ---------- KROK 5: PK+PH – prosta podpowiedź zamiast listy skrótów ---------- */
+.pkhint2{display:none}
+body.simple #sheethost .pkhint{display:none}
+body.simple #sheethost .pkhint2{display:inline;font:600 14px "Segoe UI",Arial!important;color:#0d47a1;-webkit-text-fill-color:#0d47a1}
+body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
+.sytabs .syd.sysb{background:#dcefd0}.sytabs .syd.synd{background:#fee2e2}.sytabs .syd.syhol{background:#fecaca;color:#991b1b}
+.sytabs .syd.sysb.on,.sytabs .syd.synd.on,.sytabs .syd.syhol.on{background:#1d4ed8;color:#fff}
+.btn.skal{background:#ecfdf5;border-color:#6ee7b7;color:#065f46;font-weight:700}
+.vm-sw{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.vm-sw .btn.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.vm-pic.vm3d{position:relative;height:300px;border-radius:12px;background:radial-gradient(ellipse at 50% 35%,#ffffff 0%,#e8eef6 60%,#d5dfeb 100%);overflow:hidden}
+.vm3dhint{position:absolute;right:10px;bottom:8px;font-size:12px;color:#475569;background:rgba(255,255,255,.75);padding:2px 8px;border-radius:8px;pointer-events:none}
+/* zdjęcia pojazdów jak herby: bez pudełka, lekka jasna poświata + miękki cień pod pojazdem, „żywe” przy najechaniu */
+.vphoto{filter:drop-shadow(0 0 2px rgba(255,255,255,.9)) drop-shadow(0 10px 9px rgba(0,0,0,.28));transition:transform .25s ease,filter .25s ease}
+.vcard:hover .vphoto{transform:translateY(-3px) scale(1.035);filter:drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 16px 14px rgba(0,0,0,.32)) saturate(1.06)}
+/* nazwy grup (EZT / hybrydy / SA / I–III RZUT – HALA) wyśrodkowane na widocznej szerokości arkusza */
+.grid.ss tbody tr.pkr.syr.sylbl td.sylc .sylt{position:absolute;left:0;top:0;bottom:0;width:var(--syvw,100%);display:flex;align-items:center;justify-content:center;padding-left:0;pointer-events:none;z-index:0}
+.grid.ss tbody tr.pkr.syr.sylbl td.sylc .sytg,.grid.ss tbody tr.pkr.syr.sylbl td.sylc .sycnt{position:relative;z-index:1}
+.grid.ss tbody tr.pkr.syr.sylbl{cursor:default}
+/* nazwa grupy, ▾ i licznik zwiniętych – zawsze dokładnie w pionowym środku wiersza (każda grupa tak samo) */
+.grid.ss tbody tr.pkr.syr.sylbl td.sylc{vertical-align:middle!important;padding-top:0!important;padding-bottom:0!important}
+.grid.ss tbody tr.pkr.syr.sylbl td.sylc .sylt{line-height:1!important;margin:0!important}
+.grid.ss tbody tr.pkr.syr.sylbl td.sylc .sytg{position:absolute;left:6px;top:50%;transform:translateY(-50%);margin:0}
+.grid.ss tbody tr.pkr.syr.sylbl td.sylc .sycnt{position:absolute;left:38px;top:50%;transform:translateY(-50%);margin:0;white-space:nowrap}
+/* pola „km” (pojazdy rozliczane na kilometry) */
+.grid.ss tbody td.sykm0:not([style*="color"]),.grid.ss tbody td.sykmv:not([style*="color"]){color:#000!important;font-weight:600!important;font-style:normal!important} /* km w Sytuacji – zawsze czarne (kolor można zmienić formatowaniem) */
+.grid thead th.title span.tdate { color: #444 !important; font-weight: 800 !important; font-size: inherit !important; }
+/* PK+PH – rozmiary jak w Sytuacji taborowej (tylko zakładka PK+PH) */
+#sheethost.pkhost .grid.ss tbody tr.pkr td{font-size:calc(18px * var(--gfs,1))!important;height:calc(44px * var(--gfs,1))}
+#sheethost.pkhost .grid.ss tbody tr.pkr td.vid{font-size:calc(19px * var(--gfs,1))!important}
+#sheethost.pkhost .grid.ss tbody tr.pkr td.dd{font-size:calc(18px * var(--gfs,1))!important}
+#sheethost.pkhost .grid.ss tbody tr.pkr .base{font-size:calc(13px * var(--gfs,1));padding:2px 8px}
+#sheethost.pkhost .grid.ss tbody tr.pkr td.nx{font-size:calc(14px * var(--gfs,1))!important}
+#sheethost.pkhost .grid.ss:has(tr.pkr) thead th{font-size:calc(14.5px * var(--gfs,1))!important}
+#sheethost.pkhost .grid.ss:has(tr.pkr) thead th .dw{font-size:calc(13px * var(--gfs,1))}
+/* PK+PH: wpisy przeglądów – ta sama czcionka co CH, ciemne kolory, bez tła */
+.grid.ss tr.pkr td b.pkw{font:inherit;font-weight:800}
+/* PK+PH: prognoza przeglądów i „Do P1” – większa, wyraźna czcionka */
+#sheethost.pkhost .grid.ss tr.pkr td.nx{white-space:normal}
+#sheethost.pkhost .grid.ss tr.pkr .fct{font-size:calc(15px * var(--gfs,1));font-weight:800;padding:2px 7px;color:#111}
+#sheethost.pkhost .grid.ss tr.pkr td .k1two{font-size:calc(14px * var(--gfs,1));font-weight:800}
+.grid.ss tr.pkr td .pk2{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;vertical-align:middle}
+.grid.ss tr.pkr td .pk2 small{font-size:.62em;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+/* Sytuacja taborowa – domyślnie Calibri; Lp…Mycie, PRACA, Położenie 22, UWAGI 20; pogrubiona tylko PRACA / USTERKA (formatowanie użytkownika ma pierwszeństwo) */
+#sheethost.syhost .grid.ss,#sheethost.syhost .grid.ss th,#sheethost.syhost .grid.ss td,#sheethost.syhost .grid.ss td *,#sheethost.syhost .grid.ss .sylt,#sheethost.syhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(20px * var(--gfs,1))!important}
+/* pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA (nr pociągu); zwykłe: Lp, Położenie, UWAGI */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:400!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(n+2):nth-child(-n+8):not([style*="font-weight"]){font-weight:700!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10):not([style*="font-weight"]){font-weight:700!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td:not([style*="font-weight"]){font-weight:700!important;font-family:Calibri,Carlito,"Segoe UI",Arial!important}
+/* Sytuacja: paski grup (EZT, hybrydowe, SA, hala – rzuty) większe */
+.grid.ss tbody tr.pkr.syr.sylbl td{height:calc(54px * var(--gfs,1))!important}
+.grid.ss tbody tr.pkr.syr.sylbl .sylt{font-size:calc(22px * var(--gfs,1))!important}
+/* Sytuacja: domyślne kolory – pole „km” fioletowe, wiersz SA133 PKM (029–031) jasnoniebieski; formatowanie ręczne ma pierwszeństwo */
+.grid.ss tbody tr.pkr.syr td.sykmbg:not([style*="background"]){background-color:#e3ddeb!important}
+.grid.ss tbody tr.pkr.syr.sypkm.sypkm td:not(.sykmbg):not([style*="background"]){background-color:#dbeef4!important}
+/* PK+PH: CH / X / UTK zawsze tą samą czcionką co wpisy (każdy dzień, każdy pojazd) */
+.grid.ss tr.pkr td.av-ch .hint,.grid.ss tr.pkr td.av-x .hint,.grid.ss tr.pkr td.av-utk .hint,.grid.ss tr.pkr td.av-napr .hint{font:inherit!important;font-weight:800!important;opacity:1!important}
+.grid.ss tr.pkr td.av-x .hint,.grid.ss tr.pkr td.av-utk .hint{color:#555!important}
+/* Sytuacja: nagłówek (data), nagłówki kolumn i paski grup (EZT, hybrydowe, SA, I/II/III RZUT – HALA) pogrubione, Calibri */
+#sheethost.syhost .grid.ss thead th,#sheethost.syhost .grid.ss thead th *,#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td,#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-weight:700!important}
+/* Sytuacja: paski grup – ta sama gruba, ciemna kreska u góry i na dole; pod nagłówkiem kolumn też ciemna (bez czerwonej) */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td{border-top:2px solid #33435a!important;border-bottom:2px solid #33435a!important}
+#sheethost.syhost .grid.ss thead tr:last-child th{border-bottom:2px solid #33435a!important;box-shadow:none!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:first-child td{border-top:2px solid #33435a!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr td.sydots:not([style*="color"]){color:#000!important}
+#sheethost.syhost th.title .sytt{cursor:text}
+
+.grid.ss th.title .sym,.grid.ss th.title .sytt{color:#006600!important;-webkit-text-fill-color:#006600}
+.grid.ss th.title .sym{margin-left:10px;font-weight:800}
+
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td{border-top:8px solid #fff!important;border-bottom:0!important;box-shadow:inset 0 1.5px #33435a,inset 0 -1.5px #33435a!important;background-clip:padding-box!important}
+#sheethost.syhost .grid.ss thead tr:last-child th{border-bottom:1.5px solid #33435a!important}
+
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.syhm{text-align:left!important;padding-left:12px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Sytuacja: tytuł (z miesiącem i datą) i nagłówki kolumn tą samą czcionką co paski grup – Calibri 22, pogrubione */
+#sheethost.syhost .grid.ss thead th,#sheethost.syhost .grid.ss thead th *,#sheethost.syhost .ssttlw table.ssttlt th.title,#sheethost.syhost .ssttlw table.ssttlt th.title .sytt,#sheethost.syhost .ssttlw table.ssttlt th.title .sym,#sheethost.syhost .grid.ss th.title .sytt,#sheethost.syhost .grid.ss th.title .sym,#sheethost.syhost .grid.ss th.title .sytd{font-size:calc(22px * var(--gfs,1))!important;font-family:Calibri,Carlito,'Segoe UI',Arial!important;font-weight:700!important}
+
+/* Sytuacja taborowa – OFICJALNE barwy domyślne (każdy dzień, każdy miesiąc); kolor wpisany ręcznie (Formatowanie) ma zawsze pierwszeństwo */
+#sheethost.syhost .ssttlw table.ssttlt th.title,#sheethost.syhost .grid.ss th.title{background:#e2efda!important;background-color:#e2efda!important;box-shadow:inset 0 0 0 3px #a9d08e!important}
+#sheethost.syhost .grid.ss thead tr:not(.h0) th:not(.title):not(.fmtbg){background:#e2efda!important;background-color:#e2efda!important;color:#1d2b3e}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl,#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td:not(.fmtbg),#sheethost.syhost .grid.ss tbody tr.pkr.syr.sylbl td.fz:not(.fmtbg){background:#ddebf7!important;background-color:#ddebf7!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td:not(.fmtbg){background:#fff!important;background-color:#fff!important}
+
+/* ZNAK WODNY na wydruku – ZAWSZE dokładnie na środku kartki, każda zakładka, każdy miesiąc */
+@media print{body::before{content:""!important;display:block!important;position:fixed!important;inset:0!important;z-index:50!important;pointer-events:none!important;background:var(--wm, none) center center/60% auto no-repeat!important;opacity:.08!important;mix-blend-mode:multiply;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* Sytuacja / Liczniki: seria i numer ZAWSZE czarne – także pojazd z Chojnic dopisany do Gdyni (kolor ręczny nadal działa) */
+.grid.ss tr.pkr.syr.loc-CH td.vid:not(.fmtc),.grid.ss tr.pkr.syr td.vid:not(.fmtc){color:#000!important;-webkit-text-fill-color:#000}
+
+/* LICZNIKI – te same oficjalne barwy i układ co Sytuacja taborowa (kolor ręczny ma pierwszeństwo) */
+#sheethost.lkhost .ssttlw table.ssttlt th.title,#sheethost.lkhost .grid.ss th.title{background:#e2efda!important;background-color:#e2efda!important;box-shadow:inset 0 0 0 3px #a9d08e!important}
+#sheethost.lkhost .grid.ss thead tr:not(.h0) th:not(.title):not(.fmtbg){background:#e2efda!important;background-color:#e2efda!important;color:#1d2b3e}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td:not(.fmtbg),#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td.fz:not(.fmtbg){background:#ddebf7!important;background-color:#ddebf7!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td{border-top:8px solid #fff!important;border-bottom:0!important;box-shadow:inset 0 1.5px #33435a,inset 0 -1.5px #33435a!important;background-clip:padding-box!important}
+#sheethost.lkhost .grid.ss thead tr:last-child th{border-bottom:1.5px solid #33435a!important}
+#sheethost.lkhost .grid.ss thead th,#sheethost.lkhost .grid.ss thead th *,#sheethost.lkhost .ssttlw table.ssttlt th.title,#sheethost.lkhost .ssttlw table.ssttlt th.title *,#sheethost.lkhost .grid.ss th.title .sytt,#sheethost.lkhost .grid.ss th.title .sytd,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-family:Calibri,Carlito,'Segoe UI',Arial!important;font-weight:700!important}
+#sheethost.lkhost .grid.ss thead th,#sheethost.lkhost .ssttlw table.ssttlt th.title,#sheethost.lkhost .grid.ss th.title .sytt,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-size:calc(22px * var(--gfs,1))!important}
+#sheethost.lkhost .grid.ss th.title,#sheethost.lkhost .grid.ss th.title .sytt,#sheethost.lkhost .ssttlw th.title{color:#006600!important;-webkit-text-fill-color:#006600}
+#sheethost.lkhost .grid.ss th.title .sytd,#sheethost.lkhost .ssttlw th.title .sytd{color:#fff!important;-webkit-text-fill-color:#fff}
+/* LICZNIKI = 1:1 jak Sytuacja taborowa: Calibri, te same rozmiary i pogrubienia (Lp i Położenie zwykłe, Pojazd/KILOMETRY/MOTOGODZ./UWAGI pogrubione) */
+#sheethost.lkhost .grid.ss,#sheethost.lkhost .grid.ss th,#sheethost.lkhost .grid.ss td,#sheethost.lkhost .grid.ss td *,#sheethost.lkhost .grid.ss .sylt,#sheethost.lkhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+6){font-size:calc(22px * var(--gfs,1))!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(7){font-size:calc(20px * var(--gfs,1))!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:400!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7)):not([style*="font-weight"]){font-weight:700!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td .syhint{font-weight:inherit!important}
+#sheethost.lkhost .grid.ss tbody tr.pkr.syr td.vid:not(.fmtc){color:#000!important}
+
+
+/* czerwone przyciski w tytule arkusza – zawsze biały napis (tytuł Liczników/Sytuacji nadaje kolor tekstu) */
+.grid.ss th.title .btn.pri,.grid.ss th.title .btn.pri *{-webkit-text-fill-color:#fff!important;color:#fff!important}
+
+.grid.ss tr.pkr td.dd .kmh.cyl{color:#1e6b2e}.grid.ss tr.pkr td.dd .kmh.cyl.warn{color:#a86400}.grid.ss tr.pkr td.dd .kmh.cyl.err{color:#d4001a}
+.grid.ss tr.pkr td.dd.cyl-ok{box-shadow:inset 0 -4px 0 #4caf50}.grid.ss tr.pkr td.dd.cyl-warn{box-shadow:inset 0 -4px 0 #f0b400}.grid.ss tr.pkr td.dd.cyl-err{box-shadow:inset 0 -4px 0 #d4001a}
+
+.grid.ss th.title .pklegs{display:block;margin:4px 0 2px;font:600 13px Arial;color:#222;-webkit-text-fill-color:#222;white-space:normal;line-height:1.7}
+.grid.ss th.title .pklegs .lg{display:inline-block;padding:1px 8px;margin:1px 3px;border-radius:10px;background:#f2f4f7;border:1px solid #d5dae1;-webkit-text-fill-color:#222;color:#222}
+.grid.ss th.title .pklegs .lg.ok{background:#e6f4ea;border-color:#4caf50}.grid.ss th.title .pklegs .lg.warn{background:#fff6d6;border-color:#f0b400}.grid.ss th.title .pklegs .lg.err{background:#fde3e6;border-color:#d4001a;color:#b00016;-webkit-text-fill-color:#b00016}
+.grid.ss th.title .btn.pklegbtn{background:#1f4e8c!important;font-weight:800}.grid.ss th.title .btn.pklegbtn,.grid.ss th.title .btn.pklegbtn *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+.modal .pkleg{font:15px Arial;line-height:1.45;max-height:75vh;overflow:auto}.modal .pkleg h3{margin:14px 0 6px;color:#1f4e8c}
+.modal .pkleg table{border-collapse:collapse;width:100%}.modal .pkleg td,.modal .pkleg th{border:1px solid #d5dae1;padding:5px 8px;vertical-align:top;text-align:left}
+.modal .pkleg td.c{width:120px;text-align:center;font-size:17px}.modal .pkleg td.c.ok{background:#e6f4ea}.modal .pkleg td.c.warn{background:#fff6d6}.modal .pkleg td.c.err{background:#fde3e6}
+.modal .pkleg .lgc th{background:#1f4e8c;color:#fff}.modal .pkleg .ids{font-weight:700;width:30%}.modal .pkleg .tl{color:#b00016;font-weight:700}
+
+/* Sytuacja/Liczniki: widoczny przycisk „Wczytaj z Excela” – stonowany, w kolorze tła nagłówka */
+#sheethost .cykbtn.syimp{background:#f4faf2;border:1px solid #9cc59a;color:#1d5e22;font-weight:600}
+#sheethost .cykbtn.syimp:hover{background:#e3f2df;border-color:#5f9f5c}
+.modal .syskip table{border-collapse:collapse;width:100%;margin:6px 0}.modal .syskip td,.modal .syskip th{border:1px solid #d6dde6;padding:4px 8px;text-align:left}.modal .syskip td.r{text-align:right}.modal .syskip td.b{font-weight:700;white-space:nowrap}
+#sheethost .pktolb{font-weight:700;margin-left:4px}#sheethost .pktolb.err{background:#fde2e2;border:1px solid #e57373;color:#b71c1c}#sheethost .pktolb.err:hover{background:#fbcaca}#sheethost span.pktolb.ok{color:#2e7d32;font-size:.9em;padding:2px 6px}
+#sheethost .syimplast{font-size:12px;color:#4b6b47;margin:0 6px 0 -2px;white-space:nowrap;align-self:center}

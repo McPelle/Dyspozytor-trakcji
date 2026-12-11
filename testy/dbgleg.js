@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:1600,height:900},deviceScaleFactor:2})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.route(/open-meteo|firebase|gstatic/,r=>r.abort());
+await pg.goto('file://'+process.env.S+'/build/Dyspozytor_Trakcji_PRS_Gdynia.html');await pg.waitForTimeout(2500);
+await pg.evaluate(()=>{showView('grid');openTab(sheetTabsAll().find(t=>t.key.startsWith('k:')&&monthOfKey(t.key)==='2026-12').key);});await pg.waitForTimeout(900);
+const s1=await pg.evaluate(()=>({strip:!!document.querySelector('.pklegs'),btn:!!document.querySelector('[data-act="pkleg"]')}));
+await pg.screenshot({path:process.env.S+'/leg1.png'});
+await pg.evaluate(()=>document.querySelector('[data-act="pkleg"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true})));await pg.waitForTimeout(500);
+const s2=await pg.evaluate(()=>{const m=document.querySelector('.modal .pkleg');return m?m.querySelectorAll('.lgc tr').length:0;});
+await pg.screenshot({path:process.env.S+'/leg2.png'});
+console.log(JSON.stringify(s1),'wiersze cykli:',s2);console.log(errs);console.log(s1.strip&&s1.btn&&s2>3&&!errs.length?'WYNIK OK':'WYNIK BŁĘDY');await b.close();})();

@@ -1,0 +1,9 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:1600,height:900}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.route(/open-meteo|firebase|gstatic/,r=>r.abort());
+await pg.goto('file://'+process.env.S+'/build/Dyspozytor_Trakcji_PRS_Gdynia.html');await pg.waitForTimeout(2500);
+console.log(await pg.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));showView('grid');const key=sheetTabsAll().find(t=>t.key.startsWith('k:')&&monthOfKey(t.key)==='2026-12').key;openTab(key);await W(900);
+ const cnt=()=>{const g=document;return {cyl:g.querySelectorAll('.cyl').length,nx:g.querySelectorAll('.pknx').length,frac:[...g.querySelectorAll('.kmh')].filter(k=>/\/\d/.test(k.textContent)).length,btn:(document.querySelector('[data-act="pkcyc"]')||{}).textContent};};
+ const a=cnt();document.querySelector('[data-act="pkcyc"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));await W(900);const c=cnt();document.querySelector('[data-act="pkcyc"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));await W(900);const d=cnt();
+ const jk=sheetTabsAll().find(t=>t.key.startsWith('k:')&&monthOfKey(t.key)==='2027-01');let j='brak stycznia';if(jk){document.querySelector('[data-act="pkcyc"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));await W(500);openTab(jk.key);await W(900);j='styczeń WŁ: '+JSON.stringify(cnt());document.querySelector('[data-act="pkcyc"]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));await W(900);j+=' | styczeń WYŁ: '+JSON.stringify(cnt());}
+ const ok=a.cyl===0&&a.nx===0&&a.frac===0&&c.cyl>0&&d.cyl===0&&d.frac===0;
+ return 'WYŁ: '+JSON.stringify(a)+'\nWŁ: '+JSON.stringify(c)+'\nznów WYŁ: '+JSON.stringify(d)+'\n'+j+'\n'+(ok?'WYNIK OK':'WYNIK BŁĘDY');}));console.log(errs);await b.close();})();

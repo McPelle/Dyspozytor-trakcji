@@ -1,0 +1,12 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:1600,height:900}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.route(/open-meteo|firebase|gstatic/,r=>r.abort());
+await pg.goto('file://'+process.env.S+'/build/Dyspozytor_Trakcji_PRS_Gdynia.html');await pg.waitForTimeout(2500);
+console.log(await pg.evaluate(()=>{const o=[];let bad=0;const put=(id,d,v)=>{const m=d.slice(0,7),day=+d.slice(8);S.pkph[m]=S.pkph[m]||{};(S.pkph[m][id]=S.pkph[m][id]||{})[day]=v;MECH.invalidate();};
+ const chk=(n,got,exp)=>{o.push((got===exp?'OK  ':'ZLE ')+n+': '+got+' (ma być '+exp+')');if(got!==exp)bad++;};
+ put('SA138-001','2027-01-02','P2');const s1=MECH.status('SA138-001','P2','2027-03-02');chk('P2 02.01 → termin',s1.due,'2027-03-02');chk('02.03 jeszcze ważny (dni zostało)',s1.dniLeft,0);
+ chk('03.03 po terminie (w tolerancji ±6)',MECH.status('SA138-001','P2','2027-03-03').dniLeft,-1);
+ put('SA137-006','2026-12-31','P2');chk('P2 31.12 → koniec lutego',MECH.status('SA137-006','P2','2027-01-05').due,'2027-02-28');
+ put('SA138-002','2027-03-15','P2');chk('P2 15.03 → 15.05 (61 dni)',MECH.status('SA138-002','P2','2027-03-20').due,'2027-05-15');
+ chk('P1 bez zmian (6 dni)',MECH.status('SA138-002','P1','2026-12-11').cyc.dni,6);
+ const F=MECH.forecast('SA137-006');o.push('prognoza SA137-006: '+JSON.stringify(F.next));
+ return o.join('\n')+'\n'+(bad?'WYNIK BŁĘDY':'WYNIK OK');}));console.log(errs);await b.close();})();

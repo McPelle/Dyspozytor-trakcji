@@ -1,0 +1,11 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:1600,height:900}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.route(/open-meteo|firebase|gstatic/,r=>r.abort());
+await pg.goto('file://'+process.env.S+'/build/Dyspozytor_Trakcji_PRS_Gdynia.html');await pg.waitForTimeout(2500);
+console.log(await pg.evaluate(()=>{const o=[];let bad=0;const put=(id,d,v)=>{const m=d.slice(0,7),day=+d.slice(8);S.pkph[m]=S.pkph[m]||{};(S.pkph[m][id]=S.pkph[m][id]||{})[day]=v;MECH.invalidate();};
+ const chk=(n,got,exp)=>{o.push((got===exp?'OK  ':'ZLE ')+n+': '+got+' (ma być '+exp+')');if(got!==exp)bad++;};
+ const ap=S.fleet.find(f=>/^EN57-?16(03|18)/.test(f.id)||f.cyk==='EN57AP');o.push('EN57AP: '+(ap&&ap.id));
+ put(ap.id,'2026-12-11','PK 9:30');const s=MECH.status(ap.id,'P1','2026-12-16');chk('PK 11.12 9:30 → ważny',s.until,'16.12 do 21:30 (z tolerancją +12 h)');chk('16.12 nie czerwony',s.lv!=='err'?'tak':'nie','tak');chk('17.12 czerwony',MECH.status(ap.id,'P1','2026-12-17').lv,'err');
+ put('SA138-003','2026-12-05','P1 14:00');const t=MECH.status('SA138-003','P1','2026-12-12');chk('SA138 P1 5.12 14:00 → ważny',t.until,'12.12 do 02:00 (z tolerancją +12 h)');chk('12.12 (do 2:00) nie czerwony',t.lv!=='err'?'tak':'nie','tak');chk('13.12 czerwony',MECH.status('SA138-003','P1','2026-12-13').lv,'err');
+ put('SA138-005','2026-12-05','P1');chk('bez godziny jak dotąd: 12.12 czerwony',MECH.status('SA138-005','P1','2026-12-12').lv,'err');
+ chk('„P1 300 km” to nie godzina',(MECH.events('SA138-005','P1').pop()||{}).t||null,null);
+ return o.join('\n')+'\n'+(bad?'WYNIK BŁĘDY':'WYNIK OK');}));console.log(errs);await b.close();})();

@@ -1,0 +1,8 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:1600,height:900}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.route(/open-meteo|firebase|gstatic/,r=>r.abort());
+await pg.goto('file://'+process.env.S+'/build/Dyspozytor_Trakcji_PRS_Gdynia.html');await pg.waitForTimeout(2500);
+console.log(await pg.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));S.settings.pkCyc=true;MECH.invalidate();showView('grid');openTab(sheetTabsAll().find(t=>t.key.startsWith('k:')&&monthOfKey(t.key)==='2026-12').key);await W(900);const sh=XA.sh(),t=todayIso();const ci=sh.cols.findIndex(c=>c.date===t);const o=[];let ok=0,tot=0;
+ sh.rows.forEach((r,ri)=>{if(!r.id||MECH.avail(r.id,t)!=='GD')return;const td=sh.tds[ri]&&sh.tds[ri][ci];if(!td)return;const k=td.querySelector('.kmh');const st=MECH.status(r.id,'P1',t);if(!(st&&st.cyc&&st.cyc.km&&st.kmLeft!=null))return;tot++;if(k&&/\/\d/.test(k.textContent))ok++;else o.push('brak: '+r.id);if(o.length<4||/1185|^SA13[3-8]-00[12]/.test(r.id))o.push(r.id+': '+(k?k.textContent:'-')+' | '+(td.title||'').split('\n')[0]);});
+ o.push(`pojazdy w Gdyni z cyklem km: ${tot}, z licznikiem x/granica: ${ok}`);return o.slice(0,25).join('\n')+'\n'+(ok===tot&&tot>0?'WYNIK OK':'WYNIK BŁĘDY');}));
+const t=await pg.evaluate(()=>{const sh=XA.sh();const ri=sh.rows.findIndex(r=>r.id==='EN57-1185');const td=sh.tds[ri][sh.cols.findIndex(c=>c.date===todayIso())];td.scrollIntoView({block:'center',inline:'center'});return 1;});await pg.waitForTimeout(400);await pg.screenshot({path:process.env.S+'/kmcal.png'});
+console.log(errs);await b.close();})();

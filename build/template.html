@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dyspozytor Trakcji PRS Gdynia</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="bg3d"></div>
+<div id="app">
+  <header class="top">
+    <div class="logo"><span id="logoSlot"></span><div>Dyspozytor Trakcji PRS Gdynia<small>Praca EZT + SA · POLREGIO · Pomorski Zakład w Gdyni · plan obiegów RJ 2026/2027</small></div></div>
+    <div id="monSel" class="monsel" title="Miesiąc – arkusze Pracy (D), (C), PALIWO i PK+PH tego miesiąca"></div>
+    <select id="pracaSel" class="inp" title="Arkusz (Alt+PgUp/PgDn)"></select>
+    <span id="pracaInfo" class="dysp"></span>
+    <div class="sp"></div>
+    <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
+    <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
+    <span class="clock" id="clock">--:--:--</span>
+  </header>
+  <nav class="nav" id="nav"></nav>
+  <main class="main">
+    <section class="view" id="v-grid">
+      <div class="toolbar" id="gridTools">
+        <button class="btn sm" onclick="undoRedo(false)" title="Cofnij (Ctrl+Z)">↶ Cofnij</button>
+        <button class="btn sm" onclick="undoRedo(true)" title="Ponów (Ctrl+Y)">↷ Ponów</button>
+        <span class="sep"></span>
+        <button class="btn sm adv" onclick="fillObieg()" title="Ctrl+Enter">Wypełnij obieg</button>
+        <button class="btn sm" onclick="copyPrevDay()" title="Ctrl+Shift+D">Z dnia poprzedniego</button>
+        <button class="btn sm adv" onclick="acceptProposals()" title="Stan z ostatniego dnia poprzedniej Pracy EZT + SA">Zatwierdź propozycje</button>
+        <span class="sep"></span>
+        <button class="btn sm" onclick="toggleTag('PALIWO')" title="Alt+P">⛽ PALIWO</button>
+        <button class="btn sm adv" onclick="toggleTag('PK+PM')" title="Alt+K">PK+PM</button>
+        <button class="btn sm" onclick="toggleTag('NAPRAWA')" title="Alt+N">NAPRAWA</button>
+        <span class="sep"></span>
+        <button class="btn sm adv" id="btnPlanEdit" onclick="togglePlanEdit()" title="Ctrl+E">✎ Edycja rozkładu</button>
+        <button class="btn sm" onclick="openSearch()" title="Ctrl+F">Szukaj</button>
+        <button class="btn sm pri" onclick="exportExcel()" title="Ctrl+S">💾 Zapisz do Excela</button>
+        <button class="btn sm smore" onclick="simpleMore(event)" title="Pozostałe polecenia">⋯ Więcej</button>
+        <button class="btn sm" id="btnFmt" onclick="fmtToggleBar()" title="Pokaż/ukryj wstążkę formatowania (Ctrl+F1)">Aa Formatowanie</button>
+        <span class="fsz adv" title="Wielkość czcionki rozkładu (Alt+− / Alt++)"><button class="btn sm" onclick="setGfs(-1)">A−</button><b id="fsVal">100%</b><button class="btn sm" onclick="setGfs(1)">A+</button></span>
+        <div style="flex:1"></div>
+        <span class="legend adv"><span><i style="background:#ebf1de"></i>kurs</span><span><i style="background:#fff;border:1px solid #7030a0"></i><span style="color:#7030a0">przejazd PW</span></span><span><i style="background:repeating-linear-gradient(135deg,#eee 0 3px,#ddd 3px 6px)"></i>nie kursuje</span><span><i style="box-shadow:inset 0 0 0 2px #c62828"></i>konflikt</span></span>
+      </div>
+      <div class="toolbar fmtbar" id="fmtBar"></div>
+      <div class="fxbar" id="fxBar"><span class="fxname" id="fxName" title="Adres aktywnej komórki – wpisz np. N12 albo numer pociągu i Enter (jak „Przejdź do”)">A1</span><span class="fxf">fx</span><input id="fxInp" class="fxinp" spellcheck="false" title="Zawartość komórki – można tu poprawić wpis i zatwierdzić Enterem (Esc – anuluj)"></div>
+      <div id="gridwrap" class="gridwrap" tabindex="0"></div>
+      <div id="sheethost" class="sheethost"></div>
+      <div id="sheettabs" class="sheettabs"></div>
+      <div class="search" id="search"><input id="searchInp" placeholder="Szukaj: nr poc., pojazd, maszynista…"><span id="searchCount" class="muted"></span><button class="btn sm" onclick="nextHit(-1)">↑</button><button class="btn sm" onclick="nextHit(1)">↓</button><button class="btn sm" onclick="closeSearch()">✕</button></div>
+    </section>
+    <section class="view" id="v-gantt"></section>
+    <section class="view" id="v-dysp"></section>
+    <section class="view" id="v-mapa"></section>
+    <section class="view" id="v-tabor"></section>
+    <section class="view" id="v-druzyny"></section>
+        <section class="view" id="v-rozklad"></section>
+    <section class="view" id="v-ust"></section>
+    <aside class="side" id="side">
+      <h3>Kontrola Pracy EZT + SA <span><select id="issFilter" class="inp"><option value="all">wszystkie</option><option value="err">błędy</option><option value="warn">ostrzeżenia</option><option value="info">informacje</option></select> <span class="badge" id="issCnt">0</span> <button class="btn sm" onclick="toggleSide(false)">✕</button></span></h3>
+      <div class="list" id="issList" tabindex="0"></div>
+    </aside>
+  </main>
+  <footer class="status"><span class="info" id="stInfo"></span><span id="stSel"></span><span id="cloudInd" class="cloudind"></span><span id="saveInd" onclick="showBackups()" title="Kopie zapasowe – kliknij, aby przywrócić lub zrobić kopię" style="cursor:pointer"></span><span class="adv">F1 pomoc · Ctrl+K polecenia</span><span class="zoomsl" id="zoomSl" title="Powiększenie arkusza (jak w Excelu)"><button onclick="setGfs(-1)">−</button><input type="range" id="zoomR" min="65" max="150" step="5"><button onclick="setGfs(1)">+</button><b id="zoomV">100%</b></span></footer>
+</div>
+<div id="toasts" class="toasts"></div>
+<div id="print"></div>
+<script id="bootData" type="application/json">/*__DATA__*/</script>
+<!--__LIBS__-->
+<script>/*__JS__*/</script>
+</body>
+</html>
