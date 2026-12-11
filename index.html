@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="1ac8f4a3abf4">
+<head><meta name="app-ver" content="5b9741a3a5e8">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -5095,7 +5095,7 @@ const ASSETS={"herbPR": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3d
    lic = stan licznika w dniu `licData`; p2Nast = licznik, przy którym wypada P2; swiad = termin ważności świadectwa.
    P1 = przegląd kontrolny (PK), P2 = przegląd okresowy, PH = przegląd hamulca. */
 const CYKLE = {
-  EN57:    { P1: { km: 1700, dni: 7, opis: '1 700 km lub 7 dni (arkusz: 8 dni)' }, P2: { km: 10000, dni: 42, opis: '10 000 km / 42 dni' } },
+  EN57:    { P1: { km: 1700, dni: 7, opis: '1 700 km lub 8 dni (licząc dzień przeglądu: P1 11-go → następne 18-go)' }, P2: { km: 10000, dni: 42, opis: '10 000 km / 42 dni' } },
   EN57AL:  { P1: { km: 2500, opis: '2 500 km' }, P2: { dni: 45, opis: '45 dni' } },
   EN57AP:  { P1: { km: 2500, dni: 5, tolH: 12, opis: '2 500 km lub 120 h ±12 h' }, P2: { km: 25000, dni: 45, tolDni: 5, opis: '25 000 km / 45 ±5 dni' } },
   EN57ALd: { P1: { km: 2500, twardy: true, opis: '2 500 km – ani km więcej' }, P2: { dni: 45, opis: '45 dni' } },
