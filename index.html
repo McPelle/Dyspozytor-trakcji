@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="50cbecebf698">
+<head><meta name="app-ver" content="92d3b00e818e">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1588,6 +1588,8 @@ body.offline #offBadge{display:block}
 
 .top .appver{flex:none;white-space:nowrap;font:800 12px "Segoe UI",Arial;letter-spacing:.3px;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:4px 12px;margin-right:6px;cursor:default}
 .top .appver::before{content:"\2713";display:inline-block;margin-right:6px;color:#3ddc84;text-shadow:0 0 6px #3ddc84}
+
+#sheettabs .stab[data-key]{cursor:grab}#sheettabs .stab.tdrag{opacity:.45}#sheettabs .stab.tdrop{box-shadow:inset 4px 0 0 var(--pr,#d5001c)!important}#sheettabs .stab.tdropR{box-shadow:inset -4px 0 0 var(--pr,#d5001c)!important}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d4001a"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="application-name" content="Dyspozytor Trakcji PRS Gdynia">
 </head>
@@ -1602,7 +1604,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 05:55</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 05:59</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6506,8 +6508,8 @@ function depotOrder(rows) {
   return { rows: out, sep: mark };
 }
 /* ---------- grupowanie obiegów (Excel: Dane → Grupuj, przyciski −/+) ---------- */
-const obLabel = row => `<div class="obv" data-ob="${esc(row.ob.id)}"><b class="obtg" title="${row.zw ? 'Rozwiń obieg' : 'Zwiń obieg do podsumowania'} (Alt+Shift+${row.zw ? '→' : '←'})">${row.zw ? '+' : '−'}</b><span>${esc(row.ob.id)}</span></div>`;
-function obZwiniety(p, id) { const z = S.settings.zwin && S.settings.zwin[p.id]; return !!(z && z.includes(id)); }
+const obLabel = row => `<div class="obv" data-ob="${esc(row.ob.id)}"><span>${esc(row.ob.id)}</span></div>`;
+function obZwiniety() { return false; } /* zwijanie obiegów usunięte – obiegi zawsze widoczne w całości */
 function obZwin(id, on, all) {
   const p = curPraca(); if (!p) return; const z = ((S.settings.zwin ||= {})[p.id] ||= []);
   const ids = all ? p.obiegi.map(o => o.id) : [id];
@@ -7357,7 +7359,6 @@ function initGridEvents() {
     if (td) {
       const r = +td.dataset.r, c = +td.dataset.c;
       if (ev.button === 2) { const { r0, r1, c0, c1 } = selRect(); if (r < r0 || r > r1 || c < c0 || c > c1) setSel(r, c); return; }
-      if (ev.target.closest('.obtg')) { ev.preventDefault(); const row = G.rows[r]; if (row) obZwin(row.ob.id, !row.zw); return; }
       if (G.cols[c].k === 'ob' && !ev.shiftKey) { G.sel.c = c; selectObiegRows(r, ev.altKey); G.sel.c = Math.max(G.sel.c, 0); return; }
       setSel(r, c, ev.shiftKey); drag = true; ev.preventDefault(); wrap.focus({ preventScroll: true });
     } else if (th) {
@@ -7407,7 +7408,6 @@ function gridKey(ev) {
   if (k.length === 1 && ((ev.getModifierState && ev.getModifierState('AltGraph')) || (ev.altKey && /^[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ€]$/.test(k)))) { ev.preventDefault(); startEdit(k); return; }
   const page = Math.max(5, Math.floor($('#gridwrap').clientHeight / 23) - 4);
   const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
-  if (mv && ev.altKey && sh && !ctrl && (k === 'ArrowLeft' || k === 'ArrowRight')) { ev.preventDefault(); const row = G.rows[G.sel.r]; if (row) obZwin(row.ob.id, k === 'ArrowLeft'); return; } // grupowanie jak w Excelu
   if (mv) { ev.preventDefault(); if (ctrl) jumpEdge(mv[0], mv[1], sh); else moveCursor(mv[0], mv[1], sh); return; }
   if (k === 'PageDown' || k === 'PageUp') { if (ev.altKey && !sh) return; ev.preventDefault(); if (ev.altKey) { moveCursor(0, (k === 'PageDown' ? 1 : -1) * 5); } else moveCursor((k === 'PageDown' ? 1 : -1) * page, 0, sh); return; }
   if (k === 'Home') { ev.preventDefault(); if (ctrl) setSel(0, 0, sh); else setSel(G.sel.r, 0, sh); return; }
@@ -7496,8 +7496,6 @@ function gridContextMenu(x, y) {
     ...TAGS.map(t => ({ t: t.label, k: 'Alt+' + t.alt.toUpperCase(), f: () => toggleTag(t.key) })),
     { sep: 1 },
     { t: 'Zaznacz cały obieg', k: 'klik w obieg', f: () => selectObiegRows(G.sel.r) },
-    { t: 'Zwiń obieg (grupa)', k: 'Alt+Shift+←', f: () => { const row = G.rows[G.sel.r]; if (row) obZwin(row.ob.id, true); } },
-    { t: 'Rozwiń obieg', k: 'Alt+Shift+→', f: () => { const row = G.rows[G.sel.r]; if (row) obZwin(row.ob.id, false); } },
     ...(typeof editMenuItems === 'function' ? editMenuItems(row).filter(i => !/^(Wstaw kurs poniżej|Wstaw kurs powyżej|Usuń zaznaczone kursy)$/.test(i.t || '')) : []),
     { t: 'Pokaż dzień na wykresie', k: '', f: () => { if (col.date) GV.date = col.date; GV.sel = row.r.uid; showView('gantt'); }, dis: !col.date },
     { t: 'Karta służby ' + (row.r.sl || ''), k: '', f: () => { DV.sel = String(row.r.sl).split('/')[0].trim(); showView('druzyny'); }, dis: !row.r.sl },
@@ -10939,6 +10937,7 @@ function genMergeInto(p, R, opt) {
       if (!c.r.vf || c.r.vf < cut) c.r = { ...c.r, vf: cut }; if (!c.f.includes('vf')) c.f.push('vf');
     }
     for (const c of D.chg) for (const f of c.f) { const v = c.r[f]; if (v == null || v === '') { if (['vf', 'vt', 'nx', 'vd'].includes(f)) delete c.old[f]; else c.old[f] = ''; } else c.old[f] = v; }
+    for (const c of D.chg) if (!c.old.uw && /paliw/i.test(c.old.uwagi || '')) c.old.uw = 'PALIWO'; // „*)” w pliku = zjazd po paliwo → UWAGI PRZEJŚCIA
     { const inF = new Set([...R.obs.keys()].map(gkey)); for (const ob of p.obiegi) if (inF.has(gkey(ob.id))) for (const x of ob.rows) if (x.fix && x.nr !== '?') delete x.fix; } /* plan z pliku zastępuje stare oznaczenia „!” ze Szkicu */
     const timed = new Set(D.chg.filter(c => c.f.includes('odj')).map(c => c.ob)); // zmienione godziny – kolejność kursów wg nowego rozkładu (służby i maszyniści zostają)
     for (const a of D.add) {
@@ -11987,8 +11986,6 @@ function commands() {
     { t: 'Drukuj bieżący widok', k: 'Ctrl+P', f: () => printView() },
     { t: 'Utwórz następny miesiąc teraz (kopia planu, drużyny i formatowania)', k: '', f: () => monthNow() },
     { t: 'Formatowanie warunkowe (podświetl jednostkę / puste / X)', k: '', f: () => { showView('grid'); cfDialog(); } },
-    { t: 'Zwiń wszystkie obiegi (same podsumowania)', k: '', f: () => { showView('grid'); obZwin(null, true, true); } },
-    { t: 'Rozwiń wszystkie obiegi', k: '', f: () => { showView('grid'); obZwin(null, false, true); } },
     { t: 'Kontrola / lista problemów', k: 'F8', f: () => toggleSide(true) },
     { t: 'Gotowość na jutro (braki taboru, drużyn, przeglądy)', k: 'F9', f: () => readyDlg() },
     { t: 'Gotowość na dziś', k: '', f: () => readyDlg(todayIso()) },
@@ -12034,7 +12031,7 @@ function showHelp() {
   const sec = (t, rows) => [h('h4', {}, t), ...rows.map(([k, d]) => h('div', {}, h('span', {}, d), h('span', { html: k.split(' ').map(x => x === '/' ? '/' : `<kbd>${esc(x)}</kbd>`).join(' ') })))];
   const body = h('div', { class: 'body keys' },
     ...sec('Ogólne', [['Ctrl+K', 'Paleta poleceń / szybkie przejście'], [`Alt+1 … Alt+${NAV.length}`, 'Przełączanie widoków (' + NAV.map(v => v.t || v.name || v.id).join(', ') + ')'], ['Alt+PgUp / Alt+PgDn', 'Poprzednia / następna zakładka arkusza'], ['F8', 'Kontrola (konflikty, braki)'], ['F9', 'Gotowość na jutro (tabor, drużyny, przeglądy)'], ['Ctrl+S', 'Eksport do Excela'], ['Ctrl+P', 'Drukuj widok'], ['Ctrl+Z / Ctrl+Y', 'Cofnij / ponów'], ['F1 / ?', 'Ta pomoc'], ['Esc', 'Zamknij okno / anuluj']]),
-    ...sec('Poruszanie w arkuszu', [['← ↑ → ↓', 'Przejście o komórkę'], ['Shift+strzałki', 'Rozszerz zaznaczenie'], ['Ctrl+↑ / Ctrl+↓', 'Początek / koniec obiegu, kolejny obieg'], ['Ctrl+← / Ctrl+→', 'Pierwsza / ostatnia kolumna'], ['Home / End', 'Początek / koniec wiersza'], ['Ctrl+Home / Ctrl+End', 'Początek / koniec arkusza'], ['PgUp / PgDn', 'Strona w górę / w dół'], ['Shift+Alt+PgDn / PgUp', '5 dni w prawo / lewo'], ['Tab / Shift+Tab', 'Następna / poprzednia kolumna'], ['Ctrl+Spacja / Shift+Spacja', 'Zaznacz kolumnę / wiersz'], ['Alt+Shift+← / →', 'Zwiń / rozwiń obieg (grupa, jak w Excelu); przycisk −/+ przy nazwie obiegu'], ['Ctrl+A', 'Zaznacz wszystko']]),
+    ...sec('Poruszanie w arkuszu', [['← ↑ → ↓', 'Przejście o komórkę'], ['Shift+strzałki', 'Rozszerz zaznaczenie'], ['Ctrl+↑ / Ctrl+↓', 'Początek / koniec obiegu, kolejny obieg'], ['Ctrl+← / Ctrl+→', 'Pierwsza / ostatnia kolumna'], ['Home / End', 'Początek / koniec wiersza'], ['Ctrl+Home / Ctrl+End', 'Początek / koniec arkusza'], ['PgUp / PgDn', 'Strona w górę / w dół'], ['Shift+Alt+PgDn / PgUp', '5 dni w prawo / lewo'], ['Tab / Shift+Tab', 'Następna / poprzednia kolumna'], ['Ctrl+Spacja / Shift+Spacja', 'Zaznacz kolumnę / wiersz'], ['Ctrl+A', 'Zaznacz wszystko']]),
     ...sec('Edycja', [['dowolny znak', 'Nadpisz komórkę (tryb wprowadzania)'], ['Enter / F2', 'Edytuj komórkę (zatwierdza propozycję)'], ['Enter', 'W edycji: zatwierdź i w dół'], ['Ctrl+Enter', 'Wypełnij cały obieg tym pojazdem'], ['Ctrl+D / Ctrl+R', 'Wypełnij w dół / w prawo'], ['Ctrl+Shift+D', 'Kopiuj obsadę z dnia poprzedniego'], ['Del', 'Wyczyść zaznaczenie'], ['Ctrl+C / X / V', 'Kopiuj / wytnij / wklej (zgodne z Excelem)'], ['Ctrl+E', 'Edycja kolumn rozkładu'], ['↑ ↓ Enter', 'Wybór z podpowiedzi']]),
     ...sec('Zapis i kopie', [['automatycznie', 'Każda zmiana zapisuje się sama po ułamku sekundy – zanik prądu nic nie zabiera'], ['co godzinę', 'Kopia w przeglądarce (24 ostatnie + po jednej z dnia przez 30 dni)'], ['„Zapisano …” na dole', 'Kliknij – lista kopii, Przywróć, kopia do pliku'], ['niezatwierdzony wpis', 'Po ponownym uruchomieniu program zaproponuje jego wpisanie'], ['raz na dobę', 'Przypomnienie o kopii do pliku (np. na pendrive)']]),
     ...sec('Praca na żywo', [['● na górze', 'Kliknij – udostępnij pracę innym komputerom, kopiuj link'], ['link PODGLĄDU', 'Inni dyspozytorzy widzą wszystko na żywo, bez możliwości zmian'], ['link EDYCJI', 'Dyspozytorzy trakcji – pracują razem na tej samej pracy'], ['bez kont', 'Nikt się nie loguje – wystarczy link']]),
@@ -12183,6 +12180,7 @@ function prepState(s) {
     }
     s.tur1 = true; s._t = Date.now(); setTimeout(() => { try { save(); } catch (e) {} }, 0);
   }
+  if (s.settings && s.settings.zwin) delete s.settings.zwin; // zwijanie obiegów usunięte – wszystko rozwinięte
   if (!s.impFix3) { try { let n = 0; for (const p of s.prace || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) if (r.fix && r.nr !== '?') { delete r.fix; n++; } if (n) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: `Usunięto stare oznaczenia „!” ze Szkicu przy ${n} kursach (plan obiegów jest aktualny)` }); } } catch (e) { console.warn(e); } s.impFix3 = true; }
   if (!s.impFix2) { try { let n = 0; const comp = r => { const k = parseInt(String(r.ile ?? '').trim(), 10); if (k >= 2 && k <= 6 && r.seria && !/\+/.test(r.seria)) { r.seria = Array(k).fill(r.seria).join('+'); n++; } };
       for (const p of s.prace || []) if (/Generator|dodatek:|z rozkładu/.test(p.source || '')) for (const ob of p.obiegi) ob.rows.forEach(comp);
@@ -12708,6 +12706,10 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
+  { g: 'Nowości', t: 'Przesuwanie zakładek myszką (jak w Excelu)', ic: '↔️', kw: 'przesuń zakładkę kolejność przeciągnij myszką arkusz grudzień d c',
+    s: ['Na dolnym pasku <b>chwyć zakładkę</b> lewym przyciskiem myszy, przesuń w lewo albo w prawo i <b>puść</b>.', 'Czerwona kreska pokazuje, gdzie zakładka wskoczy. Esc przerywa.', 'Kolejność zostaje zapamiętana dla danego miesiąca. <b>Ctrl+Z</b> cofa.', 'Działa dla wszystkich zakładek: Praca (D), (C), PALIWO, PK+PH, Sytuacja, Oznaczenia, Parametry.'] },
+  { g: 'Nowości', t: 'Obiegi zawsze w całości – bez zwijania', ic: '📋', kw: 'zwiń rozwiń obieg ukryj strzałka minus plus grupuj',
+    s: ['Przycisk <b>−/+</b> przy numerze obiegu (zwijanie / ukrywanie obiegu) został <b>usunięty</b> z całego programu.', 'Wszystkie obiegi są zawsze widoczne w całości. Jeśli coś było zwinięte – program sam to rozwinął.'] },
   { g: 'Nowości', t: 'Zestawienia pociągów z planu (np. EN57+EN57)', ic: '🚃', kw: 'zestawienie skład liczba pojazdów w obiegu dwa en57 sa136 seria plus podwójny',
     s: ['Przy wczytaniu planu program czyta kolumnę <b>„Liczba pojazdów w obiegu”</b>.',
         'Gdy jest 2, seria wpisuje się jako skład, np. <b>EN57+EN57</b> (obieg 803-30), a nie pojedyncze EN57. Tak samo w D i w C.',
@@ -14907,11 +14909,35 @@ async function tabRename(key) {
     try { const C = S.settings.tabCol || {}, P = S.prot || {}; const tabs = sheetTabs().filter(t => t.kind !== 'sytu' && t.kind !== 'lk');
       const btns = [...document.querySelectorAll('#sheettabs .stab')].filter(b => !b.classList.contains('sytu') && !b.classList.contains('stdel'));
       btns.forEach((b, i) => { const t = tabs[i]; if (!t) return; b.dataset.key = t.key; if (C[t.key]) { b.style.boxShadow = `inset 0 -4px 0 ${C[t.key]}`; } if (P[t.key]) b.insertAdjacentHTML('beforeend', ' 🔒'); if (XA.allTabs) b.classList.add('on'); });
-      const sy = document.querySelector('#sheettabs .stab.sytu'); if (sy) { const k = curTabKey(); if (C[k]) sy.style.boxShadow = `inset 0 -4px 0 ${C[k]}`; if (P[k]) sy.insertAdjacentHTML('beforeend', ' 🔒'); if (XA.allTabs) sy.classList.add('on'); }
+      const sy = document.querySelector('#sheettabs .stab.sytu'); if (sy) { const s0 = sheetTabs().find(t => t.kind === 'sytu' || t.kind === 'lk'); if (s0) sy.dataset.key = s0.key; const k = curTabKey(); if (C[k]) sy.style.boxShadow = `inset 0 -4px 0 ${C[k]}`; if (P[k]) sy.insertAdjacentHTML('beforeend', ' 🔒'); if (XA.allTabs) sy.classList.add('on'); }
     } catch (e) { }
+    try { tabDragInit(); } catch (e) { }
     return r;
   };
 })();
+/* przeciąganie zakładek myszką (jak w Excelu): chwyć zakładkę, przesuń, puść – kolejność zapamiętana, Ctrl+Z cofa */
+function tabDragInit() {
+  const bar = document.getElementById('sheettabs'); if (!bar || bar._tdrag) return; bar._tdrag = true;
+  let D = null; const clr = () => bar.querySelectorAll('.tdrop,.tdropR,.tdrag').forEach(b => b.classList.remove('tdrop', 'tdropR', 'tdrag'));
+  const btns = () => [...bar.querySelectorAll('.stab[data-key]')].filter(b => !b.classList.contains('stdel'));
+  const target = x => { const L = btns(); for (const b of L) { const r = b.getBoundingClientRect(); if (x < r.left + r.width / 2) return { b, end: false }; } return { b: L[L.length - 1], end: true }; };
+  bar.addEventListener('pointerdown', e => { if (e.button !== 0) return; const b = e.target.closest('.stab[data-key]'); if (!b || b.classList.contains('stdel')) return; D = { b, key: b.dataset.key, x: e.clientX, on: false }; });
+  addEventListener('pointermove', e => { if (!D) return; if (!D.on) { if (Math.abs(e.clientX - D.x) < 8) return; D.on = true; D.b.classList.add('tdrag'); document.body.style.cursor = 'grabbing'; }
+    bar.querySelectorAll('.tdrop,.tdropR').forEach(b => b.classList.remove('tdrop', 'tdropR')); const t = target(e.clientX); if (t.b && t.b !== D.b) t.b.classList.add(t.end ? 'tdropR' : 'tdrop'); });
+  addEventListener('pointerup', e => { if (!D) return; const d = D; D = null; document.body.style.cursor = ''; if (!d.on) { clr(); return; }
+    const t = target(e.clientX); clr(); const sup = ev => { ev.stopPropagation(); ev.preventDefault(); }; bar.addEventListener('click', sup, { capture: true, once: true }); setTimeout(() => bar.removeEventListener('click', sup, true), 300);
+    if (!t.b || t.b === d.b) return; tabDragMove(d.key, t.end ? null : t.b.dataset.key); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && D) { D = null; clr(); document.body.style.cursor = ''; } });
+}
+function tabDragMove(key, beforeKey) {
+  if (S.prot && S.prot['*']) { toast('🔒 Skoroszyt chroniony – struktura zablokowana', 'warn'); return; }
+  const m = monthOfKey(key); const all = sheetTabsAll().filter(t => monthOfKey(t.key) === m); const L = all.map(t => t.key);
+  const isSy = k => { const t = all.find(x => x.key === k); return t && (t.kind === 'sytu' || t.kind === 'lk'); };
+  const mv = isSy(key) ? L.filter(isSy) : [key]; if (!L.includes(key)) return;
+  let rest = L.filter(k => !mv.includes(k)); let i = beforeKey ? rest.indexOf(isSy(beforeKey) && !isSy(key) ? L.filter(isSy)[0] : beforeKey) : rest.length; if (i < 0) i = rest.length;
+  rest.splice(i, 0, ...mv); if (rest.join('|') === L.join('|')) return;
+  if (tabUndoable('Przeniesienie zakładki', () => { S.settings.tabOrd = { ...(S.settings.tabOrd || {}), [m]: rest }; }, () => renderSheetTabs())) toast(`Przeniesiono zakładkę „${tabTitle(key)}” (Ctrl+Z cofa)`, 'ok');
+}
 function tabSetColor(key, col) { tabUndoable('Kolor karty', () => { const C = S.settings.tabCol = { ...(S.settings.tabCol || {}) }; if (col) C[key] = col; else delete C[key]; }, () => renderSheetTabs()); }
 function tabColorMenu(key, x, y) {
   showContext(x, y, [{ hd: 'Kolor karty' }, ...XA_TABCOL.map(c => ({ t: `■ ${c}`, f: () => tabSetColor(key, c) })), { sep: 1 }, { t: 'Brak koloru', f: () => tabSetColor(key, null) }, { t: 'Więcej kolorów…', f: () => { const i = h('input', { type: 'color', value: (S.settings.tabCol || {})[key] || '#ff0000', style: 'position:fixed;left:-50px' }); i.onchange = () => { tabSetColor(key, i.value); i.remove(); }; document.body.append(i); i.click(); } }]);
@@ -15164,7 +15190,7 @@ function xrBuild(bar, B) {
   const dat = pane('dat', grp('Dane zewnętrzne', B('📥 Z pliku (Excel / PDF / tekst)', 'Wczytaj rozkład / obiegi', () => showView('rozklad')), B('⟳ Odśwież wszystko', 'Przelicz i odśwież', xrRecalc)), sep(),
     grp('Sortowanie i filtrowanie', B('A→Z', 'Sortuj rosnąco', () => xaSort(1)), B('Z→A', 'Sortuj malejąco', () => xaSort(-1)), B('Sortuj…', 'Sortowanie niestandardowe', xaSortCustom), B('⏷ Filtruj', 'Autofiltr', () => xfToggle()), B('Wyczyść', 'Wyczyść filtry', () => xaFilterClear(true)), B('Zastosuj ponownie', 'Odśwież filtr', xaReapply), dd('Zaawansowane', 'Filtr wg wartości / koloru', () => [{ t: 'Wg wartości zaznaczonej komórki', f: () => xaFilterBy('val') }, { t: 'Wg koloru komórki', f: () => xaFilterBy('bg') }, { t: 'Wg koloru czcionki', f: () => xaFilterBy('fc') }])), sep(),
     grp('Narzędzia danych', B('Tekst jako kolumny', 'Rozdziel np. „1450+1250” na kolumny', xrTextToCols), B('Usuń duplikaty', 'Usuń powtórzenia w zaznaczeniu', xrDedupe), B('Poprawność danych', 'Dozwolone wpisy w kolumnie', xrValidation), B('Konsoliduj', 'Zestawienie wartości (tabela przestawna)', xrPivot)), sep(),
-    grp('Konspekt', B('Grupuj', 'Zwiń zaznaczone obiegi', () => xrGroup(true)), B('Rozgrupuj', 'Rozwiń zaznaczone obiegi', () => xrGroup(false)), B('Suma częściowa', 'Zestawienie zaznaczenia', xrPivot)));
+    grp('Konspekt', B('Suma częściowa', 'Zestawienie zaznaczenia', xrPivot)));
   const rev = pane('rev', grp('Sprawdzanie', B('ABC Pisownia', 'Sprawdzanie pisowni przy wpisywaniu – włącz / wyłącz', xrSpell), B('🔍 Poszukaj', 'Szukaj w programie (Ctrl+F)', () => xrFind('find'))), sep(),
     grp('Komentarze', B('📝 Nowy komentarz', 'Shift+F2', () => fmtNote()), B('Usuń', 'Usuń komentarz', () => fmtNote(true)), B('◀ Poprzedni', 'Poprzedni komentarz', () => xrNoteGo(-1)), B('Następny ▶', 'Następny komentarz', () => xrNoteGo(1)), B('Pokaż wszystkie komentarze', 'Lista komentarzy zakładki', xrNotesAll)), sep(),
     grp('Zmiany', B('🔒 Chroń arkusz', 'Zablokuj zmiany w tej zakładce, opcjonalnie hasłem (ponowny klik odblokowuje)', () => protDlg(curTabKey())), B('🔒 Chroń skoroszyt', 'Chroń wszystkie arkusze miesiąca', () => xpProtAll(true)), B('🔓 Nie chroń skoroszytu', 'Zdejmij ochronę ze wszystkich arkuszy miesiąca', () => xpProtAll(false)), B('● Udostępnij skoroszyt', 'Praca na żywo – link dla innych dyspozytorów', () => typeof showLive === 'function' && showLive()), B('Śledź zmiany', 'Ostatnie zmiany', xrLog)));
