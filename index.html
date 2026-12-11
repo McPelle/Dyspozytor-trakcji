@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="00f0483bf637">
+<head><meta name="app-ver" content="a84855518b58">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -8214,7 +8214,7 @@ function renderPkphSheet(m) {
       if (PK_OVK.includes(c.k)) { const o = pkOvG(m, r.id, c.k); if (o != null) return { text: o, raw: o, title: o ? 'Wpis ręczny – Delete czyści, drugi Delete przywraca wartość wyliczoną' : 'Wyczyszczone (Delete) – wpisz wartość albo naciśnij Delete jeszcze raz, aby wróciła wartość wyliczona' }; }
       if ((c.k === 'baza' || c.k === 'lic') && pkClrV(m, r.id, '_' + c.k) === pkCurV(r.id, c.k, at)) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – wpisz wartość, aby uzupełnić' };
       if (c.k === 'baza') { const a = MECH.avail(r.id, at); return { html: `<span class="base b-${['GD', 'CH', 'X', 'UTK', 'NAPR'].includes(a) ? a : 'CH'}">${esc(MECH.availLabel[a] || a)}</span>`, raw: a }; }
-      if (['k1', 'kpk', 'nx'].includes(c.k) && !['GD', 'CH'].includes(MECH.avail(r.id, at))) return { text: '—', title: 'Pojazd wyłączony – bez przeglądów' };
+      if (['lic', 'k1', 'kpk', 'nx'].includes(c.k) && MECH.avail(r.id, at) !== 'GD') return { html: '<span class="muted">—</span>', raw: '', title: 'Pojazd poza Gdynią (Chojnice / inna lokalizacja / wyłączony) – licznik, Do P1, Km od PK i prognoza wykreślone' };
       if (['lic', 'k1', 'kpk', 'nx'].includes(c.k) && !pkAuto(r.id)) return { text: '', raw: '', title: 'Automatyczne wyliczanie wyłączone (przycisk „Wyliczanie km” w tytule)' };
       if (c.k === 'lic') { const v = MECH.counter(r.id, at); return { text: v == null ? '—' : NF0.format(Math.round(v)) }; }
       if (c.k === 'k1') { const L = MECH.forecast(r.id).left.P1; if (!L) return { text: '—' }; const cy = MECH.cycle(r).P1 || {}; const lo = (L.km != null && cy.km && L.km < cy.km * .15) || (L.dni != null && L.dni <= 1); const pp = [L.km != null ? NF0.format(L.km) + ' km' : '', L.dni != null ? 'do ' + plDate(addDays(todayIso(), L.dni)).slice(0, 5) : ''].filter(Boolean); return { html: `<span class="${L.km != null && L.km < 0 || L.dni != null && L.dni < 0 ? 'fcerr' : lo ? 'fcwarn' : ''}${pp.length > 1 ? ' k1two' : ''}">${pp.join('<br>')}</span>`, title: `P1: ${cy.opis || ''}${L.km != null ? `\nZostało ${NF0.format(L.km)} km` : ''}${L.dni != null ? `\nWg dni cyklu może jeździć do ${plDate(addDays(todayIso(), L.dni))} włącznie (PK po zjeździe tego dnia)` + (L.dni >= 0 ? ` – zostało ${L.dni} dni` : ` – PO TERMINIE o ${-L.dni} dni`) + (cy.tolDni || cy.tolH ? `\nTolerancja: ${cy.tolDni ? cy.tolDni + ' dni' : ''}${cy.tolH ? cy.tolH + ' h' : ''}` : '') : ''}` }; }
@@ -12572,6 +12572,8 @@ const TUT = [
     s: ['Liczniki na koniec miesiąca (np. 31.12–01.01, 30.11–01.12, 28.02–01.03) same biorą <b>Położenie</b> z Sytuacji taborowej z tej samej nocy (31/1, 30/1, 28/1…). Tak w każdym miesiącu, wg kalendarza.',
       'Tylko pojazdy w Gdyni – elektryczne i spalinowe. Pojazdy w Chojnicach są pomijane.',
       'Zmienisz położenie w Sytuacji – w Licznikach zmieni się samo. Wpisz coś ręcznie w Licznikach – Twój wpis ma pierwszeństwo (Ctrl+Z cofa).'] },
+  { g: 'Nowości', t: 'PK+PH – pojazd poza Gdynią wykreślony', ic: '➖', kw: 'chojnice poza gdynią kreska licznik do p1 km od pk prognoza',
+    s: ['Gdy pojazd jest w Chojnicach albo w innym miejscu poza Gdynią (także wyłączony), w PK+PH kolumny <b>Licznik dziś, Do P1, Km od PK i Prognoza przeglądów</b> mają kreskę „—”.', 'Działa samo, każdego dnia i w każdym miesiącu – wystarczy zmienić lokalizację pojazdu.'] },
   { g: 'Nowości', t: 'Próba hamulca (PH) – cykle autobusów', ic: '🛑', kw: 'ph próba hamulca przegląd hamulca sa133 sa136 cykl 7 dni 8 dzień',
     s: ['<b>SA133-025…028</b>: PH co 7 dni – najpóźniej 8. dnia.', '<b>SA133-029…031</b> i <b>SA136-013…019</b>: PH co 7 dni.', '<b>SA136-007, 008, 009</b>: osobny cykl P1/P2 (3 200 km / 7 dni; 25 000 km / 2 m-ce). Każdy pojazd ma swój cykl P1, P2 (i PH, gdzie jest) – także w Chojnicach.'] },
   { g: 'Nowości', t: 'PK+PH – bez prognozy przeglądów', ic: '🧹', kw: 'prognoza przeglądów p2 usunięta autobusy pk ph',
