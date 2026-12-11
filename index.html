@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="3d4f7480f670">
+<head><meta name="app-ver" content="69b03dc18cbc">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1093,6 +1093,12 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.pkhost .grid.ss tr.pkr td .k1two{font-size:calc(14px * var(--gfs,1));font-weight:800}
 .grid.ss tr.pkr td .pk2{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;vertical-align:middle}
 .grid.ss tr.pkr td .pk2 small{font-size:.62em;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+/* Sytuacja taborowa – stałe rozmiary czcionek kolumn (formatowanie użytkownika ma pierwszeństwo) */
+.grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(n+2):nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
+.grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(18px * var(--gfs,1))!important}
+/* Sytuacja: paski grup (EZT, hybrydowe, SA, hala – rzuty) większe */
+.grid.ss tbody tr.pkr.syr.sylbl td{height:calc(54px * var(--gfs,1))!important}
+.grid.ss tbody tr.pkr.syr.sylbl .sylt{font-size:calc(22px * var(--gfs,1))!important}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -12234,6 +12240,12 @@ const TUT = [
       'Kliknij <b>Zainstaluj</b>. Na pulpicie i w menu Start pojawi się ikonka z herbem POLREGIO: <b>Dyspozytor Trakcji PRS Gdynia</b>.',
       'Od teraz otwierasz program dwuklikiem na ikonkę – jak każdy program. Dane są te same, nic nie trzeba przenosić. Robisz to tylko raz.'],
     show: { view: 'grid', sel: '#btnFmt' } },
+  { g: 'Nowości', t: 'Sytuacja taborowa – domyślne rozmiary czcionek', ic: '🔠', kw: 'sytuacja czcionka rozmiar 22 18 uwagi praca położenie pasek grupy hala rzut druk a4',
+    s: ['W każdej Sytuacji taborowej (każdy dzień, każdy miesiąc) czcionki są stałe: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA / USTERKA, Położenie – <b>22</b>, UWAGI – <b>18</b>.',
+      'Paski grup (Elektryczne, Hybrydowe, Spalinowe, I/II/III RZUT – HALA) są wyższe i mają większy napis.',
+      'Chcesz inaczej w jednej komórce? Zaznacz ją i zmień rozmiar w <b>Formatowaniu</b> – Twój wybór ma pierwszeństwo.',
+      '<b>🖨 Drukuj A4</b> zawsze mieści całą sytuację na jednej kartce pionowo.'],
+    show: { view: 'grid', sel: '#sheettabs', text: 'SYTUACJA' } },
   { g: 'Nowości', t: 'Kopiowanie i wklejanie razem z kolorami (Ctrl+C / Ctrl+V)', ic: '📋', kw: 'kopiuj wklej ctrl+c ctrl+v format kolor km pole sytuacja taborowa przeciągnij',
     s: ['Zaznacz komórkę albo kilka komórek (przytrzymaj <b>Shift</b> i kliknij ostatnią).',
       'Naciśnij <b>Ctrl+C</b>. Kliknij miejsce docelowe i naciśnij <b>Ctrl+V</b>.',
