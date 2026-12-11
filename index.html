@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="121f95e841cb">
+<head><meta name="app-ver" content="05fdbc2e8123">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -108,6 +108,8 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:12.5px;table-layo
 .ac div.on{background:#e3f0ff}
 /* context menu */
 .ctx{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:4px;min-width:250px}
+/* długie menu mieści się zawsze na ekranie – przewijane kółkiem myszy */
+.ctx{max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain}.ctx .ctxmini{position:sticky;top:-4px;z-index:1}
 .ctx .it{display:flex;justify-content:space-between;gap:20px;padding:6px 10px;border-radius:5px;cursor:pointer}
 .ctx .it:hover,.ctx .it.on{background:#e8f1fc}
 .ctx .it.dis{opacity:.45;pointer-events:none}
@@ -1195,7 +1197,8 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost .cykbtn.syimp:hover{background:#e3f2df;border-color:#5f9f5c}
 .modal .syskip table{border-collapse:collapse;width:100%;margin:6px 0}.modal .syskip td,.modal .syskip th{border:1px solid #d6dde6;padding:4px 8px;text-align:left}.modal .syskip td.r{text-align:right}.modal .syskip td.b{font-weight:700;white-space:nowrap}
 #sheethost .pktolb{font-weight:700;margin-left:4px}#sheethost .pktolb.err{background:#fde2e2;border:1px solid #e57373;color:#b71c1c}#sheethost .pktolb.err:hover{background:#fbcaca}#sheethost span.pktolb.ok{color:#2e7d32;font-size:.9em;padding:2px 6px}
-#sheethost .syimplast{font-size:12px;color:#4b6b47;margin:0 6px 0 -2px;white-space:nowrap;align-self:center}
+#sheethost .cykbtn.syimp{display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}#sheethost .cykbtn.syimp .syimplast{display:block!important;font-size:.58em!important;font-weight:500!important;color:#4b6b47;white-space:nowrap;margin-top:2px;letter-spacing:0}
+#sheethost.syhost .grid.ss thead th .cykbtn.syimp .syimplast,#sheethost.lkhost .grid.ss thead th .cykbtn.syimp .syimplast,#sheethost.syhost .ssttlw th.title .cykbtn.syimp .syimplast,#sheethost.lkhost .ssttlw th.title .cykbtn.syimp .syimplast,#sheethost .cykbtn.syimp span.syimplast{font-size:11px!important;font-weight:600!important;font-family:inherit!important}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1638,7 +1641,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:51</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 17:24</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -9025,11 +9028,11 @@ const syLoc = av => av === 'CH' ? ' loc-CH' : av === 'X' || av === 'UTK' ? ' loc
 function fmtBtnHtml() { return `<button class="btn sm cykbtn btnfmt2${S.settings.fmtHide ? '' : ' on'}" onmousedown="event.preventDefault()" onclick="fmtToggleBar()" title="Pokaż / schowaj pasek formatowania: kolory, czcionka, pogrubienie, obramowania (Ctrl+F1)">Aa Formatowanie</button>`; }
 /* przy przycisku „Wczytaj z Excela”: kiedy i z jakiego pliku ostatnio wczytano */
 function syImpLastHtml() { const L = S.settings && S.settings.syImpLast; if (!L || !L.t) return ''; const d = new Date(L.t); if (isNaN(d)) return ''; const p = plParts(d); const when = `${pad(p.d)}.${pad(p.mo)} ${pad(p.h)}:${pad(p.mi)}`; const fn = String(L.f || '').replace(/\.(xlsx|xlsm)$/i, '').replace(/_/g, ' ');
-  return `<span class="syimplast" title="Ostatnie wczytanie z Excela: ${esc(when)}${fn ? ' · plik: ' + esc(fn) : ''}${L.n != null ? ` · ${plN(L.n, 'doba sytuacji', 'doby sytuacji', 'dób sytuacji')}, ${plN(L.l || 0, 'zakładka liczników', 'zakładki liczników', 'zakładek liczników')}` : ''}">ostatnio: ${esc(when)}${fn ? ' · ' + esc(fn.length > 34 ? fn.slice(0, 33) + '…' : fn) : ''}</span>`; }
+  return `<span class="syimplast" title="Ostatnie wczytanie z Excela: ${esc(when)}${fn ? ' · plik: ' + esc(fn) : ''}${L.n != null ? ` · ${plN(L.n, 'doba sytuacji', 'doby sytuacji', 'dób sytuacji')}, ${plN(L.l || 0, 'zakładka liczników', 'zakładki liczników', 'zakładek liczników')}` : ''}">ostatnio: ${esc(when)}</span>`; }
 function sytuTitleBtns(key, extra) {
   return `<button class="btn sm cykbtn adv" data-act="sy-new" title="Nowa zakładka sytuacji na następny dzień – kopia ostatniej (jak kopiowanie arkusza w Excelu)">＋ Sytuacja</button>
     <button class="btn sm cykbtn adv" data-act="lk-new" title="Nowa zakładka liczników (km, motogodziny na godz. 6:00) – raz w miesiącu">＋ Liczniki</button>${extra || ''}
-    <button class="btn sm cykbtn syimp" data-act="sy-imp" title="Wczytaj plik Excel z sytuacją taborową / licznikami – każda doba z pliku trafia do swojej zakładki, tylko pojazdy, które są w naszym taborze. Ctrl+Z cofa.">📥 Wczytaj z Excela</button>${syImpLastHtml()}
+    <button class="btn sm cykbtn syimp" data-act="sy-imp" title="Wczytaj plik Excel z sytuacją taborową / licznikami – każda doba z pliku trafia do swojej zakładki, tylko pojazdy, które są w naszym taborze. Ctrl+Z cofa.">📥 Wczytaj z Excela${syImpLastHtml()}</button>
     <button class="btn sm cykbtn pri" data-act="sy-dl" title="Pobierz na komputer (np. na pulpit) jako PDF albo Excel – ta zakładka albo cały miesiąc (wszystkie sytuacje + liczniki), np. do wysłania mailem">⬇ Pobierz PDF / Excel</button>
     <button class="btn sm cykbtn" data-act="sy-print" title="Drukuj tę zakładkę na jednej stronie A4 pionowo (Ctrl+P)">🖨 Drukuj A4</button>
     <button class="btn sm cykbtn" data-act="sy-del" data-key="${key}" title="Usuń tę zakładkę (Ctrl+Z przywraca). Każdą zakładkę usuniesz też prawym przyciskiem myszy na jej nazwie.">🗑 Usuń zakładkę</button>
@@ -12819,6 +12822,8 @@ const TUT = [
       '<b>Coś zniknęło?</b> → kopie zapasowe (kliknij „Zapisano …” na dole).',
       'Nigdy nikomu nie podawaj swojego <b>hasła</b> – program go nie potrzebuje.'],
     show: { view: 'grid', sel: '#saveInd' } },
+  { g: 'Nowości', t: 'Menu pod prawym przyciskiem zawsze mieści się na ekranie', ic: '🖱', kw: 'menu prawy przycisk myszy przewijanie kółko ucięte',
+    s: ['Kliknij komórkę <b>prawym przyciskiem myszy</b>.', 'Gdy menu jest długie (np. w Sytuacji), mieści się na ekranie – <b>przewiń je kółkiem myszy</b>, żeby zobaczyć dolne pozycje (np. „Wczytaj z Excela…”, „Nowa sytuacja”).', 'Pasek formatowania (B, I, U, kolory) zostaje zawsze u góry menu.'] },
   { g: 'Nowości', t: 'PK+PH: „⚠ ile na tolerancji” jednym kliknięciem', ic: '⚠', kw: 'tolerancja na tolerancji czerwony licznik pk ph przegląd zaległy',
     s: ['Włącz <b>🚦 Licznik przeglądów</b> w zakładce PK+PH.', 'Obok pojawi się czerwony przycisk <b>⚠ 3 na tolerancji</b> – tyle pojazdów DZIŚ jedzie na tolerancji albo jest po tolerancji.', 'Kliknij – program przejdzie do pierwszego takiego pojazdu. Kliknij znowu – do następnego.', 'Gdy nikt nie jedzie na tolerancji, jest zielone <b>✓ 0 na tolerancji</b>. Pojazdy w Chojnicach się nie liczą.'] },
   { g: 'Nowości', t: 'Sytuacja: kiedy ostatnio wczytano z Excela', ic: '🕒', kw: 'ostatnio wczytano excel data godzina plik sytuacja',
