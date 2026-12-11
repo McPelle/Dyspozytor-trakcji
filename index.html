@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="3523821361c4">
+<head><meta name="app-ver" content="7eb4c5945219">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1075,7 +1075,7 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 .grid.ss tbody tr.pkr.syr.sylbl td.sylc .sytg{position:absolute;left:6px;top:50%;transform:translateY(-50%);margin:0}
 .grid.ss tbody tr.pkr.syr.sylbl td.sylc .sycnt{position:absolute;left:38px;top:50%;transform:translateY(-50%);margin:0;white-space:nowrap}
 /* pola „km” (pojazdy rozliczane na kilometry) */
-.grid.ss tbody td.sykm0{color:#7d7594!important;font-weight:600!important;font-style:normal!important}
+.grid.ss tbody td.sykm0:not([style*="color"]),.grid.ss tbody td.sykmv:not([style*="color"]){color:#000!important;font-weight:600!important;font-style:normal!important} /* km w Sytuacji – zawsze czarne (kolor można zmienić formatowaniem) */
 .grid thead th.title span.tdate { color: #444 !important; font-weight: 800 !important; font-size: inherit !important; }
 /* PK+PH – rozmiary jak w Sytuacji taborowej (tylko zakładka PK+PH) */
 #sheethost.pkhost .grid.ss tbody tr.pkr td{font-size:calc(18px * var(--gfs,1))!important;height:calc(44px * var(--gfs,1))}
