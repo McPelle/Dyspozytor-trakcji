@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="ac2c233ee064">
+<head><meta name="app-ver" content="5739e8ab227d">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1622,7 +1622,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:58</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 15:59</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -12614,6 +12614,21 @@ const TUT = [
       'Szare liczby to podpowiedź programu (ostatni odczyt + przejechane km).',
       'Gdy wszystko jest wpisane, kliknij <b>⇢ Przepisz km do programu</b> – stany liczników trafią do kolumny <b>Licznik dziś</b> w PK+PH i do kart pojazdów.'],
     show: { view: 'grid', tab: 'l', sel: '#sheethost' } },
+  { g: 'Paliwo i przeglądy', t: 'CYKL PRZEGLĄDÓW krok po kroku (PK / P1, P2, PH) – jak to działa', ic: '🚦', kw: 'cykl przeglądów międzyprzeglądowy pk p1 p2 ph hamulec tolerancja granica dni km kolor zielony żółty czerwony jak działa krok po kroku',
+    s: [
+      '<b>1. Co to jest.</b> Każdy pojazd musi mieć przegląd co jakiś czas: <b>P1</b> (to samo co <b>PK</b>), <b>P2</b> (większy) i <b>PH</b> (próba hamulca). Granica to <b>km</b> albo <b>dni</b> – <b>co pierwsze wypadnie, to obowiązuje</b>.',
+      '<b>2. Przykład SA138-001:</b> P1 co <b>3 600 km</b> albo co <b>6 dni</b>, tolerancja km +10% = <b>3 960 km</b>, tolerancja dni +12 h. Przegląd zrobiony 11-go → następny najpóźniej 17-go albo po 3 600 km, jeśli przejedzie je wcześniej.',
+      '<b>3. Co robisz Ty:</b> wejdź w zakładkę <b>PK+PH</b> danego miesiąca, kliknij dzień przy pojeździe i wpisz <b>P1</b> (albo PK, P2, PH) – w dniu, w którym przegląd był zrobiony. Skróty: Alt+1 = P1, Alt+2 = P2, Alt+H = PH. Nic więcej nie musisz wpisywać.',
+      '<b>4. Co robi program:</b> od następnego dnia liczy sam. W każdym dniu (do dziś) w kalendarzu widać 2 linijki: <b>P1 · 4/6 dni</b> = 4 dni od przeglądu, granica 6 dni; pod spodem <b>2 100/3 600</b> = km od przeglądu (z Pracy taborowej) / granica km.',
+      '<b>5. Kolory</b> (napis i pasek na dole dnia): <b>🟢 zielony</b> – wszystko dobrze. <b>🟡 żółty</b> – blisko granicy (85%) albo już w tolerancji – przegląd trzeba zaplanować. <b>🔴 czerwony</b> – ponad granicę górną (ponad tolerancję), choćby o 1 km albo 1 dzień – przegląd zaległy.',
+      '<b>6. Tolerancja:</b> po przekroczeniu zwykłej granicy km program pokazuje granicę z tolerancją, np. <b>3 700/3 960 tol.</b> Pojazdy bez tolerancji (np. EN57 1 700 km, EN57ALd „ani km więcej”) od razu są czerwone po granicy.',
+      '<b>7. P1, P2, PH razem:</b> domyślnie widać P1. Gdy P2 albo PH jest pilniejszy (żółty / czerwony), w dniu pokazuje się P2 / PH. <b>Najedź myszą na dzień</b> – zobaczysz wszystkie trzy, z granicami i tolerancją. P2 liczy się też jako P1 (po P2 cykl P1 zaczyna się od nowa); P1 i P2 obejmują próbę hamulca.',
+      '<b>8. Dzień następnego przeglądu:</b> w kalendarzu jest oznaczony – szynobusy SA mają prognozę (wg km i dni), EZT i hybrydy „<b>P1?</b>” w ramce. Po terminie dziś świeci czerwone „<b>P1!</b>”. To podpowiedź – gdy przegląd zrobiony, wpisz P1 (albo Alt+P na prognozie).',
+      '<b>9. Km:</b> program bierze km z <b>Pracy taborowej</b> (obiegi, w których jechał pojazd). Gdy chcesz poprawić km dnia, wpisz w dniu np. <b>412 km</b>. Samo <b>412</b> (bez „km”) = korekta <b>km od PK</b>. Przycisk <b>🔢 Wyliczanie km EZT</b>: WŁ. – EZT i hybrydy liczą km jak SA; WYŁ. – tylko dni.',
+      '<b>10. Chojnice:</b> w dniach, w których pojazd jest w Chojnicach (CH), kalendarz nie liczy w tym dniu – ale przegląd nadal obowiązuje; wszystko widać w tabeli <b>CYKL PRZEGLĄDÓW</b> na końcu kalendarza (przewiń w prawo).',
+      '<b>11. Tabela na końcu kalendarza:</b> dla każdej jednostki P1, P2, PH: <b>cykl</b> (co ile km / dni), <b>ostatni</b> (data), <b>następny</b> (kiedy), <b>zostało</b> (km / dni, kolor).',
+      '<b>12. Granice każdej serii</b> są w przycisku <b>⚙ Cykle przeglądów</b> (w tytule PK+PH) – tam można je też zmienić. Np.: EN57 P1 1 700 km / 7 dni, P2 10 000 km / 42 dni · EN57AP P1 2 500 km / 5 dób +12 h, P2 25 000 km / 45 +5 dni · EN57ALd P1 2 500 km twardo · SA137, SA138 P1 3 600 km +10% / 6 dni +12 h, P2 30 000 km +10% / 60 +6 dni · SA133 P1 15 000 km +10% / 15 dni, P2 30 000 km +10%, PH 7 dni +1 · SA136 P1 15 000 km +10%, PH 7 dni · 36WEhb P1 5 000 km, P2 50 000 km.'
+    ] },
   { g: 'Paliwo i przeglądy', t: 'Wpisać tankowanie (PALIWO)', ic: '⛽', kw: 'paliwo tankowanie litry olej napędowy on stacja',
     s: ['Na dole kliknij zakładkę <b>PALIWO</b>.',
       'Kliknij ostatni wiersz oznaczony <b>+</b> – tam dopisuje się nowe tankowanie.',
