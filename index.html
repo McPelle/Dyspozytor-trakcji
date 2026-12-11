@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="5ae1f7be65e8">
+<head><meta name="app-ver" content="035f10430f89">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1189,6 +1189,10 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 .modal .pkleg table{border-collapse:collapse;width:100%}.modal .pkleg td,.modal .pkleg th{border:1px solid #d5dae1;padding:5px 8px;vertical-align:top;text-align:left}
 .modal .pkleg td.c{width:120px;text-align:center;font-size:17px}.modal .pkleg td.c.ok{background:#e6f4ea}.modal .pkleg td.c.warn{background:#fff6d6}.modal .pkleg td.c.err{background:#fde3e6}
 .modal .pkleg .lgc th{background:#1f4e8c;color:#fff}.modal .pkleg .ids{font-weight:700;width:30%}.modal .pkleg .tl{color:#b00016;font-weight:700}
+
+/* Sytuacja/Liczniki: widoczny przycisk „Wczytaj z Excela” – stonowany, w kolorze tła nagłówka */
+#sheethost .cykbtn.syimp{background:#f4faf2;border:1px solid #9cc59a;color:#1d5e22;font-weight:600}
+#sheethost .cykbtn.syimp:hover{background:#e3f2df;border-color:#5f9f5c}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1631,7 +1635,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:21</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:33</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -9007,7 +9011,7 @@ function fmtBtnHtml() { return `<button class="btn sm cykbtn btnfmt2${S.settings
 function sytuTitleBtns(key, extra) {
   return `<button class="btn sm cykbtn adv" data-act="sy-new" title="Nowa zakładka sytuacji na następny dzień – kopia ostatniej (jak kopiowanie arkusza w Excelu)">＋ Sytuacja</button>
     <button class="btn sm cykbtn adv" data-act="lk-new" title="Nowa zakładka liczników (km, motogodziny na godz. 6:00) – raz w miesiącu">＋ Liczniki</button>${extra || ''}
-    <button class="btn sm cykbtn adv" data-act="sy-imp" title="Wczytaj plik Excel z sytuacją taborową / licznikami – tylko nasze jednostki">📥 Wczytaj z Excela</button>
+    <button class="btn sm cykbtn syimp" data-act="sy-imp" title="Wczytaj plik Excel z sytuacją taborową / licznikami – każda doba z pliku trafia do swojej zakładki, tylko pojazdy, które są w naszym taborze. Ctrl+Z cofa.">📥 Wczytaj z Excela</button>
     <button class="btn sm cykbtn pri" data-act="sy-dl" title="Pobierz na komputer (np. na pulpit) jako PDF albo Excel – ta zakładka albo cały miesiąc (wszystkie sytuacje + liczniki), np. do wysłania mailem">⬇ Pobierz PDF / Excel</button>
     <button class="btn sm cykbtn" data-act="sy-print" title="Drukuj tę zakładkę na jednej stronie A4 pionowo (Ctrl+P)">🖨 Drukuj A4</button>
     <button class="btn sm cykbtn" data-act="sy-del" data-key="${key}" title="Usuń tę zakładkę (Ctrl+Z przywraca). Każdą zakładkę usuniesz też prawym przyciskiem myszy na jej nazwie.">🗑 Usuń zakładkę</button>
@@ -12779,6 +12783,8 @@ const TUT = [
       '<b>Coś zniknęło?</b> → kopie zapasowe (kliknij „Zapisano …” na dole).',
       'Nigdy nikomu nie podawaj swojego <b>hasła</b> – program go nie potrzebuje.'],
     show: { view: 'grid', sel: '#saveInd' } },
+  { g: 'Nowości', t: 'Sytuacja: przycisk „📥 Wczytaj z Excela” zawsze widoczny', ic: '📥', kw: 'wczytaj excel import sytuacja taborowa liczniki plik xlsx',
+    s: ['Otwórz zakładkę <b>SYTUACJA TABOROWA</b> (albo Liczniki).', 'Na zielonym pasku u góry, obok <b>⬇ Pobierz PDF / Excel</b>, kliknij <b>📥 Wczytaj z Excela</b>.', 'Wskaż plik z sytuacją taborową (np. cały miesiąc). Każda doba z pliku trafia do swojej zakładki, 1:1 – PK, P2, PUC4, praca, położenie, uwagi.', 'Wczytują się tylko pojazdy z naszego taboru – inne są pomijane.', 'Pomyłka? <b>Ctrl+Z</b> cofa całe wczytanie.'] },
   { g: 'Nowości', t: 'Ikonka programu na pulpicie (instalacja jak aplikacja)', ic: '📲', kw: 'ikonka pulpit aplikacja zainstaluj instalacja skrót herb chrome edge start',
     s: ['Otwórz program w przeglądarce <b>Chrome</b> albo <b>Edge</b> (ten sam adres co zawsze).',
       'Na górze, w pasku adresu po prawej stronie, kliknij ikonkę <b>⊕ / komputer ze strzałką</b> „Zainstaluj”. Albo: kliknij <b>Aa Formatowanie</b> → karta <b>Widok</b> → <b>📲 Zainstaluj aplikację</b>.',
