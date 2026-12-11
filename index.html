@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="3e6e8ef7fe8c">
+<head><meta name="app-ver" content="7da79fa60d8a">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1622,7 +1622,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:08</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 16:12</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -5201,9 +5201,9 @@ const CYKLE = {
   SA133:   { P1: { km: 15000, kmTol: 10, dni: 15, opis: '15 000 km ±10% / 15 dni' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, tolDni: 1, opis: 'hamulec co 7 dni – najpóźniej 8. dnia (SA133-025…028)' } },
   SA136:   { P1: { km: 15000, kmTol: 10, opis: '15 000 km ±10%' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, opis: 'hamulec co 7 dni (SA136-013…019)' } },
   'SA133-PKM': { P1: { km: 15000, kmTol: 10, opis: '15 000 km ±10% (PKM – tylko km)' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, opis: 'hamulec co 7 dni (SA133-029…031)' } },
-  'SA136-old': { P1: { km: 3200, kmTol: 25, dni: 7, opis: '3 200 km ±25% / co 7 dni' }, P2: { km: 25000, kmTol: 10, dni: 61, opis: '25 000 km ±10% / co 2 m-ce' } },
-  SA137:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, tolDni: 6, opis: '30 000 km ±10% / 60 ±6 dni' } },
-  SA138:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, tolDni: 6, opis: '30 000 km ±10% / 60 ±6 dni' } },
+  'SA136-old': { P1: { km: 3200, kmTol: 25, dni: 7, opis: '3 200 km ±25% / co 7 dni' }, P2: { km: 25000, kmTol: 10, dni: 61, mies: 2, opis: '25 000 km ±10% / 2 miesiące (P2 02.01 → do 02.03 włącznie)' } },
+  SA137:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, mies: 2, tolDni: 6, opis: '30 000 km ±10% / 2 miesiące (P2 02.01 → do 02.03 włącznie) ±6 dni' } },
+  SA138:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, mies: 2, tolDni: 6, opis: '30 000 km ±10% / 2 miesiące (P2 02.01 → do 02.03 włącznie) ±6 dni' } },
   '36WEhb': { P1: { km: 5000, opis: 'wyłącznie 5 000 km' }, P2: { km: 50000, opis: '50 000 km' } },
 };
 const FLEET_SEED = [
@@ -5432,6 +5432,9 @@ const MECH = {
   dayCheck() { const t = todayIso(); if (MECH._day !== t) { if (MECH._day) MECH.invalidate(); MECH._day = t; } },
   invalidate() { if (typeof DATA_REV !== 'undefined') DATA_REV++; _usageCache = null; _resCache = null; MECH._st = {}; MECH._rev = (MECH._rev || 0) + 1; },
   _st: {},
+  /* cykl w miesiącach kalendarzowych (np. P2 = 2 miesiące: P2 02.01 → ważny do 02.03 włącznie) – liczba dni od danego przeglądu */
+  addMon(d, n) { const [y, m, dd] = d.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 + n, 1)); const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(dd, last)); return t.toISOString().slice(0, 10); },
+  dniFor(cyc, last) { return cyc && cyc.mies && last ? daysBetween(last, MECH.addMon(last, cyc.mies)) : cyc && cyc.dni; },
   /* km przejechane wg Pracy EZT + SA w dniach (od, do] */
   kmBetween(id, from, to) {
     const U = fleetUsage().get(id) || {}, M = MECH.kmMan(id); let s = 0;
@@ -5453,7 +5456,7 @@ const MECH = {
     if (typ === 'P1') for (const p of f.p1 || []) ev.push({ d: p.d, km: p.km });
     if (typ === 'P2' && f.p2Data) ev.push({ d: f.p2Data });
     if (typ === 'PH') for (const p of f.ph || []) ev.push({ d: p.d });
-    for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const u = String(v).toUpperCase(); const re = typ === 'P1' ? /\bP1\b|\bPK\b|\bP2|\bPU2/ : /* P2 obejmuje P1 – od P2 liczy się nowy cykl P1 */ typ === 'P2' ? /\bP2|PU2/ : /\bPH\b|\bP1\b|\bPK\b|\bP2|\bPU2/; /* P1 i P2 obejmują próbę hamulca – od nich liczy się nowy cykl PH */ if (re.test(u)) ev.push({ d: `${mon}-${pad(+day)}`, man: true }); } }
+    for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const u = String(v).toUpperCase(); const re = typ === 'P1' ? /\bP1\b|\bPK\b|\bP2|\bPU2/ : /* P2 obejmuje P1 – od P2 liczy się nowy cykl P1 */ typ === 'P2' ? /\bP2|PU2/ : /\bPH\b|\bP1\b|\bPK\b|\bP2|\bPU2/; /* P1 i P2 obejmują próbę hamulca – od nich liczy się nowy cykl PH */ if (re.test(u)) { const tm = /(?:^|[\s+])([01]?\d|2[0-3])[:.]([0-5]\d)(?=$|[\s+])/.exec(u); ev.push({ d: `${mon}-${pad(+day)}`, man: true, t: tm ? pad(+tm[1]) + ':' + tm[2] : null }); } } }
     if (typ === 'P1') { const U = fleetUsage().get(id) || {}; for (const [d, x] of Object.entries(U)) if (x.rows.some(q => /\bPK\b|\bP1\b|PK\+PM/i.test(q.v))) ev.push({ d, praca: true }); }
     return ev.sort((a, b) => a.d.localeCompare(b.d));
   },
@@ -5475,8 +5478,8 @@ const MECH = {
   /* stan przeglądu typu P1/P2/PH na dzień `at` */
   status(id, typ, at) {
     const k = id + typ + at; if (MECH._st[k]) return MECH._st[k];
-    const f = MECH.veh(id); const cyc = MECH.cycle(f)[typ]; if (!cyc) return null;
-    const ev = MECH.events(id, typ).filter(e => e.d <= at); const last = ev[ev.length - 1] || null;
+    const f = MECH.veh(id); let cyc = MECH.cycle(f)[typ]; if (!cyc) return null;
+    const ev = MECH.events(id, typ).filter(e => e.d <= at); const last = ev[ev.length - 1] || null; if (cyc.mies && last) cyc = { ...cyc, dni: MECH.dniFor(cyc, last.d) };
     const res = { typ, cyc, last: last && last.d, lv: 'ok', parts: [], pct: 0, due: null, kmLeft: null, dniLeft: null };
     // kilometry
     if (cyc.km) {
@@ -5496,11 +5499,13 @@ const MECH = {
     // dni
     if (cyc.dni) {
       if (last) {
-        const dd = daysBetween(last.d, at); const limD = cyc.dni + (cyc.tolDni || 0) + (cyc.tolH || 0) / 24;
+        const dd = daysBetween(last.d, at); let limD = cyc.dni + (cyc.tolDni || 0) + (cyc.tolH || 0) / 24;
+        if (last.t) { /* godzina przeglądu wpisana (np. „PK 9:30”): ważny do dnia + cykl + tolerancja, co do godziny */ const [hh, mm] = last.t.split(':').map(Number); const mins = hh * 60 + mm + ((cyc.tolH || 0) + (cyc.tolDni || 0) * 24) * 60; const extraD = Math.floor(mins / 1440), rest = mins % 1440; const ud = addDays(last.d, cyc.dni + extraD); res.until = `${plDate(ud).slice(0, 5)} do ${pad(Math.floor(rest / 60))}:${pad(rest % 60)}${cyc.tolH || cyc.tolDni ? ` (z tolerancją +${cyc.tolH ? cyc.tolH + ' h' : cyc.tolDni + ' dni'})` : ''}`; res.base = `${addDays(last.d, cyc.dni)}T${last.t}`; res.untilD = ud; limD = cyc.dni + extraD; }
         res.dniLeft = cyc.dni - dd; res.pct = Math.max(res.pct, dd / cyc.dni); res.due = addDays(last.d, cyc.dni);
         if (dd > limD) { res.lv = 'err'; res.parts.push(`${dd} dni od ${typ} – po terminie`); }
         else if (dd > cyc.dni) { if (res.lv !== 'err') res.lv = 'warn'; res.parts.push(`${dd} dni – w tolerancji`); }
         else { if (dd >= cyc.dni - 1 && res.lv === 'ok') res.lv = 'warn'; res.parts.push(`${cyc.dni - dd} dni do ${typ}`); }
+        if (res.until) res.parts.push(`ważny najpóźniej ${res.until}`);
       } else { if (res.lv === 'ok') res.lv = 'unk'; res.parts.push(`brak daty ostatniego ${typ}`); }
     }
     // prognoza wg planowanych kilometrów
@@ -5515,16 +5520,16 @@ const MECH = {
     const out = { by: {}, next: {}, left: {} }; const f = MECH.veh(id); if (!f || !(isDieselVeh(f) || (typeof kmpkVeh === 'function' && kmpkVeh(f)))) return (MECH._st[ck] = out); // spalinowe + EZT/hybrydy rozliczane km od PK
     const t0 = todayIso(); const U = fleetUsage().get(id) || {};
     for (const typ of ['P1', 'P2', 'PH']) {
-      const cyc = MECH.cycle(f)[typ]; if (!cyc) continue;
+      const cyc0 = MECH.cycle(f)[typ]; if (!cyc0) continue;
       const st = MECH.status(id, typ, addDays(t0, -1));
-      let used = cyc.km && st && st.kmLeft != null ? cyc.km - st.kmLeft : null; let last = st && st.last;
+      let used = cyc0.km && st && st.kmLeft != null ? cyc0.km - st.kmLeft : null; let last = st && st.last; const CY = () => cyc0.mies && last ? { ...cyc0, dni: MECH.dniFor(cyc0, last) } : cyc0; let cyc = CY();
       const R = new Set(MECH.events(id, typ).map(e => e.d));
       if (used == null && !(cyc.dni && last) && ![...R].some(d => d >= t0)) continue; /* przegląd wpisany dziś lub naprzód – prognoza liczy się od niego */
       out.left[typ] = { km: used != null ? Math.round(cyc.km - used) : null, dni: cyc.dni && last ? cyc.dni - daysBetween(last, t0) : null };
-      const limKm = cyc.km ? cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100)) : 0, limD = cyc.dni ? cyc.dni + (cyc.tolDni || 0) + (cyc.tolH || 0) / 24 : 0;
+      const limKm = cyc.km ? cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100)) : 0; const LD = () => cyc.dni ? cyc.dni + (cyc.tolDni || 0) + (cyc.tolH || 0) / 24 : 0;
       const add = (d, x) => { if (!['GD', 'CH'].includes(MECH.avail(id, d)) || R.has(d)) return; /* wyłączony / UTK / naprawa – bez przeglądów; Gdynia i Chojnice (przypisane do Gdyni) – z przeglądami */ (out.by[d] ||= []).push({ typ, ...x }); if (!out.next[typ]) out.next[typ] = d; };
       for (let i = 0; i < 120; i++) {
-        const d = addDays(t0, i); const kmD = (U[d] && U[d].km) || 0;
+        cyc = CY(); const d = addDays(t0, i); const kmD = (U[d] && U[d].km) || 0;
         { const pq = addDays(d, -1); if (typ === 'PH' && last && pq > last && (out.by[pq] || []).some(x => x.typ !== 'PH' && x.k !== 'late')) last = pq; } /* prognozowane P1/P2 obejmuje próbę hamulca */
         const byKm = cyc.km && used != null && kmD > 0 && used + kmD > cyc.km;
         const byDni = cyc.dni && last && daysBetween(last, d) > cyc.dni && !/^(X|UTK)$/.test(MECH.avail(id, d)); // termin wg dni wypada zawsze (także gdy pojazd nie jeździ), ale nie dla pojazdu wyłączonego (X / decyzja UTK)
@@ -5534,7 +5539,7 @@ const MECH = {
           if (pd >= t0) add(pd, { k: 'due', run: d, txt: `${typ} najpóźniej po zjeździe ${plDate(pd)} (przed wyjazdem ${plDate(d)}) – ${why}` });
           else { /* termin już minął: zaznacz go w DNIU TERMINU – wcześniejszy z: ostatni przegląd + cykl dni, albo dzień, po którym km z Pracy przekroczyły limit; dalej co cykl od tego dnia */
             let dd = null; if (last) { const c1 = cyc.dni ? addDays(last, cyc.dni) : null; let c2 = null; if (cyc.km) { let sum = 0; for (let x = addDays(last, 1); x <= d; x = addDays(x, 1)) { sum += (U[x] && U[x].km) || 0; if (sum > cyc.km) { c2 = addDays(x, -1); break; } } } dd = [c1, c2].filter(Boolean).sort()[0] || null; if (dd && dd >= t0) dd = null; }
-            const isLate = (cyc.km && used != null && used + kmD > limKm) || (cyc.dni && last && daysBetween(last, d) > limD);
+            const isLate = (cyc.km && used != null && used + kmD > limKm) || (cyc.dni && last && daysBetween(last, d) > LD());
             if (dd) { add(dd, { k: 'late', txt: `${typ} – termin minął ${plDate(dd)} (${typ} ${plDate(last)}${cyc.dni ? ' + ' + cyc.dni + ' dni' : ''}${cyc.km ? ' / ' + NF0.format(cyc.km) + ' km' : ''})${isLate ? '' : ' – jeszcze w tolerancji'}: zrób przegląd jak najszybciej` }); used = cyc.km ? 0 : null; last = dd; if (used != null) for (let x = addDays(dd, 1); x < d; x = addDays(x, 1)) used += (U[x] && U[x].km) || 0; while (cyc.dni && addDays(last, cyc.dni) < t0) { last = addDays(last, cyc.dni); used = cyc.km ? 0 : null; add(last, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(last)} (cykl ${cyc.dni} dni)` }); } if (used != null) used += kmD; continue; }
             if (isLate) add(d, { k: 'late', txt: `${typ} PO TERMINIE – pojazd jedzie ${plDate(d)} bez ${typ}: ${why}` });
             else add(d, { k: 'due', run: d, txt: `${typ} w tolerancji – pojazd jedzie ${plDate(d)} bez ${typ}, zrób przegląd jak najszybciej: ${why}` });
@@ -8539,12 +8544,15 @@ function pkCycLine(r, d, kmP1) {
     const dd = daysBetween(st.last, d); let used = cy.km && st.kmLeft != null ? cy.km - st.kmLeft : null; if (t === 'P1' && kmP1 != null) used = kmP1;
     const limK = cy.km ? cy.km * (1 + (cy.twardy ? 0 : (cy.kmTol || 0) / 100)) : 0, limD = cy.dni ? cy.dni + (cy.tolDni || 0) + (cy.tolH || 0) / 24 : 0;
     const pK = used != null && cy.km ? used / cy.km : 0, pD = cy.dni ? dd / cy.dni : 0, pct = Math.max(pK, pD);
-    const lv = (used != null && limK && used > limK) || (limD && dd > limD) ? 'err' : pct >= .85 ? 'warn' : 'ok';
+    const over = !!((used != null && limK && used > limK) || (st.lv === 'err' && limD && dd > cy.dni)); /* ponad tolerancję – zaległy */
+    const nowT = new Date(), nowS = `${todayIso()}T${pad(nowT.getHours())}:${pad(nowT.getMinutes())}`;
+    const inTol = (used != null && cy.km && used > cy.km) || (cy.dni && dd > cy.dni) || (st.base && d === todayIso() && nowS > st.base); /* jedzie na tolerancji – granica krytyczna */
+    const lv = over || inTol ? 'err' : pct >= .85 ? 'warn' : 'ok';
     const l1 = `${t}${cy.dni ? ` · ${dd}/${cy.dni} dni` : ''}`, l2 = used != null && cy.km ? kmFrac(used, cy) : '', txt = l1 + (l2 ? ' · ' + l2 : '');
-    const o = { t, dd, l1, l2, pct, rk: lv === 'err' ? 2 : lv === 'warn' ? 1 : 0, lv, txt, cy }; all.push(o); if (!best || o.rk > best.rk || (o.rk === best.rk && o.rk > 0 && o.pct > best.pct)) best = o; /* domyślnie P1; P2 / PH gdy są pilniejsze (żółte / czerwone) */
+    const o = { t, dd, l1: over ? '! ' + l1 : l1, l2, u: st.until, ov: over, tl: inTol && !over, pct, rk: lv === 'err' ? 2 : lv === 'warn' ? 1 : 0, lv, txt, cy }; all.push(o); if (!best || o.rk > best.rk || (o.rk === best.rk && o.rk > 0 && o.pct > best.pct)) best = o; /* domyślnie P1; P2 / PH gdy są pilniejsze (żółte / czerwone) */
   }
   if (!best || (best.dd === 0 && !(best.pct > 0))) return null;
-  return { lv: best.lv, html: `<span class="kmh cyl ${best.lv}">${esc(best.l1)}${best.l2 ? '<br>' + esc(best.l2) : ''}</span>`, title: all.map(o => `${o.lv === 'err' ? '🔴' : o.lv === 'warn' ? '🟡' : '🟢'} ${o.txt}${kmTolTxt(o.cy)}${o.cy.dni ? (o.cy.tolDni ? ` · dni +${o.cy.tolDni}` : '') + (o.cy.tolH ? ` · +${o.cy.tolH} h` : '') : ''}`).join('\n') };
+  return { lv: best.lv, html: `<span class="kmh cyl ${best.lv}">${esc(best.l1)}${best.l2 ? '<br>' + esc(best.l2) : ''}</span>`, title: all.map(o => `${o.lv === 'err' ? '🔴' : o.lv === 'warn' ? '🟡' : '🟢'} ${o.txt}${o.ov ? ' – PO TOLERANCJI, zaległy' : o.tl ? ' – JEDZIE NA TOLERANCJI' : ''}${o.u ? ' · ważny najpóźniej ' + o.u : ''}${kmTolTxt(o.cy)}${o.cy.dni ? (o.cy.tolDni ? ` · dni +${o.cy.tolDni}` : '') + (o.cy.tolH ? ` · +${o.cy.tolH} h` : '') : ''}`).join('\n') };
 }
 function kmFrac(used, cyc) { /* „1 535/1 700”; po przekroczeniu 1 700 – granica z tolerancją: „1 750/1 870 tol.” */
   if (!cyc || !cyc.km) return NF0.format(Math.round(used));
@@ -8830,7 +8838,7 @@ function pkCycCell(r, typ, q, at) {
     if (!c.length && st && st.kmLeft != null && cyc.km) { let cnt = null; try { cnt = MECH.counter(r.id, at); } catch (e) { } if (cnt != null && isFinite(cnt)) { const at2 = Math.round(cnt + st.kmLeft); return { html: `<span class="fct">przy ${NF0.format(at2)} km</span> <span class="small">licznika</span>`, raw: NF0.format(at2) + ' km', title: `${typ} wg km: przy stanie licznika ok. ${NF0.format(at2)} km (dziś ${NF0.format(Math.round(cnt))} km + zostało ${NF0.format(st.kmLeft)} km). Dokładna data pojawi się, gdy w Pracy będą km pojazdu.` }; } }
     if (!c.length) return { html: `<span class="muted">${st && st.last ? (cyc.km && !cyc.dni ? 'wg km – brak km w Pracy' : '—') : 'wpisz ostatni ' + typ}</span>`, raw: '', title: cyc.km && !cyc.dni ? `${typ} tylko wg km (${cyc.opis}) – termin pojawi się, gdy w Pracy są km pojazdu` : `Brak ostatniego ${typ} – wpisz go w kalendarzu` };
     const n = c[0]; const late = n.d < todayIso(); const soon = !late && daysBetween(todayIso(), n.d) <= 1;
-    const tol = cyc.tolDni ? ` (najpóźniej ${plDate(addDays(n.d, cyc.tolDni)).slice(0, 5)})` : cyc.tolH ? ` (±${cyc.tolH} h)` : '';
+    const tol = st && st.until ? ` (najpóźniej ${st.until})` : cyc.tolDni ? ` (najpóźniej ${plDate(addDays(n.d, cyc.tolDni)).slice(0, 5)})` : cyc.tolH ? ` (±${cyc.tolH} h)` : '';
     return { html: `<span class="fct ${late ? 'fcerr' : soon ? 'fcwarn' : ''}">${plDate(n.d).slice(0, 5)} ${DOW_S[dow(n.d)]}</span> <span class="small">${n.w}${tol}</span>`, raw: plDate(n.d), title: c.map(x => `${typ} ${x.w}: ${plDate(x.d)}`).join('\n') + (c.length > 1 ? '\nLiczy się wcześniejszy termin (co pierwsze).' : '') };
   }
   if (q === 'zost') {
@@ -12622,7 +12630,7 @@ const TUT = [
       '<b>2. Przykład SA138-001:</b> P1 co <b>3 600 km</b> albo co <b>6 dni</b>, tolerancja km +10% = <b>3 960 km</b>, tolerancja dni +12 h. Przegląd zrobiony 11-go → następny najpóźniej 17-go albo po 3 600 km, jeśli przejedzie je wcześniej.',
       '<b>3. Co robisz Ty:</b> wejdź w zakładkę <b>PK+PH</b> danego miesiąca, kliknij dzień przy pojeździe i wpisz <b>P1</b> (albo PK, P2, PH) – w dniu, w którym przegląd był zrobiony. Skróty: Alt+1 = P1, Alt+2 = P2, Alt+H = PH. Nic więcej nie musisz wpisywać.',
       '<b>4. Co robi program:</b> od następnego dnia liczy sam. W każdym dniu (do dziś) w kalendarzu widać 2 linijki: <b>P1 · 4/6 dni</b> = 4 dni od przeglądu, granica 6 dni; pod spodem <b>2 100/3 600</b> = km od przeglądu (z Pracy taborowej) / granica km.',
-      '<b>5. Kolory</b> (napis i pasek na dole dnia): <b>🟢 zielony</b> – wszystko dobrze. <b>🟡 żółty</b> – blisko granicy (85%) albo już w tolerancji – przegląd trzeba zaplanować. <b>🔴 czerwony</b> – ponad granicę górną (ponad tolerancję), choćby o 1 km albo 1 dzień – przegląd zaległy.',
+      '<b>5. Kolory</b> (napis i pasek na dole dnia): <b>🟢 zielony</b> – wszystko dobrze. <b>🟡 żółty</b> – blisko granicy (85%) / dzień terminu – przegląd trzeba zaplanować. <b>🔴 czerwony</b> – pojazd <b>jedzie na tolerancji</b> (granica krytyczna). <b>🔴 z „!”</b> – ponad tolerancję, przegląd zaległy.',
       '<b>6. Tolerancja:</b> po przekroczeniu zwykłej granicy km program pokazuje granicę z tolerancją, np. <b>3 700/3 960 tol.</b> Pojazdy bez tolerancji (np. EN57 1 700 km, EN57ALd „ani km więcej”) od razu są czerwone po granicy.',
       '<b>7. P1, P2, PH razem:</b> domyślnie widać P1. Gdy P2 albo PH jest pilniejszy (żółty / czerwony), w dniu pokazuje się P2 / PH. <b>Najedź myszą na dzień</b> – zobaczysz wszystkie trzy, z granicami i tolerancją. P2 liczy się też jako P1 (po P2 cykl P1 zaczyna się od nowa); P1 i P2 obejmują próbę hamulca.',
       '<b>8. Dzień następnego przeglądu:</b> w kalendarzu jest oznaczony – szynobusy SA mają prognozę (wg km i dni), EZT i hybrydy „<b>P1?</b>” w ramce. Po terminie dziś świeci czerwone „<b>P1!</b>”. To podpowiedź – gdy przegląd zrobiony, wpisz P1 (albo Alt+P na prognozie).',
@@ -12630,7 +12638,7 @@ const TUT = [
       '<b>10. Chojnice:</b> w dniach, w których pojazd jest w Chojnicach (CH), kalendarz nie liczy w tym dniu – ale przegląd nadal obowiązuje; wszystko widać w tabeli <b>CYKL PRZEGLĄDÓW</b> na końcu kalendarza (przewiń w prawo).',
       '<b>11. Tabela na końcu kalendarza:</b> dla każdej jednostki P1, P2, PH: <b>cykl</b> (co ile km / dni), <b>ostatni</b> (data), <b>następny</b> (kiedy), <b>zostało</b> (km / dni, kolor).',
       '<b>13. Przegląd zrobiony później albo wcześniej:</b> program zawsze liczy od <b>ostatniego wpisanego</b> przeglądu. Np. SA133-029 PH w 7. dobie nie zjechał – jutro (8. doba) wpisz PH w jutrzejszym dniu; następne PH policzy od jutra + 7 dób. SA138 zjechał wieczorem w 6. dniu, przegląd zrobiony 7. dnia – wpisz P1 w 7. dniu; następny = 7. dzień + 6 dni. Prognoza przesuwa się sama, stary wpis możesz zostawić albo usunąć. Działa też przez przełom miesiąca.',
-      '<b>14. Tolerancja w godzinach</b> (SA137, SA138: 6 dni ±12 h; EN57AP: 5 dób ±12 h): kalendarz liczy całe dni – dzień terminu jest żółty (do wieczora wolno jechać), dzień po – czerwony.',
+      '<b>14. Godzina przeglądu i tolerancja w godzinach</b> (SA137, SA138: 6 dni +12 h; EN57AP: 5 dób +12 h): wpisz przegląd z godziną, np. <b>PK 9:30</b>. Program pokaże: <b>ważny najpóźniej 16.12 do 21:30 (z tolerancją +12 h)</b> (najedź myszą na dzień albo tabela na końcu). Dziś po 9:30 pojazd jedzie na tolerancji – 🔴. Bez godziny program liczy całe dni.',
       '<b>12. Granice każdej serii</b> są w przycisku <b>⚙ Cykle przeglądów</b> (w tytule PK+PH) – tam można je też zmienić. Np.: EN57 P1 1 700 km / 7 dni, P2 10 000 km / 42 dni · EN57AP P1 2 500 km / 5 dób +12 h, P2 25 000 km / 45 +5 dni · EN57ALd P1 2 500 km twardo · SA137, SA138 P1 3 600 km +10% / 6 dni +12 h, P2 30 000 km +10% / 60 +6 dni · SA133 P1 15 000 km +10% / 15 dni, P2 30 000 km +10%, PH 7 dni +1 · SA136 P1 15 000 km +10%, PH 7 dni · 36WEhb P1 5 000 km, P2 50 000 km.'
     ] },
   { g: 'Paliwo i przeglądy', t: 'Wpisać tankowanie (PALIWO)', ic: '⛽', kw: 'paliwo tankowanie litry olej napędowy on stacja',
