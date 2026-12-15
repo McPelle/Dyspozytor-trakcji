@@ -2,7 +2,7 @@ import json, os, sys
 B=os.path.dirname(os.path.abspath(__file__))
 t=open(f'{B}/template.html').read()
 css=open(f'{B}/app.css').read()+open(f'{B}/polregio.css').read()+open(f'{B}/skin3d.css').read()
-js=''.join(open(f'{B}/{f}').read()+'\n' for f in ['fleetdata.js','engine.js','core.js','grid.js','sheet.js','fmt.js','gen.js','mapgen.js','edit.js','excel.js','main.js','views.js','weather.js','io.js','cloud.js','safety.js','live.js','ribbon.js','xr2.js','xf.js'] if os.path.exists(f'{B}/{f}'))
+js=''.join(open(f'{B}/{f}').read()+'\n' for f in ['fleetdata.js','engine.js','core.js','grid.js','sheet.js','fmt.js','gen.js','mapgen.js','edit.js','excel.js','main.js','views.js','weather.js','io.js','cloud.js','safety.js','live.js','ribbon.js','xr2.js','xf.js','agE.js','agG.js','agH.js'] if os.path.exists(f'{B}/{f}'))
 _d=json.load(open(f'{B}/../data.json'))
 # bez nazwisk maszynistów i bez danych paliwa – wpisywane od nowa w programie
 _d['drivers']=[]; _d['fuelNov']=[]
@@ -46,7 +46,7 @@ for i,f in [('lib-pdfjs','node_modules/pdfjs-dist/pdf.min.mjs'),('lib-pdfjs-work
     p=f'{B}/{f}'
     if os.path.exists(p): libs+=f'<script type="text/plain" id="{i}">/* PDF.js – Mozilla, Apache License 2.0 */\n'+open(p).read().replace('</script','<\\/script')+'</script>\n'
 out=t.replace('/*__CSS__*/',css).replace('/*__DATA__*/',data).replace('<!--__LIBS__-->',libs).replace('/*__JS__*/',js.replace('</script','<\\/script'))
-if not web and not dev: out=out.replace('</head>','<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d4001a"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="application-name" content="Dyspozytor Trakcji PRS Gdynia">\n</head>',1)
+if not web and not dev: out=out.replace('</head>','<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d4001a"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="application-name" content="Dyspozytor Trakcji PRS Gdynia"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Dyspozytor PRS"><meta name="format-detection" content="telephone=no">\n</head>',1)
 import hashlib; _v=hashlib.sha1(out.encode()).hexdigest()[:12]; out=out.replace('<head>','<head><meta name="app-ver" content="'+_v+'">',1)
 import datetime, zoneinfo; _bt=datetime.datetime.now(zoneinfo.ZoneInfo('Europe/Warsaw')).strftime('%d.%m.%Y %H:%M'); out=out.replace('<span class="clock" id="clock">','<span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja '+_bt+'</span><span class="clock" id="clock">',1)
 name='dev.html' if dev else ('web/index.html' if web else 'Dyspozytor_Trakcji_PRS_Gdynia.html')

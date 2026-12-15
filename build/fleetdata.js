@@ -16,6 +16,7 @@ const CYKLE = {
   SA138:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, mies: 2, tolDni: 6, opis: '30 000 km ±10% / 2 miesiące (P2 02.01 → do 02.03 włącznie) ±6 dni' } },
   '36WEhb': { P1: { km: 5000, opis: 'wyłącznie 5 000 km' }, P2: { km: 50000, opis: '50 000 km' } },
   /* wagony rowerowe 120A (bez napędu) – PM (przegląd kontrolny, w programie typ P1) co 5 dni; P2 co 6 miesięcy (P2/1 ↔ P2/2, wg arkusza przebiegów) */
+  'SA133-CH': { P1: { dni: 10, opis: 'PK co 10 dni (SA133-004, 005 – Chojnice)' }, P2: { dni: 90, mies: 3, opis: 'P2 co 3 miesiące (P2 15.12 → do 15.03 włącznie)' }, PH: { dni: 5, opis: 'PH co 5 dni (SA133-004, 005)' } },
   '120A':  { P1: { dni: 5, opis: 'PM co 5 dni (wagon rowerowy)' }, P2: { dni: 182, mies: 6, opis: 'P2 co 6 miesięcy (P2/1 ↔ P2/2)' } },
 };
 const FLEET_SEED = [
@@ -39,8 +40,8 @@ const FLEET_SEED = [
   ['EN57ALd-2224', 'EN57ALd', '', '', null, '2026-12-03', null, '', []],
   ['EN57ALd-2233', 'EN57ALd', '', '', null, '2026-12-03', null, '', []],
   // ---- Autobusy szynowe (zakładka SA) – licznik = km nast. P2 − km do nast. P2
-  ['SA133-004', 'SA133', '', '', null, '', null, '', [], 'Chojnice – brak danych o P1/P2 w plikach (wpisz w PK+PH)'],
-  ['SA133-005', 'SA133', '', '', null, '', null, '', [], 'Chojnice – brak danych o P1/P2 w plikach (wpisz w PK+PH)'],
+  ['SA133-004', 'SA133-CH', '', '', null, '', null, '', [], 'Chojnice – cykl: PK co 10 dni, PH co 5 dni, P2 co 3 miesiące (wpisz ostatni przegląd w PK+PH)'],
+  ['SA133-005', 'SA133-CH', '', '', null, '', null, '', [], 'Chojnice – cykl: PK co 10 dni, PH co 5 dni, P2 co 3 miesiące (wpisz ostatni przegląd w PK+PH)'],
   ['SA133-025', 'SA133', '2026-10-23', 'P2/1+S', 245532, '2026-12-03', 270711, '2033-11-12', [], 'P3: 12.11.2026'],
   ['SA133-026', 'SA133', '2026-09-23', 'PU2/1+S', 314121, '2026-12-03', 326197, '2033-12-11', [], 'Data nast. P2: P3'],
   ['SA133-027', 'SA133', '2026-11-25', 'P2', 299417, '2026-12-03', 326329, '2033-01-12', [], 'Data nast.: 29.11.2026 P3'],

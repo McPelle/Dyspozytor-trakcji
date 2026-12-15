@@ -309,9 +309,35 @@
     pr2: { body: [[0, '#f0453a'], [0.55, '#e3262f'], [1, '#b8151d']], roof: '#aeb5bc', band: [[0, '#e8302f'], [1, '#d01f24']], stripe: [[0, '#f8a040'], [1, '#ea8620']], mask: [[0, '#e3262f'], [1, '#c41a21']], door: [[0, '#c9ced4'], [1, '#9aa1a9']], skirt: [[0, '#8d949b'], [1, '#5f666d']] },
     // POLREGIO EN57: czerwone, pomarańczowy pas pod oknami, szary dół
     prR: { body: [[0, '#f0453a'], [0.55, '#e0262c'], [1, '#b8151d']], roof: '#8f969d', band: [[0, '#e3292d'], [1, '#d01f24']], stripe: [[0, '#f59a3c'], [1, '#e07a1c']], mask: [[0, '#e3262f'], [1, '#c41a21']], door: [[0, '#b6bcc2'], [1, '#8f969d']], skirt: [[0, '#7d848b'], [1, '#4f565d']] },
+    // wagon rowerowy 120A POLREGIO (wg zdjęć): czerwone pudło, pomarańczowy pas pod oknami, szary dół, srebrny dach, szare drzwi skrzydłowe
+    w120: { body: [[0, '#f0453a'], [0.55, '#e0262c'], [1, '#b8151d']], roof: '#a7aeb5', band: [[0, '#e3292d'], [1, '#d01f24']], stripe: [[0, '#f8a040'], [1, '#e8841e']], mask: [[0, '#e3262f'], [1, '#c41a21']], door: [[0, '#d5dadf'], [1, '#9ea5ad']], skirt: [[0, '#8d949b'], [1, '#5f666d']], frame: '#c9ced3', wc: '#dfe5ea' },
     // stare EN57: pomarańczowe, szary pas, szary dół
     prO: { body: [[0, '#f6a23a'], [0.55, '#ee8f22'], [1, '#c96f12']], roof: '#8f969d', band: [[0, '#f29a30'], [1, '#e8891c']], stripe: [[0, '#a4abb1'], [1, '#868d93']], mask: [[0, '#f29a30'], [1, '#d97a14']], door: [[0, '#ee8f22'], [1, '#c96f12']], skirt: [[0, '#7d848b'], [1, '#4f565d']] }
   };
+  /* wagon 120A: bez kabin; drzwi skrzydłowo-łamane ok. 6 m od końców, przy końcach okno toalety, między drzwiami rząd dużych okien w srebrnych ramkach */
+  function coachLivery(L) {
+    const a = -L / 2, b = L / 2, P = [], R = (x0, h0, x1, h1, f, o) => P.push(Object.assign({ t: 'r', x0: Math.min(x0, x1), h0, x1: Math.max(x0, x1), h1, f }, o));
+    R(a - 1, 0.8, b + 1, 4.3, 'body');
+    R(a - 1, 3.74, b + 1, 4.3, 'roof');
+    R(a - 1, 3.64, b + 1, 3.74, 'frame');
+    R(a - 1, 1.28, b + 1, 2.14, 'stripe');
+    R(a - 1, 0.8, b + 1, 1.24, 'skirt');
+    const DW = 1.3, doors = [a + 6.2, b - 6.2], win = (x0, x1, i, h0 = 2.26, h1 = 3.36) => { R(x0 - 0.06, h0 - 0.06, x1 + 0.06, h1 + 0.06, 'frame', { rr: 0.1 }); R(x0, h0, x1, h1, 'win', { lit: 1, rr: 0.08, i }); };
+    let wi = 0;
+    [[a, 1], [b, -1]].forEach(([E, sg]) => {
+      const X = d => E + sg * d;
+      R(X(0.75), 2.62, X(1.35), 3.3, 'wc', { lit: 1 }); // okno toalety (matowe)
+      [2.35, 4.0].forEach(d => win(X(d), X(d + 1.25), wi++));
+    });
+    const s0 = doors[0] + DW / 2 + 0.55, s1 = doors[1] - DW / 2 - 0.55, n = Math.max(1, Math.round((s1 - s0 + 0.5) / 1.78)), pitch = (s1 - s0) / n;
+    for (let k = 0; k < n; k++) win(s0 + k * pitch + 0.25, s0 + (k + 1) * pitch - 0.25, wi++);
+    doors.forEach(d => {
+      R(d - DW / 2, 0.98, d + DW / 2, 3.42, 'door', { stroke: 1 });
+      R(d - DW / 2 + 0.12, 2.15, d - 0.07, 3.22, 'glass', { lit: 1 });
+      R(d + 0.07, 2.15, d + DW / 2 - 0.12, 3.22, 'glass', { lit: 1 });
+    });
+    return { P, doors };
+  }
   /* napisy i znaki na pudle (wg zdjęć): numer, !Pomorskie + gryf, logo POLREGIO, „2” klasa, tabliczka zakładu.
      side 1 = strona lewa: tekstura oglądana w lustrze, więc każdy znak rysowany odbity wokół własnego środka */
   function paintDeco(x, X, Y, sx, sy, L, nf, nr, nose, livery, deco, side) {
@@ -349,6 +375,22 @@
       m.fillStyle = '#1b2f6e'; m.font = `italic 600 ${Math.round(ph * 0.62)}px "Brush Script MT","Segoe Script","Segoe UI",cursive`; m.textAlign = 'left'; m.textBaseline = 'alphabetic'; m.fillText('Pomorskie', bw * 1.9, ph * 0.78, pw - bw * 2);
     };
     const plate = (m, pw, ph) => { m.fillStyle = '#ffffff'; m.fillRect(0, 0, pw, ph); m.strokeStyle = '#9aa1a8'; m.lineWidth = 1; m.strokeRect(0.5, 0.5, pw - 1, ph - 1); m.fillStyle = '#3a4048'; m.font = `500 ${Math.round(ph * 0.5)}px ${FONT}`; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText('Pomorski Zakład w Gdyni', pw / 2, ph / 2, pw * 0.94); };
+    if (livery === 'w120') {
+      // wagon rowerowy: logo POLREGIO, piktogram roweru i „2” przy drzwiach, numer wagonu na pasie
+      const bike = (m, pw, ph) => {
+        m.fillStyle = '#1f5fbf'; m.fillRect(0, 0, pw, ph); m.strokeStyle = '#ffffff'; m.lineWidth = Math.max(1, pw * 0.07); m.lineCap = 'round'; m.lineJoin = 'round';
+        const r = pw * 0.17, y = ph * 0.64; m.beginPath(); m.arc(pw * 0.27, y, r, 0, 7); m.stroke(); m.beginPath(); m.arc(pw * 0.73, y, r, 0, 7); m.stroke();
+        m.beginPath(); m.moveTo(pw * 0.27, y); m.lineTo(pw * 0.45, ph * 0.38); m.lineTo(pw * 0.66, ph * 0.38); m.lineTo(pw * 0.73, y); m.moveTo(pw * 0.45, ph * 0.38); m.lineTo(pw * 0.52, y); m.lineTo(pw * 0.66, ph * 0.38); m.moveTo(pw * 0.4, ph * 0.28); m.lineTo(pw * 0.52, ph * 0.28); m.stroke();
+      };
+      (deco.doors || []).forEach((dx, i) => {
+        const o = dx < 0 ? 1 : -1; // w stronę środka wagonu
+        decal(dx + o * 1.25, 1.72, 0.5, 0.5, bike);
+        decal(dx - o * 1.05, 1.72, 0.3, 0.42, text('2', 0.95, 800, '#ffffff'));
+        decal(dx + o * 2.6, 1.7, 1.0, 0.64, prLogo('#ffffff', '#ffffff'));
+      });
+      if (deco.number) decal(0, 1.05, 2.4, 0.18, text(deco.number + ' · rowerowy', 0.9, 700, '#ffffff'));
+      return;
+    }
     const ends = [];
     if (nf) ends.push([b, -1]);
     if (nr) ends.push([a, 1]);
@@ -409,12 +451,12 @@
     FILL.stripe = FILL.red; FILL.mask = FILL.red;
     const LVX = LIVS[livery];
     if (LVX) {
-      const span = { body: [0.8, 4.3], red: [0.8, 3.8], band: [2.2, 3.22], door: [0.98, 3.32], skirt: [0.8, 1.3], stripe: [1.32, 1.72], mask: [1.3, 2.6] };
+      const span = { body: [0.8, 4.3], red: [0.8, 3.8], band: [2.2, 3.22], door: [0.98, 3.32], skirt: [0.8, 1.3], stripe: livery === 'w120' ? [1.28, 2.14] : [1.32, 1.72], mask: [1.3, 2.6] };
       for (const f in LVX) FILL[f] = typeof LVX[f] === 'string' ? LVX[f] : grad(span[f][0], span[f][1], LVX[f]);
     }
     xe.fillStyle = '#000';
     xe.fillRect(0, 0, W, Hh);
-    const lv = G._livery(L, nf, nr, nose);
+    const lv = nose === 'coach' ? coachLivery(L) : G._livery(L, nf, nr, nose);
     lv.P.forEach(q => {
       x.fillStyle = FILL[q.f] || '#f00';
       if (q.t === 'r') {
@@ -422,7 +464,7 @@
         else x.fillRect(X(q.x0), Y(q.h1), (q.x1 - q.x0) * sx, (q.h1 - q.h0) * sy);
         if (q.stroke) { x.strokeStyle = '#88929c'; x.lineWidth = 1.2; x.strokeRect(X(q.x0), Y(q.h1), (q.x1 - q.x0) * sx, (q.h1 - q.h0) * sy); x.beginPath(); x.moveTo(X((q.x0 + q.x1) / 2), Y(q.h1)); x.lineTo(X((q.x0 + q.x1) / 2), Y(q.h0)); x.stroke(); }
         if (q.lit) {
-          xe.fillStyle = q.f === 'win' ? (hash(q.i || 0, Math.round(L * 10)) > 0.12 ? '#ffd58a' : '#3a2e1a') : '#ffd58a';
+          xe.fillStyle = q.f === 'win' ? (hash(q.i || 0, Math.round(L * 10)) > 0.12 ? '#ffd58a' : '#3a2e1a') : q.f === 'wc' ? '#8a7a5a' : '#ffd58a';
           xe.fillRect(X(q.x0), Y(q.h1), (q.x1 - q.x0) * sx, (q.h1 - q.h0) * sy);
         }
       } else if (q.t === 'p') {
@@ -456,10 +498,38 @@
   const DOOR_MAT = new T.MeshBasicMaterial({ color: 0xffc94a, toneMapped: false, transparent: true, opacity: 0.95 });
   const HEADL_GEO = new T.BoxGeometry(0.1, 0.2, 0.34), HEADL_MAT = new T.MeshBasicMaterial({ color: 0xfffbe8, toneMapped: false }), TAILL_MAT = new T.MeshBasicMaterial({ color: 0xff2a2a, toneMapped: false });
   const unitCache = {};
+  /* wagon rowerowy 120A (bez napędu, 24,5 m): łukowy dach, harmonijki przejść, zderzaki, dwa wózki; bez kabin i świateł czołowych */
+  function coachModel(key, s, livery, number) {
+    const L = s.len, a = -L / 2, b = L / 2, parts = [], doorP = [];
+    [b - 3.45, a + 3.45].forEach(bx => {
+      parts.push([BOX, '#2b3138', M(bx, 0.62, 0, 0, 0, 0, 2.9, 0.42, 2.1)]);
+      parts.push([BOX, '#4a525c', M(bx, 0.84, 0, 0, 0, 0, 1.0, 0.26, 2.3)]);
+      [-1.25, 1.25].forEach(o => [-0.72, 0.72].forEach(z => parts.push([CYL, '#30353b', M(bx + o, 0.46, z, Math.PI / 2, 0, 0, 0.46, 0.12, 0.46)])));
+      [-1, 1].forEach(z => parts.push([CYL6, '#7a3b1e', M(bx, 0.95, z * 0.98, 0, 0, 0, 0.14, 0.35, 0.14)])); // sprężyny usprężynowania
+    });
+    parts.push([BOX, '#2a2f35', M(0, 1.0, 0, 0, 0, 0, L * 0.5, 0.45, 2.2)]); // zbiorniki i skrzynie pod pudłem
+    parts.push([BOX, '#3a4048', M(0, 0.86, 0, 0, 0, 0, L - 1.2, 0.16, 2.5)]); // ostojnica
+    parts.push([CYL, '#9ba2a9', M(0, ROOF - 0.02, 0, 0, 0, Math.PI / 2, 0.24, L - 0.5, WID / 2 - 0.04)]); // łukowy dach
+    for (let k = -3; k <= 3; k++) parts.push([BOX, '#7d858d', M(k * 3.2, ROOF + 0.22, 0, 0, 0, 0, 0.7, 0.12, 0.5)]); // wywietrzniki
+    [[b, 1], [a, -1]].forEach(([E, sg]) => {
+      parts.push([BOX, '#1c2024', M(E + sg * 0.14, 2.45, 0, 0, 0, 0, 0.3, 2.7, 1.55)]); // harmonijka przejścia
+      parts.push([BOX, '#30363d', M(E + sg * 0.04, 1.22, 0, 0, 0, 0, 0.12, 0.5, 2.6)]); // czołownica
+      [-0.88, 0.88].forEach(z => { parts.push([CYL, '#2b3138', M(E + sg * 0.28, 1.15, z, 0, 0, Math.PI / 2, 0.11, 0.5, 0.11)]); parts.push([CYL, '#3a4048', M(E + sg * 0.55, 1.15, z, 0, 0, Math.PI / 2, 0.2, 0.06, 0.2)]); }); // zderzaki
+      parts.push([BOX, '#2b3138', M(E + sg * 0.3, 1.15, 0, 0, 0, 0, 0.45, 0.22, 0.32)]); // sprzęg śrubowy
+    });
+    const mat = bodyMat(L, false, false, 'coach', livery || 'w120', { key: number || '', number: number || '' });
+    mat.userData.doors.forEach(dx => [-1, 1].forEach(sd => {
+      doorP.push([BOX, '#ffffff', M(dx, 2.15, sd * (WID / 2 + 0.03), 0, 0, 0, 1.35, 2.4, 0.04)]);
+      doorP.push([BOX, '#ffffff', M(dx, 0.62, sd * (WID / 2 + 0.25), 0, 0, 0, 1.3, 0.05, 0.5)]);
+    }));
+    const car = { nums: [], number, cabF: null, cabR: null, L, geo: bodyGeo(L, false, false, 'coach'), mat, under: merge(parts), lights: merge([]), doors: merge(doorP) };
+    return { key, s, cars: [car], J: 0.6, len: L };
+  }
   function unitModel(key, livery, number) {
     const ck = key + '|' + (livery || '') + '|' + (number || '');
     if (unitCache[ck]) return unitCache[ck];
     const s = G.SERIES[key] || G.SERIES.GEN;
+    if (s.coach) return (unitCache[ck] = coachModel(key, s, livery, number));
     const N = G.NOSE[s.nose] || G.NOSE.pesa;
     const nb = s.bodies, J = 0.6, L = (s.len - J * (nb - 1)) / nb;
     const cars = [];

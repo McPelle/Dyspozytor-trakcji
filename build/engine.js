@@ -190,8 +190,11 @@ const MECH = {
     if (cyc.km) {
       let used;
       if (typ === 'P2' && f.p2Nast != null && f.lic != null && !(last && last.d > (f.p2Data || ''))) { const cnow = MECH.counter(id, at); used = cyc.km - (f.p2Nast - cnow); }
-      else if (last) { used = (last.km != null && f.lic != null ? (MECH.counter(id, at) - last.km) : MECH.kmBetween(id, last.d, at)); }
-      if (typ === 'P1' && S.kmpk && S.kmpk[id]) { const C = S.kmpk[id]; const cd = Object.keys(C).filter(d => d <= at && (!last || d > last.d)).sort().pop(); if (cd != null && isFinite(+C[cd])) used = +C[cd] + MECH.kmBetween(id, cd, at); } // korekta ręczna „km od PK” (arkusz KM PO PK)
+      else if (last) { used = (last.km != null && f.lic != null ? (MECH.counter(id, at) - last.km) : MECH.kmBetween(id, last.d, at));
+        /* zabezpieczenie km od P1: P1 z ewidencji (data X + licznik) = przegląd przed wyjazdem w dniu X – km dnia X się liczą;
+           wynik z liczników ujemny / mniejszy niż km z kursów od P1 → km z kursów (para jadąca razem dostaje te same km) */
+        if (typ === 'P1' && !last.man) { const kc = MECH.kmBetween(id, addDays(last.d, -1), at); if (!(used >= kc)) used = kc; } }
+      if (typ === 'P1' && S.kmpk && S.kmpk[id]) { const C = S.kmpk[id]; const cd = Object.keys(C).filter(d => d <= at && (!last || d > last.d || (!last.man && d === last.d))).sort().pop(); if (cd != null && isFinite(+C[cd])) used = +C[cd] + MECH.kmBetween(id, cd, at); } // korekta ręczna „km od PK” (arkusz KM PO PK)
       if (used != null) {
         const lim = cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100));
         res.kmLeft = Math.round(cyc.km - used); res.kmLim = Math.round(lim - used);

@@ -609,8 +609,8 @@ function crewAt(vid, date, time) {
 }
 /* służba do tankowania: z bieżącej Pracy wg pojazdu (komórki dni) i/lub maszynisty, w dniu i najbliżej godziny */
 /* tankowanie: tylko pojazdy spalinowe (szynobusy SA) i hybrydy 36WEhb – EZT nie tankują */
-const isFuelVeh = id => /^(SA\d|36WEhb)/i.test(String(id || ''));
-const isElecVeh = x => /(EN\d{2}|ED\d{2}|\d{2}WE(?!HB))/i.test(String(x || '').toUpperCase());
+const isFuelVeh = id => /^(SA\d|36WEhb)/i.test(String(id || '')) || (typeof vehTypX === 'function' && /^(SZT|HYB)$/.test(vehTypX(id))); /* + nowe serie spalinowe / hybrydowe dodane z typem */
+const isElecVeh = x => /(EN\d{2}|ED\d{2}|\d{2}WE(?!HB))/i.test(String(x || '').toUpperCase()) || (typeof vehTypX === 'function' && vehTypX(x) === 'EZT'); /* + nowe serie EZT dodane z typem */
 function fuelVehIds(v) {
   const U = fleetUsage(); const out = [];
   for (const t of vehTokens(v)) {
@@ -656,6 +656,7 @@ function fuelStruct(label, fn) {
 // kolejność wierszy PALIWA: wg dnia, a w dniu – kolejność wpisywania (wiersz nie skacze przy wpisie godziny/dyspozytora); stare wpisy bez numeru – wg godziny
 function fuelCmp(a, b) { const d = String(a.date || '').localeCompare(String(b.date || '')); if (d) return d; const ao = a.o != null, bo = b.o != null; if (ao && bo) return a.o - b.o; if (ao !== bo) return ao ? 1 : -1; return String(a.time || '').localeCompare(String(b.time || '')); }
 // w obrębie doby: wiersze z godziną ułożone wg godziny (00:00→23:59), wiersze bez godziny stoją na swoim miejscu (kolejność wpisywania)
+// Paliwo: dni po kolei; w dniu kolejność wpisywania, ale wiersze z godziną ustawiają się wg godziny (wcześniejsza wyżej) – wiersze bez godziny stoją na swoim miejscu
 function fuelDayOrder(L) { const tm = f => { const x = String(f.time || '').match(/^(\d{1,2})[:.]?(\d{2})$/); return x ? (+x[1]) * 60 + (+x[2]) : null; }; const out = []; let i = 0; while (i < L.length) { let j = i; while (j < L.length && L[j].date === L[i].date) j++; const day = L.slice(i, j); const timed = day.filter(f => tm(f) != null).sort((a, b) => tm(a) - tm(b) || (a.o || 0) - (b.o || 0)); let k = 0; for (const f of day) out.push(tm(f) != null ? timed[k++] : f); i = j; } return out; }
 function fuelNextO() { let mx = 0; for (const f of S.fuel) if (f.o > mx) mx = f.o; return Math.max(mx + 1, Date.now() % 1e12 / 1e3 | 0); }
 function fuelOrdFix() { const L = S.fuel.filter(f => f && f.o == null); if (!L.length) return; L.sort((a, b) => (String(a.date) + String(a.time || '')).localeCompare(String(b.date) + String(b.time || ''))); L.forEach((f, i) => { f.o = i + 1; }); }
@@ -1210,7 +1211,7 @@ function sytuRows(day) {
   const D = (day && S.sytu[day]) || {};
   const key = (day || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y') + '|' + JSON.stringify([D._x, D._hn, D._lbl, D._hid]); if (_syRC && _syRK === key) return _syRC;
   const out = []; let lp = 0, g = -1;
-  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day)) && !hid.has(f.id) && !isCoachVeh(f)); /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
+  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && sytuGrp(f) === 2) && !(day && f.od && day < f.od) && !hid.has(f.id) && !isCoachVeh(f)); /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
   const ids = new Set(own.map(f => f.id)); const xs = syDayX(day).filter(id => !ids.has(id)).map(id => ({ id, _x: 1 }));
   for (const f of sytuFleet(own.concat(xs))) { const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: syLblOf(D, String(gg), SY_GRP_LBL[gg]), grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg, ...(f._x ? { x: 1 } : {}) }); }
   for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: syLblOf(D, 'H' + hz, `${hz} RZUT – HALA`), grp: 'H' + hz }); for (let n = 1; n <= syHalaN(day, hz); n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
@@ -1222,7 +1223,7 @@ function lkRows(d) {
   const key = (d || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('l') + '|' + JSON.stringify([LD._lbl || null, LD._x || null, LD._hid || null]); if (_lkRC && _lkRK === key) return _lkRC;
   const out = []; let lp = 0, g0 = -1;
   const lkCH = id => !!d && (MECH.isCH(id, d) || MECH.avail(id, d) === 'CH'); /* lokalizacja jak w kolumnie „Lokalizacja” w PK+PH */
-  const hid = syDayHid(LD); const own = S.fleet.filter(f => !lkCH(f.id) && !hid.has(f.id) && !isCoachVeh(f)); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !(S.fleet.some(f => f.id === id) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
+  const hid = syDayHid(LD); const own = S.fleet.filter(f => !(lkCH(f.id) && sytuGrp(f) === 2) && !(d && f.od && addDays(d, -1) < f.od) && !hid.has(f.id) && !isCoachVeh(f)); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !(S.fleet.some(f => f.id === id && sytuGrp(f) === 2) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
   for (const f of sytuFleet(own.concat(xs))) { const g = sytuGrp(f); if (g !== g0) { g0 = g; lp = 0; out.push({ id: g === 2 ? 'L:SZYNOBUSY' : 'L:G' + g, lbl: syLblOf(LD, String(g), SY_GRP_LBL[g]), grp: g }); } out.push({ id: f.id, f, lp: ++lp, grp: g, ...(f._x ? { x: 1 } : {}) }); }
   _lkRK = key; return (_lkRC = syCollFilter('l', out));
 }
@@ -1329,7 +1330,7 @@ function sytuGet(day, r, k) {
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
   if (v && !(o._s && o._s[k])) return v; /* wpis ręczny ma pierwszeństwo */
   const a = sytuAuto(day, r.id); if (a && a[k]) return a[k];
-  if (a && k === 'pr' && /^\d{3,6}(\s*\/\s*\d+)?(\s*[-–,]\s*\d{3,6}(\s*\/\s*\d+)?)*$/.test(String(v).trim())) return ''; /* pojazd w Pracy, ale bez pociągu nazajutrz */
+  if (a && !a._loc && k === 'pr' && /^\d{3,6}(\s*\/\s*\d+)?(\s*[-–,]\s*\d{3,6}(\s*\/\s*\d+)?)*$/.test(String(v).trim())) return ''; /* pojazd w Pracy, ale bez pociągu nazajutrz */
   return v;
 }
 /* skąd jest wartość: 'auto' (z Pracy), 'man' (wpis ręczny), '' */
@@ -1342,7 +1343,7 @@ let _syAU = null, _syAC = new Map();
    praca = pierwszy pociąg pojazdu w dniu d+1; bez kursów w d – położenie = stacja startu w d+1 */
 function sytuAuto(day, id) {
   const U = fleetUsage(); if (U !== _syAU) { _syAU = U; _syAC = new Map(); }
-  const ck = day + '|' + id; if (_syAC.has(ck)) return _syAC.get(ck);
+  const Dm0 = S.sytu && S.sytu[day] && S.sytu[day][id]; const ck = day + '|' + id + '|' + (Dm0 && Dm0.pol && !(Dm0._s && Dm0._s.pol) ? Dm0.pol : ''); if (_syAC.has(ck)) return _syAC.get(ck); /* położenie wpisane ręcznie zmienia numer wyjazdowy */
   const o = U.get(id) || {}; const srt = L => (L || []).filter(x => x.r && !x.r.strike).slice().sort((a, b) => syMin(a.r.odj) - syMin(b.r.odj));
   const A = srt((o[day] || {}).rows), B = srt((o[addDays(day, 1)] || {}).rows); let res = null;
   if (A.length || B.length) {
@@ -1350,7 +1351,7 @@ function sytuAuto(day, id) {
     if (A.length) { const l = A[A.length - 1].r; res.pol = sytuSt(l.do); res.src.push(`${plDate(day)}: ostatni kurs ${l.nr || ''} → ${l.do || ''} (obieg ${A[A.length - 1].ob.id})`); }
     if (B.length) { const tr = B.find(x => x.r.nr && /^R/i.test(x.r.rodz || '')) || B.find(x => x.r.nr && !/MAN|^P/i.test(x.r.rodz || '')) || B.find(x => x.r.nr) || B[0]; res.pr = String(tr.r.nr || ''); { const i = B.indexOf(tr), dep = t => /post/i.test(t || '') ? 'GP' : /cis/i.test(t || '') ? 'CIS' : '';
         const cand = B.slice(0, i).filter(x => x.r.nr && /^P/i.test(x.r.rodz || '') && dep(x.r.od) && normNr(x.r.nr) && normNr(x.r.nr) !== normNr(tr.r.nr));
-        const Dm = S.sytu && S.sytu[day] && S.sytu[day][id], man = Dm && Dm._c && Dm._c.pol ? Dm.pol : '', pos = man || (A.length ? A[A.length - 1].r.do : '');
+        const Dm = S.sytu && S.sytu[day] && S.sytu[day][id], man = Dm && Dm.pol && !(Dm._s && Dm._s.pol) ? Dm.pol : '', pos = man || (A.length && !(typeof syZjAmb === 'function' && syZjAmb(A)) ? A[A.length - 1].r.do : ''); /* wpis ręczny położenia; zjazd do GP albo Cisowej (oba kursy z pojazdem) – nieznane */
         let wy = null; if (cand.length) { if (pos) wy = cand.filter(x => dep(x.r.od) === dep(pos)).pop() || null; else if (new Set(cand.map(x => dep(x.r.od))).size === 1) wy = cand[cand.length - 1]; else res.src.push('wyjazd z GP albo z Cisowej – wpisz położenie, a program dobierze numer wyjazdowy'); }
         if (wy && res.pr) res.pr = `${wy.r.nr} - ${res.pr}`; } /* wyjazd z GP / Cisowej: numer wyjazdowy - numer handlowy */ if (!A.length) res.pol = sytuSt(B[0].r.od); res.src.push(`${plDate(addDays(day, 1))}: pierwszy pociąg ${tr.r.nr || ''} ${tr.r.od || ''} ${tr.r.odj || ''} (obieg ${tr.ob.id})`); }
   }
@@ -1420,7 +1421,7 @@ function pkClrV(m, id, key) { const C = (S.settings.pkClr || {})[m]; return C &&
 function pkClr(m, id, date, on, val) { const A = S.settings.pkClr = S.settings.pkClr || {}; const C = A[m] = A[m] || {}; if (on) { C[id] = C[id] || {}; C[id][date] = val ?? 1; } else if (C[id]) { delete C[id][date]; if (!Object.keys(C[id]).length) delete C[id]; } if (!Object.keys(C).length) delete A[m]; }
 /* Położenie w LICZNIKACH = położenie z Sytuacji taborowej z tej samej nocy (np. Sytuacja 31/01 → Liczniki 31.12-01.01), tylko pojazdy w Gdyni (bez Chojnic).
    Wpis ręczny w Licznikach ma pierwszeństwo; zmiana w Sytuacji od razu widać w Licznikach. Działa w każdym miesiącu, bez końca. */
-function lkSyPol(d, r) { if (!r || r.lbl) return ''; const sd = (S.lk[d] && S.lk[d].od) || addDays(d, -1); if (!S.sytu || !S.sytu[sd] || syIsSample(sd)) return ''; if (syAv(r, d) === 'CH' || syAv(r, sd) === 'CH') return ''; const v = sytuGet(sd, r, 'pol'); return /^CHOJNICE$/i.test(String(v).trim()) ? '' : v; }
+function lkSyPol(d, r) { if (!r || r.lbl) return ''; const sd = (S.lk[d] && S.lk[d].od) || addDays(d, -1); if (!S.sytu || !S.sytu[sd] || syIsSample(sd)) return ''; const sa = sytuGrp(r) === 2; if (sa && (syAv(r, d) === 'CH' || syAv(r, sd) === 'CH')) return ''; const v = sytuGet(sd, r, 'pol'); return sa && /^CHOJNICE$/i.test(String(v).trim()) ? '' : v; } /* EZT i hybrydy – zawsze w Licznikach, także z położeniem Chojnice */
 function lkVal(d, r, k) { const v = lkGet(d, r, k); if (v || k !== 'pol' || lkIsClr(d, r, k)) return v; return lkSyPol(d, r); }
 function lkGet(d, r, k) { const L = S.lk[d]; const o = L && L.rows && L.rows[r.id]; return (o && o[k]) || ''; }
 function lkIsClr(d, r, k) { const L = S.lk[d]; const o = r && !r.lbl && L && L.rows && L.rows[r.id]; return !!(o && o._c && o._c[k]); }
@@ -2730,6 +2731,18 @@ function renderParSheet(m) {
    Wydruk / PDF / Excel tymi samymi mechanizmami co Sytuacja (ssPrintSnapshot, PDF ze stron A4, ExcelJS);
    PRZEKROCZENIE GODZIN – A4 poziomo; TAŚMY – formularz jak w PDF, 1, 4 albo 6 sztuk na kartce A4.
    ===================================================================== */
+
+/* WSPÓLNY MECHANIZM KOLEJNOŚCI WPISÓW (Paliwo, Przekroczenie godzin, Taśmy, Parametry EZT i każda przyszła tabela z datą/godziną):
+   wiersze stoją w kolejności wpisywania; wiersze z datą układają się dzień po dniu (wpis z datą 13 trafia do 13),
+   a w dniu wiersze z godziną wg godziny w dobie (00:00→23:59) – wiersze bez godziny i bez daty zostają na swoim miejscu. */
+function recDateKey(v) { const t = String(v == null ? '' : v).trim(); let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${String(m[2]).padStart(2, '0')}-${String(m[3]).padStart(2, '0')}`; m = t.match(/^(\d{1,2})[.\-/](\d{1,2})(?:[.\-/](\d{2,4}))?\.?$/); if (!m) return null; let y = m[3] ? +m[3] : +todayIso().slice(0, 4); if (y < 100) y += 2000; const mo = +m[2], d = +m[1]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return null; return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+function recTimeMin(v) { const x = String(v == null ? '' : v).trim().match(/^(\d{1,2})[:.]?(\d{2})$/); if (!x) return null; const h = +x[1], mi = +x[2]; return h < 24 && mi < 60 ? h * 60 + mi : null; }
+function recOrder(L, dOf, tOf) {
+  const pos = [], dated = []; L.forEach((r, i) => { const d = dOf(r); if (d) { pos.push(i); dated.push({ r, d, i }); } });
+  dated.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.i - b.i);
+  const out = []; let i = 0; while (i < dated.length) { let j = i; while (j < dated.length && dated[j].d === dated[i].d) j++; const day = dated.slice(i, j); const tm = x => tOf ? recTimeMin(tOf(x.r)) : null; const timed = day.filter(x => tm(x) != null).sort((a, b) => tm(a) - tm(b) || a.i - b.i); let k = 0; for (const x of day) out.push(tm(x) != null ? timed[k++] : x); i = j; }
+  const R = L.slice(); pos.forEach((p, n) => { R[p] = out[n].r; }); return R;
+}
 const XT_EZT_SEED = [['EN57', 1112], ['EN57', 1128], ['EN57', 1184], ['EN57AL', 1324], ['EN57AP', 1435], ['EN57AL', 1464], ['EN57AP', 1507], ['EN57AL', 1531], ['EN57AL', 1550], ['EN57AP', 1603], ['EN57AP', 1618], ['EN57AL', 1786],
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ['EN90', n]), ...[17, 18, 19, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37].map(n => ['31Webb', n]), ...[5, 6, 7, 8].map(n => ['36WEhb', n])];
 const XT = {
@@ -2804,7 +2817,7 @@ function xtRender(key) {
       if (r._new) return { text: c === c0 ? '+' : '', raw: '', cls: 'muted' };
       return { text: r[c.k] ?? '' };
     },
-    setVal: (r, c, v) => { if (c.ro) return; r[c.k] = String(v ?? '').replace(/[ \t]+/g, ' ').trim(); },
+    setVal: (r, c, v) => { if (c.ro) return; r[c.k] = String(v ?? '').replace(/[ \t]+/g, ' ').trim(); if (c.k === 'data' || c.k === 'godz') { const L = xtList(k); const R = recOrder(L, x => recDateKey(x.data), x => x.godz); if (R.some((x, i) => x !== L[i])) { L.length = 0; L.push(...R); } } },
     newRow: () => { const r = xtBlank(k); xtList(k).push(r); return r; },
     resolve: r => (r && r.id && xtList(k).find(x => x.id === r.id)) || r,
     dropRow: r => { S[d.st] = xtList(k).filter(x => x !== r && x.id !== r.id); },

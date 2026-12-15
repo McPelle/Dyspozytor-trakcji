@@ -34,18 +34,19 @@
     SA137: { nose: 'newag', model: 'Newag 221M', len: 43, vmax: 120, traction: 'diesel', seats: 118, type: 'SZT', maker: 'Newag', art: 1 },
     SA138: { nose: 'pesa', model: 'Pesa 219M', len: 59, vmax: 120, traction: 'diesel', seats: 160, type: 'SZT', maker: 'Pesa', art: 1 },
     SA139: { nose: 'link', model: 'Pesa Link 222M', len: 44, vmax: 120, traction: 'diesel', seats: 118, type: 'SZT', maker: 'Pesa', alias: 'Link' },
+    '120A': { nose: 'coach', model: 'Wagon rowerowy 120A (bez napędu)', len: 24.5, vmax: 120, traction: 'none', type: 'wagon', maker: 'HCP Poznań', coach: 1 },
     SN83: { nose: 'old', model: 'Fiat/Alstom 2-cz.', len: 43.5, vmax: 100, traction: 'diesel', seats: 120, type: 'SZT', maker: 'Fiat/Alstom' },
     GEN: { nose: 'pesa', model: '—', len: 43, vmax: 120, traction: 'diesel', seats: 120, type: 'SZT', maker: '—', generic: 1 }
   };
-  { const LVM = { EN57: 'pr', EN71: 'pr', EN57ALd: 'pr2', SA137: 'pr2', EN57AL: 'pom', EN57AP: 'pom', EN90: 'pom', '31WEbb': 'pom', '36WEhb': 'pom', SA133: 'pom', SA136: 'pom', SA138: 'pom' }; for (const k in LVM) if (S[k]) S[k].livery = LVM[k]; }
+  { const LVM = { EN57: 'pr', EN71: 'pr', EN57ALd: 'pr2', SA137: 'pr2', EN57AL: 'pom', EN57AP: 'pom', EN90: 'pom', '31WEbb': 'pom', '36WEhb': 'pom', SA133: 'pom', SA136: 'pom', SA138: 'pom', '120A': 'w120' }; for (const k in LVM) if (S[k]) S[k].livery = LVM[k]; }
   for (const k in S) {
     const s = S[k];
     s.key = k;
     s.name = k === 'GEN' ? 'Pojazd' : k + (s.alias ? ' ' + s.alias : '');
     s.bodies = Math.max(1, Math.round(s.len / 22));
-    s.tractionName = T[s.traction];
-    s.pantograph = s.traction !== 'diesel';
-    s.diesel = s.traction !== 'elec';
+    s.tractionName = T[s.traction] || 'bez napędu';
+    s.pantograph = s.traction === 'elec' || s.traction === 'hybrid';
+    s.diesel = s.traction === 'diesel' || s.traction === 'hybrid';
   }
   GFX.SERIES = S;
   const KEYS = Object.keys(S).filter(k => k !== 'GEN').sort((a, b) => b.length - a.length);
@@ -162,9 +163,10 @@
     'SA136-007': 'pr2', 'SA136-008': 'pr2', 'SA136-009': 'pr2',
     'SA137-006': 'pr2', 'SA137-007': 'pr2', 'SA137-009': 'pr2',
     'SA138-005': 'pr2',
+    'SA133-004': 'pr2', 'SA133-005': 'pr2',
     'EN57-1185': 'prO', 'EN57-1280': 'prO', 'EN57-1482': 'prO'
   };
-  const SER_LIV = { EN57: 'prR', EN71: 'prR', EN57AL: 'pom', EN57ALd: 'pom', EN57AP: 'pom', EN90: 'imp', '36WEhb': 'imp', SA133: 'pom', SA136: 'pom', SA137: 'pom', SA138: 'pom', '31WEbb': 'imp' };
+  const SER_LIV = { EN57: 'prR', EN71: 'prR', EN57AL: 'pom', EN57ALd: 'pom', EN57AP: 'pom', EN90: 'imp', '36WEhb': 'imp', SA133: 'pom', SA136: 'pom', SA137: 'pom', SA138: 'pom', '31WEbb': 'imp', '120A': 'w120' };
   GFX.liveryOf = (key, number) => UNIT_LIV[number] || SER_LIV[key] || (S[key] && S[key].livery) || '';
 
   const Y = { roof: 1.33, bot: 4.38, wheel: 4.98, rail: 5.42, H: 5.75, base: 5.33 };
@@ -208,7 +210,7 @@
       const bodies = [];
       for (let i = 0; i < nb; i++) {
         const x0 = p.x + i * (bl + J);
-        bodies.push({ x0, x1: x0 + bl, nf: i === 0, nr: i === nb - 1 });
+        bodies.push({ x0, x1: x0 + bl, nf: !s.coach && i === 0, nr: !s.coach && i === nb - 1 }); /* wagon 120A – bez kabin */
       }
       const bog = [];
       bodies.forEach((b, i) => {
