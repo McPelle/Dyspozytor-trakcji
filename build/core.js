@@ -149,8 +149,10 @@ function vehTokens(v) {
 }
 function vehTokens_(v) {
   if (!v) return [];
-  const s = String(v).toUpperCase().trim();
+  let s = String(v).toUpperCase().trim();
   if (s === 'X') return [];
+  // wagon rowerowy 120A między autobusami: „18+115-+19” = „18+115B+19” (nr wagonu z kreską = wagon B)
+  if (/-/.test(s)) s = s.replace(/(^|[+\s])(005|045|115|136|244|367|372|385)\s*-\s*(?=\+|$)/g, '$1$2B');
   // pełne numery; „SA136-016+017” = SA136-016 i SA136-017
   const re = /\b((?:SA|SN|EN)\d{2,3}[A-Z]{0,3}|3\dWE[A-Z]{1,3})-(\d{3,4})((?:\s*\+\s*\d{3,4}\b(?!-))*)/g; const full = []; let m;
   { const cut = s.search(/\s*-\s*(?=[A-ZĄĆĘŁŃÓŚŹŻ])(?!(?:SA|SN|EN)\d)/); const st = cut > 0 ? s.slice(0, cut) : s; if (st !== s && /\d/.test(st)) { const tk = vehTokens_(st); if (tk.length) return tk; } }
@@ -639,10 +641,21 @@ function depotKm(st, dep) { // km ze stacji do zajezdni (z planu), albo null
   if (typeof depotOf === 'function' && depotOf(st) === dep) return 0;
   // najczęstsza odległość w planie (pojedyncze nietypowe wpisy nie psują wyniku)
   const cnt = new Map(); for (const x of _depKm) if (x.dep === dep && sameSt(x.st, st)) { const k = Math.round(x.km * 10) / 10; cnt.set(k, (cnt.get(k) || 0) + 1); }
-  if (!cnt.size) return null; return [...cnt.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+  if (!cnt.size) return depotKmPath(st, dep); return [...cnt.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+}
+// brak bezpośredniego zjazdu w planie (np. Gdańsk Wrzeszcz, Pruszcz Gd., Osowa → GP / Cisowa): najkrótsza trasa po km kursów z planu
+let _depG = null;
+function depotKmPath(st, dep) {
+  const key = x => stWords(x).join(' ');
+  if (!_depG) { _depG = new Map(); const add = (a, b, km) => { if (!a || !b || a === b) return; if (!_depG.has(a)) _depG.set(a, new Map()); const m = _depG.get(a); if (!m.has(b) || m.get(b) > km) m.set(b, km); };
+    for (const q of S.prace || []) for (const ob of q.obiegi) for (const r of ob.rows) { const km = +r.km; if (!(km > 0) || km > 80) continue; const a = typeof depotOf === 'function' && depotOf(r.od) ? '@' + depotOf(r.od) : key(r.od), b = typeof depotOf === 'function' && depotOf(r.do) ? '@' + depotOf(r.do) : key(r.do); add(a, b, km); add(b, a, km); } }
+  let src = key(st); if (!_depG.has(src)) { src = [..._depG.keys()].find(k => k[0] !== '@' && sameSt(k, st)); if (!src) return null; }
+  const D = new Map([[src, 0]]), done = new Set();
+  for (;;) { let u = null, best = Infinity; for (const [k, v] of D) if (!done.has(k) && v < best) { best = v; u = k; } if (u == null || best > 120) return null; if (u === '@' + dep) return Math.round(best * 10) / 10; done.add(u);
+    for (const [v, w] of _depG.get(u) || []) { if (v[0] === '@' && v !== '@' + dep) continue; const nd = best + w; if (!D.has(v) || D.get(v) > nd) D.set(v, nd); } }
 }
 let _swapCache = new Map();
-afterChangeHooks.push(() => { _swapCache = new Map(); _depKm = null; });
+afterChangeHooks.push(() => { _swapCache = new Map(); _depKm = null; _depG = null; });
 function daySwaps(p, d) {
   const key = p.id + '|' + d; if (_swapCache.has(key)) return _swapCache.get(key);
   const out = []; const def = (S.settings && S.settings.swapDepot) || 'gp';
@@ -676,6 +689,16 @@ function daySwaps(p, d) {
         let km = depotKm(b.r.od, dj), est = false; if (km == null) { km = SWAP_DEF[dj]; est = true; }
         out.push({ kind: 'wy', t, ob, r: b.r, st: b.r.od, dep: dj, km, est });
       }
+    }
+  }
+  // koniec dnia: ostatni kurs z pojazdami kończy się np. w Gdańsku Wrzeszczu / Pruszczu / Osowie / Gdyni Gł., a w komórce dopisano GP albo CIS → dojazd do zajezdni
+  for (const [ob, L] of perOb) {
+    const F = L.filter(x => x.t.length); if (!F.length) continue;
+    const a = F[F.length - 1], da = swapDepotOf(a.v);
+    if (da && !isDep(a.r.do)) for (const t of a.t) {
+      if (contAfter(t, a) || out.some(o => o.kind === 'zj' && o.t === t && o.r === a.r)) continue;
+      let km = depotKm(a.r.do, da), est = false; if (km == null) { km = SWAP_DEF[da]; est = true; }
+      out.push({ kind: 'zj', t, ob, r: a.r, st: a.r.do, dep: da, km, est, end: 1 });
     }
   }
   _swapCache.set(key, out); return out;
@@ -815,7 +838,6 @@ function vehicleUsage(p) {
         (u.days[d] = u.days[d] || new Set()).add(ob.id);
         u.km += (+r.km || 0);
         if (/P1/i.test(r.prz_k)) u.p1[d] = true;
-        if (hasTag(v, 'PK+PM') || hasTag(v, 'PK')) u.p1[d] = true;
       }
     }
   }

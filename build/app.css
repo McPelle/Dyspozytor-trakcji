@@ -102,6 +102,8 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:12.5px;table-layo
 .ac div.on{background:#e3f0ff}
 /* context menu */
 .ctx{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:4px;min-width:250px}
+/* długie menu mieści się zawsze na ekranie – przewijane kółkiem myszy */
+.ctx{max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain}.ctx .ctxmini{position:sticky;top:-4px;z-index:1}
 .ctx .it{display:flex;justify-content:space-between;gap:20px;padding:6px 10px;border-radius:5px;cursor:pointer}
 .ctx .it:hover,.ctx .it.on{background:#e8f1fc}
 .ctx .it.dis{opacity:.45;pointer-events:none}
@@ -358,3 +360,14 @@ td.xf-show{font-family:Consolas,'Courier New',monospace!important;color:#1f4e8c!
 /* PK+PH – prognoza wg dni cyklu (EZT) */
 .grid.ss td .pknx{display:inline-block;border:1.5px dashed #0d3c8c;color:#0d3c8c;border-radius:4px;padding:0 3px;font-weight:800}
 .grid.ss td .pknx.late{border-color:#d4001a;color:#fff;background:#d4001a}
+/* PK+PH: zwijana sekcja wagonów rowerowych 120A */
+.grid.ss tbody tr.pk120l td{background:#e3f1e6!important;background-color:#e3f1e6!important;border-top:3px solid #2f6b3c!important;border-bottom:2px solid #2f6b3c!important}
+.grid.ss tbody tr.pkr.pk120l td.pk120c.fz{background:#e3f1e6!important;background-color:#e3f1e6!important}
+.grid.ss tbody tr.pk120l td.pk120c{overflow:visible!important;white-space:nowrap!important;text-align:left!important;z-index:12!important}
+td.pk120c .pk120tg{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:8px;border:1px solid #6d8f74;border-radius:5px;background:#fff;color:#1d3e24;font:700 13px/1 Arial,sans-serif;cursor:pointer;vertical-align:middle;padding:0}
+td.pk120c .pk120tg:hover{background:#2f6b3c;color:#fff}
+td.pk120c .pk120t{font-weight:900;letter-spacing:.6px;color:#1d3e24}
+td.pk120c .pk120n{margin-left:12px;font-size:.8em;color:#4b6b52}
+td.pk120c .pk120dat{margin-left:12px;vertical-align:middle}
+.wag120t td,.wag120t th{font-size:13px;vertical-align:top}
+@media print{td.pk120c .pk120tg,td.pk120c .pk120dat{display:none!important}}

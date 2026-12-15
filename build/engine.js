@@ -162,8 +162,7 @@ const MECH = {
     if (typ === 'P1') for (const p of f.p1 || []) ev.push({ d: p.d, km: p.km });
     if (typ === 'P2' && f.p2Data) ev.push({ d: f.p2Data });
     if (typ === 'PH') for (const p of f.ph || []) ev.push({ d: p.d });
-    for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const u = String(v).toUpperCase(); const re = typ === 'P1' ? /\bP1\b|\bPK\b|\bP2|\bPU2/ : /* P2 obejmuje P1 – od P2 liczy się nowy cykl P1 */ typ === 'P2' ? /\bP2|PU2/ : /\bPH\b|\bP1\b|\bPK\b|\bP2|\bPU2/; /* P1 i P2 obejmują próbę hamulca – od nich liczy się nowy cykl PH */ if (re.test(u)) { const tm = /(?:^|[\s+])([01]?\d|2[0-3])[:.]([0-5]\d)(?=$|[\s+])/.exec(u); ev.push({ d: `${mon}-${pad(+day)}`, man: true, t: tm ? pad(+tm[1]) + ':' + tm[2] : null }); } } }
-    if (typ === 'P1') { const U = fleetUsage().get(id) || {}; for (const [d, x] of Object.entries(U)) if (x.rows.some(q => /\bPK\b|\bP1\b|PK\+PM/i.test(q.v))) ev.push({ d, praca: true }); }
+    for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const u = String(v).toUpperCase(); const re = typ === 'P1' ? (isCoachVeh(f) ? /\bP1\b|\bPK\b|\bPM\b|\bP2|\bPU2/ /* wagon 120A: PM = przegląd co 5 dni */ : /\bP1\b|\bPK\b|\bP2|\bPU2/) : /* P2 obejmuje P1 – od P2 liczy się nowy cykl P1 */ typ === 'P2' ? /\bP2|PU2/ : /\bPH\b|\bP1\b|\bPK\b|\bP2|\bPU2/; /* P1 i P2 obejmują próbę hamulca – od nich liczy się nowy cykl PH */ if (re.test(u)) { const tm = /(?:^|[\s+])([01]?\d|2[0-3])[:.]([0-5]\d)(?=$|[\s+])/.exec(u); ev.push({ d: `${mon}-${pad(+day)}`, man: true, t: tm ? pad(+tm[1]) + ':' + tm[2] : null }); } } }
     return ev.sort((a, b) => a.d.localeCompare(b.d));
   },
   /* „zerówka” – P1 wykonany przed wyjazdem w dniu `d` (zapis w PK+PH na dzień poprzedni) */
@@ -223,7 +222,7 @@ const MECH = {
      Wynik: by[data] = [{typ, k:'due'|'late', txt}], next[typ] = data, left[typ] = {km, dni} na dziś. */
   forecast(id) {
     MECH.dayCheck(); const ck = '_fc' + id; if (MECH._st[ck]) return MECH._st[ck];
-    const out = { by: {}, next: {}, left: {} }; const f = MECH.veh(id); if (!f || !(isDieselVeh(f) || (typeof kmpkVeh === 'function' && kmpkVeh(f)))) return (MECH._st[ck] = out); // spalinowe + EZT/hybrydy rozliczane km od PK
+    const out = { by: {}, next: {}, left: {} }; const f = MECH.veh(id); if (!f || !(isDieselVeh(f) || isCoachVeh(f) || (typeof kmpkVeh === 'function' && kmpkVeh(f)))) return (MECH._st[ck] = out); // spalinowe + EZT/hybrydy rozliczane km od PK
     const t0 = todayIso(); const U = fleetUsage().get(id) || {};
     for (const typ of ['P1', 'P2', 'PH']) {
       const cyc0 = MECH.cycle(f)[typ]; if (!cyc0) continue;
@@ -246,7 +245,7 @@ const MECH = {
           else { /* termin już minął: zaznacz go w DNIU TERMINU – wcześniejszy z: ostatni przegląd + cykl dni, albo dzień, po którym km z Pracy przekroczyły limit; dalej co cykl od tego dnia */
             let dd = null; if (last) { const c1 = cyc.dni ? addDays(last, cyc.dni) : null; let c2 = null; if (cyc.km) { let sum = 0; for (let x = addDays(last, 1); x <= d; x = addDays(x, 1)) { sum += (U[x] && U[x].km) || 0; if (sum > cyc.km) { c2 = addDays(x, -1); break; } } } dd = [c1, c2].filter(Boolean).sort()[0] || null; if (dd && dd >= t0) dd = null; }
             const isLate = (cyc.km && used != null && used + kmD > limKm) || (cyc.dni && last && daysBetween(last, d) > LD());
-            if (dd) { add(dd, { k: 'late', txt: `${typ} – termin minął ${plDate(dd)} (${typ} ${plDate(last)}${cyc.dni ? ' + ' + cyc.dni + ' dni' : ''}${cyc.km ? ' / ' + NF0.format(cyc.km) + ' km' : ''})${isLate ? '' : ' – jeszcze w tolerancji'}: zrób przegląd jak najszybciej` }); used = cyc.km ? 0 : null; last = dd; if (used != null) for (let x = addDays(dd, 1); x < d; x = addDays(x, 1)) used += (U[x] && U[x].km) || 0; while (cyc.dni && addDays(last, cyc.dni) < t0) { last = addDays(last, cyc.dni); used = cyc.km ? 0 : null; add(last, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(last)} (cykl ${cyc.dni} dni)` }); } if (used != null) used += kmD; continue; }
+            if (dd) { add(dd, { k: 'late', txt: `${typ} – termin minął ${plDate(dd)} (${typ} ${plDate(last)}${cyc.dni ? ' + ' + cyc.dni + ' dni' : ''}${cyc.km ? ' / ' + NF0.format(cyc.km) + ' km' : ''})${isLate ? '' : ' – jeszcze w tolerancji'}: zrób przegląd jak najszybciej` }); used = cyc.km ? 0 : null; last = dd; if (used != null) for (let x = addDays(dd, 1); x < d; x = addDays(x, 1)) used += (U[x] && U[x].km) || 0; while (cyc.dni && addDays(last, cyc.dni) < t0) { last = addDays(last, cyc.dni); used = cyc.km ? 0 : null; add(last, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(last)} (cykl ${cyc.dni} dni)` }); } if (used != null) used += kmD; if (R.has(d)) { used = cyc.km ? 0 : null; last = d; } /* przegląd wpisany dziś – nowy cykl od dziś */ continue; }
             if (isLate) add(d, { k: 'late', txt: `${typ} PO TERMINIE – pojazd jedzie ${plDate(d)} bez ${typ}: ${why}` });
             else add(d, { k: 'due', run: d, txt: `${typ} w tolerancji – pojazd jedzie ${plDate(d)} bez ${typ}, zrób przegląd jak najszybciej: ${why}` });
           }
@@ -281,6 +280,7 @@ function resolveVeh2_(tok) {
   const t = String(tok).toUpperCase();
   for (const f of S.fleet) { if (f.id.toUpperCase() === t) return f.id; if (String(f.alias || '').toUpperCase().split(/[,\s]+/).includes(t)) return f.id; }
   if (/^\d{3}-\d{3}$/.test(t)) { const m = S.fleet.filter(f => f.id.endsWith(t) || f.id.endsWith(t.slice(4)) && f.ser.endsWith(t.slice(0, 3))); if (m.length === 1) return m[0].id; }
+  if (/^\d{3}B$/.test(t)) { const m = S.fleet.filter(f => isCoachVeh(f) && f.id.endsWith('-' + t.slice(0, 3))); if (m.length === 1) return m[0].id; } /* wagon rowerowy: „115B” (w Pracy „18+115b+19” / „18+115-+19”) */
   if (/^\d{4}$/.test(t)) { const m = S.fleet.filter(f => f.id.endsWith('-' + t)); if (m.length === 1) return m[0].id; }
   if (/^\d{1,3}$/.test(t)) { const m = S.fleet.filter(f => /^(SA|36)/.test(f.ser) && +f.id.slice(-3) === +t && MECH.avail(f.id, todayIso()) !== 'CH'); if (m.length === 1) return m[0].id; const m2 = S.fleet.filter(f => +f.id.slice(-3) === +t && /^(SA|36)/.test(f.ser)); if (m2.length === 1) return m2[0].id; }
   return null;

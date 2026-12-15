@@ -426,3 +426,35 @@ body.offline #offBadge{display:block}
 .top .appver::before{content:"\2713";display:inline-block;margin-right:6px;color:#3ddc84;text-shadow:0 0 6px #3ddc84}
 
 #sheettabs .stab[data-key]{cursor:grab}#sheettabs .stab.tdrag{opacity:.45}#sheettabs .stab.tdrop{box-shadow:inset 4px 0 0 var(--pr,#d5001c)!important}#sheettabs .stab.tdropR{box-shadow:inset -4px 0 0 var(--pr,#d5001c)!important}
+
+/* Praca – pojazd w komórce bez „kafelka”: czysty, duży tekst wypełniający komórkę, wyśrodkowany */
+.grid tbody td.d .vc,.grid tbody td.d.prop .vc,.grid tbody td.d.tag .vc,.grid tbody td.d.conf .vc,.grid td.insel .vc,.grid td.insel.cur .vc{display:block!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0 auto;text-align:center;white-space:nowrap;line-height:1.15!important;letter-spacing:0;overflow:hidden;text-overflow:clip}
+.grid tbody td.d .vc.vcw{white-space:normal;word-break:break-word;line-height:1.05!important}
+.grid tbody td.d{padding-left:2px!important;padding-right:2px!important;text-align:center}
+.grid td.d .swp{display:none!important}
+.grid.ss tbody td.syp2:not([style*="color"]){color:#7b0a1e!important} /* Sytuacja: P2 domyślnie bordo (ręczny kolor ma pierwszeństwo) */
+.grid.ss tbody td.sypuc:not([style*="color"]){color:#1f3864!important} /* Sytuacja: PUC4 domyślnie granat */
+/* ===== Siatka bez czerwonych linii: kreski pod nagłówkami, separatory obiegów, znaczniki komórek – szare jak reszta siatki ===== */
+.grid{--prL:#33435a}
+.grid.ss thead th,.grid thead tr.h1 th[rowspan],.grid thead tr.h2 th{border-bottom-color:#33435a!important}
+.grid tr.first td,.grid tbody tr.first td.fz{border-top-color:#c8cfd8!important}
+.grid tr.last td,.grid tr.sumr td,.grid tbody tr.last td.ob,.grid tbody tr.sumr td.ob{border-bottom-color:#c8cfd8!important}
+.grid td.ob{border-right-color:#33435a!important}
+.grid tbody td.ob.obfirst .obv{border-bottom-color:#33435a!important}
+.grid tbody tr td.obzw{border-bottom-color:#33435a!important}
+.grid td.gap{box-shadow:inset 0 4px 0 #7d8796,inset 0 -4px 0 #7d8796,inset 0 6px 4px rgba(0,0,0,.4)!important}
+.grid td.m .mxn{border-bottom-color:#8a94a3}
+.grid.ss tr.pkr td.dd.cyl-err{box-shadow:inset 0 -4px 0 #33435a}
+.grid.ss th.title .pklegs .lg.err{border-color:#33435a}
+.grid.ss td.fclate{box-shadow:inset 0 0 0 2px #7d8796}
+.sshbar{border-left-color:#c9d1dc}
+td.sydf{box-shadow:none!important}
+/* ===== Tekst nigdy nie jest ucinany: zamiast „…” zawijanie (wiersz rośnie) ===== */
+.grid.ss tbody td:not(.sylc){white-space:normal!important;overflow-wrap:break-word;text-overflow:clip!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.syhm{white-space:normal!important;text-overflow:clip!important}
+.grid tbody td.ovwrap{white-space:normal!important;overflow-wrap:anywhere;text-overflow:clip!important;line-height:1.15}
+.grid tbody td.ovwrap *{white-space:normal!important}
+/* ===== Rozmiar czcionki ustawiony przez użytkownika = dokładnie ten rozmiar w całej komórce (także paski grup) ===== */
+#sheethost .grid.ss tbody tr td.fmtfs *:not(.ddb):not(.sytg):not(.kmbar){font-size:inherit!important}
+#sheethost .grid.ss tbody tr.pkr.syr.sylbl td.fmtfs .sylt{font-size:inherit!important}
+#sheettabs.sheettabs,.sheettabs{flex-wrap:wrap!important;overflow-x:visible!important;row-gap:3px} /* wszystkie zakładki zawsze widoczne – gdy się nie mieszczą, drugi rząd (nic nie ucięte) */

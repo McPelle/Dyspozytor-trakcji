@@ -15,6 +15,8 @@ const CYKLE = {
   SA137:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, mies: 2, tolDni: 6, opis: '30 000 km ±10% / 2 miesiące (P2 02.01 → do 02.03 włącznie) ±6 dni' } },
   SA138:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, mies: 2, tolDni: 6, opis: '30 000 km ±10% / 2 miesiące (P2 02.01 → do 02.03 włącznie) ±6 dni' } },
   '36WEhb': { P1: { km: 5000, opis: 'wyłącznie 5 000 km' }, P2: { km: 50000, opis: '50 000 km' } },
+  /* wagony rowerowe 120A (bez napędu) – PM (przegląd kontrolny, w programie typ P1) co 5 dni; P2 co 6 miesięcy (P2/1 ↔ P2/2, wg arkusza przebiegów) */
+  '120A':  { P1: { dni: 5, opis: 'PM co 5 dni (wagon rowerowy)' }, P2: { dni: 182, mies: 6, opis: 'P2 co 6 miesięcy (P2/1 ↔ P2/2)' } },
 };
 const FLEET_SEED = [
   // ---- EZT EN57 (zakładka EZT) – licznik = ostatni P1
@@ -37,6 +39,8 @@ const FLEET_SEED = [
   ['EN57ALd-2224', 'EN57ALd', '', '', null, '2026-12-03', null, '', []],
   ['EN57ALd-2233', 'EN57ALd', '', '', null, '2026-12-03', null, '', []],
   // ---- Autobusy szynowe (zakładka SA) – licznik = km nast. P2 − km do nast. P2
+  ['SA133-004', 'SA133', '', '', null, '', null, '', [], 'Chojnice – brak danych o P1/P2 w plikach (wpisz w PK+PH)'],
+  ['SA133-005', 'SA133', '', '', null, '', null, '', [], 'Chojnice – brak danych o P1/P2 w plikach (wpisz w PK+PH)'],
   ['SA133-025', 'SA133', '2026-10-23', 'P2/1+S', 245532, '2026-12-03', 270711, '2033-11-12', [], 'P3: 12.11.2026'],
   ['SA133-026', 'SA133', '2026-09-23', 'PU2/1+S', 314121, '2026-12-03', 326197, '2033-12-11', [], 'Data nast. P2: P3'],
   ['SA133-027', 'SA133', '2026-11-25', 'P2', 299417, '2026-12-03', 326329, '2033-01-12', [], 'Data nast.: 29.11.2026 P3'],
@@ -69,7 +73,29 @@ const FLEET_SEED = [
   ['36WEhb-006', '36WEhb', '2026-07-20', 'P2/6', 312486, '2026-12-03', 331124, '2030-06-19', []],
   ['36WEhb-007', '36WEhb', '2026-09-30', 'P2/2/S', 294100, '2026-12-03', 325478, '2030-08-07', []],
   ['36WEhb-008', '36WEhb', '2026-11-22', 'P2', 231109, '2026-12-03', 281109, '2030-08-07', []],
+  // ---- Wagony rowerowe 120A (arkusz „Przebiegi wagonów”, stan 15.12.2026): ostatnie P2 i PM (P1) z licznikiem km
+  ['120A-005', '120A', '2026-10-16', 'P2/1', 58782, '2026-10-21', null, '', [['2026-10-21', 58782]], 'Świadectwo wg arkusza przebiegów: 14.04.2026'],
+  ['120A-045', '120A', '2026-09-17', 'P2/1', 66243, '2026-10-20', null, '', [['2026-09-26', 66243], ['2026-10-01', 66243], ['2026-10-06', 66243], ['2026-10-10', 66243], ['2026-10-15', 66243], ['2026-10-20', 66243]], 'Świadectwo wg arkusza przebiegów: 06.05.2025'],
+  ['120A-115', '120A', '2026-10-07', 'P2/1', 42359, '2026-10-17', null, '', [['2026-10-12', 42359], ['2026-10-17', 42359]], 'Świadectwo wg arkusza przebiegów: 14.04.2026'],
+  ['120A-136', '120A', '2026-10-09', 'P2/1', 40507, '2026-10-19', null, '', [['2026-10-14', 40507], ['2026-10-19', 40507]], 'Świadectwo wg arkusza przebiegów: 14.04.2026'],
+  ['120A-244', '120A', '2026-09-07', 'P2/1', 466333, '2026-12-12', null, '', [['2026-11-17', 465767], ['2026-11-22', 466333], ['2026-11-27', 466333], ['2026-12-02', 466333], ['2026-12-07', 466333], ['2026-12-12', 466333]], 'Świadectwo wg arkusza przebiegów: 10.06.2027'],
+  ['120A-367', '120A', '2026-09-15', 'P2/1', 515362, '2026-10-17', null, '', [['2026-09-24', 513660], ['2026-09-29', 513660], ['2026-10-03', 514226], ['2026-10-08', 515362], ['2026-10-13', 515362], ['2026-10-17', 515362]], 'Świadectwo wg arkusza przebiegów: 06.05.2025'],
+  ['120A-372', '120A', '2026-10-16', 'P2/1', 46887, '2026-12-15', null, '', [['2026-11-20', 46887], ['2026-11-25', 46887], ['2026-11-30', 46887], ['2026-12-05', 46887], ['2026-12-10', 46887], ['2026-12-15', 46887]], 'Świadectwo wg arkusza przebiegów: 19.03.2028'],
+  ['120A-385', '120A', '2026-10-03', 'P2/1', 545744, '2026-12-15', null, '', [['2026-11-20', 545744], ['2026-11-25', 545744], ['2026-11-30', 545744], ['2026-12-05', 545744], ['2026-12-10', 545744], ['2026-12-15', 545744]], 'Świadectwo wg arkusza przebiegów: 19.03.2028'],
 ];
+/* wagony rowerowe 120A – dane z tabeli (stan 25.04.2025): kable wielokrotnego, miejsca, przedziały rowerowe, fotele */
+const WAG120A_DATA = (() => { const K1 = 'tylko z SA Pesa 18 pinowe', K2 = '18 pinowe PESA i 22 pinowe NEWAG', P2r = '2 przedziały rowerowe po 14 wieszaków każdy', P1r = '1-przedział rowerowy';
+  return {
+    '005': { inw: '50 51 21-08 005-3', kable: K1, miejsca: 56, przedz: P2r, wieszaki: '28', fotele: 'Fotele 2osob. szt.12 = 24 miejsca; Fotele 4 osob. szt.8 = 32 miejsca' },
+    '045': { inw: '50 51 21-18 045-7', kable: K1, miejsca: 56, przedz: P2r, wieszaki: '28', fotele: 'Fotele 2osob. szt.12 = 24 miejsca; Fotele 4 osob. szt.8 = 32 miejsca' },
+    '115': { inw: '50 51 21-18 115-8', kable: K1, miejsca: 56, przedz: P2r, wieszaki: '28', fotele: 'Fotele 2osob. szt.12 = 24 miejsca; Fotele 4 osob. szt.8 = 32 miejsca' },
+    '136': { inw: '50 51 21-18 136-4', kable: K2, miejsca: 72, przedz: P1r, wieszaki: '14', fotele: 'Fotele 2osob. szt.12 = 24 miejsca; Fotele 4 osob. szt.12 = 48 miejsca' },
+    '244': { inw: '50 51 21-18 244-6', kable: K2, miejsca: 88, przedz: 'bez wieszaków', wieszaki: 'bez wieszaków', fotele: 'Fotele 2osob. szt.12 = 24 miejsca; Fotele 4 osob. szt.16 = 64 miejsca' },
+    '367': { inw: '50 51 21-18 367-5', kable: K2, miejsca: 72, przedz: P1r, wieszaki: '14', fotele: 'Fotele 2osob. szt.12 = 24; Fotele 4 osob. szt.16 = 48 miejsca' },
+    '372': { inw: '50 51 21-18 372-5', kable: K2, miejsca: 72, przedz: P1r, wieszaki: '14', fotele: 'Fotele 2osob. szt.12 = 24; Fotele 4 osob. szt.12 = 48 miejsca' },
+    '385': { inw: '50 51 21-18 385-7', kable: K2, miejsca: 72, przedz: P1r, wieszaki: '14', fotele: 'Fotele 2osob. szt.12 = 24; Fotele 4 osob. szt.12 = 48 miejsca' },
+  }; })();
+const isCoachVeh = f => /^120A/i.test(String((f && typeof f === 'object' ? (f.cyk || f.id) : f) || ''));
 /* oznaczenia pojazdów wpisywane w Pracy (skróty dyspozytorów) */
 const DEFAULT_ALIAS = {
   '36WEhb-005': '85', '36WEhb-006': '86', '36WEhb-007': '87', '36WEhb-008': '88',
@@ -78,6 +104,7 @@ const DEFAULT_ALIAS = {
   'SA136-013': '63', 'SA136-014': '64', 'SA136-015': '65', 'SA136-016': '66', 'SA136-017': '67', 'SA136-018': '68', 'SA136-019': '69',
   'SA137-001': '18', 'SA137-002': '19', 'SA137-006': '20', 'SA137-007': '21', 'SA137-009': '22',
   'SA138-001': '24', 'SA138-002': '25', 'SA138-003': '26', 'SA138-004': '27', 'SA138-005': '23',
+  '120A-005': '005B', '120A-045': '045B', '120A-115': '115B', '120A-136': '136B', '120A-244': '244B', '120A-367': '367B', '120A-372': '372B', '120A-385': '385B',
 };
 const DEFAULT_LOC = { 'SA137-001': 'CH', 'SA137-002': 'CH', 'SA136-007': 'CH', 'SA136-008': 'CH', 'SA136-009': 'CH' };
 function seedFleet(old) {
@@ -85,7 +112,7 @@ function seedFleet(old) {
   return FLEET_SEED.map(([id, cyk, p2Data, p2Typ, lic, licData, p2Nast, swiad, p1Hist, uw, stan]) => {
     const o = prev.get(id) || {};
     return {
-      id, cyk, ser: vSeries(id), owner: 'POLREGIO', p2Data, p2Typ, lic, licData, p2Nast, swiad,
+      id, cyk, ser: vSeries(id) || cyk, owner: 'POLREGIO', p2Data, p2Typ, lic, licData, p2Nast, swiad,
       p1: p1Hist.map(([d, km]) => ({ d, km })), ph: [], uw: uw || '', alias: o.alias || DEFAULT_ALIAS[id] || '',
       baza: DEFAULT_LOC[id] || 'GD', stan: stan || 'OK',
       // zmiany wprowadzone przez użytkownika mają pierwszeństwo przed danymi startowymi

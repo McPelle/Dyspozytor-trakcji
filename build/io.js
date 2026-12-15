@@ -97,7 +97,7 @@ async function exportExcel() {
   // PALIWO i PK+PH dla każdego miesiąca
   for (const m of months()) {
     const nm = MONTHS[+m.slice(5) - 1];
-    const recs = S.fuel.filter(f => String(f.date || '').startsWith(m)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    fuelOrdFix(); const recs = fuelDayOrder(S.fuel.filter(f => String(f.date || '').startsWith(m)).sort(fuelCmp));
     const fromView = async (key, nm2) => { try { if (!sheetTabsAll().some(x => (x.key || x.k) === key)) return false; openTab(key); await wait(120); const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) return false; XL_HINTS = []; const w = xlSheetFromView(wb, sh, wsName(nm2), [{ t: String(sh.cfg.name || nm2) }]); XL_HINTS = null; return !!w; } catch (e) { XL_HINTS = null; return false; } };
     const ySfx = months().some(x => x !== m && x.slice(5) === m.slice(5)) ? ' ' + m.slice(0, 4) : '';
     if (recs.length && await fromView('f:' + m, `PALIWO ${nm}${ySfx}`)) { /* 1:1 z widoku */ } else

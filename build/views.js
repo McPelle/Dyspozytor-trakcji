@@ -108,6 +108,7 @@ function vehicleCard(id) {
     <div class="vm-grid"><div><small>Seria / cykl</small><b>${esc(f.ser)} · ${esc(f.cyk)}</b></div><div><small>Właściciel</small><b>${esc(f.owner)}</b></div>
     <div><small>Licznik dziś</small><b>${MECH.counter(id, at) != null ? kmI0(MECH.counter(id, at)) + ' km' : '—'}</b></div><div><small>Ostatni P2/P3</small><b>${f.p2Data ? plDate(f.p2Data) + ' (' + esc(f.p2Typ || '') + ')' : '—'}</b></div>
     <div><small>Świadectwo do</small><b>${f.swiad ? plDate(f.swiad) : '—'}</b></div><div><small>Lokalizacja dziś</small><b>${esc(MECH.availLabel[MECH.avail(id, at)])}</b></div></div>
+    ${isCoachVeh(f) ? '<h4>🚲 Wagon rowerowy 120A – dane</h4>' + wag120Html([id]) : ''}
     <h4>Przeglądy</h4><table class="tbl"><tr><th>typ</th><th>ostatni</th><th>stan</th><th>prognoza terminu</th></tr>${row('P1 · ' + cy('P1'), st('P1'))}${row('P2 · ' + cy('P2'), st('P2'))}${row('PH · ' + cy('PH'), st('PH'))}</table>
     <h4>Plan użycia (Praca EZT + SA) i dostępność – klik w dzień: Gdynia → Chojnice → wyłączony</h4>
     <div class="vm-days">${days.map(d => { const u = U[d]; const a = MECH.avail(id, d); return `<div class="vd av-${a}${d === at ? ' today' : ''}${isCday(d) ? ' cd' : ''}" data-d="${d}" title="${plDate(d)} · ${MECH.availLabel[a]}${u ? '\n' + esc([...u.obiegi].join(', ')) + ' · ' + kmI0(u.km) + ' km' : ''}"><small>${DOW_S[dow(d)]} ${+d.slice(8)}</small><b>${u ? esc([...u.obiegi].join(' ')) : a === 'GD' ? '·' : a}</b><i>${u ? kmI0(u.km) : ''}</i></div>`; }).join('')}</div>`;

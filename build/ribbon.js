@@ -321,11 +321,11 @@ function tabNameOf(key) { if (key[0] === 'p') { const p = S.prace.find(x => x.id
 function tabKinds(key) { return { p: 'Praca', f: 'PALIWO', k: 'PK+PH', y: 'Sytuacja', l: 'Liczniki', o: 'Oznaczenia' }[key[0]] || 'Arkusz'; }
 async function tabRename(key) {
   if (S.prot && S.prot['*']) { toast('🔒 Skoroszyt chroniony – struktura zablokowana', 'warn'); return; }
-  const cur = key[0] === 'p' ? tabNameOf(key) : ((S.tabNm || {})[key] || tabTitle(key));
+  const cur = key[0] === 'p' ? tabNameOf(key) : key[0] === 'Y' ? ((S.settings.tabNm || {})[key] || 'SYTUACJA TABOROWA ' + monName(key.slice(2))) : ((S.settings.tabNm || {})[key] || tabTitle(key));
   const v = await uiPrompt('Zmień nazwę zakładki:', cur); if (v == null) return; const n = v.trim().slice(0, 60);
   tabUndoable('Zmiana nazwy zakładki', () => {
     if (key[0] === 'p') { const p = S.prace.find(x => x.id === key.slice(2)); if (p && n) p.name = n; }
-    else { const T = S.settings.tabNm = { ...(S.settings.tabNm || {}) }; if (n && n !== tabTitle(key)) T[key] = n; else delete T[key]; }
+    else { const T = S.settings.tabNm = { ...(S.settings.tabNm || {}) }; const def = key[0] === 'Y' ? 'SYTUACJA TABOROWA ' + monName(key.slice(2)) : tabTitle(key); if (n && n !== def) T[key] = n; else delete T[key]; }
   }, () => renderSheetTabs());
 }
 (function () { // nazwy, kolejność, kolory kart
@@ -613,6 +613,8 @@ function xrNoteGo(d) { const L = xrNotes(); if (!L.length) { toast('Na tej zakł
 async function xrNotesAll() { const L = xrNotes(); if (!L.length) { toast('Na tej zakładce nie ma komentarzy', 'ok'); return; } const v = await uiChoice('Wszystkie komentarze na tej zakładce – kliknij, aby przejść', [{ t: 'Zamknij', v: null }, ...L.slice(0, 30).map((n, i) => ({ t: `${xaAddr(n.r, n.c)}: ${n.nt.slice(0, 60)}`, v: String(i) }))]); if (v != null) { const n = L[+v]; XA.select(n.r, n.c); } }
 function xrSpell() { S.settings.spell = !S.settings.spell; save(); toast(S.settings.spell ? 'Pisownia: sprawdzanie włączone (podkreślenia w trakcie wpisywania)' : 'Pisownia: wyłączona', 'ok'); }
 document.addEventListener('focusin', e => { const t = e.target; if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && t.closest && t.closest('#gridwrap, .gridwrap.ss, #fxBar')) { t.spellcheck = !!(S.settings && S.settings.spell); if (S.settings && S.settings.spell) t.lang = 'pl'; } }, true);
+/* bez czerwonych podkreśleń pisowni w całym programie (pola, edytory, contenteditable); w siatce tylko gdy użytkownik sam włączy „Pisownia” */
+document.documentElement.spellcheck = false; document.addEventListener('focusin', e => { const t = e.target; if (!t || !(t.isContentEditable || /^(INPUT|TEXTAREA)$/.test(t.tagName))) return; if (S.settings && S.settings.spell && t.closest && t.closest('#gridwrap, .gridwrap.ss, #fxBar')) return; t.spellcheck = false; }, true);
 function xrLog() { const L = (S.log || []).slice(0, 80); uiChoice('Śledź zmiany – ostatnie zmiany (najnowsze u góry):\n' + (L.length ? L.map(x => `${String(x.t).slice(0, 16).replace('T', ' ')}  ${x.who || ''}  ${x.txt}`).join('\n') : 'brak'), [{ t: 'Zamknij', v: null, pri: true }]); }
 /* Układ strony / druk */
 const xrPrn = () => (S.settings.prn = S.settings.prn || {});

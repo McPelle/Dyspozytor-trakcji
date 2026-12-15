@@ -28,14 +28,15 @@ function fitDayText(tds) {
   for (const td of list) {
     if (!td || !td.classList || !td.classList.contains('d')) continue;
     const el = td.firstElementChild && td.firstElementChild.classList.contains('vc') ? td.firstElementChild : null; if (!el) continue;
-    if (el.style.fontSize) el.style.fontSize = '';
     fix.push([td, el]);
   }
-  const meas = fix.map(([td, el]) => [td, el, el.offsetWidth, td.clientWidth]);
-  for (const [td, el, w, cw] of meas) {
-    const avail = cw - 10; if (w <= avail || w < 1) continue;
-    const fs = parseFloat(getComputedStyle(el).fontSize) || 19.5;
-    el.style.fontSize = Math.max(9, Math.floor(fs * avail / w * 10) / 10) + 'px'; td.title = td.title || el.textContent;
+  // rozmiar ustawia vcFit (tekst wypełnia komórkę); tu tylko korekta, gdy rzeczywista szerokość tekstu jest większa niż komórka
+  const meas = fix.map(([td, el]) => [td, el, el.scrollWidth, el.clientWidth]);
+  for (const [td, el, sw, cw] of meas) {
+    if (!cw || !sw || el.classList.contains('vcw') || !el.style.fontSize) continue;
+    const fs = parseFloat(el.style.fontSize) || 19.5, mx = 25 * +(S.settings.gfs || 1);
+    if (sw > cw + 1) { el.style.fontSize = Math.max(9, Math.floor(fs * (cw - 1) / sw * 10) / 10) + 'px'; td.title = td.title || el.textContent; }
+    else if (sw < cw * 0.9 && fs < mx) el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px';
   }
 }
 function gridCols(p) {
@@ -140,14 +141,19 @@ function nameColor(n) {
 }
 let _nameOrder = [];
 /* dyspozytorzy – każdy stały, wyraźnie inny kolor (można zmienić w Ustawieniach) */
-const DYSP_PAL = ['#c8102e', '#0b5ed7', '#1a8a2e', '#7b2cbf', '#d9480f', '#008b8b', '#b8860b', '#c2185b', '#37474f', '#5d4037'];
+const DYSP_PAL = ['#c8102e', '#0b5ed7', '#1a8a2e', '#7b2cbf', '#d9480f', '#008b8b', '#b8860b', '#c2185b', '#37474f', '#5d4037', '#1d3f8f', '#6a8e00', '#a0522d', '#00838f', '#8e24aa', '#ad1457', '#2e7d32', '#e65100', '#283593', '#4e342e'];
 function dyspList() { return [...new Set([S.settings.dyspozytor, ...(S.settings.dyspozytorzy || []), ...S.fuel.map(f => f.dysp)].filter(Boolean).map(x => x.trim().toUpperCase()))].sort((a, b) => a.localeCompare(b, 'pl')); }
 const DYSP_FIX = ['GÓRSKI', 'MISZTALEWSKA', 'ROPELA', 'ROSADA', 'CIEMIŃSKI'];
+// każdy dyspozytor dostaje na stałe własny kolor (bez limitu): najpierw z palety, potem kolejne odcienie co 137,5°
+function dyspHsl(i) { const hh = (i * 137.508) % 360, s = .72, l = .36, a = s * Math.min(l, 1 - l), f = k => { const kk = (k + hh / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(kk - 3, 9 - kk, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
 function dyspColor(n) {
-  if (!n) return '#333'; const k = n.trim().toUpperCase(), ov = S.settings.dyspCol || {};
+  if (!n) return '#333'; const k = n.trim().toUpperCase(); if (!k) return '#333'; const st = S.settings || (S.settings = {}), ov = st.dyspCol || {};
   if (ov[k] && /^#[0-9a-f]{3,8}$/i.test(ov[k])) return ov[k];
-  const all = [...DYSP_FIX, ...dyspList().filter(x => !DYSP_FIX.includes(x))]; let i = all.indexOf(k); if (i < 0) i = all.length;
-  return DYSP_PAL[i % DYSP_PAL.length];
+  const A = st.dyspAuto || (st.dyspAuto = {}); if (A[k]) return A[k];
+  const fi = DYSP_FIX.indexOf(k); if (fi >= 0) return DYSP_PAL[fi];
+  const used = new Set([...DYSP_PAL.slice(0, DYSP_FIX.length), ...Object.values(A), ...Object.values(ov)].map(x => String(x).toLowerCase()));
+  let c = DYSP_PAL.find(x => !used.has(x)); for (let i = 1; !c && i < 5000; i++) { const x = dyspHsl(i); if (!used.has(x)) c = x; }
+  A[k] = c || '#333'; clearTimeout(dyspColor._t); dyspColor._t = setTimeout(() => { try { save(); } catch (e) { } }, 400); return A[k];
 }
 function dyspSpan(n) { if (!n) return ''; const c = dyspColor(n); return `<span class="dy" style="color:${c}"><i style="background:${c}"></i>${esc(n.toUpperCase())}</span>`; }
 /* służba w kolorze swojego maszynisty */
@@ -208,7 +214,7 @@ const kmI = n => NF0.format(Math.round(n));
    (komórka z P1/PK/PK+PM w Pracy, wpis PK w PK+PH lub P1 w ewidencji); X / puste / inny pojazd = nie liczy się */
 function vehRunKm(id, d) {
   const U = fleetUsage().get(id) || {}; let reset = '';
-  for (const [dd, x] of Object.entries(U)) if (dd <= d && dd > reset && x.rows.some(q => /\bPK\b|\bP1\b|PK\+PM/i.test(q.v))) reset = dd;
+  // dopiski w komórce Pracy (np. „1250+1367-OBA PK!”) NIE zerują licznika – zeruje tylko P1/PK wpisany w PK+PH lub w ewidencji
   try { for (const e of MECH.veh(id) ? MECH.events(id, 'P1') : []) if (e.d < d && e.d >= reset && !e.praca) reset = addDays(e.d, 1); } catch (e) {}
   for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const ds = `${mon}-${pad(+day)}`; if (/\bPK\b|\bP1\b/i.test(String(v)) && ds < d && addDays(ds, 1) > reset) reset = addDays(ds, 1); } }
   let cum = 0, days = 0, first = null; for (const [dd, x] of Object.entries(U).sort((a, b) => a[0].localeCompare(b[0]))) if (dd >= reset && dd <= d) { cum += x.km; days++; if (!first) first = dd; }
@@ -244,6 +250,15 @@ function sumDay(ob, d, p) {
   if (!out.length) out.push(inf.rows.length ? `<div class="sv none" title="Brak pojazdu w obiegu tego dnia – nic się nie dolicza\nPlan obiegu: ${kmI(inf.km)} km">—</div>` : '');
   return { html: out.join(''), txt: txt.join('; ') };
 }
+// pojazd w komórce dnia: bez „kafelka”, tekst wypełnia komórkę, idealnie wyśrodkowany (1, 2 lub 3 jednostki); ręczny rozmiar czcionki ma pierwszeństwo
+function vcFit(inner, txt, col, p, row) {
+  let manual = false; try { const f = S.fmt && S.fmt[gridFmtKey(p, row, col)]; manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); } catch (e) { }
+  if (manual) return `<span class="vc">${inner}</span>`;
+  const g = +(S.settings.gfs || 1), w = Math.max(40, (col.w || 110) - 8 * g), n = Math.max(1, String(txt).length);
+  let fs = Math.min(25 * g, w / (n * 0.63)), wrap = '';
+  if (fs < 12.5 * g) { const per = Math.ceil(n / 2); fs = Math.max(10 * g, Math.min(13 * g, w / (per * 0.63))); wrap = ' vcw'; }
+  return `<span class="vc${wrap}" style="font-size:${fs.toFixed(1)}px">${inner}</span>`;
+}
 function cellHTML(row, col, p, ci, ri) {
   if (row.sum) {
     const st = col.fz ? ` style="left:${col.left}px"` : '';
@@ -265,8 +280,8 @@ function cellHTML(row, col, p, ci, ri) {
       if (r.alt && r.alt[d]) { cls += ' alt'; title = `W tym dniu inne godziny: odj. ${r.alt[d][0]} → przyj. ${r.alt[d][1]} (plan: ${r.odj} → ${r.prz})`; }
       const f = G.flags[r.uid + '|' + d]; if (f === 'err') cls += ' conf'; else if (f === 'warn') cls += ' warnc';
       if (isHol(d) || dow(d) === 0 || dow(d) === 6) cls += ' we';
-      if (inner) inner = `<span class="vc">${inner}</span>`;
-      if (txt) { let sw = []; try { sw = daySwaps(p, d).filter(x => x.r === r); } catch (e) { } if (sw.length) { const z = sw.filter(x => x.kind === 'zj'), w = sw.filter(x => x.kind === 'wy'); const dl = x => (x.dep === 'cis' ? 'CIS' : 'GP'); const kmS = L => '+' + Math.round(L.reduce((a, x) => a + x.km, 0) / L.length); inner += (z.length ? `<b class="swp zj">↓${dl(z[0])} ${kmS(z)}</b>` : '') + (w.length ? `<b class="swp wy">↑${dl(w[0])} ${kmS(w)}</b>` : ''); title = (title ? title + '\n' : '') + 'Podmiana jednostek – doliczone do licznika:\n' + sw.map(swapTxt).join('\n') + '\n(dopisz w komórce GP albo CIS, aby wskazać zajezdnię)'; cls += ' swap'; } }
+      if (inner) inner = vcFit(inner, txt || (row.ob.prop && row.ob.prop.v) || '', col, p, row);
+      if (txt) { let sw = []; try { sw = daySwaps(p, d).filter(x => x.r === r); } catch (e) { } if (sw.length) { const z = sw.filter(x => x.kind === 'zj'), w = sw.filter(x => x.kind === 'wy'); const dl = x => (x.dep === 'cis' ? 'CIS' : 'GP'); const kmS = L => '+' + Math.round(L.reduce((a, x) => a + x.km, 0) / L.length); void z, w, dl, kmS; title = (title ? title + '\n' : '') + 'Podmiana jednostek – doliczone do licznika:\n' + sw.map(swapTxt).join('\n') + '\n(dopisz w komórce GP albo CIS, aby wskazać zajezdnię)'; cls += ' swap'; } }
     }
   } else if (col.k === 'nr') {
     inner = esc(txt.replace(/\s*\*\)?\s*/g, ''));
@@ -334,6 +349,13 @@ function fitCols() {
     if (need > c.w) { c.w = need; for (const ce of cg[ci] || []) ce.style.width = c.w + 'px'; ch = true; (G.fitW ||= {})[c.k] = need; }
   });
   return ch;
+}
+/* tekst nigdy nie jest ucinany „…”: komórka (poza dniami z pojazdami), której treść się nie mieści, zawija się – wiersz rośnie */
+function wrapOverflow() {
+  const hit = [];
+  G.cols.forEach((c, ci) => { if (c.date || c.k === 'ob') return; for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (td && !td.classList.contains('ovwrap') && td.scrollWidth > td.clientWidth + 1) hit.push([r, ci, td]); } });
+  for (const [r, ci, td] of hit) { td.classList.add('ovwrap'); const m = G.tdm && G.tdm[r] && G.tdm[r][ci]; if (m && m !== td) m.classList.add('ovwrap'); }
+  return hit.length;
 }
 /* panel zamrożonych kolumn: wysokości wierszy = wysokości w tabeli głównej */
 function syncFz() {
@@ -424,7 +446,7 @@ function renderGrid(keepScroll = true) {
   for (const th of wrap.querySelectorAll('tr.h1 th[rowspan]')) th.style.height = '52px';
   if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
   if (fitCols() && !renderGrid._again) { renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
-  fitDayText(); layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
+  fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
   $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
 }
 function refreshCells(batch) {
@@ -454,7 +476,7 @@ function refreshCells(batch) {
   });
   fitDayText(_fitL);
   for (const k in XH) if (XH[k]) XH[k].n = null;
-  layoutObLabels(); paintSel(); applyHits(); if ($('#side').classList.contains('on')) renderIssues();
+  layoutObLabels(); if (wrapOverflow()) layoutObLabels(); paintSel(); applyHits(); if ($('#side').classList.contains('on')) renderIssues();
   updateStatus();
 }
 /* ---------- zaznaczenie ---------- */
@@ -569,7 +591,7 @@ function commitEdit0(move, single) {
   const e = G.ed; if (!e) return; G.ed = null; single = single || e.single;
   if (typeof durClearSoon === 'function') durClearSoon(DRAFT_KEY, draftClear); else if (typeof draftClear === 'function') draftClear();
   let v = e.inp.value.trim();
-  if (e.col.date) v = v.toUpperCase().replace(/\s*\+\s*/g, '+');
+  if (e.col.date) v = /^x$/i.test(v) ? 'X' : v.replace(/\s*\+\s*/g, '+'); // małe litery zostają tak, jak wpisano (pojazdy i tak rozpoznawane bez względu na wielkość liter)
   if (e.col.k === 'm1' || e.col.k === 'm2') v = v.toUpperCase();
   e.inp.remove(); acClose();
   const f = e.col.date ? 'd:' + e.col.date : e.col.k;
@@ -780,7 +802,7 @@ function pasteTSV(text, mode) { // mode: undefined = wszystko, 'values' = tylko 
     if (isSumTxt(v) || /^stan na koniec/i.test(v)) continue;
     if (col.date && (v === 'X' || v === 'x' || isSumTxt(v))) { continue; }
     if (!isEditable(row, col)) { if (v && v !== 'X') skipped++; continue; }
-    if (col.date) v = v.toUpperCase();
+    if (col.date && /^x$/i.test(v)) v = 'X';
     if (col.k === 'm1' || col.k === 'm2') { v = v.toUpperCase(); for (const n of v.split('/').map(s => s.trim())) if (n && n !== 'X' && !S.drivers.includes(n)) { S.drivers.push(n); S.drivers.sort(); } }
     ch.push({ u: row.r.uid, f: fieldOf(col), v: col.k === 'km' ? (parseFloat(v.replace(',', '.')) || 0) : v });
   }
