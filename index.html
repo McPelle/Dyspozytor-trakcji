@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="05fdbc2e8123">
+<head><meta name="app-ver" content="054c5d74b44a">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1627,6 +1627,12 @@ body.offline #offBadge{display:block}
 .top .appver::before{content:"\2713";display:inline-block;margin-right:6px;color:#3ddc84;text-shadow:0 0 6px #3ddc84}
 
 #sheettabs .stab[data-key]{cursor:grab}#sheettabs .stab.tdrag{opacity:.45}#sheettabs .stab.tdrop{box-shadow:inset 4px 0 0 var(--pr,#d5001c)!important}#sheettabs .stab.tdropR{box-shadow:inset -4px 0 0 var(--pr,#d5001c)!important}
+
+/* Praca – pojazd w komórce bez „kafelka”: czysty, duży tekst wypełniający komórkę, wyśrodkowany */
+.grid tbody td.d .vc,.grid tbody td.d.prop .vc,.grid tbody td.d.tag .vc,.grid tbody td.d.conf .vc,.grid td.insel .vc,.grid td.insel.cur .vc{display:block!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0 auto;text-align:center;white-space:nowrap;line-height:1.15!important;letter-spacing:0;overflow:hidden;text-overflow:clip}
+.grid tbody td.d .vc.vcw{white-space:normal;word-break:break-word;line-height:1.05!important}
+.grid tbody td.d{padding-left:2px!important;padding-right:2px!important;text-align:center}
+.grid td.d .swp{display:none!important}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d4001a"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="application-name" content="Dyspozytor Trakcji PRS Gdynia">
 </head>
@@ -1641,7 +1647,7 @@ body.offline #offBadge{display:block}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 11.12.2026 17:24</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 15.12.2026 18:02</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -5476,7 +5482,6 @@ const MECH = {
     if (typ === 'P2' && f.p2Data) ev.push({ d: f.p2Data });
     if (typ === 'PH') for (const p of f.ph || []) ev.push({ d: p.d });
     for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const u = String(v).toUpperCase(); const re = typ === 'P1' ? /\bP1\b|\bPK\b|\bP2|\bPU2/ : /* P2 obejmuje P1 – od P2 liczy się nowy cykl P1 */ typ === 'P2' ? /\bP2|PU2/ : /\bPH\b|\bP1\b|\bPK\b|\bP2|\bPU2/; /* P1 i P2 obejmują próbę hamulca – od nich liczy się nowy cykl PH */ if (re.test(u)) { const tm = /(?:^|[\s+])([01]?\d|2[0-3])[:.]([0-5]\d)(?=$|[\s+])/.exec(u); ev.push({ d: `${mon}-${pad(+day)}`, man: true, t: tm ? pad(+tm[1]) + ':' + tm[2] : null }); } } }
-    if (typ === 'P1') { const U = fleetUsage().get(id) || {}; for (const [d, x] of Object.entries(U)) if (x.rows.some(q => /\bPK\b|\bP1\b|PK\+PM/i.test(q.v))) ev.push({ d, praca: true }); }
     return ev.sort((a, b) => a.d.localeCompare(b.d));
   },
   /* „zerówka” – P1 wykonany przed wyjazdem w dniu `d` (zapis w PK+PH na dzień poprzedni) */
@@ -6284,10 +6289,21 @@ function depotKm(st, dep) { // km ze stacji do zajezdni (z planu), albo null
   if (typeof depotOf === 'function' && depotOf(st) === dep) return 0;
   // najczęstsza odległość w planie (pojedyncze nietypowe wpisy nie psują wyniku)
   const cnt = new Map(); for (const x of _depKm) if (x.dep === dep && sameSt(x.st, st)) { const k = Math.round(x.km * 10) / 10; cnt.set(k, (cnt.get(k) || 0) + 1); }
-  if (!cnt.size) return null; return [...cnt.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+  if (!cnt.size) return depotKmPath(st, dep); return [...cnt.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+}
+// brak bezpośredniego zjazdu w planie (np. Gdańsk Wrzeszcz, Pruszcz Gd., Osowa → GP / Cisowa): najkrótsza trasa po km kursów z planu
+let _depG = null;
+function depotKmPath(st, dep) {
+  const key = x => stWords(x).join(' ');
+  if (!_depG) { _depG = new Map(); const add = (a, b, km) => { if (!a || !b || a === b) return; if (!_depG.has(a)) _depG.set(a, new Map()); const m = _depG.get(a); if (!m.has(b) || m.get(b) > km) m.set(b, km); };
+    for (const q of S.prace || []) for (const ob of q.obiegi) for (const r of ob.rows) { const km = +r.km; if (!(km > 0) || km > 80) continue; const a = typeof depotOf === 'function' && depotOf(r.od) ? '@' + depotOf(r.od) : key(r.od), b = typeof depotOf === 'function' && depotOf(r.do) ? '@' + depotOf(r.do) : key(r.do); add(a, b, km); add(b, a, km); } }
+  let src = key(st); if (!_depG.has(src)) { src = [..._depG.keys()].find(k => k[0] !== '@' && sameSt(k, st)); if (!src) return null; }
+  const D = new Map([[src, 0]]), done = new Set();
+  for (;;) { let u = null, best = Infinity; for (const [k, v] of D) if (!done.has(k) && v < best) { best = v; u = k; } if (u == null || best > 120) return null; if (u === '@' + dep) return Math.round(best * 10) / 10; done.add(u);
+    for (const [v, w] of _depG.get(u) || []) { if (v[0] === '@' && v !== '@' + dep) continue; const nd = best + w; if (!D.has(v) || D.get(v) > nd) D.set(v, nd); } }
 }
 let _swapCache = new Map();
-afterChangeHooks.push(() => { _swapCache = new Map(); _depKm = null; });
+afterChangeHooks.push(() => { _swapCache = new Map(); _depKm = null; _depG = null; });
 function daySwaps(p, d) {
   const key = p.id + '|' + d; if (_swapCache.has(key)) return _swapCache.get(key);
   const out = []; const def = (S.settings && S.settings.swapDepot) || 'gp';
@@ -6321,6 +6337,16 @@ function daySwaps(p, d) {
         let km = depotKm(b.r.od, dj), est = false; if (km == null) { km = SWAP_DEF[dj]; est = true; }
         out.push({ kind: 'wy', t, ob, r: b.r, st: b.r.od, dep: dj, km, est });
       }
+    }
+  }
+  // koniec dnia: ostatni kurs z pojazdami kończy się np. w Gdańsku Wrzeszczu / Pruszczu / Osowie / Gdyni Gł., a w komórce dopisano GP albo CIS → dojazd do zajezdni
+  for (const [ob, L] of perOb) {
+    const F = L.filter(x => x.t.length); if (!F.length) continue;
+    const a = F[F.length - 1], da = swapDepotOf(a.v);
+    if (da && !isDep(a.r.do)) for (const t of a.t) {
+      if (contAfter(t, a) || out.some(o => o.kind === 'zj' && o.t === t && o.r === a.r)) continue;
+      let km = depotKm(a.r.do, da), est = false; if (km == null) { km = SWAP_DEF[da]; est = true; }
+      out.push({ kind: 'zj', t, ob, r: a.r, st: a.r.do, dep: da, km, est, end: 1 });
     }
   }
   _swapCache.set(key, out); return out;
@@ -6460,7 +6486,6 @@ function vehicleUsage(p) {
         (u.days[d] = u.days[d] || new Set()).add(ob.id);
         u.km += (+r.km || 0);
         if (/P1/i.test(r.prz_k)) u.p1[d] = true;
-        if (hasTag(v, 'PK+PM') || hasTag(v, 'PK')) u.p1[d] = true;
       }
     }
   }
@@ -6507,14 +6532,15 @@ function fitDayText(tds) {
   for (const td of list) {
     if (!td || !td.classList || !td.classList.contains('d')) continue;
     const el = td.firstElementChild && td.firstElementChild.classList.contains('vc') ? td.firstElementChild : null; if (!el) continue;
-    if (el.style.fontSize) el.style.fontSize = '';
     fix.push([td, el]);
   }
-  const meas = fix.map(([td, el]) => [td, el, el.offsetWidth, td.clientWidth]);
-  for (const [td, el, w, cw] of meas) {
-    const avail = cw - 10; if (w <= avail || w < 1) continue;
-    const fs = parseFloat(getComputedStyle(el).fontSize) || 19.5;
-    el.style.fontSize = Math.max(9, Math.floor(fs * avail / w * 10) / 10) + 'px'; td.title = td.title || el.textContent;
+  // rozmiar ustawia vcFit (tekst wypełnia komórkę); tu tylko korekta, gdy rzeczywista szerokość tekstu jest większa niż komórka
+  const meas = fix.map(([td, el]) => [td, el, el.scrollWidth, el.clientWidth]);
+  for (const [td, el, sw, cw] of meas) {
+    if (!cw || !sw || el.classList.contains('vcw') || !el.style.fontSize) continue;
+    const fs = parseFloat(el.style.fontSize) || 19.5, mx = 25 * +(S.settings.gfs || 1);
+    if (sw > cw + 1) { el.style.fontSize = Math.max(9, Math.floor(fs * (cw - 1) / sw * 10) / 10) + 'px'; td.title = td.title || el.textContent; }
+    else if (sw < cw * 0.9 && fs < mx) el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px';
   }
 }
 function gridCols(p) {
@@ -6619,14 +6645,19 @@ function nameColor(n) {
 }
 let _nameOrder = [];
 /* dyspozytorzy – każdy stały, wyraźnie inny kolor (można zmienić w Ustawieniach) */
-const DYSP_PAL = ['#c8102e', '#0b5ed7', '#1a8a2e', '#7b2cbf', '#d9480f', '#008b8b', '#b8860b', '#c2185b', '#37474f', '#5d4037'];
+const DYSP_PAL = ['#c8102e', '#0b5ed7', '#1a8a2e', '#7b2cbf', '#d9480f', '#008b8b', '#b8860b', '#c2185b', '#37474f', '#5d4037', '#1d3f8f', '#6a8e00', '#a0522d', '#00838f', '#8e24aa', '#ad1457', '#2e7d32', '#e65100', '#283593', '#4e342e'];
 function dyspList() { return [...new Set([S.settings.dyspozytor, ...(S.settings.dyspozytorzy || []), ...S.fuel.map(f => f.dysp)].filter(Boolean).map(x => x.trim().toUpperCase()))].sort((a, b) => a.localeCompare(b, 'pl')); }
 const DYSP_FIX = ['GÓRSKI', 'MISZTALEWSKA', 'ROPELA', 'ROSADA', 'CIEMIŃSKI'];
+// każdy dyspozytor dostaje na stałe własny kolor (bez limitu): najpierw z palety, potem kolejne odcienie co 137,5°
+function dyspHsl(i) { const hh = (i * 137.508) % 360, s = .72, l = .36, a = s * Math.min(l, 1 - l), f = k => { const kk = (k + hh / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(kk - 3, 9 - kk, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
 function dyspColor(n) {
-  if (!n) return '#333'; const k = n.trim().toUpperCase(), ov = S.settings.dyspCol || {};
+  if (!n) return '#333'; const k = n.trim().toUpperCase(); if (!k) return '#333'; const st = S.settings || (S.settings = {}), ov = st.dyspCol || {};
   if (ov[k] && /^#[0-9a-f]{3,8}$/i.test(ov[k])) return ov[k];
-  const all = [...DYSP_FIX, ...dyspList().filter(x => !DYSP_FIX.includes(x))]; let i = all.indexOf(k); if (i < 0) i = all.length;
-  return DYSP_PAL[i % DYSP_PAL.length];
+  const A = st.dyspAuto || (st.dyspAuto = {}); if (A[k]) return A[k];
+  const fi = DYSP_FIX.indexOf(k); if (fi >= 0) return DYSP_PAL[fi];
+  const used = new Set([...DYSP_PAL.slice(0, DYSP_FIX.length), ...Object.values(A), ...Object.values(ov)].map(x => String(x).toLowerCase()));
+  let c = DYSP_PAL.find(x => !used.has(x)); for (let i = 1; !c && i < 5000; i++) { const x = dyspHsl(i); if (!used.has(x)) c = x; }
+  A[k] = c || '#333'; clearTimeout(dyspColor._t); dyspColor._t = setTimeout(() => { try { save(); } catch (e) { } }, 400); return A[k];
 }
 function dyspSpan(n) { if (!n) return ''; const c = dyspColor(n); return `<span class="dy" style="color:${c}"><i style="background:${c}"></i>${esc(n.toUpperCase())}</span>`; }
 /* służba w kolorze swojego maszynisty */
@@ -6687,7 +6718,7 @@ const kmI = n => NF0.format(Math.round(n));
    (komórka z P1/PK/PK+PM w Pracy, wpis PK w PK+PH lub P1 w ewidencji); X / puste / inny pojazd = nie liczy się */
 function vehRunKm(id, d) {
   const U = fleetUsage().get(id) || {}; let reset = '';
-  for (const [dd, x] of Object.entries(U)) if (dd <= d && dd > reset && x.rows.some(q => /\bPK\b|\bP1\b|PK\+PM/i.test(q.v))) reset = dd;
+  // dopiski w komórce Pracy (np. „1250+1367-OBA PK!”) NIE zerują licznika – zeruje tylko P1/PK wpisany w PK+PH lub w ewidencji
   try { for (const e of MECH.veh(id) ? MECH.events(id, 'P1') : []) if (e.d < d && e.d >= reset && !e.praca) reset = addDays(e.d, 1); } catch (e) {}
   for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const ds = `${mon}-${pad(+day)}`; if (/\bPK\b|\bP1\b/i.test(String(v)) && ds < d && addDays(ds, 1) > reset) reset = addDays(ds, 1); } }
   let cum = 0, days = 0, first = null; for (const [dd, x] of Object.entries(U).sort((a, b) => a[0].localeCompare(b[0]))) if (dd >= reset && dd <= d) { cum += x.km; days++; if (!first) first = dd; }
@@ -6723,6 +6754,15 @@ function sumDay(ob, d, p) {
   if (!out.length) out.push(inf.rows.length ? `<div class="sv none" title="Brak pojazdu w obiegu tego dnia – nic się nie dolicza\nPlan obiegu: ${kmI(inf.km)} km">—</div>` : '');
   return { html: out.join(''), txt: txt.join('; ') };
 }
+// pojazd w komórce dnia: bez „kafelka”, tekst wypełnia komórkę, idealnie wyśrodkowany (1, 2 lub 3 jednostki); ręczny rozmiar czcionki ma pierwszeństwo
+function vcFit(inner, txt, col, p, row) {
+  let manual = false; try { const f = S.fmt && S.fmt[gridFmtKey(p, row, col)]; manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); } catch (e) { }
+  if (manual) return `<span class="vc">${inner}</span>`;
+  const g = +(S.settings.gfs || 1), w = Math.max(40, (col.w || 110) - 8 * g), n = Math.max(1, String(txt).length);
+  let fs = Math.min(25 * g, w / (n * 0.63)), wrap = '';
+  if (fs < 12.5 * g) { const per = Math.ceil(n / 2); fs = Math.max(10 * g, Math.min(13 * g, w / (per * 0.63))); wrap = ' vcw'; }
+  return `<span class="vc${wrap}" style="font-size:${fs.toFixed(1)}px">${inner}</span>`;
+}
 function cellHTML(row, col, p, ci, ri) {
   if (row.sum) {
     const st = col.fz ? ` style="left:${col.left}px"` : '';
@@ -6744,8 +6784,8 @@ function cellHTML(row, col, p, ci, ri) {
       if (r.alt && r.alt[d]) { cls += ' alt'; title = `W tym dniu inne godziny: odj. ${r.alt[d][0]} → przyj. ${r.alt[d][1]} (plan: ${r.odj} → ${r.prz})`; }
       const f = G.flags[r.uid + '|' + d]; if (f === 'err') cls += ' conf'; else if (f === 'warn') cls += ' warnc';
       if (isHol(d) || dow(d) === 0 || dow(d) === 6) cls += ' we';
-      if (inner) inner = `<span class="vc">${inner}</span>`;
-      if (txt) { let sw = []; try { sw = daySwaps(p, d).filter(x => x.r === r); } catch (e) { } if (sw.length) { const z = sw.filter(x => x.kind === 'zj'), w = sw.filter(x => x.kind === 'wy'); const dl = x => (x.dep === 'cis' ? 'CIS' : 'GP'); const kmS = L => '+' + Math.round(L.reduce((a, x) => a + x.km, 0) / L.length); inner += (z.length ? `<b class="swp zj">↓${dl(z[0])} ${kmS(z)}</b>` : '') + (w.length ? `<b class="swp wy">↑${dl(w[0])} ${kmS(w)}</b>` : ''); title = (title ? title + '\n' : '') + 'Podmiana jednostek – doliczone do licznika:\n' + sw.map(swapTxt).join('\n') + '\n(dopisz w komórce GP albo CIS, aby wskazać zajezdnię)'; cls += ' swap'; } }
+      if (inner) inner = vcFit(inner, txt || (row.ob.prop && row.ob.prop.v) || '', col, p, row);
+      if (txt) { let sw = []; try { sw = daySwaps(p, d).filter(x => x.r === r); } catch (e) { } if (sw.length) { const z = sw.filter(x => x.kind === 'zj'), w = sw.filter(x => x.kind === 'wy'); const dl = x => (x.dep === 'cis' ? 'CIS' : 'GP'); const kmS = L => '+' + Math.round(L.reduce((a, x) => a + x.km, 0) / L.length); void z, w, dl, kmS; title = (title ? title + '\n' : '') + 'Podmiana jednostek – doliczone do licznika:\n' + sw.map(swapTxt).join('\n') + '\n(dopisz w komórce GP albo CIS, aby wskazać zajezdnię)'; cls += ' swap'; } }
     }
   } else if (col.k === 'nr') {
     inner = esc(txt.replace(/\s*\*\)?\s*/g, ''));
@@ -7048,7 +7088,7 @@ function commitEdit0(move, single) {
   const e = G.ed; if (!e) return; G.ed = null; single = single || e.single;
   if (typeof durClearSoon === 'function') durClearSoon(DRAFT_KEY, draftClear); else if (typeof draftClear === 'function') draftClear();
   let v = e.inp.value.trim();
-  if (e.col.date) v = v.toUpperCase().replace(/\s*\+\s*/g, '+');
+  if (e.col.date) v = /^x$/i.test(v) ? 'X' : v.replace(/\s*\+\s*/g, '+'); // małe litery zostają tak, jak wpisano (pojazdy i tak rozpoznawane bez względu na wielkość liter)
   if (e.col.k === 'm1' || e.col.k === 'm2') v = v.toUpperCase();
   e.inp.remove(); acClose();
   const f = e.col.date ? 'd:' + e.col.date : e.col.k;
@@ -7259,7 +7299,7 @@ function pasteTSV(text, mode) { // mode: undefined = wszystko, 'values' = tylko 
     if (isSumTxt(v) || /^stan na koniec/i.test(v)) continue;
     if (col.date && (v === 'X' || v === 'x' || isSumTxt(v))) { continue; }
     if (!isEditable(row, col)) { if (v && v !== 'X') skipped++; continue; }
-    if (col.date) v = v.toUpperCase();
+    if (col.date && /^x$/i.test(v)) v = 'X';
     if (col.k === 'm1' || col.k === 'm2') { v = v.toUpperCase(); for (const n of v.split('/').map(s => s.trim())) if (n && n !== 'X' && !S.drivers.includes(n)) { S.drivers.push(n); S.drivers.sort(); } }
     ch.push({ u: row.r.uid, f: fieldOf(col), v: col.k === 'km' ? (parseFloat(v.replace(',', '.')) || 0) : v });
   }
@@ -7689,6 +7729,16 @@ function maintStatus(vid, at) {
 }
 
 /* ====================== ARKUSZ PROSTY (Paliwo, PK+PH) ====================== */
+// lista podpowiedzi zawsze cała na ekranie: gdy brak miejsca pod komórką – otwiera się nad nią (jak w Excelu), wysokość dopasowana
+function acFit(ac, inp, wrap) {
+  try {
+    const ir = inp.getBoundingClientRect(), wr = wrap.getBoundingClientRect(); const lo = Math.max(0, wr.top), hi = Math.min(window.innerHeight, wr.bottom);
+    const below = hi - ir.bottom - 4, above = ir.top - lo - 4; const want = Math.min(ac.scrollHeight, 360);
+    if (want <= below || below >= above) { ac.style.maxHeight = Math.max(80, Math.min(360, below)) + 'px'; }
+    else { const mh = Math.max(80, Math.min(360, above)); ac.style.maxHeight = mh + 'px'; ac.style.top = (parseFloat(inp.style.top) - Math.min(want, mh)) + 'px'; ac.classList.add('acup'); }
+    const on = ac.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  } catch (e) { }
+}
 /* Wspólny komponent z obsługą klawiatury i myszy jak w arkuszu Praca EZT + SA. */
 /* Ctrl+Z dla zmian dostępności i bazy pojazdów */
 const pkSnap = () => JSON.stringify({ a: S.avail || {}, b: Object.fromEntries((S.fleet || []).map(f => [f.id, [f.baza, f.bazaHist || null]])) });
@@ -7902,7 +7952,7 @@ class SimpleSheet {
       if (/^\d+$/.test(q)) { const ex = src.find(x => /^\d+$/.test(String(x.v)) && +x.v === +q); if (ex) items = [ex, ...items.filter(x => x !== ex)]; }
       items = items.slice(0, isList ? 400 : 10);
       if (!items.length || (!isList && items.length === 1 && norm(items[0].v) === q)) return;
-      this.ed.items = items; const cur = items.findIndex(x => norm(x.v) === norm(inp.value) || (/^\d+$/.test(inp.value.trim()) && /^\d+$/.test(String(x.v)) && +x.v === +inp.value.trim())); this.ed.i = cur >= 0 ? cur : 0;
+      this.ed.items = items; const cur = items.findIndex(x => norm(x.v) === norm(inp.value) || (/^\d+$/.test(inp.value.trim()) && /^\d+$/.test(String(x.v)) && +x.v === +inp.value.trim())); this.ed.i = cur >= 0 ? cur : (isList && !q ? Math.max(0, items.findIndex(x => x.hl)) : 0);
       const ac = h('div', { class: 'ac' + (isList ? ' ddl' : ''), style: `left:${inp.style.left};top:${parseFloat(inp.style.top) + tr.height}px;min-width:${Math.max(tr.width, 160)}px` });
       ac.addEventListener('mousedown', ev => { ev.preventDefault(); ev.stopPropagation(); inp.focus(); }); // pasek przewijania listy nie zamyka edycji
       const paint = () => {
@@ -7910,7 +7960,7 @@ class SimpleSheet {
         items.forEach((it, j) => ac.append(h('div', { class: (j === this.ed.i ? 'on' : '') + (it.hl ? ' hl' : ''), onmousedown: ev => { ev.preventDefault(); inp.value = it.v; if (isList) { this.ed.ac.remove(); this.ed.ac = null; this.commit([0, 1]); } else acUpd(); } }, h('span', it.col ? { style: `color:${it.col};font-weight:900`, html: `<i class="dyd" style="background:${it.col}"></i>` + esc(it.v) } : {}, it.col ? undefined : it.v), h('small', {}, it.n || ''))));
         const on = ac.children[this.ed.i]; if (on) on.scrollIntoView({ block: 'nearest' });
       };
-      this.ed.paintAc = paint; this.wrap.append(ac); this.ed.ac = ac; paint();
+      this.ed.paintAc = paint; this.wrap.append(ac); this.ed.ac = ac; paint(); acFit(ac, inp, this.wrap);
     };
     inp.addEventListener('input', acUpd);
     inp.addEventListener('keydown', e => {
@@ -8202,11 +8252,16 @@ function fuelStruct(label, fn) {
   const put = js => { S.fuel = JSON.parse(js); MECH.invalidate(); save(); renderSheet(); };
   undoStack.push({ label, custom: true, snap: true, undo: () => put(before), redo: () => put(after) }); redoStack.length = 0; MECH.invalidate(); save(); renderSheet(); toast(label + ' (Ctrl+Z cofa)', 'ok');
 }
+// kolejność wierszy PALIWA: wg dnia, a w dniu – kolejność wpisywania (wiersz nie skacze przy wpisie godziny/dyspozytora); stare wpisy bez numeru – wg godziny
+function fuelCmp(a, b) { const d = String(a.date || '').localeCompare(String(b.date || '')); if (d) return d; const ao = a.o != null, bo = b.o != null; if (ao && bo) return a.o - b.o; if (ao !== bo) return ao ? 1 : -1; return String(a.time || '').localeCompare(String(b.time || '')); }
+function fuelNextO() { let mx = 0; for (const f of S.fuel) if (f.o > mx) mx = f.o; return Math.max(mx + 1, Date.now() % 1e12 / 1e3 | 0); }
+function fuelOrdFix() { const L = S.fuel.filter(f => f && f.o == null); if (!L.length) return; L.sort((a, b) => (String(a.date) + String(a.time || '')).localeCompare(String(b.date) + String(b.time || ''))); L.forEach((f, i) => { f.o = i + 1; }); }
 function renderFuelSheet(m) {
+  fuelOrdFix();
   const host = $('#sheethost'); host.innerHTML = '';
   const left = h('div', { style: 'flex:1;display:flex;flex-direction:column;min-width:0' }); const side = h('div', { class: 'sumside' });
   host.append(left, side);
-  const recs = () => S.fuel.filter(f => String(f.date || '').startsWith(m)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const recs = () => S.fuel.filter(f => String(f.date || '').startsWith(m)).sort(fuelCmp);
   const NEW = { _new: true };
   const [fy, fmo] = m.split('-').map(Number); const fnd = new Date(Date.UTC(fy, fmo, 0)).getUTCDate();
   const dayAc = () => Array.from({ length: fnd }, (_, i) => { const d = `${m}-${pad(i + 1)}`; return { v: pad(i + 1), n: `${DOW[dow(d)].toLowerCase()}${holName(d) ? ' · ' + holName(d) : ''}`, hl: d === todayIso() }; });
@@ -8257,7 +8312,7 @@ function renderFuelSheet(m) {
       else if (c.k === 'masz') r.masz = String(v).toUpperCase();
       else r[c.k] = v;
     },
-    newRow: () => { const L = recs(); const today = todayIso(); let d = today.startsWith(m) ? today : m + '-01'; if (L.length && L[L.length - 1].date > d) d = L[L.length - 1].date; const r = { id: uid(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }; S.fuel.push(r); return r; },
+    newRow: () => { const L = recs(); const today = todayIso(); let d = today.startsWith(m) ? today : m + '-01'; if (L.length && L[L.length - 1].date > d) d = L[L.length - 1].date; const r = { id: uid(), o: fuelNextO(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }; S.fuel.push(r); return r; },
     resolve: r => (r && r.id && S.fuel.find(x => x.id === r.id)) || r,
     dropRow: r => { S.fuel = S.fuel.filter(x => x !== r && x.id !== r.id); },
     reAddRow: r => { if (!S.fuel.some(x => x === r || x.id === r.id)) S.fuel.push(r); },
@@ -8267,8 +8322,8 @@ function renderFuelSheet(m) {
     addRow: () => { const sh = SimpleSheet.active; const it = sh && sh.cfg.ctxExtra && sh.cfg.ctxExtra(sh).find(x => /^Wstaw/.test(x.t || '')); if (it) it.f(); },
     after: () => { MECH.invalidate(); sumUpd(); },
     ctxExtra: s => [
-      { t: 'Wstaw wiersz (ten sam dzień)', k: 'Ctrl+Shift++', f: () => { const r = s.rows[s.sel.r]; const d = r && r.date ? r.date : (m + '-01'); fuelStruct('Paliwo: wstawienie wiersza', () => { S.fuel.push({ id: uid(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }); }); } },
-      { t: 'Powiel wiersz', k: '', f: () => { const r = s.rows[s.sel.r]; if (!r || r._new) return; fuelStruct('Paliwo: powielenie wiersza', () => { S.fuel.push({ ...r, id: uid(), l: 0 }); }); } },
+      { t: 'Wstaw wiersz (ten sam dzień)', k: 'Ctrl+Shift++', f: () => { const r = s.rows[s.sel.r]; const d = r && r.date ? r.date : (m + '-01'); fuelStruct('Paliwo: wstawienie wiersza', () => { S.fuel.push({ id: uid(), o: fuelNextO(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }); }); } },
+      { t: 'Powiel wiersz', k: '', f: () => { const r = s.rows[s.sel.r]; if (!r || r._new) return; fuelStruct('Paliwo: powielenie wiersza', () => { S.fuel.push({ ...r, id: uid(), o: fuelNextO(), l: 0 }); }); } },
       { t: 'Usuń wiersz', k: 'Ctrl+Del', f: () => s.cfg.delRow(s.rows[s.sel.r]) }],
   });
   VR._fuelSheet = sheet;
@@ -13017,6 +13072,14 @@ const TUT = [
     s: ['Gdy w planie obiegów przy pociągu jest <b>„*)”</b> albo uwaga „zjazd po paliwo”, program wpisuje <b>PALIWO</b> w kolumnę UWAGI PRZEJŚCIA – także przy kursach, które już były w zakładce (np. 556305 w PKM 8).', 'Wcześniej wczytane plany program uzupełnił sam przy otwarciu.'] },
   { g: 'Nowości', t: 'Przesuwanie zakładek myszką (jak w Excelu)', ic: '↔️', kw: 'przesuń zakładkę kolejność przeciągnij myszką arkusz grudzień d c',
     s: ['Na dolnym pasku <b>chwyć zakładkę</b> lewym przyciskiem myszy, przesuń w lewo albo w prawo i <b>puść</b>.', 'Czerwona kreska pokazuje, gdzie zakładka wskoczy. Esc przerywa.', 'Kolejność zostaje zapamiętana dla danego miesiąca. <b>Ctrl+Z</b> cofa.', 'Działa dla wszystkich zakładek: Praca (D), (C), PALIWO, PK+PH, Sytuacja, Oznaczenia, Parametry.'] },
+  { g: 'Nowości', t: 'PALIWO: wiersze stoją w miejscu', ic: '⛽', kw: 'paliwo wiersz skacze przesuwa kolejność godzina dyspozytor lista dni kolor dyspozytora',
+    s: ['Wiersze tankowań układają się wg <b>dnia</b>, a w dniu – w kolejności, w jakiej je wpisujesz.', 'Wpisanie godziny, dyspozytora czy litrów <b>nie przesuwa</b> wiersza.', 'Lista dni (strzałka w DZIEŃ MIESIĄCA) zawsze mieści się na ekranie – widać wszystkie dni do końca miesiąca, dzisiejszy jest podświetlony.', 'Każdy nowy dyspozytor dostaje na stałe <b>własny kolor</b> (bez limitu).'] },
+  { g: 'Nowości', t: 'PRACA: pojazdy duże i czytelne', ic: '🔠', kw: 'kafelek ramka kropka czcionka wielkość pojazd komórka środek gp cis plakietka',
+    s: ['Pojazd w komórce dnia jest bez „kafelka” i bez kropek – sam duży tekst, idealnie na środku.', 'Wielkość dopasowuje się sama: 1 jednostka – największa, 2 i 3 jednostki – tak, żeby się zmieściły.', 'Ręcznie ustawiony rozmiar czcionki ma pierwszeństwo.', 'Plakietki „↓GP +3” / „↓CIS +7” usunięte – km i tak się doliczają (opis w dymku po najechaniu).'] },
+  { g: 'Nowości', t: 'KM: dopiski nie zerują licznika, dojazd do GP / CIS', ic: '🧮', kw: 'km kilometry zero zeruje dopisek pk oba pk gp cis zajezdnia zjazd wrzeszcz pruszcz osowa',
+    s: ['Dopisek w komórce (np. <b>1250+1367-OBA PK!</b> albo <b>1392+1482/1482-PK</b>) <b>nie zeruje</b> km – liczą się dalej.', 'Licznik zeruje się tylko po wpisaniu PK / P1 w kalendarzu <b>PK+PH</b> (albo w ewidencji).', 'Na końcu dnia dopisz w ostatniej komórce <b>GP</b> albo <b>CIS</b> (np. „1603+1618 GP”) – program doliczy km dojazdu z ostatniej stacji do zajezdni (wg km kursów z planu, np. Wrzeszcz → GP ok. 20 km).'] },
+  { g: 'Nowości', t: 'PRACA: małe litery', ic: '🔡', kw: 'małe litery wielkie caps lock wpis',
+    s: ['W komórkach dni możesz pisać małymi literami – zostaje tak, jak wpiszesz (pojazdy są rozpoznawane bez względu na wielkość liter).', 'Samo „x” nadal oznacza „X”. Nazwiska maszynistów zostają wielkimi literami.'] },
   { g: 'Nowości', t: 'Obiegi zawsze w całości – bez zwijania', ic: '📋', kw: 'zwiń rozwiń obieg ukryj strzałka minus plus grupuj',
     s: ['Przycisk <b>−/+</b> przy numerze obiegu (zwijanie / ukrywanie obiegu) został <b>usunięty</b> z całego programu.', 'Wszystkie obiegi są zawsze widoczne w całości. Jeśli coś było zwinięte – program sam to rozwinął.'] },
   { g: 'Nowości', t: 'Zestawienia pociągów z planu (np. EN57+EN57)', ic: '🚃', kw: 'zestawienie skład liczba pojazdów w obiegu dwa en57 sa136 seria plus podwójny',
@@ -13938,7 +14001,7 @@ async function exportExcel() {
   // PALIWO i PK+PH dla każdego miesiąca
   for (const m of months()) {
     const nm = MONTHS[+m.slice(5) - 1];
-    const recs = S.fuel.filter(f => String(f.date || '').startsWith(m)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    fuelOrdFix(); const recs = S.fuel.filter(f => String(f.date || '').startsWith(m)).sort(fuelCmp);
     const fromView = async (key, nm2) => { try { if (!sheetTabsAll().some(x => (x.key || x.k) === key)) return false; openTab(key); await wait(120); const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) return false; XL_HINTS = []; const w = xlSheetFromView(wb, sh, wsName(nm2), [{ t: String(sh.cfg.name || nm2) }]); XL_HINTS = null; return !!w; } catch (e) { XL_HINTS = null; return false; } };
     const ySfx = months().some(x => x !== m && x.slice(5) === m.slice(5)) ? ' ' + m.slice(0, 4) : '';
     if (recs.length && await fromView('f:' + m, `PALIWO ${nm}${ySfx}`)) { /* 1:1 z widoku */ } else
