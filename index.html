@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="da96fa54a55a">
+<head><meta name="app-ver" content="3bd2673c28a5">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1671,7 +1671,7 @@ td.sydf{box-shadow:none!important}
 #sheethost .grid.ss tbody tr.pkr.syr.sylbl td.fmtfs .sylt{font-size:inherit!important}
 #sheettabs.sheettabs,.sheettabs{flex-wrap:wrap!important;overflow-x:visible!important;row-gap:3px} /* wszystkie zakładki zawsze widoczne – gdy się nie mieszczą, drugi rząd (nic nie ucięte) */
 </style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d4001a"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="application-name" content="Dyspozytor Trakcji PRS Gdynia">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d4001a"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="application-name" content="Dyspozytor Trakcji PRS Gdynia"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Dyspozytor PRS"><meta name="format-detection" content="telephone=no">
 </head>
 <body>
 <div id="bg3d"></div>
@@ -1684,7 +1684,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 15.12.2026 19:07</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 15.12.2026 19:15</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8359,8 +8359,8 @@ function crewAt(vid, date, time) {
 }
 /* służba do tankowania: z bieżącej Pracy wg pojazdu (komórki dni) i/lub maszynisty, w dniu i najbliżej godziny */
 /* tankowanie: tylko pojazdy spalinowe (szynobusy SA) i hybrydy 36WEhb – EZT nie tankują */
-const isFuelVeh = id => /^(SA\d|36WEhb)/i.test(String(id || ''));
-const isElecVeh = x => /(EN\d{2}|ED\d{2}|\d{2}WE(?!HB))/i.test(String(x || '').toUpperCase());
+const isFuelVeh = id => /^(SA\d|36WEhb)/i.test(String(id || '')) || (typeof vehTypX === 'function' && /^(SZT|HYB)$/.test(vehTypX(id))); /* + nowe serie spalinowe / hybrydowe dodane z typem */
+const isElecVeh = x => /(EN\d{2}|ED\d{2}|\d{2}WE(?!HB))/i.test(String(x || '').toUpperCase()) || (typeof vehTypX === 'function' && vehTypX(x) === 'EZT'); /* + nowe serie EZT dodane z typem */
 function fuelVehIds(v) {
   const U = fleetUsage(); const out = [];
   for (const t of vehTokens(v)) {
@@ -8961,7 +8961,7 @@ function sytuRows(day) {
   const D = (day && S.sytu[day]) || {};
   const key = (day || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y') + '|' + JSON.stringify([D._x, D._hn, D._lbl, D._hid]); if (_syRC && _syRK === key) return _syRC;
   const out = []; let lp = 0, g = -1;
-  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day)) && !hid.has(f.id) && !isCoachVeh(f)); /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
+  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && sytuGrp(f) === 2) && !(day && f.od && day < f.od) && !hid.has(f.id) && !isCoachVeh(f)); /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
   const ids = new Set(own.map(f => f.id)); const xs = syDayX(day).filter(id => !ids.has(id)).map(id => ({ id, _x: 1 }));
   for (const f of sytuFleet(own.concat(xs))) { const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: syLblOf(D, String(gg), SY_GRP_LBL[gg]), grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg, ...(f._x ? { x: 1 } : {}) }); }
   for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: syLblOf(D, 'H' + hz, `${hz} RZUT – HALA`), grp: 'H' + hz }); for (let n = 1; n <= syHalaN(day, hz); n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
@@ -8973,7 +8973,7 @@ function lkRows(d) {
   const key = (d || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('l') + '|' + JSON.stringify([LD._lbl || null, LD._x || null, LD._hid || null]); if (_lkRC && _lkRK === key) return _lkRC;
   const out = []; let lp = 0, g0 = -1;
   const lkCH = id => !!d && (MECH.isCH(id, d) || MECH.avail(id, d) === 'CH'); /* lokalizacja jak w kolumnie „Lokalizacja” w PK+PH */
-  const hid = syDayHid(LD); const own = S.fleet.filter(f => !lkCH(f.id) && !hid.has(f.id) && !isCoachVeh(f)); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !(S.fleet.some(f => f.id === id) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
+  const hid = syDayHid(LD); const own = S.fleet.filter(f => !(lkCH(f.id) && sytuGrp(f) === 2) && !(d && f.od && addDays(d, -1) < f.od) && !hid.has(f.id) && !isCoachVeh(f)); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !(S.fleet.some(f => f.id === id && sytuGrp(f) === 2) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
   for (const f of sytuFleet(own.concat(xs))) { const g = sytuGrp(f); if (g !== g0) { g0 = g; lp = 0; out.push({ id: g === 2 ? 'L:SZYNOBUSY' : 'L:G' + g, lbl: syLblOf(LD, String(g), SY_GRP_LBL[g]), grp: g }); } out.push({ id: f.id, f, lp: ++lp, grp: g, ...(f._x ? { x: 1 } : {}) }); }
   _lkRK = key; return (_lkRC = syCollFilter('l', out));
 }
@@ -9080,7 +9080,7 @@ function sytuGet(day, r, k) {
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
   if (v && !(o._s && o._s[k])) return v; /* wpis ręczny ma pierwszeństwo */
   const a = sytuAuto(day, r.id); if (a && a[k]) return a[k];
-  if (a && k === 'pr' && /^\d{3,6}(\s*\/\s*\d+)?(\s*[-–,]\s*\d{3,6}(\s*\/\s*\d+)?)*$/.test(String(v).trim())) return ''; /* pojazd w Pracy, ale bez pociągu nazajutrz */
+  if (a && !a._loc && k === 'pr' && /^\d{3,6}(\s*\/\s*\d+)?(\s*[-–,]\s*\d{3,6}(\s*\/\s*\d+)?)*$/.test(String(v).trim())) return ''; /* pojazd w Pracy, ale bez pociągu nazajutrz */
   return v;
 }
 /* skąd jest wartość: 'auto' (z Pracy), 'man' (wpis ręczny), '' */
@@ -9093,7 +9093,7 @@ let _syAU = null, _syAC = new Map();
    praca = pierwszy pociąg pojazdu w dniu d+1; bez kursów w d – położenie = stacja startu w d+1 */
 function sytuAuto(day, id) {
   const U = fleetUsage(); if (U !== _syAU) { _syAU = U; _syAC = new Map(); }
-  const ck = day + '|' + id; if (_syAC.has(ck)) return _syAC.get(ck);
+  const Dm0 = S.sytu && S.sytu[day] && S.sytu[day][id]; const ck = day + '|' + id + '|' + (Dm0 && Dm0.pol && !(Dm0._s && Dm0._s.pol) ? Dm0.pol : ''); if (_syAC.has(ck)) return _syAC.get(ck); /* położenie wpisane ręcznie zmienia numer wyjazdowy */
   const o = U.get(id) || {}; const srt = L => (L || []).filter(x => x.r && !x.r.strike).slice().sort((a, b) => syMin(a.r.odj) - syMin(b.r.odj));
   const A = srt((o[day] || {}).rows), B = srt((o[addDays(day, 1)] || {}).rows); let res = null;
   if (A.length || B.length) {
@@ -9101,7 +9101,7 @@ function sytuAuto(day, id) {
     if (A.length) { const l = A[A.length - 1].r; res.pol = sytuSt(l.do); res.src.push(`${plDate(day)}: ostatni kurs ${l.nr || ''} → ${l.do || ''} (obieg ${A[A.length - 1].ob.id})`); }
     if (B.length) { const tr = B.find(x => x.r.nr && /^R/i.test(x.r.rodz || '')) || B.find(x => x.r.nr && !/MAN|^P/i.test(x.r.rodz || '')) || B.find(x => x.r.nr) || B[0]; res.pr = String(tr.r.nr || ''); { const i = B.indexOf(tr), dep = t => /post/i.test(t || '') ? 'GP' : /cis/i.test(t || '') ? 'CIS' : '';
         const cand = B.slice(0, i).filter(x => x.r.nr && /^P/i.test(x.r.rodz || '') && dep(x.r.od) && normNr(x.r.nr) && normNr(x.r.nr) !== normNr(tr.r.nr));
-        const Dm = S.sytu && S.sytu[day] && S.sytu[day][id], man = Dm && Dm._c && Dm._c.pol ? Dm.pol : '', pos = man || (A.length ? A[A.length - 1].r.do : '');
+        const Dm = S.sytu && S.sytu[day] && S.sytu[day][id], man = Dm && Dm.pol && !(Dm._s && Dm._s.pol) ? Dm.pol : '', pos = man || (A.length && !(typeof syZjAmb === 'function' && syZjAmb(A)) ? A[A.length - 1].r.do : ''); /* wpis ręczny położenia; zjazd do GP albo Cisowej (oba kursy z pojazdem) – nieznane */
         let wy = null; if (cand.length) { if (pos) wy = cand.filter(x => dep(x.r.od) === dep(pos)).pop() || null; else if (new Set(cand.map(x => dep(x.r.od))).size === 1) wy = cand[cand.length - 1]; else res.src.push('wyjazd z GP albo z Cisowej – wpisz położenie, a program dobierze numer wyjazdowy'); }
         if (wy && res.pr) res.pr = `${wy.r.nr} - ${res.pr}`; } /* wyjazd z GP / Cisowej: numer wyjazdowy - numer handlowy */ if (!A.length) res.pol = sytuSt(B[0].r.od); res.src.push(`${plDate(addDays(day, 1))}: pierwszy pociąg ${tr.r.nr || ''} ${tr.r.od || ''} ${tr.r.odj || ''} (obieg ${tr.ob.id})`); }
   }
@@ -9171,7 +9171,7 @@ function pkClrV(m, id, key) { const C = (S.settings.pkClr || {})[m]; return C &&
 function pkClr(m, id, date, on, val) { const A = S.settings.pkClr = S.settings.pkClr || {}; const C = A[m] = A[m] || {}; if (on) { C[id] = C[id] || {}; C[id][date] = val ?? 1; } else if (C[id]) { delete C[id][date]; if (!Object.keys(C[id]).length) delete C[id]; } if (!Object.keys(C).length) delete A[m]; }
 /* Położenie w LICZNIKACH = położenie z Sytuacji taborowej z tej samej nocy (np. Sytuacja 31/01 → Liczniki 31.12-01.01), tylko pojazdy w Gdyni (bez Chojnic).
    Wpis ręczny w Licznikach ma pierwszeństwo; zmiana w Sytuacji od razu widać w Licznikach. Działa w każdym miesiącu, bez końca. */
-function lkSyPol(d, r) { if (!r || r.lbl) return ''; const sd = (S.lk[d] && S.lk[d].od) || addDays(d, -1); if (!S.sytu || !S.sytu[sd] || syIsSample(sd)) return ''; if (syAv(r, d) === 'CH' || syAv(r, sd) === 'CH') return ''; const v = sytuGet(sd, r, 'pol'); return /^CHOJNICE$/i.test(String(v).trim()) ? '' : v; }
+function lkSyPol(d, r) { if (!r || r.lbl) return ''; const sd = (S.lk[d] && S.lk[d].od) || addDays(d, -1); if (!S.sytu || !S.sytu[sd] || syIsSample(sd)) return ''; const sa = sytuGrp(r) === 2; if (sa && (syAv(r, d) === 'CH' || syAv(r, sd) === 'CH')) return ''; const v = sytuGet(sd, r, 'pol'); return sa && /^CHOJNICE$/i.test(String(v).trim()) ? '' : v; } /* EZT i hybrydy – zawsze w Licznikach, także z położeniem Chojnice */
 function lkVal(d, r, k) { const v = lkGet(d, r, k); if (v || k !== 'pol' || lkIsClr(d, r, k)) return v; return lkSyPol(d, r); }
 function lkGet(d, r, k) { const L = S.lk[d]; const o = L && L.rows && L.rows[r.id]; return (o && o[k]) || ''; }
 function lkIsClr(d, r, k) { const L = S.lk[d]; const o = r && !r.lbl && L && L.rows && L.rows[r.id]; return !!(o && o._c && o._c[k]); }
@@ -13640,6 +13640,8 @@ const TUT = [
         'Puste zakładki przyszłych miesięcy z wcześniejszego wczytania są usuwane. Podpowiedzi pojazdów (szare numery z poprzedniego miesiąca) znikają po wczytaniu.',
         'Twoje wpisy pojazdów, służby i maszyniści przy tych samych pociągach zostają. Ctrl+Z cofa całe wczytanie.'] },
 ];
+/* kolejność dopisywania rozdziałów (Nowości: od najstarszej do najnowszej – sortowanie w tutOpen, agH.js) */
+TUT.forEach((c, i) => { c._n = i; }); for (const m of ['push', 'unshift', 'splice']) { const o = TUT[m]; Object.defineProperty(TUT, m, { configurable: true, writable: true, value: function () { const r = o.apply(this, arguments); this.forEach(c => { if (c && c._n == null) c._n = TUT._seq++; }); return r; } }); } TUT._seq = 10000;
 const TUTN = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/<[^>]+>/g, ' ');
 function tutOpen(start) {
   document.querySelectorAll('.tutov').forEach(x => x.remove());
@@ -17520,6 +17522,831 @@ try {
     { g: 'Nowości', t: 'Km od P1 – zawsze z kursów, gdy liczniki się nie zgadzają', ic: '🛡', kw: 'km od p1 stan na koniec dnia zerówka para 0 km licznik kursy zabezpieczenie',
       s: ['W wierszu <b>Σ km od P1</b> program liczy km od przeglądu P1.', 'Gdy wynik z liczników byłby mniejszy niż km z kursów (np. 0 po zerówce), program bierze <b>km z kursów</b> od dnia P1. Dwie jednostki jadące razem cały dzień mają wtedy te same km.', 'P1 wpisany w ewidencji z datą dnia = przegląd przed wyjazdem – km tego dnia się liczą. Ręczny stan km (Enter w żółtym wierszu) zawsze wygrywa.'] });
 } catch (e) { console.warn('agE TUT', e); }
+
+/* =====================================================================================
+   agG – Sytuacja / Liczniki / PK+PH / Paliwo:
+   1) EZT i hybrydy zawsze w Sytuacji i Licznikach; położenie z lokalizacji w PK+PH (auto, wpis ręczny i Praca mają pierwszeństwo)
+   2) nowy pojazd – jeden mechanizm (Sytuacja, Liczniki, Tabor, PK+PH) → S.fleet i wszędzie (PK+PH, Paliwo, Praca…)
+   3) tytuł i nagłówki kolumn formatowane ze wstążki jak komórki (S.fmt: s|<arkusz>|_T|t, s|<arkusz>|_H|<kolumna>)
+   4) PK+PH: miniony dzień (od 00:01) jasnozielony – tylko pojazdy w Gdyni; kolor ręczny ma pierwszeństwo
+   5) kolumny automatyczne (Paliwo: służba, jm, Σ dzień, obieg; PK+PH: CYKL PRZEGLĄDÓW) – wpis ręczny ma pierwszeństwo, Delete przywraca automat
+   6) Praca → Sytuacja: przypadki brzegowe
+   ===================================================================================== */
+
+/* ---------- 2) typy pojazdów i nowy pojazd ---------- */
+const VEH_TYP_LBL = { EZT: 'EZT – elektryczny zespół trakcyjny (np. EN57)', SZT: 'SZT – spalinowy autobus szynowy (np. SA136)', HYB: 'hybryda (np. 36WEhb)', WAG: 'wagon (np. rowerowy 120A)' };
+const VEH_TYP_CYK = { EZT: 'EN57', SZT: 'SA137', HYB: '36WEhb', WAG: '120A' }; /* cykl domyślny dla typu, gdy seria nie ma własnego cyklu */
+function vehTypGuess(ser) {
+  const s = String(ser || '').toUpperCase().replace(/-\d+$/, '');
+  if (/^1\d\dA\b|^1\d\dA$/.test(s)) return 'WAG';
+  if (/^\d{2}WEHB/.test(s)) return 'HYB';
+  if (/^(EN|ED|ER|EW)\d{2}|^\d{2}WE/.test(s)) return 'EZT';
+  if (/^S[ANR]\d{2}/.test(s)) return 'SZT';
+  return null;
+}
+let _vtxF = null, _vtxK = '', _vtxM = new Map();
+/* typ pojazdu zapisany w taborze (f.typ) – po numerze albo serii; używane przez isElecVeh / isFuelVeh dla nowych serii */
+function vehTypX(x) {
+  if (typeof S === 'undefined' || !S || !Array.isArray(S.fleet)) return null;
+  const F = S.fleet, k = F.length + '|' + F.map(f => f.typ ? f.id + f.typ : '').join('');
+  if (_vtxF !== F || _vtxK !== k) { _vtxF = F; _vtxK = k; _vtxM = new Map(); for (const f of F) if (f && f.typ) { _vtxM.set(String(f.id).toUpperCase(), f.typ); _vtxM.set(String(f.id).replace(/-\d+$/, '').toUpperCase(), f.typ); } }
+  return _vtxM.size ? _vtxM.get(String(x || '').toUpperCase()) || null : null;
+}
+function vehCykFor(ser, typ) {
+  if (CYKLE[ser]) return ser;
+  const u = String(ser).toUpperCase(); const k = Object.keys(CYKLE).filter(x => !/-/.test(x) && u.startsWith(x.toUpperCase())).sort((a, b) => b.length - a.length)[0];
+  return k || VEH_TYP_CYK[typ] || ser;
+}
+/* dopisanie pojazdu do taboru (bez cofania – wywoływać w vehUndoable) */
+function vehFleetAdd(id, typ, od) {
+  if (S.fleet.some(f => f.id.toLowerCase() === id.toLowerCase())) return false;
+  const ser = vSeries(id) || sytuSer(id); typ = typ || vehTypGuess(ser) || null;
+  S.fleet.push({ id, cyk: vehCykFor(ser, typ), ser, ...(typ ? { typ } : {}), owner: 'POLREGIO', p1: [], ph: [], uw: '', alias: '', baza: 'GD', stan: 'OK', added: 1, ...(od ? { od } : {}) });
+  S.fleetDel = (S.fleetDel || []).filter(x => x !== id);
+  try { _vtC.clear(); } catch (e) { }
+  return true;
+}
+/* cofanie dla zmian taboru razem z sytuacją i licznikami (jedno Ctrl+Z) */
+function vehUndoable(label, fn, after) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return false; }
+  const snap = () => JSON.stringify({ f: S.fleet, del: S.fleetDel || [], s: S.sytu || {}, l: S.lk || {} });
+  const reset = () => { _pkRF = null; _syRC = _lkRC = null; try { _vtC.clear(); } catch (e) { } MECH.invalidate(); };
+  const redraw = () => { if (S.view === 'grid') renderSheet(); else if (VR[S.view]) VR[S.view](); };
+  const before = snap(); fn(); const aft = snap(); if (before === aft) return false;
+  const put = js => { const o = JSON.parse(js); S.fleet = o.f; S.fleetDel = o.del; S.sytu = o.s; S.lk = o.l; reset(); save(); redraw(); };
+  reset(); undoStack.push({ label, custom: true, snap: true, undo: () => put(before), redo: () => put(aft), view: S.view }); redoStack.length = 0; save(); logChange(label);
+  if (after) after(); else redraw(); return true;
+}
+/* okno: seria, numer i typ – gdy nie da się ich odczytać z wpisu */
+function vehFormDlg(ser, nr, typ, head) {
+  return new Promise(res => {
+    if (document.querySelector('.uiov')) { res(null); return; }
+    const prevFocus = document.activeElement;
+    const iS = h('input', { class: 'inp', value: ser || '', placeholder: 'np. SA134, EN57, 36WEhb' });
+    const iN = h('input', { class: 'inp', value: nr || '', placeholder: 'np. 012 albo 1234', inputmode: 'numeric' });
+    const iT = h('select', { class: 'inp' }, h('option', { value: '' }, '– wybierz typ –'), ...Object.entries(VEH_TYP_LBL).map(([v, t]) => h('option', { value: v }, t)));
+    iT.value = typ || '';
+    const msg = h('div', { class: 'small muted' }, '');
+    const close = v => { ov.remove(); res(v); try { prevFocus && prevFocus.focus({ preventScroll: true }); } catch (e) { } };
+    const upd = () => { const g = vehTypGuess(iS.value); if (g && !iT._user) iT.value = g; };
+    iS.addEventListener('input', upd); iT.addEventListener('change', () => { iT._user = 1; });
+    const ok = h('button', { class: 'btn pri', onclick: () => {
+      const s = iS.value.replace(/\s+/g, '').replace(/-+$/, ''), n = iN.value.replace(/\D/g, '');
+      if (!/[A-Za-z]/.test(s) || s.length > 20 || /[|:]/.test(s)) { msg.textContent = 'Wpisz serię (litery i cyfry), np. SA134'; iS.focus(); return; }
+      if (!n) { msg.textContent = 'Wpisz numer pojazdu (cyfry), np. 012'; iN.focus(); return; }
+      if (!iT.value) { msg.textContent = 'Wybierz typ pojazdu'; iT.focus(); return; }
+      close({ id: syNormVeh(s + '-' + n), typ: iT.value });
+    } }, 'OK');
+    const no = h('button', { class: 'btn', onclick: () => close(null) }, 'Anuluj');
+    const box = h('div', { class: 'uidlg vehnew', tabindex: '-1' }, h('div', { class: 'uimsg' }, head || 'Nowy pojazd – podaj serię, numer i typ'),
+      h('label', { class: 'ufield' }, h('span', {}, 'Seria'), iS), h('label', { class: 'ufield' }, h('span', {}, 'Numer'), iN), h('label', { class: 'ufield' }, h('span', {}, 'Typ'), iT), msg,
+      h('div', { class: 'small muted' }, 'Pojazd trafi do taboru: PK+PH, Sytuacja, Liczniki, Paliwo (spalinowe), Tabor i rozpoznawanie numerów w Pracy. Cykl przeglądów – wg serii, a gdy seria nowa – domyślny dla typu.'),
+      h('div', { class: 'uibtn' }, no, ok));
+    const ov = h('div', { class: 'uiov' }, box);
+    ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(null); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SELECT') { e.preventDefault(); ok.click(); } });
+    document.body.append(ov); upd(); setTimeout(() => (!iS.value ? iS : !iN.value ? iN : !iT.value ? iT : ok).focus(), 0);
+  });
+}
+/* jedno pytanie o nowy pojazd dla Sytuacji, Liczników, Taboru i PK+PH: { id, typ, own } albo null */
+async function vehAsk(msg) {
+  const v = await uiDialog(msg, true, ''); if (v == null) return null; const t = String(v).trim(); if (!t) return null;
+  const id = syNormVeh(t); const ok = !!id && /[A-Za-z]/.test(id) && /-\d+$/.test(id) && !/[|:]/.test(id) && id.length <= 30;
+  if (ok) { const own = S.fleet.find(f => f.id.toLowerCase() === id.toLowerCase()); if (own) return { id: own.id, typ: own.typ || vehTypGuess(own.ser || own.id), own: true }; }
+  const ser = ok ? sytuSer(id) : t.replace(/[\s-]*\d+\s*$/, '').trim(), nr = ok ? id.replace(/^.*-/, '') : ((t.match(/\d+\s*$/) || [''])[0].trim());
+  const typ = vehTypGuess(ser);
+  if (ok && typ) return { id, typ };
+  const r = await vehFormDlg(ser, nr, typ, ok ? `Nowa seria ${ser} – wybierz typ pojazdu` : 'Nie da się odczytać serii i numeru – uzupełnij'); if (!r) return null;
+  const own = S.fleet.find(f => f.id.toLowerCase() === r.id.toLowerCase()); return own ? { id: own.id, typ: own.typ || r.typ, own: true } : r;
+}
+const vehAddedToast = id => `Dodano ${id} do taboru – jest w PK+PH, Sytuacji, Licznikach, Taborze${isFuelVeh(id) ? ', Paliwie' : ''} i w Pracy (Ctrl+Z cofa)`;
+/* Sytuacja: „＋ Dodaj wiersz” */
+syAddRow = (orig => function (day, ri) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
+  const sh = VR._sytuSheet; const r = sh && sh.rows[ri != null ? ri : sh.sel.r];
+  const hz = r && (r.hala || (r.lbl && String(r.grp).startsWith('H') ? String(r.grp).slice(1) : null));
+  if (hz) return orig.apply(this, arguments);
+  return vehAsk('Dodaj pojazd do sytuacji taborowej (np. jednostka z innego zakładu albo nowa seria).\nWpisz serię i numer, np. SA134-012, EN57-1234, 36WEhb-010.\nPojazd trafi do taboru (PK+PH, Liczniki, Paliwo, Praca) i zostaje w kolejnych dniach. Usuwanie wiersza: Ctrl+Delete.').then(res => {
+    if (!res) return; const id = res.id, lc = id.toLowerCase();
+    const hidId = [...syDayHid(S.sytu[day])].find(x => x.toLowerCase() === lc);
+    if (hidId) { sytuUndoable(`Sytuacja: przywrócono ${hidId}`, () => { const D = S.sytu[day]; D._hid = D._hid.filter(x => x !== hidId); if (!D._hid.length) delete D._hid; }); toast(`Przywrócono wiersz ${hidId}`, 'ok'); return; }
+    const sel = () => { const s = VR._sytuSheet; if (s) { const i = s.rows.findIndex(x => x.id === id); if (i >= 0) s.setSel(i, 3); } };
+    const vis = sytuRows(day).find(x => !x.lbl && !x.hala && x.id.toLowerCase() === lc); if (vis) { toast(`${vis.id} już jest w tej sytuacji (Lp ${vis.lp})`, 'warn'); sel(); return; }
+    const f = S.fleet.find(x => x.id === id);
+    if (f) {
+      if (MECH.isCH(id, day)) { sytuUndoable(`Sytuacja: dodano ${id}`, () => { const D = S.sytu[day] = S.sytu[day] || {}; D._x = [...(Array.isArray(D._x) ? D._x : []), id]; }); sel(); toast(`Dodano ${id} (z Chojnic) do tej sytuacji (Ctrl+Z cofa)`, 'ok'); return; }
+      if (f.od && day < f.od) { vehUndoable(`Sytuacja: ${id} od ${sytuLabel(day)}`, () => { MECH.veh(id).od = day; }, () => { renderSheet(); sel(); }); toast(`${id} jest w sytuacji od ${sytuLabel(day)} (Ctrl+Z cofa)`, 'ok'); return; }
+      toast(`${id} już jest w tej sytuacji (grupa może być zwinięta)`, 'warn'); return;
+    }
+    if (syDayX(day).some(x => x.toLowerCase() === lc)) { toast(`${id} już jest w tej sytuacji`, 'warn'); return; }
+    vehUndoable(`Nowy pojazd ${id} (Sytuacja)`, () => vehFleetAdd(id, res.typ, day), () => { renderSheet(); sel(); });
+    toast(vehAddedToast(id), 'ok');
+  });
+})(syAddRow);
+/* Liczniki: „＋ Dodaj wiersz” */
+lkAddRow = (orig => function (d) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
+  return vehAsk('Dodaj pojazd do LICZNIKÓW (np. jednostka z innego zakładu albo nowa seria).\nWpisz serię i numer, np. SA134-012. Pojazd trafi do taboru (PK+PH, Sytuacja, Paliwo, Praca). Usuwanie wiersza: Ctrl+Delete.').then(res => {
+    if (!res) return; const id = res.id, lc = id.toLowerCase(); const L0 = S.lk[d] || {};
+    const hidId = [...syDayHid(L0)].find(x => x.toLowerCase() === lc);
+    if (hidId) { sytuUndoable(`Liczniki: przywrócono ${hidId}`, () => { const L = S.lk[d]; L._hid = L._hid.filter(x => x !== hidId); if (!L._hid.length) delete L._hid; }); return; }
+    const sel = () => { const s = VR._lkSheet; if (s) { const i = s.rows.findIndex(x => x.id === id); if (i >= 0) s.setSel(i, 2); } };
+    if (lkRows(d).some(x => !x.lbl && x.id.toLowerCase() === lc) || (L0._x || []).some(x => x.toLowerCase() === lc)) { toast(`${id} już jest w tych licznikach`, 'warn'); sel(); return; }
+    const f = S.fleet.find(x => x.id === id), od = addDays(d, -1);
+    if (f) { if (f.od && od < f.od) { vehUndoable(`Liczniki: ${id} od ${lkLabel(d)}`, () => { MECH.veh(id).od = od; }, () => { renderSheet(); sel(); }); return; } toast(`${id} jest w taborze, ale w Chojnicach – w Licznikach Gdyni go nie ma`, 'warn'); return; }
+    vehUndoable(`Nowy pojazd ${id} (Liczniki)`, () => vehFleetAdd(id, res.typ, od), () => { renderSheet(); sel(); });
+    toast(vehAddedToast(id), 'ok');
+  });
+})(lkAddRow);
+/* Tabor / PK+PH: „Wstaw pojazd do taboru…” */
+fleetAddVeh = (orig => function () {
+  return vehAsk('Nowy pojazd w taborze (pojawi się w PK+PH, Sytuacji, Licznikach, Paliwie, Taborze i w Pracy).\nWpisz serię i numer, np. SA134-012, EN57-1234, 36WEhb-010.').then(res => {
+    if (!res) return; if (res.own) { toast(`${res.id} już jest w taborze`, 'warn'); return; }
+    vehUndoable(`Tabor: dodano ${res.id}`, () => vehFleetAdd(res.id, res.typ, todayIso()), () => { if (S.view === 'grid') { renderSheet(); const s = SimpleSheet.active; if (s) { const i = s.rows.findIndex(x => x.id === res.id); if (i >= 0) s.setSel(i, 0); } } else if (VR[S.view]) VR[S.view](); });
+    toast(vehAddedToast(res.id), 'ok');
+  });
+})(fleetAddVeh);
+/* usunięcie z taboru: znika wszędzie (także wiersze dopisane w Sytuacji / Licznikach); wpisy w Pracy i PK+PH zostają */
+fleetDelVeh = (orig => function (id) {
+  if (!id || !S.fleet.some(f => f.id === id)) return;
+  uiConfirm(`Usunąć ${id} z taboru? Zniknie z PK+PH, Sytuacji, Liczników, Paliwa i Taboru (wpisy w Pracy zostają). Ctrl+Z cofa.`).then(ok => { if (!ok) return;
+    vehUndoable(`Tabor: usunięto ${id}`, () => {
+      S.fleet = S.fleet.filter(f => f.id !== id); S.fleetDel = [...new Set([...(S.fleetDel || []), id])];
+      for (const B of [S.sytu || {}, S.lk || {}]) for (const o of Object.values(B)) if (o && typeof o === 'object') for (const k of ['_x', '_hid']) if (Array.isArray(o[k]) && o[k].includes(id)) { o[k] = o[k].filter(x => x !== id); if (!o[k].length) delete o[k]; }
+    });
+    toast(`Usunięto ${id} z taboru (Ctrl+Z cofa)`, 'ok'); });
+})(fleetDelVeh);
+/* Tabor (widok kart): przycisk „＋ Nowy pojazd” */
+if (typeof VR !== 'undefined' && VR.tabor) VR.tabor = (orig => function () {
+  const r = orig.apply(this, arguments);
+  try { const hd = document.querySelector('#v-tabor .vhead'); if (hd && !hd.querySelector('.vehaddb')) { const b = h('button', { class: 'btn sm vehaddb', title: 'Dodaj nowy pojazd do taboru – trafi do PK+PH, Sytuacji, Liczników, Paliwa i Pracy (Ctrl+Z cofa)', onclick: () => fleetAddVeh() }, '＋ Nowy pojazd'); const q = hd.querySelector('#tvq'); if (q) q.before(b); else hd.append(b); } } catch (e) { }
+  return r;
+})(VR.tabor);
+/* Praca: numery nowych serii (np. ED72-001, SN84-003) rozpoznawane w komórkach – reszta wpisu jak dotąd */
+let _vxF = null, _vxK = '', _vxR = null;
+function vehExtraSer(orig) {
+  const F = S && S.fleet; if (!F) return null; const k = F.map(f => f.id).join(',');
+  if (_vxF === F && _vxK === k) return _vxR; _vxF = F; _vxK = k; _vxR = null;
+  const sers = new Map(); for (const f of F) { let t = []; try { t = orig(f.id); } catch (e) { } if (!t.some(x => String(x).toUpperCase() === f.id.toUpperCase())) { const s = f.id.replace(/-\d+$/, ''); if (/[A-Za-z]/.test(s)) sers.set(s.toUpperCase(), s); } }
+  if (!sers.size) return null; const esc2 = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); const alt = [...sers.keys()].sort((a, b) => b.length - a.length).map(esc2).join('|');
+  return (_vxR = { re: new RegExp('(^|[^A-Z0-9])(' + alt + ')\\s*-?\\s*\\d', 'i'), re1: new RegExp('^\\s*(' + alt + ')\\s*-?\\s*(\\d{1,4})(?!\\d)', 'i') });
+}
+vehTokens_ = (orig => function (v) {
+  let ex = null; try { ex = vehExtraSer(orig); } catch (e) { }
+  const s = String(v || '').toUpperCase(); if (!ex || !ex.re.test(s)) return orig(v);
+  const out = []; let buf = []; const flush = () => { if (buf.length) { out.push(...orig(buf.join('+'))); buf = []; } };
+  for (const p of s.split('+')) { const m = p.match(ex.re1); if (m) { flush(); const f = S.fleet.find(x => x.id.toUpperCase().startsWith(m[1] + '-') && +x.id.replace(/^.*-/, '') === +m[2]); out.push(f ? f.id.toUpperCase() : m[1] + '-' + m[2]); } else buf.push(p); }
+  flush(); return out;
+})(vehTokens_);
+
+/* ---------- 1) położenie z lokalizacji w PK+PH ---------- */
+/* inna lokalizacja niż Gdynia (np. Bydgoszcz, Emilianów) – nazwa wielkimi literami; Chojnice tylko dla EZT i hybryd (autobusy SA z Chojnic nie są w sytuacji Gdyni) */
+function syLocPol(day, id) {
+  if (!day || !id) return null; const f = MECH.veh(id); if (!f) return null;
+  const a = MECH.avail(id, day); if (!a || /^(GD|X|UTK|NAPR)$/.test(a)) return null;
+  if (a === 'CH' && sytuGrp(f) === 2) return null;
+  const nm = a === 'CH' ? 'CHOJNICE' : String((S.locNames || {})[a] || a).toUpperCase();
+  return { v: sytuSt(nm), src: `PK+PH: lokalizacja ${MECH.availLabel[a] || a} (${plDate(day)})` };
+}
+sytuAuto = (orig => function (day, id) {
+  const a = orig(day, id); if (a && a.pol) return a; /* pojazd jeździ – Praca ma pierwszeństwo */
+  const L = syLocPol(day, id); if (!L) return a;
+  return a ? { ...a, pol: L.v, src: [...(a.src || []), L.src], _loc: 1 } : { pr: '', pol: L.v, src: [L.src], _loc: 1 };
+})(sytuAuto);
+const syPolIsLoc = (day, r) => { if (!day || !r || r.lbl || r.hala) return false; const a = sytuAuto(day, r.id); return !!(a && a._loc && sytuSrc(day, r, 'pol') === 'auto'); };
+/* „＋ Nowy dzień”: położenie wzięte z lokalizacji PK+PH nie przechodzi jako wpis ręczny (po powrocie do Gdyni nie zostaje „BYDGOSZCZ”) */
+sytuCopyExact = (orig => function (prev, day) {
+  const D = orig.apply(this, arguments);
+  try { for (const f of S.fleet) { const r = { id: f.id, f }; if (!syPolIsLoc(prev, r)) continue; const o = D[f.id]; if (!o || !o.pol) continue; const L = sytuAuto(prev, f.id); if (o.pol !== L.pol) continue; delete o.pol; if (o._s) { delete o._s.pol; if (!Object.keys(o._s).length) delete o._s; } if (!Object.keys(o).length) delete D[f.id]; } } catch (e) { }
+  return D;
+})(sytuCopyExact);
+sytuHint = (orig => function (day, r, k, prev) {
+  if (k === 'pol' && prev && r && !r.lbl && !r.hala && syPolIsLoc(prev, r)) return orig.call(this, day, r, k, null);
+  return orig.apply(this, arguments);
+})(sytuHint);
+/* Liczniki: położenie z lokalizacji PK+PH także wtedy, gdy na tę noc nie ma Sytuacji */
+lkSyPol = (orig => function (d, r) {
+  const v = orig.apply(this, arguments); if (v || !r || r.lbl) return v;
+  const L = syLocPol((S.lk[d] && S.lk[d].od) || addDays(d, -1), r.id); return L ? L.v : ''; /* ta sama noc co Sytuacja (dzień „od”) */
+})(lkSyPol);
+
+/* ---------- 6) Praca → Sytuacja: przypadki brzegowe ---------- */
+/* zjazd na koniec dnia: w Pracy często są dwa kursy zjazdowe (do GP i do Cisowej) – gdy pojazd jest w obu, miejsce noclegu jest nieznane
+   (dotąd brany był przypadkowo ostatni wg godziny). Wtedy położenie z Pracy nie jest podawane – wpisz je; numer wyjazdowy dobierze się sam. */
+function syZjAmb(A) { let i = (A || []).length; while (i > 0 && /^P/i.test(A[i - 1].r.rodz || '')) i--; const st = t => /post/i.test(t || '') ? 'GP' : /cis/i.test(t || '') ? 'CIS' : ''; const tail = (A || []).slice(i).filter(x => !st(x.r.od)); return new Set(tail.map(x => st(x.r.do)).filter(Boolean)).size > 1; } /* tylko kursy równoległe (np. z Gdyni Gł.), nie przestawienie Cisowa→Postojowa */
+sytuAuto = (orig => function (day, id) {
+  const a = orig(day, id); if (!a || !a.pol) return a;
+  const o = (fleetUsage().get(id) || {})[day]; if (!o) return a;
+  const A = o.rows.filter(x => x.r && !x.r.strike).slice().sort((p, q) => syMin(p.r.odj) - syMin(q.r.odj)); if (!syZjAmb(A)) return a;
+  return { ...a, pol: '', src: [...(a.src || []), `${plDate(day)}: zjazd do GP albo do Cisowej – w Pracy pojazd jest w obu kursach zjazdowych; wpisz położenie`] };
+})(sytuAuto);
+/* import z Excela – bez zmian: plik z programu zna wpisy ręczne (__man) i tylko je zostawia twarde; plik obcy: numery i stacje miękkie (Praca wygrywa), opisy (USTERKA…) ręczne – sprawdza test p6 */
+
+/* ---------- 3) formatowanie tytułu i nagłówków kolumn ze wstążki ---------- */
+const ssShKey = sh => sh.cfg.fmtName || sh.cfg.name;
+const ssHK = (sh, k) => `s|${ssShKey(sh)}|_H|${k}`;
+const ssTK = sh => `s|${ssShKey(sh)}|_T|t`;
+const ssFmtCss = f => fmtCss(f) + (f && f.fc ? `-webkit-text-fill-color:${String(f.fc).replace(/[^#\w]/g, '')}!important;` : '');
+function ssTitleEl(sh) { return (sh._ttl && sh._ttl.isConnected && sh._ttl.querySelector('th.title')) || (sh.wrap && sh.wrap.querySelector('thead th.title')) || null; }
+function ssHdrPaint(sh) {
+  if (!sh || !sh.wrap) return; const F = S.fmt || {}; const hs = sh._hs;
+  for (const th of sh.wrap.querySelectorAll('thead tr.h2s th[data-hc]')) {
+    const ci = +th.dataset.hc, c = sh.cols[ci]; if (!c) continue; const f = F[ssHK(sh, c.k)];
+    if (th._agG != null) { th.style.cssText = th._agG; th.classList.remove('fmt', 'fmtc', 'fmtbg', 'fmtb', 'fmti', 'fmtu', 'fmtfs', 'fmtff', 'ssfmt'); } else th._agG = th.style.cssText;
+    if (f) { th.style.cssText = th._agG + ssFmtCss(f); th.classList.add('ssfmt', ...fmtCls(f).trim().split(/\s+/).filter(x => /^fmt(c|bg|b|i|u|fs|ff)?$/.test(x))); }
+    th.classList.toggle('sshsel', !!(hs && hs.t === 'h' && ci >= Math.min(hs.c0, hs.c1) && ci <= Math.max(hs.c0, hs.c1)));
+  }
+  const tt = ssTitleEl(sh); if (!tt) return; const f = F[ssTK(sh)];
+  const tx = [...tt.querySelectorAll('.sytt,.sym,.lkfull,.lkshort')]; const tgt = tx.length ? tx : [tt.querySelector('.sstt') || tt];
+  for (const el of new Set([tt, ...tgt])) { if (el._agG != null) el.style.cssText = el._agG; else el._agG = el.style.cssText; }
+  if (f) { const bg = f.bg && /^#[0-9a-f]{3,8}$/i.test(f.bg) ? `background:${f.bg}!important;background-color:${f.bg}!important;` : ''; if (bg) tt.style.cssText = tt._agG + bg; const g = { ...f }; delete g.bg; delete g.bd; delete g.al; const css = ssFmtCss(g); for (const el of tgt) el.style.cssText = el._agG + css + (el === tt ? bg : ''); }
+  tt.classList.toggle('sshsel', !!(hs && hs.t === 't'));
+}
+(function () {
+  const P = SimpleSheet.prototype; const _r = P.render, _ss = P.setSel, _k = P.key;
+  P.render = function () { const res = _r.apply(this, arguments); try { ssHdrPaint(this); } catch (e) { } return res; };
+  P.setSel = function () { if (this._hs) { this._hs = null; try { ssHdrPaint(this); } catch (e) { } } return _ss.apply(this, arguments); };
+  P.key = function (e) {
+    if (!this.ed && !uiModalOpen()) {
+      const hs = this._hs, k = e.key;
+      if (!hs && k === 'ArrowUp' && !e.shiftKey && !e.ctrlKey && !e.altKey && this.sel.r === 0 && this.sel.ar === 0) { e.preventDefault(); this._hs = { t: 'h', c0: this.sel.c, c1: this.sel.c }; ssHdrPaint(this); if (window.fmtSync) fmtSync(); return; }
+      if (hs && k === 'ArrowUp' && hs.t === 'h' && !e.shiftKey && ssTitleEl(this)) { e.preventDefault(); this._hs = { t: 't' }; ssHdrPaint(this); if (window.fmtSync) fmtSync(); return; }
+      if (hs && k === 'ArrowDown' && !e.shiftKey) { e.preventDefault(); if (hs.t === 't') { this._hs = { t: 'h', c0: this.sel.c, c1: this.sel.c }; ssHdrPaint(this); } else { this._hs = null; this.setSel(0, Math.min(hs.c0, hs.c1)); } if (window.fmtSync) fmtSync(); return; }
+      if (hs && hs.t === 'h' && (k === 'ArrowLeft' || k === 'ArrowRight') && !e.ctrlKey) { e.preventDefault(); const n = this.cols.length - 1, d = k === 'ArrowLeft' ? -1 : 1; if (e.shiftKey) hs.c1 = Math.max(0, Math.min(n, hs.c1 + d)); else hs.c0 = hs.c1 = Math.max(0, Math.min(n, hs.c1 + d)); ssHdrPaint(this); if (window.fmtSync) fmtSync(); return; }
+      if (hs && (k === 'Escape' || /^(Arrow|Page|Home|End|Tab|Enter|F2)/.test(k) || (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) || ((e.ctrlKey || e.metaKey) && /^[a ]$/i.test(k)))) { this._hs = null; ssHdrPaint(this); if (k === 'Escape') { e.preventDefault(); if (window.fmtSync) fmtSync(); return; } }
+    }
+    return _k.apply(this, arguments);
+  };
+})();
+/* klik w nagłówek kolumny – kolumna zaznaczona jak dotąd, a wstążka formatuje nagłówek; klik w tytuł – formatuje tytuł */
+document.addEventListener('click', e => {
+  const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected || !e.target.closest) return;
+  if (e.target.closest('button,input,select,a,.sytg,.ddb,.xfb')) return;
+  const th = e.target.closest('#sheethost thead tr.h2s th[data-hc]');
+  if (th && sh.wrap.contains(th)) { if (sh.wrap.classList.contains('ssrs')) return; const c = +th.dataset.hc; sh._hs = e.shiftKey && sh._hs && sh._hs.t === 'h' ? { t: 'h', c0: sh._hs.c0, c1: c } : { t: 'h', c0: c, c1: c }; ssHdrPaint(sh); if (window.fmtSync) fmtSync(); return; }
+  const tt = e.target.closest('#sheethost th.title'); if (tt && tt === ssTitleEl(sh)) { sh._hs = { t: 't' }; ssHdrPaint(sh); if (window.fmtSync) fmtSync(); try { sh.wrap.focus({ preventScroll: true }); } catch (er) { } }
+});
+fmtTarget = (orig => function () {
+  const t = orig.apply(this, arguments); const sh = typeof fmtSheetOn === 'function' && fmtSheetOn();
+  if (!t || !sh || !sh._hs) return t; const hs = sh._hs;
+  let keys; if (hs.t === 't') keys = [ssTK(sh)]; else { keys = []; for (let c = Math.min(hs.c0, hs.c1); c <= Math.max(hs.c0, hs.c1); c++) if (sh.cols[c]) keys.push(ssHK(sh, sh.cols[c].k)); }
+  return { pos: keys.map((k, i) => [-1, i]), keys, cur: keys[0] || null, refresh: () => { try { if (sh.wrap && sh.wrap.isConnected) sh.render(); else renderSheet(); } catch (e) { } } };
+})(fmtTarget);
+fmtSize = (orig => function (step) {
+  const sh = typeof fmtSheetOn === 'function' && fmtSheetOn(); if (!sh || !sh._hs || fmtCurrent().fs) return orig.apply(this, arguments);
+  const el = sh._hs.t === 't' ? (ssTitleEl(sh) && (ssTitleEl(sh).querySelector('.sytt,.lkfull,.sstt') || ssTitleEl(sh))) : sh.wrap.querySelector(`thead tr.h2s th[data-hc="${sh._hs.c1}"]`);
+  const g = parseFloat(getComputedStyle(document.body).getPropertyValue('--gfs')) || 1; const base = el ? Math.round(parseFloat(getComputedStyle(el).fontSize) / g) : 14;
+  let i = FMT_SIZES.findIndex(s => s >= base); if (i < 0) i = FMT_SIZES.length - 1;
+  if (step > 0) i = FMT_SIZES[i] > base ? i : Math.min(FMT_SIZES.length - 1, i + 1); else i = Math.max(0, (FMT_SIZES[i] >= base ? i - 1 : i));
+  fmtSet('fs', FMT_SIZES[i], 'rozmiar ' + FMT_SIZES[i]);
+})(fmtSize);
+fmtToggle = (orig => function (prop, label) {
+  const sh = typeof fmtSheetOn === 'function' && fmtSheetOn(); if (!sh || !sh._hs || prop !== 'b' || fmtCurrent().b != null) return orig.apply(this, arguments);
+  const tt = ssTitleEl(sh); const el = sh._hs.t === 't' ? (tt && (tt.querySelector('.sytt,.lkfull,.sstt') || tt)) : sh.wrap.querySelector(`thead tr.h2s th[data-hc="${sh._hs.c1}"]`);
+  const on = !(el && +getComputedStyle(el).fontWeight >= 600); fmtApply(label + (on ? ' ✓' : ' ✗'), f => { f.b = on ? 1 : 0; return f; });
+})(fmtToggle);
+/* Excel: tytuł i nagłówki wg formatowania */
+const ssArgb = c => { let x = String(c || '').replace('#', ''); if (/^[0-9a-f]{3}$/i.test(x)) x = x.split('').map(a => a + a).join(''); return /^[0-9a-f]{6}$/i.test(x) ? 'FF' + x.toUpperCase() : null; };
+xlSheetFromView = (orig => function (wb, sh) {
+  const ws = orig.apply(this, arguments); if (!ws || !sh) return ws;
+  try {
+    const F = S.fmt || {}, f = F[ssTK(sh)], N = sh.cols.length;
+    if (f) { const c = ws.getCell(1, 1); const fx = (fo, red) => { const o = { ...(fo || {}) }; if (f.fc && !red && ssArgb(f.fc)) o.color = { argb: ssArgb(f.fc) }; if (f.b != null) o.bold = !!f.b; if (f.i) o.italic = true; if (f.u) o.underline = true; if (+f.fs > 0) o.size = +f.fs; if (f.ff) o.name = String(f.ff); return o; };
+      if (c.value && c.value.richText) c.value = { richText: c.value.richText.map(r => ({ ...r, font: fx(r.font, r.font && r.font.color && r.font.color.argb === 'FFD4001A') })) };
+      c.font = fx(c.font, false); if (ssArgb(f.bg)) for (let i = 1; i <= N; i++) ws.getCell(1, i).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ssArgb(f.bg) } };
+      if (+f.fs > 0) ws.getRow(1).height = Math.max(30, Math.round(+f.fs * 1.6)); }
+    sh.cols.forEach((col, i) => { const hf = F[ssHK(sh, col.k)]; if (!hf) return; const c = ws.getCell(2, i + 1); const o = { ...(c.font || {}) }; if (hf.b != null) o.bold = !!hf.b; if (hf.fc && ssArgb(hf.fc)) o.color = { argb: ssArgb(hf.fc) }; if (+hf.fs > 0) o.size = +hf.fs; if (hf.i) o.italic = true; c.font = o; if (ssArgb(hf.bg)) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: ssArgb(hf.bg) } }; });
+  } catch (e) { console.warn('agG xl', e); }
+  return ws;
+})(xlSheetFromView);
+/* wydruk Sytuacji / Liczników / tabel: tytuł wg formatowania */
+ssPrintSnapshot = (orig => function (sheet) {
+  let html = orig.apply(this, arguments); try { const f = html && sheet && (S.fmt || {})[ssTK(sheet)]; if (f) { let z = ''; const ok = v => /^#[0-9a-f]{3,8}$/i.test(String(v || ''));
+    if (ok(f.fc)) z += `color:${f.fc}!important;`; if (ok(f.bg)) z += `background:${f.bg}!important;`; if (f.b != null) z += `font-weight:${f.b ? 800 : 400}!important;`; if (f.i) z += 'font-style:italic;'; if (f.u || f.s) z += `text-decoration:${f.u ? 'underline ' : ''}${f.s ? 'line-through' : ''};`; if (+f.fs > 0) z += `font-size:${(+f.fs * 13 / 22).toFixed(1)}pt!important;`; if (f.ff) z += `font-family:'${String(f.ff).replace(/["'<>;{}\\&]/g, '')}',sans-serif!important;`;
+    if (z) html = html.replace('<h1>', `<h1 style="${z}">`); } } catch (e) { } return html;
+})(ssPrintSnapshot);
+/* wydruk zwykłych arkuszy (PK+PH, Paliwo…): kolory komórek z formatowania, minione dni PK+PH i nagłówki */
+prnTable = (orig => function (t) {
+  const out = orig.apply(this, arguments);
+  try { const src = [...t.querySelectorAll('tr')].filter(tr => !(tr.style.display === 'none' || tr.classList.contains('newrow')));
+    src.forEach((tr, i) => { const o = out.rows[i]; if (!o) return; const cs = [...tr.children].filter(c => !c.classList.contains('fmtmgc'));
+      cs.forEach((c, j) => { const n = o.cells[j]; if (!n || !(c.classList.contains('pkpast') || c.classList.contains('fmt') || c.classList.contains('ssfmt'))) return; const g = getComputedStyle(c);
+        n.style.cssText += `background:${g.backgroundColor};color:${g.color};font-weight:${g.fontWeight};-webkit-print-color-adjust:exact;print-color-adjust:exact`; }); }); } catch (e) { }
+  return out;
+})(prnTable);
+
+/* ---------- 4) PK+PH: miniony dzień jasnozielony (od 00:01), tylko pojazdy w Gdyni ---------- */
+const pkPastCut = () => plIso(new Date(Date.now() - 60000)); /* dzień uznany za miniony od 00:01 */
+function pkPastOn(r, c, m) {
+  if (!r || r.lbl || !c || !c.date || !r.id || !MECH.veh(r.id)) return false;
+  if (c.date >= pkPastCut()) return false;
+  if (MECH.avail(r.id, c.date) !== 'GD') return false; /* Chojnice, inna lokalizacja, naprawa, wyłączony – bez zieleni */
+  const v = String(((S.pkph || {})[m] || {})[r.id] ? (S.pkph[m][r.id][+c.date.slice(8)] || '') : '').toUpperCase();
+  return !/NAPR|^\s*(X|CH|N)\s*$/.test(v);
+}
+{ let _pkDay = null; setInterval(() => { try { const d = pkPastCut(); if (_pkDay === null) { _pkDay = d; return; } if (d !== _pkDay) { _pkDay = d; if (S.view === 'grid' && /^k:/.test(curTabKey())) { const sh = SimpleSheet.active; if (sh && !sh.ed) sh.render(); } } } catch (e) { } }, 15000); }
+
+/* ---------- 5) kolumny automatyczne – wpis ręczny ma pierwszeństwo (jeden mechanizm dla arkuszy) ---------- */
+const SS_OV = [
+  { on: cfg => /^Paliwo /.test(cfg.name || ''), col: (r, c) => ['sl', 'jm', 'dsum', 'ob'].includes(c.k) },
+  { on: cfg => /^PK\+PH \d{4}-\d\d$/.test(cfg.fmtName || ''), col: (r, c) => !!c.cy },
+];
+const ssOvStore = cfg => { S.settings = S.settings || {}; const A = S.settings.ssOv = S.settings.ssOv || {}; const k = cfg.fmtName || cfg.name; return A[k] = A[k] || {}; };
+const ssOvRid = r => r && (r.id ?? r.uid);
+function ssOvGet(cfg, r, c) { const A = (S.settings && S.settings.ssOv || {})[cfg.fmtName || cfg.name]; const o = A && A[ssOvRid(r)]; return o && c.k in o ? o[c.k] : undefined; }
+function ssOvSet(cfg, r, c, v) { const A = ssOvStore(cfg), id = ssOvRid(r); if (v == null) { if (A[id]) { delete A[id][c.k]; if (!Object.keys(A[id]).length) delete A[id]; } } else { A[id] = A[id] || {}; A[id][c.k] = String(v); } const all = S.settings.ssOv; const k = cfg.fmtName || cfg.name; if (!Object.keys(all[k]).length) delete all[k]; if (!Object.keys(all).length) delete S.settings.ssOv; }
+function ssOvPatch(cfg) {
+  if (!cfg || cfg._agG) return; cfg._agG = 1;
+  const spec = SS_OV.find(x => { try { return x.on(cfg); } catch (e) { return false; } });
+  const isPk = /^PK\+PH \d{4}-\d\d$/.test(cfg.fmtName || ''), m = isPk ? cfg.fmtName.slice(6) : '';
+  if (!spec && !isPk) return;
+  const ov = (r, c) => !!(spec && r && c && !r._new && !r._sum && !r.lbl && ssOvRid(r) != null && spec.col(r, c));
+  const ro0 = cfg.readonly, cell0 = cfg.cell, old0 = cfg.oldVal, set0 = cfg.setVal;
+  if (spec) {
+    cfg.readonly = (r, c) => ov(r, c) ? false : !!(ro0 && ro0(r, c));
+    cfg.oldVal = (r, c) => ov(r, c) ? '\u0001OV' + JSON.stringify(ssOvGet(cfg, r, c) ?? null) : old0 ? old0(r, c) : null;
+    cfg.setVal = (r, c, v) => { if (!ov(r, c)) return set0(r, c, v); const s = typeof v === 'string' ? v : String(v ?? ''); if (s.startsWith('\u0001OV')) { const x = JSON.parse(s.slice(3)); ssOvSet(cfg, r, c, x); return; } const t = s.replace(/\s+/g, ' ').trim(); ssOvSet(cfg, r, c, t === '' ? null : t); };
+  }
+  cfg.cell = (r, c, ri) => {
+    if (ov(r, c)) { const o = ssOvGet(cfg, r, c); if (o != null) return { text: o, raw: o, cls: 'ssov', title: 'Wpis ręczny zamiast wartości automatycznej – Delete przywraca wartość automatyczną' }; }
+    let x = cell0(r, c, ri); if (isPk && pkPastOn(r, c, m)) { x = { ...(x || {}) }; x.cls = (x.cls || '') + ' pkpast'; } return x;
+  };
+}
+(function () { const P = SimpleSheet.prototype, _b = P.build; P.build = function () { try { ssOvPatch(this.cfg); } catch (e) { console.warn('agG ov', e); } return _b.apply(this, arguments); }; })();
+
+/* ---------- style ---------- */
+(function () {
+  const st = document.createElement('style'); st.id = 'agGcss';
+  st.textContent = `#sheethost .grid.ss tbody td.pkpast:not(.fmtbg){background:#d5f3e3!important;background-color:#d5f3e3!important}
+#sheethost thead th.sshsel,#sheethost th.title.sshsel{outline:3px solid #217346!important;outline-offset:-3px}
+#sheethost .grid.ss td.ssov{font-style:normal}
+.uidlg.vehnew select.inp{min-width:260px}`;
+  document.head.append(st);
+})();
+
+/* ---------- samouczek ---------- */
+try {
+  const at = () => { const i = TUT.findIndex(t => t.g === 'Nowości'); return i < 0 ? TUT.length : i; };
+  TUT.splice(at(), 0,
+    { g: 'Nowości', t: 'Nowy pojazd – jeden sposób w całym programie', ic: '🚆', kw: 'nowy pojazd dodaj wiersz tabor seria numer typ ezt szt wagon hybryda sytuacja liczniki pk+ph paliwo praca',
+      s: ['Kliknij <b>＋ Dodaj wiersz</b> w Sytuacji albo w Licznikach, albo <b>＋ Nowy pojazd</b> w widoku Tabor (w PK+PH: prawy przycisk → Wstaw pojazd do taboru).', 'Wpisz serię i numer, np. <b>SA134-012</b>. Gdy seria jest nowa albo program nie umie odczytać wpisu – pokaże okienko: Seria, Numer i Typ (EZT, spalinowy, hybryda, wagon).', 'Pojazd od razu jest w PK+PH, Sytuacji, Licznikach, Paliwie (spalinowe), Taborze i w Pracy. Cykl przeglądów – wg serii, a dla nowej serii domyślny dla typu.', 'Usunięcie z taboru (PK+PH: Ctrl+Delete na pojeździe) usuwa go wszędzie. Ctrl+Z cofa.'] },
+    { g: 'Nowości', t: 'Położenie z PK+PH (Bydgoszcz, Emilianów…)', ic: '📍', kw: 'położenie lokalizacja pk+ph bydgoszcz emilianów inna lokalizacja sytuacja liczniki ezt hybryda',
+      s: ['Gdy w PK+PH ustawisz pojazdowi inną lokalizację (kliknij kolumnę Lokalizacja → Inna…), w Sytuacji i w Licznikach w polu <b>Położenie</b> pojawi się ta miejscowość – sama.', 'Wpis ręczny i pociąg z Pracy mają pierwszeństwo. Zespoły elektryczne (EZT) i hybrydy są w Sytuacji i Licznikach zawsze.'] },
+    { g: 'Nowości', t: 'Kolor i czcionka tytułu oraz nagłówków kolumn', ic: '🎨', kw: 'nagłówek tytuł kolor tło pogrubienie rozmiar czcionka wstążka sytuacja pk+ph paliwo',
+      s: ['Kliknij nagłówek kolumny (np. <b>Położenie</b>) albo tytuł arkusza – dostaje zieloną ramkę.', 'Wybierz na wstążce kolor czcionki, tło, pogrubienie albo rozmiar – zmieni się tylko nagłówek (tytuł). Strzałka ↑ z pierwszego wiersza też przechodzi na nagłówek.', 'Formatowanie jest w wydruku i w Excelu. Ctrl+Z cofa.'] },
+    { g: 'Nowości', t: 'PK+PH: miniony dzień na zielono', ic: '🟩', kw: 'pk+ph miniony dzień zielony północ kolor gdynia',
+      s: ['Po północy (o 00:01) kolumna minionego dnia w PK+PH robi się jasnozielona – tylko pojazdy w Gdyni (nie Chojnice, naprawa, wyłączone).', 'Twój własny kolor komórki ma pierwszeństwo. Zielone dni są też na wydruku i w Excelu.'] },
+    { g: 'Nowości', t: 'Szare pola automatyczne też można wpisać', ic: '✏', kw: 'paliwo służba suma obieg cykl przeglądów szare pole automatyczne wpis ręczny delete',
+      s: ['W Paliwie (Służba, L, Σ dzień, Obieg) i w PK+PH (CYKL PRZEGLĄDÓW) możesz wpisać własną wartość – ma pierwszeństwo przed wyliczoną.', 'Delete przywraca wartość automatyczną. Ctrl+Z cofa.'] });
+} catch (e) { }
+
+/* ====================================================================================================
+   agH – telefon (aplikacja z przeglądarki + widok mobilny), podgląd na żywo dla naczelnika,
+   mapa (etykiety pociągów, opóźnienia PKP PLK), Samouczek (kolejność „Nowości”, aktualne opisy).
+   ==================================================================================================== */
+
+/* ---------- 1. Aplikacja na telefonie ---------- */
+const AGH_VIEW_KEY = 'pracaSA.viewLink';
+const aghStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const aghIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const aghAndroid = () => /Android/i.test(navigator.userAgent || '');
+const aghPhone = () => aghIOS() || aghAndroid() || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820);
+
+/* Podgląd na żywo zainstalowany jako aplikacja: ikonka otwiera program bez „#podglad=…” – wtedy wracamy do zapamiętanego linku podglądu.
+   Tylko na urządzeniu, które samo nic nie edytuje (brak własnych danych i brak pracy na żywo w trybie edycji) – komputer dyspozytora nigdy nie przełączy się sam w podgląd. */
+(function aghViewRestore() {
+  try {
+    const hs = location.hash || '';
+    if (/^#(podglad|edycja)=/i.test(hs)) { localStorage.setItem(AGH_VIEW_KEY, hs); return; } // każdy link: podgląd i edycja – aplikacja działa tak samo
+    if (hs || !aghStandalone()) return;
+    const v = localStorage.getItem(AGH_VIEW_KEY); if (!v || !/^#(podglad|edycja)=/i.test(v)) return;
+    if (/^#podglad=/i.test(v)) { let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('pracaSA.live') || '{}'); } catch (e) { } // komputer dyspozytora (własne dane / edycja) nie przełącza się sam w podgląd
+      if (cfg.mode === 'edit' || localStorage.getItem(typeof LS_KEY !== 'undefined' ? LS_KEY : 'pracaSA.prsGdynia.v2')) return; }
+    history.replaceState(null, '', location.href.split('#')[0] + v);
+  } catch (e) { }
+})();
+
+/* w podglądzie: instalacja z telefonu ma otwierać od razu podgląd (start_url = link podglądu) */
+function aghViewManifest() {
+  try {
+    if (!(typeof LIVE !== 'undefined' && (LIVE.mode === 'view' || LIVE.mode === 'edit')) || !/^#(podglad|edycja)=/i.test(location.hash || '')) return;
+    const ln = document.querySelector('link[rel="manifest"]'); if (!ln || ln.dataset.agh) return;
+    const base = location.href.split('#')[0], abs = p => new URL(p, base).href;
+    const m = { id: abs('./index.html'), name: 'Dyspozytor Trakcji PRS Gdynia', short_name: 'Dyspozytor PRS', lang: 'pl', start_url: base + (location.hash || ''), scope: abs('./'), display: 'standalone', background_color: '#ffffff', theme_color: '#d4001a',
+      icons: [['icons/icon-192.png', '192x192', 'any'], ['icons/icon-512.png', '512x512', 'any'], ['icons/maskable-192.png', '192x192', 'maskable'], ['icons/maskable-512.png', '512x512', 'maskable']].map(([s, z, p]) => ({ src: abs(s), sizes: z, type: 'image/png', purpose: p })) };
+    ln.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' })); ln.dataset.agh = '1';
+  } catch (e) { }
+}
+
+let AGH_INST = null;
+addEventListener('beforeinstallprompt', e => { AGH_INST = e; });
+function aghDlg(title, html, btns) {
+  document.querySelectorAll('.aghov').forEach(x => x.remove());
+  const box = h('div', { class: 'uidlg aghdlg', tabindex: '-1' }, h('h3', {}, title), h('div', { class: 'aghtxt', html }), h('div', { class: 'uibtn' }, ...(btns || []).map(b => h('button', { class: 'btn' + (b.pri ? ' pri' : ''), onclick: () => { ov.remove(); b.f && b.f(); } }, b.t))));
+  const ov = h('div', { class: 'uiov aghov' }, box);
+  ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') ov.remove(); });
+  ov.addEventListener('mousedown', e => { if (e.target === ov) ov.remove(); });
+  document.body.append(ov); setTimeout(() => { const b = box.querySelector('.btn.pri'); if (b) b.focus(); }, 0); return ov;
+}
+const AGH_ADDR = 'mcpelle.github.io/Dyspozytor-trakcji';
+function aghInstallHtml() {
+  const view = typeof LIVE !== 'undefined' && LIVE.mode === 'view';
+  const vNote = view ? '<p class="aghnote">👁 To jest <b>podgląd na żywo</b>. Zainstaluj go teraz, na tej stronie – ikonka na telefonie będzie zawsze otwierać ten podgląd (tylko do oglądania, odświeża się sam).</p>' : '';
+  const and = '<h4>📱 Android (Samsung, Xiaomi i inne) – przeglądarka Chrome</h4><ol><li>Otwórz w <b>Chrome</b> adres: <b>' + AGH_ADDR + '</b>' + (view ? ' (albo link podglądu, który dostałeś)' : '') + '.</li><li>Dotknij <b>⋮</b> (trzy kropki w prawym górnym rogu).</li><li>Dotknij <b>Zainstaluj aplikację</b> (albo <b>Dodaj do ekranu głównego</b>).</li><li>Potwierdź <b>Zainstaluj</b>. Na ekranie telefonu pojawi się ikonka <b>Dyspozytor PRS</b>.</li></ol>';
+  const ios = '<h4>🍎 iPhone / iPad – przeglądarka Safari</h4><ol><li>Otwórz w <b>Safari</b> adres: <b>' + AGH_ADDR + '</b>' + (view ? ' (albo link podglądu, który dostałeś)' : '') + '.</li><li>Na dole dotknij <b>Udostępnij</b> – kwadrat ze strzałką do góry <b>⬆</b>.</li><li>Przewiń listę w dół i dotknij <b>Do ekranu początkowego</b>.</li><li>Dotknij <b>Dodaj</b> (prawy górny róg). Na ekranie pojawi się ikonka <b>Dyspozytor PRS</b>.</li></ol>';
+  const end = '<p>Od teraz otwierasz program jednym dotknięciem ikonki – na całym ekranie, jak zwykłą aplikację. Nic nie trzeba pobierać ze sklepu.</p>';
+  if (aghIOS()) return vNote + ios + end + '<p class="muted">W innej przeglądarce na iPhonie (np. Chrome) też jest Udostępnij → Do ekranu początkowego.</p>';
+  if (aghAndroid()) return vNote + and + end;
+  return vNote + '<p>Na telefonie program działa jak aplikacja – z ikonką na ekranie. Zrób to <b>na telefonie</b>:</p>' + and + ios + end;
+}
+async function aghInstall() {
+  if (aghStandalone()) { aghDlg('📱 Program działa jako aplikacja', '<p>Ten program jest już zainstalowany i otwarty jako aplikacja. Nic więcej nie trzeba robić.</p>', [{ t: 'OK', pri: true }]); return; }
+  const ev = AGH_INST || (typeof X2_INST !== 'undefined' ? X2_INST : null);
+  if (ev && aghPhone()) { try { ev.prompt(); const c = await ev.userChoice; if (c && c.outcome === 'accepted') { AGH_INST = null; toast('Zainstalowano – ikonka jest na ekranie telefonu', 'ok'); return; } } catch (e) { } }
+  aghDlg('📱 Zainstaluj na telefonie', aghInstallHtml(), [{ t: 'OK', pri: true }]);
+}
+
+/* ---------- 2. Widok na telefonie (tylko małe ekrany / dotyk – komputer bez zmian) ---------- */
+(function aghCss() {
+  const MQ = '@media (max-width: 820px), (pointer: coarse) and (max-height: 520px)';
+  const css = `
+.aghmob{display:none!important}
+.aghdlg{max-width:min(640px,96vw);max-height:90vh;overflow:auto;font-size:15px;line-height:1.45}
+.aghdlg h3{margin:0 0 8px}.aghdlg h4{margin:12px 0 4px;font-size:15px}.aghdlg ol{margin:4px 0 6px 20px;padding:0}.aghdlg li{margin:3px 0}
+.aghdlg .aghnote{background:#e8f5ee;border:1px solid #9fd3b4;border-radius:8px;padding:6px 10px}
+.plkst{font-size:11px;font-weight:600;margin-left:6px;padding:1px 6px;border-radius:8px;background:#e8f5ee;color:#1f6b3a;white-space:nowrap}
+.plkst.err{background:#fde8e8;color:#a40000}
+.m3t em.dl.plk::after{content:' PLK';font-size:9px;font-style:normal;opacity:.8}
+.plkres{margin-top:6px;padding:6px 8px;border-radius:6px;background:#f4f6f9;font-size:13px;white-space:pre-line}
+.plkres.ok{background:#e8f5ee;color:#1f6b3a}.plkres.err{background:#fde8e8;color:#a40000}
+/* podgląd na żywo (link dla naczelnika): bez przycisków do zmian – tylko oglądanie */
+body.liveview #gridTools>.btn:not(.aghro),body.liveview #gridTools>.sep,body.liveview #gridTools .fsz,body.liveview #btnFmt,body.liveview #fmtBar,body.liveview .xqat{display:none!important}
+body.liveview #fxInp{pointer-events:none;background:transparent}
+body.liveview #sheethost .grid th.title button:not(.syd):not([data-act*="print"]):not([data-act*="pdf"]):not([data-act*="dl"]):not(.aghro){display:none!important}
+body.liveview .sheettabs .stabdel,body.liveview .sheettabs button[title*="Usuń"]{display:none!important}
+${MQ}{
+ .aghmob{display:inline-flex!important}
+ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+ #app{height:100vh;height:100dvh;grid-template-columns:minmax(0,1fr)}
+ #app>*{min-width:0;max-width:100vw}
+ button,.btn,.tab,.stab,.syd,.mbtn{touch-action:manipulation}
+ .top{gap:8px!important;padding:4px 8px!important;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;scrollbar-width:none}
+ .top::-webkit-scrollbar,.nav::-webkit-scrollbar,.toolbar::-webkit-scrollbar,.sheettabs::-webkit-scrollbar{display:none}
+ .top>*{flex:none}
+ .top .logo{gap:6px}
+ .top .logo img,.top .logo svg{height:28px!important;padding:2px 4px!important}
+ .top .logo>div{font-size:15px!important;letter-spacing:.2px!important;white-space:nowrap}
+ .top .logo>div small,.top .sp,.top #pracaInfo,.top .appver,.top .dysp,.top .live{display:none!important}
+ .top .monsel{max-width:none!important;margin:0!important;overflow:visible!important}
+ .top select.inp{min-width:0!important;max-width:60vw}
+ .top .liveind{max-width:70vw}
+ .top .clock{font-size:14px!important;padding:2px 8px!important}
+ body.liveview .top .logo>div,body.liveview .top::after{display:none!important}
+ body.liveview .top .liveind{order:-1}body.liveview .top .logo{order:-2}
+ .nav{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;padding:4px 6px!important;gap:4px!important;scrollbar-width:none}
+ .nav>*{flex:none}
+ .nav .sp{display:none}
+ .nav .tab{padding:6px 10px!important;font-size:14px!important;white-space:nowrap}
+ .nav .tab svg{width:16px;height:16px}
+ .nav .btn.sm{padding:6px 10px!important;font-size:13px!important;white-space:nowrap}
+ .toolbar,html body #app #gridTools{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;padding:4px 6px!important;gap:6px!important;scrollbar-width:none}
+ .toolbar>*{flex:none}
+ .toolbar .btn.sm{padding:6px 10px!important;font-size:13px!important;white-space:nowrap}
+ .toolbar .legend{display:none!important}
+ html body #app #fmtBar{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;max-height:46vh}
+ .fxbar{font-size:13px}
+ .sheettabs,html body #app #sheettabs.sheettabs{flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden;padding:4px 6px 0!important;min-height:36px;scrollbar-width:none}
+ .sheettabs>*{flex:none}
+ .stab{padding:7px 10px!important;font-size:12px!important;white-space:nowrap}
+ .stab:hover{transform:none!important}
+ .status{gap:8px!important;padding:3px 6px!important;font-size:11px!important}
+ .status .adv{display:none!important}
+ .gridwrap{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+ .gridwrap.ss.hbarw{overflow-x:auto!important}
+ .sshbar{height:10px!important}.sshbar::-webkit-scrollbar{height:10px!important}
+ #sheethost .sstt{white-space:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+ #sheethost .sstt .btn.sm{padding:5px 9px!important;font-size:13px!important}
+ #sheethost .sstt .pklegs{display:none!important}
+ #sheethost .sstt .fcnear,#sheethost .sstt .kmsum{white-space:nowrap}
+ #sheethost:has(>.sumside){flex-direction:column!important}
+ #sheethost>.sumside{width:auto!important;max-height:26vh;order:2;border-left:0!important;border-top:1px solid var(--line);padding:6px 10px!important}
+ .gridwrap::-webkit-scrollbar{width:8px!important;height:8px!important}
+ .gridwrap::-webkit-scrollbar-thumb{border-width:1px!important;min-width:30px}
+ .side{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;max-height:60vh;z-index:60;box-shadow:0 -6px 18px rgba(0,0,0,.25)}
+ .uidlg{max-width:96vw!important;max-height:92vh;max-height:92dvh;overflow:auto;box-sizing:border-box}
+ .ctx{max-width:96vw}
+ .tutdlg.uidlg{width:98vw!important;height:94vh!important;height:94dvh!important;padding:10px!important;font-size:15px}
+ .tutbody{flex-direction:column}
+ .tutlist{width:auto!important;max-height:32vh;border-right:0!important;border-bottom:1px solid #ddd;padding:0 0 6px!important}
+ .tutpane h3{font-size:19px!important}
+ .tutsrch input{font-size:16px}
+ .toasts{left:8px!important;right:8px!important;max-width:none!important;transform:none!important}
+ .m3wrap{flex-direction:column}
+ .m3side{width:auto!important;max-height:34vh}
+ input,select,textarea{font-size:16px}
+}`;
+  const st = document.createElement('style'); st.id = 'aghCss'; st.textContent = css; (document.head || document.documentElement).append(st);
+})();
+
+/* przycisk „📱 Zainstaluj na telefonie”: w menu u góry (widoczny na telefonie) i na wstążce w karcie Widok (komputer) */
+function aghNavBtn() {
+  const nav = document.getElementById('nav'); if (!nav || nav.querySelector('.aghinst')) return;
+  if (aghStandalone()) return;
+  nav.append(h('button', { class: 'btn sm aghmob aghinst', title: 'Zainstaluj program na telefonie – ikonka na ekranie, jak aplikacja (Android i iPhone)', onclick: () => aghInstall(), html: '📱 Zainstaluj na telefonie' }));
+}
+if (typeof xrBuild === 'function') (function () { const o = xrBuild; xrBuild = function (bar, B) { const fresh = !bar.querySelector('.xrtabs'); const r = o.apply(this, arguments); if (fresh) try { const v = bar.querySelector('.xrpane[data-p="view"]'); if (v) v.append(h('span', { class: 'sep' }), h('span', { class: 'xrgrp', title: 'Telefon' }, B('📱 Zainstaluj na telefonie', 'Jak zainstalować program na telefonie z Androidem albo na iPhonie (ikonka na ekranie)', aghInstall))); } catch (e) { } return r; }; })();
+
+/* ---------- 3. Podgląd na żywo (naczelnik): tylko oglądanie ---------- */
+function aghViewRo() {
+  if (!(typeof LIVE !== 'undefined' && (LIVE.mode === 'view' || LIVE.mode === 'edit')) || !/^#(podglad|edycja)=/i.test(location.hash || '')) return;
+  document.body.classList.add('liveview');
+  const fx = document.getElementById('fxInp'); if (fx) { fx.readOnly = true; fx.setAttribute('inputmode', 'none'); fx.tabIndex = -1; }
+  // Szukaj zostaje (tylko ogląda)
+  document.querySelectorAll('#gridTools .btn').forEach(b => { if (/openSearch|nextHit/.test(b.getAttribute('onclick') || '')) b.classList.add('aghro'); });
+  aghViewManifest();
+}
+if (typeof showLive === 'function') (function () { const o = showLive; showLive = function (opt) { const r = o.apply(this, arguments); try {
+  if (typeof LIVE !== 'undefined' && (LIVE.mode === 'view' || LIVE.mode === 'edit')) { const bx = document.querySelector('.livedlg .uibtn'); if (bx && !bx.querySelector('.aghinst2')) {
+    bx.prepend(h('button', { class: 'btn aghinst2', title: 'Ikonka na telefonie / komputerze, która zawsze otwiera ten link (podgląd albo edycja) – działa tak samo jak w przeglądarce', onclick: () => { document.querySelectorAll('.liveov').forEach(x => x.remove()); aghInstall(); } }, '📱 Zainstaluj na telefonie'));
+    if (localStorage.getItem(AGH_VIEW_KEY)) bx.prepend(h('button', { class: 'btn', title: 'Ikonka programu na tym urządzeniu przestanie sama otwierać zapamiętany link', onclick: () => { try { localStorage.removeItem(AGH_VIEW_KEY); } catch (e) { } toast('Ten telefon nie będzie już sam otwierał podglądu – link podglądu nadal działa', 'ok'); } }, 'Zapomnij podgląd na tym urządzeniu'));
+  } } } catch (e) { } return r; }; })();
+if (typeof liveApply === 'function') (function () { const o = liveApply; liveApply = function () { const r = o.apply(this, arguments); try { aghViewRo(); } catch (e) { } try { aghViewManifest(); } catch (e) { } return r; }; })();
+
+/* ---------- 4. Mapa: etykieta = sam numer pociągu; PWJ / PWM / MAN wyraźnie inne ---------- */
+let AGH_ROWS = null, AGH_ROWS_K = -1;
+function aghRow(uid) {
+  if (uid == null) return null;
+  const k = (typeof DATA_REV !== 'undefined' ? DATA_REV : 0) + ':' + ((S && S.prace) ? S.prace.length : 0);
+  if (!AGH_ROWS || AGH_ROWS_K !== k) { AGH_ROWS = new Map(); AGH_ROWS_K = k; try { for (const p of S.prace) for (const ob of p.obiegi) for (const r of ob.rows) AGH_ROWS.set(r.uid, r); } catch (e) { } }
+  return AGH_ROWS.get(uid) || null;
+}
+/* rodzaj z rodzaju pociągu: ROJ/ROM/ROS = pasażerski, PWJ/PWM (i PS…) = próżny / służbowy, MAN = manewry */
+function aghKind(rodz, nr, kind) {
+  const R = String(rodz || '').toUpperCase().trim();
+  if (/MAN/.test(R) || /manewr/i.test(String(nr || ''))) return 'man';
+  if (/^P[WS]/.test(R)) return 'srv';
+  if (/^R|^M/.test(R)) return 'pas';
+  return kind || 'pas';
+}
+function aghTrainLabel(d) {
+  const r = (d && d.r) || aghRow(d && (d.uid != null ? d.uid : d.id));
+  const nr = String((r && r.nr != null && r.nr !== '') ? r.nr : (d && d.label != null ? d.label : (d && d.id) || '')).trim();
+  const R = String(r && r.rodz || '').toUpperCase().trim();
+  const k = aghKind(R, nr, d && d.kind);
+  if (k === 'srv') { const pre = R || 'PW'; return new RegExp('^' + pre + '\\b', 'i').test(nr) ? nr : (pre + ' ' + nr).trim(); }
+  if (k === 'man') return /\d/.test(nr) ? 'MAN ' + nr.replace(/^MAN\s*/i, '') : 'MAN';
+  return nr;
+}
+/* lista pociągów przed narysowaniem: etykieta bez służby i nazwiska, rodzaj wg rodzaju pociągu, opóźnienie z PKP PLK (gdy brak ręcznego) */
+function aghMapPrep(list) {
+  for (const d of (list || [])) {
+    if (!d || d.id == null || d._agh) continue;
+    const r = d.r || aghRow(d.uid != null ? d.uid : d.id);
+    const nr = r ? r.nr : d.label;
+    if (r) d.kind = aghKind(r.rodz, r.nr, d.kind);
+    d.label = aghTrainLabel(d);
+    d.driver = '';
+    if (!(+d.delay)) { const p = plkDelayFor(nr); if (p) { d.delay = p.d; d.plk = 1; } }
+    d._agh = 1;
+  }
+  return list;
+}
+if (window.GFX3D && typeof GFX3D.mount === 'function') (function () {
+  const o = GFX3D.mount; GFX3D.mount = function () { const ctl = o.apply(this, arguments);
+    if (ctl && typeof ctl.update === 'function' && !ctl._agh) { const u = ctl.update; ctl.update = function (list) { try { aghMapPrep(list); } catch (e) { console.warn('etykiety mapy', e); } return u.apply(this, arguments); }; ctl._agh = 1; }
+    return ctl; };
+})();
+
+/* ---------- 5. Opóźnienia PKP PLK (API Otwarte Dane) ----------
+   Klucz tylko w tej przeglądarce (localStorage), wysyłany wyłącznie do pdp-api.plk-sa.pl w nagłówku X-Api-Key.
+   Zapytania: słownik stacji „GDYNIA” (raz), rozkład dnia dla tych stacji (raz na dobę), operacje czasu rzeczywistego (co 3 min, tylko gdy otwarta Mapa).
+   Limit pakietu Basic: 100 zapytań/h – program robi ok. 20/h. Ręcznie wpisane opóźnienie (⏱) ma zawsze pierwszeństwo. */
+const PLK_API = 'https://pdp-api.plk-sa.pl';
+const PLK = { dl: new Map(), t: 0, busy: false, err: '', route: null, routeDay: '', n: 0, m: 0 };
+const plkNrKeys = nr => { const s = String(nr || '').trim(); const m = /^(\d+)\/(\d+)$/.exec(s); if (m) { const a = m[1], b = a.slice(0, a.length - m[2].length) + m[2]; return [a, b]; } return /^\d+$/.test(s) ? [s] : []; };
+function plkDelayFor(nr) { if (!PLK.dl.size) return null; for (const k of plkNrKeys(nr)) { const x = PLK.dl.get(k); if (x) return x; } return null; }
+function plkErrText(st, j, e) {
+  if (e && !st) return 'brak połączenia z serwerem PKP PLK – sprawdź internet. Jeśli internet działa, serwer PLK nie przyjmuje zapytań z przeglądarki (wtedy opóźnienia PLK nie mogą działać w tym programie).';
+  const c = j && (j.errorCode || j.code) || '';
+  if (st === 401 && /NotActive/i.test(c)) return 'klucz jest NIEAKTYWNY – kliknij link aktywacyjny z maila od PKP PLK (albo wpisz 8-cyfrowy kod) i zaakceptuj regulamin API.';
+  if (st === 401) return 'klucz NIEPRAWIDŁOWY – sprawdź, czy wkleiłeś cały klucz z maila (bez spacji na początku i końcu).';
+  if (st === 403) return 'nie zaakceptowano regulaminu API PKP PLK – zaakceptuj go (link w mailu od PLK).';
+  if (st === 429) return 'wyczerpany limit zapytań klucza (np. 100 na godzinę) – spróbuj za godzinę.';
+  if (st >= 500) return 'serwer PKP PLK ma chwilowy problem (HTTP ' + st + ') – spróbuję później.';
+  return 'błąd HTTP ' + st + (j && (j.message || j.title) ? ' – ' + (j.message || j.title) : '');
+}
+async function plkReq(path, key) {
+  let r; try { r = await fetch(PLK_API + path, { headers: { 'X-Api-Key': key, Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(25000) }); }
+  catch (e) { const er = new Error(plkErrText(0, null, e)); er.net = true; throw er; }
+  let j = null; try { j = await r.json(); } catch (e) { }
+  if (!r.ok) { const er = new Error(plkErrText(r.status, j)); er.status = r.status; throw er; }
+  return j;
+}
+/* „Sprawdź klucz” – GET /api/v1/apikey/info */
+async function plkTest(key) {
+  key = key || (plkCfg().key || '');
+  if (!key) return { ok: false, msg: 'Brak klucza – wklej klucz i kliknij „Zapisz klucz”.' };
+  try {
+    const j = await plkReq('/api/v1/apikey/info', key); const d = (j && j.data) || j || {};
+    if (d.isActive === false) return { ok: false, msg: 'Klucz rozpoznany („' + (d.name || '') + '”), ale NIEAKTYWNY – kliknij link aktywacyjny z maila od PKP PLK i zaakceptuj regulamin API.' };
+    return { ok: true, msg: '✓ Klucz DZIAŁA. Nazwa: ' + (d.name || '—') + (d.accessLevel ? ' · pakiet ' + d.accessLevel : '') + (d.hourlyRateLimit ? ' · limit ' + d.hourlyRateLimit + ' zapytań/h' : '') + (d.dailyRateLimit ? ', ' + d.dailyRateLimit + '/dobę' : '') + '.' };
+  } catch (e) { return { ok: false, msg: '✗ Klucz nie działa: ' + e.message }; }
+}
+async function plkRefresh(force) {
+  const c = plkCfg(); if (!c.key || PLK.busy) return false;
+  if (!force && (document.hidden || (typeof S !== 'undefined' && S.view !== 'mapa'))) return false;
+  if (!force && Date.now() - PLK.t < 180e3) return false;
+  PLK.busy = true; PLK.t = Date.now();
+  try {
+    let st = Array.isArray(c.st) && c.st.length && Date.now() - (c.stT || 0) < 30 * 864e5 ? c.st : null;
+    if (!st) { const j = await plkReq('/api/v1/dictionaries/stations?search=' + encodeURIComponent('GDYNIA') + '&pageSize=200', c.key); st = ((j && j.stations) || []).filter(x => x && /^gdynia/i.test(String(x.name || x.nm || ''))).map(x => x.id).filter(x => x != null).slice(0, 40); if (!st.length) throw new Error('w słowniku PLK nie ma stacji Gdynia'); plkCfgSet({ ...plkCfg(), st, stT: Date.now() }); }
+    const day = (typeof todayIso === 'function' ? todayIso() : new Date().toISOString().slice(0, 10));
+    if (!PLK.route || PLK.routeDay !== day) {
+      const j = await plkReq(`/api/v1/schedules?dateFrom=${day}&dateTo=${day}&stations=${st.join(',')}&dictionaries=false`, c.key);
+      const M = new Map(); for (const rt of ((j && j.routes) || [])) { const ks = new Set([rt.nationalNumber, rt.internationalDepartureNumber, rt.internationalArrivalNumber].filter(Boolean).map(String)); for (const s of (rt.stations || [])) { if (s.arrivalTrainNumber) ks.add(String(s.arrivalTrainNumber)); if (s.departureTrainNumber) ks.add(String(s.departureTrainNumber)); } M.set(rt.scheduleId + '/' + rt.orderId, [...ks]); }
+      PLK.route = M; PLK.routeDay = day;
+    }
+    const j = await plkReq(`/api/v1/operations?stations=${st.join(',')}&withPlanned=true&fullRoutes=true&pageSize=2000`, c.key);
+    const D = new Map(); let n = 0;
+    for (const t of ((j && j.trains) || [])) {
+      n++; const nums = PLK.route.get(t.scheduleId + '/' + t.orderId); if (!nums) continue;
+      let dl = null; for (const s of (t.stations || [])) { const a = s.actualDeparture ? s.departureDelayMinutes : s.actualArrival ? s.arrivalDelayMinutes : null; if (a != null) dl = +a; }
+      const x = t.trainStatus === 'X' ? { d: 0, x: 1 } : dl != null ? { d: Math.round(dl), st: t.trainStatus } : null; if (!x) continue;
+      for (const k of nums) D.set(k, x);
+    }
+    PLK.dl = D; PLK.n = n; PLK.err = '';
+    plkCfgSet({ ...plkCfg(), last: { t: Date.now(), n, m: D.size, err: '' } });
+    return true;
+  } catch (e) { PLK.err = e.message || String(e); plkCfgSet({ ...plkCfg(), last: { t: Date.now(), err: PLK.err } }); return false; }
+  finally { PLK.busy = false; }
+}
+setInterval(() => { plkRefresh(false).catch(() => { }); }, 30e3);
+function plkStatusText() {
+  const c = plkCfg(); if (!c.key) return '';
+  const L = c.last; if (!L) return 'PLK: łączę…';
+  const tm = new Date(L.t).toLocaleTimeString('pl-PL', { timeZone: 'Europe/Warsaw', hour: '2-digit', minute: '2-digit' });
+  return L.err ? 'PLK: błąd ' + tm : `PLK ✓ ${tm}`;
+}
+if (typeof mapTick === 'function') (function () { const o = mapTick; mapTick = function () { const r = o.apply(this, arguments); try {
+  const side = document.getElementById('m3side'); const tx = plkStatusText(); const hd = side && side.querySelector('h4');
+  if (hd) { let s = hd.querySelector('.plkst'); if (!tx) { if (s) s.remove(); } else { if (!s) { s = h('span', { class: 'plkst' }); hd.append(s); } s.textContent = tx; const L = plkCfg().last; s.classList.toggle('err', !!(L && L.err)); s.title = L && L.err ? 'Opóźnienia PKP PLK: ' + L.err : 'Opóźnienia z PKP PLK – ostatnie pobranie. Ręcznie wpisane ⏱ ma pierwszeństwo.'; } }
+  if (side && PLK.dl.size) side.querySelectorAll('.m3t').forEach(x => { const t = (MV.list || []).find(y => String(y.id) === x.dataset.id); const em = x.querySelector('em.dl'); if (t && t.plk && em) { em.classList.add('plk'); em.title = 'Opóźnienie z PKP PLK'; } });
+  if (S.view === 'mapa') plkRefresh(false).catch(() => { });
+} catch (e) { } return r; }; })();
+/* karta w Ustawieniach: zapis, „Sprawdź klucz”, stan pobierania */
+function plkCard() {
+  const c = plkCfg();
+  const inp = h('input', { class: 'inp', type: 'password', autocomplete: 'off', placeholder: c.key ? '•••••••• (zapisany)' : 'wklej klucz z maila od PKP PLK' });
+  const st = h('div', { class: 'muted', style: 'margin-top:6px' });
+  const res = h('div', { class: 'plkres', style: 'display:none' });
+  const show = (ok, msg) => { res.style.display = ''; res.className = 'plkres ' + (ok ? 'ok' : 'err'); res.textContent = msg; };
+  const paint = () => { const x = plkCfg(); const L = x.last; st.textContent = !x.key ? 'Brak klucza – na mapie są tylko opóźnienia wpisane ręcznie (⏱).' : '✓ Klucz zapisany na tym komputerze (' + fmtWhen(x.t || Date.now()) + '). Opóźnienia pobierają się same co 3 minuty, gdy otwarta jest Mapa 3D.' + (L ? '\nOstatnie pobranie: ' + fmtWhen(L.t) + (L.err ? ' – BŁĄD: ' + L.err : ` – ${L.n || 0} pociągów PLK, z numerem pociągu: ${L.m || 0}.`) : ''); };
+  st.style.whiteSpace = 'pre-line'; paint();
+  const test = async () => { show(true, 'Sprawdzam klucz…'); const r = await plkTest(); show(r.ok, r.msg); if (r.ok) { PLK.t = 0; await plkRefresh(true); } paint(); };
+  return h('div', { class: 'dcard' }, h('h3', {}, 'Opóźnienia PKP PLK'),
+    h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'Klucz do „API Otwarte Dane” PKP PLK (darmowy – formularz na stronie PLK). Klucz zostaje wyłącznie w tej przeglądarce: nie jest wysyłany w pracy na żywo, nie trafia do kopii ani eksportu. Program wysyła go tylko do serwera PKP PLK (pdp-api.plk-sa.pl). Nie wklejaj go nigdzie indziej.'),
+    h('label', { class: 'ufield' }, h('span', {}, 'Klucz API'), inp),
+    h('div', { style: 'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap' },
+      h('button', { class: 'btn sm pri', onclick: async () => { const v = inp.value.trim(); if (!v) { toast('Wklej klucz'); return; } plkCfgSet({ ...plkCfg(), key: v, t: Date.now(), last: null }); PLK.route = null; PLK.dl = new Map(); inp.value = ''; inp.placeholder = '•••••••• (zapisany)'; toast('Klucz PKP PLK zapisany na tym komputerze – sprawdzam…', 'ok'); await test(); } }, 'Zapisz klucz'),
+      h('button', { class: 'btn sm', title: 'Pyta serwer PKP PLK, czy klucz jest ważny i aktywny, i od razu pobiera opóźnienia', onclick: test }, '🔌 Sprawdź klucz'),
+      h('button', { class: 'btn sm', onclick: async () => { if (!(await uiConfirm('Usunąć klucz PKP PLK z tego komputera?'))) return; const x = plkCfg(); delete x.key; delete x.last; plkCfgSet(x); PLK.dl = new Map(); PLK.route = null; res.style.display = 'none'; paint(); toast('Klucz usunięty'); } }, 'Usuń klucz')),
+    res, st);
+}
+
+/* ---------- 6. Samouczek: „Nowości” od najstarszej do najnowszej ---------- */
+/* kolejność wpisów z historii wydań (pierwsze pojawienie się w programie); nowe wpisy – wg kolejności dopisania (TUT._n z main.js) – zawsze na końcu */
+const AGH_TUT_ORDER = [
+  'Ikonka programu na pulpicie (instalacja jak aplikacja)',
+  'Nowy rozkład jazdy z pliku Excel – jak wczytać i jak cofnąć',
+  'Zgasł prąd / padł komputer / nie ma internetu – co wtedy?',
+  'Delete – usuwanie wpisu do końca',
+  'Pasek u góry i Aa Formatowanie na każdej zakładce',
+  'Pasek „Szybki dostęp” (małe przyciski nad wstążką)',
+  'Mapa – nazwy stacji i przystanków',
+  'Parametry taboru – miejsca, masy, długość, prędkość',
+  'PK+PH – skąd są liczby i jak je poprawić lub usunąć',
+  'Kopiowanie i wklejanie razem z kolorami (Ctrl+C / Ctrl+V)',
+  'Sytuacja taborowa – domyślne rozmiary czcionek',
+  'Przykładowa Sytuacja taborowa do wydruku',
+  'Oficjalne kolory Sytuacji taborowej',
+  'Znak wodny na wydruku Sytuacji',
+  'Sytuacja zawsze na jednej kartce',
+  'Dopisany pojazd – numer na czarno',
+  'Długie uwagi i hala na drugiej kartce',
+  'Pobierz PDF / Excel – cały miesiąc',
+  'Liczniki – jak Sytuacja taborowa',
+  'Liczniki – położenie z Sytuacji taborowej',
+  'EZT – bez podpowiedzi terminu PK',
+  'Wydruk Sytuacji – szerokie UWAGI, równe linie',
+  'Liczniki – bez szarych kilometrów',
+  'PK+PH – wyliczanie km wyłączone',
+  'Autobusy – termin PK i PH liczony od wpisu',
+  'PK+PH – bez prognozy przeglądów',
+  'Próba hamulca (PH) – cykle autobusów',
+  'PK+PH – pojazd poza Gdynią wykreślony',
+  'Wczytanie planu obiegów – 1:1, bez dubli',
+  'Zestawienia pociągów z planu (np. EN57+EN57)',
+  'Przesuwanie zakładek myszką (jak w Excelu)',
+  'Obiegi zawsze w całości – bez zwijania',
+  'Kopiuj, wytnij, wklej – w każdej zakładce, także godziny',
+  'Paliwo z planu zawsze w UWAGACH PRZEJŚCIA',
+  'Sytuacja: numer wyjazdowy - numer handlowy',
+  'PALIWO: wiersze jak w Excelu (wstaw, usuń kilka naraz)',
+  'Skróty Excela we wszystkich zakładkach (Ctrl+R, Ctrl+strzałka, Ctrl+−)',
+  'Wczytaj rozkład tylko do D albo tylko do C',
+  'Suma częściowa (np. km dla każdego obiegu)',
+  'Ostatnio używane funkcje (★)',
+  'Tabela przestawna i Konsoliduj (pełne, jak w Excelu)',
+  'Sytuacja: wydruk zawsze na jednej kartce z halą',
+  'Żywe formuły w komórkach (=SUMA, =A1+B2…)',
+  'PK+PH: tabela CYKL PRZEGLĄDÓW (P1, P2, PH) dla każdej jednostki',
+  'Liczniki współgrają z PK+PH i Sytuacją',
+  'Formuły: kopiowanie, wypełnianie, $ i F4',
+  'PK+PH: prognoza przeglądu EZT w kalendarzu (P1?, P2!)',
+  'PK+PH: km dzienne wpisane ręcznie (np. 412 km) – EZT, hybrydy, SA',
+  'PK+PH: w kalendarzu „1 535/1 700” – km od przeglądu / granica',
+  'PK+PH: kalendarz sam liczy przegląd – dni i km, kolory',
+  'Formuły z innej zakładki: =\'PARAMETRY TABORU\'!C1',
+  'PK+PH: LEGENDA – kolory, wpisy, cykle i tolerancje',
+  'Sytuacja i Liczniki: pojazd wraca z Chojnic – sam dostaje kolor swojej grupy',
+  'Sytuacja: przycisk „📥 Wczytaj z Excela” zawsze widoczny',
+  'Nazwy pobieranych plików: miesiąc i rok',
+  'Po wczytaniu z Excela: lista pominiętych pojazdów',
+  'PK+PH: „⚠ ile na tolerancji” jednym kliknięciem',
+  'Sytuacja: kiedy ostatnio wczytano z Excela',
+  'Menu pod prawym przyciskiem zawsze mieści się na ekranie',
+  'PALIWO: wiersze stoją w miejscu',
+  'PRACA: pojazdy duże i czytelne',
+  'KM: dopiski nie zerują licznika, dojazd do GP / CIS',
+  'PRACA: małe litery',
+  'Wagony rowerowe 120A w PK+PH',
+  'Nowa zakładka: PARAMETRY EZT (zmiana parametrów na EZT)',
+  'Nowa zakładka: PRZEKROCZENIE GODZIN (druk poziomo)',
+  'Nowa zakładka: TAŚMY PRĘDKOŚCIOMIERZY (4 albo 6 na kartce)',
+  'SYTUACJA: „+ Nowy dzień” = dokładna kopia',
+  'PK+PH: przy P2 samo „P2”, w Chojnicach samo „CH”',
+  'Zmiana nazwy każdej zakładki',
+  'Bez czerwonych linii, bez ucinania, równa czcionka',
+  'SYTUACJA: P2 bordo, PUC4 granat',
+  'Czcionka i rozmiar widoczne na pasku',
+  'Pasek fx – poprawianie i usuwanie treści',
+];
+function aghTutKey(c) { const i = AGH_TUT_ORDER.indexOf(c.t); return i >= 0 ? i : 1000 + (c._n != null ? c._n : 99999); }
+function aghTutSort() {
+  const idx = []; TUT.forEach((c, i) => { if (c && c.g === 'Nowości') idx.push(i); }); if (idx.length < 2) return;
+  const items = idx.map(i => TUT[i]).map((c, j) => [c, j]).sort((a, b) => aghTutKey(a[0]) - aghTutKey(b[0]) || a[1] - b[1]).map(x => x[0]);
+  const sp = Array.prototype.splice; for (let j = idx.length - 1; j >= 0; j--) sp.call(TUT, idx[j], 1); sp.call(TUT, Math.min(idx[0], TUT.length), 0, ...items);
+}
+if (typeof tutOpen === 'function') (function () { const o = tutOpen; tutOpen = function (start) { const cur0 = typeof start === 'number' ? TUT[start] : null; try { aghTutSort(); } catch (e) { } if (cur0) { const i = TUT.indexOf(cur0); if (i >= 0) arguments[0] = i; } return o.apply(this, arguments); }; })();
+
+/* aktualne opisy (po ostatnich łatkach) – prosty język, kroki „kliknij…” */
+function aghTutFix(t, f) { const c = TUT.find(x => x && x.t === t); if (c) try { f(c); } catch (e) { } }
+aghTutFix('Jak wygląda program – co gdzie jest', c => { c.s = c.s.map(x => /^Na dole ekranu są zakładki/.test(x) ? 'Na dole ekranu są zakładki – tak jak arkusze w Excelu: prace <b>(D)</b> i <b>(C)</b>, <b>PALIWO</b>, <b>PK+PH</b>, <b>SYTUACJA TABOROWA</b>, <b>OZNACZENIA SA</b>, <b>PARAMETRY TABORU</b>, <b>PARAMETRY EZT</b>, <b>PRZEKROCZENIE GODZIN</b> i <b>TAŚMY PRĘDKOŚCIOMIERZY</b>. Gdy nie mieszczą się na ekranie – przewiń pasek w bok.' : x); });
+aghTutFix('Zakładki na dole (D, C, PALIWO, PK+PH, SYTUACJA)', c => { c.s = [...c.s, 'Są też zakładki: <b>OZNACZENIA SA</b>, <b>PARAMETRY TABORU</b>, <b>PARAMETRY EZT</b>, <b>PRZEKROCZENIE GODZIN</b> i <b>TAŚMY PRĘDKOŚCIOMIERZY</b> – w każdym miesiącu.', 'Nazwę każdej zakładki możesz zmienić: kliknij ją <b>dwa razy</b> (albo prawy przycisk → <b>Zmień nazwę</b>), wpisz nową nazwę i naciśnij Enter.']; c.kw += ' oznaczenia parametry ezt przekroczenie godzin taśmy prędkościomierzy zmień nazwę'; });
+aghTutFix('Sytuacja taborowa na nowy dzień', c => { c.s = ['Na dole kliknij zakładkę <b>SYTUACJA TABOROWA</b>.',
+  'Otwórz dzień, z którego robisz kopię (np. <b>13/14</b> na dole), i kliknij <b>＋ Nowy dzień</b> – program zrobi <b>14/15</b> i od razu go otworzy. Działa tak samo przez koniec miesiąca i roku (31/01 → 01/02).',
+  'Nowy dzień to <b>dokładna kopia 1:1</b> poprzedniego: praca, położenie, uwagi, terminy, kolory.',
+  'Wyjątek – <b>Praca na nowy dzień wygrywa</b>: jeśli pojazd ma wpisane kursy w zakładce Pracy na ten nowy dzień, kolumny <b>PRACA</b> i <b>POŁOŻENIE</b> program bierze z Pracy, a nie z kopii.',
+  'Popraw to, co się zmieniło: kliknij komórkę, wpisz, Enter.',
+  '<b>Szare</b> wpisy to podpowiedzi programu – zaznacz je, kliknij prawym przyciskiem → <b>Wpisz podpowiedzi w zaznaczeniu</b> (albo Alt+P), a wpiszą się na stałe.']; c.kw += ' kopia 1:1 praca wygrywa'; });
+aghTutFix('SYTUACJA: „+ Nowy dzień” = dokładna kopia', c => { c.s = ['Kliknij <b>+ Nowy dzień</b> – nowa zakładka (np. 15/16) jest <b>identyczną kopią 1:1</b> poprzedniej (14/15): praca, położenie, uwagi, kolory.',
+  '<b>Praca na nowy dzień wygrywa</b>: gdy pojazd ma w Pracy kursy na ten nowy dzień, PRACA i POŁOŻENIE biorą się z Pracy, a nie z kopii.',
+  'Potem poprawiasz tylko to, co się zmieniło.', 'Ctrl+Z cofa zmiany jak zwykle.']; c.kw += ' praca wygrywa'; });
+aghTutFix('Wpisać tankowanie (PALIWO)', c => { c.s = [...c.s, 'Wiersze same ustawiają się wg <b>dnia</b>, a w dniu wg <b>godziny w dobie</b> (od 00:00 do 23:59). Wiersz bez godziny zostaje tam, gdzie go wpisałeś.', 'Wpisanie dyspozytora albo litrów nie przesuwa wiersza.']; c.kw = (c.kw || '') + ' sortowanie godzina kolejność'; });
+aghTutFix('Przeglądy PK+PH (P1, P2, PH)', c => { c.s = c.s.map(x => /Prognoza/.test(x) && /podpowiada/.test(x) ? 'Termin następnego przeglądu program pokazuje <b>w kalendarzu</b> (dni przy pojeździe). Kolumna „Prognoza przeglądów” jest na razie pusta.' : x); });
+aghTutFix('PK+PH – skąd są liczby i jak je poprawić lub usunąć', c => { c.s = c.s.map(x => /^Prognoza przeglądów, Do P1 i Km od PK/.test(x) ? '<b>Do P1</b> i <b>Km od PK</b> program liczy sam: ostatni wpisany przegląd (P1, P2, PH) + cykl serii (przycisk <b>⚙ Cykle przeglądów</b>) + kilometry z Pracy. Terminy przeglądów widać w kalendarzu.' : /^Prognoza sama przechodzi/.test(x) ? 'Terminy w kalendarzu same przechodzą na kolejne miesiące (styczeń, luty…) – otwórz zakładkę PK+PH nowego miesiąca, przeglądy już tam są.' : x); });
+aghTutFix('Praca na żywo – kilka komputerów naraz', c => { c.s = [...c.s, 'Link <b>podglądu</b> działa też na telefonie (np. dla naczelnika): otwórz go, a potem kliknij u góry napis „PODGLĄD NA ŻYWO” → <b>📱 Zainstaluj na telefonie</b>. Ikonka zawsze otworzy podgląd. W podglądzie nic nie da się zmienić, a dane odświeżają się same.']; c.kw = (c.kw || '') + ' telefon naczelnik podgląd'; });
+aghTutFix('Mapa 3D', c => { c.s = [...c.s, 'Na etykiecie pociągu jest <b>sam numer pociągu</b>. Jazdy próżne mają przed numerem rodzaj i kolor <b>fioletowy</b> (np. <b>PWJ 556222</b>, <b>PWM 556313</b>), manewry – <b>MAN</b> i kolor pomarańczowy, pasażerskie – czerwony.', 'Opóźnienie (np. <b>+4\'</b>) – wpisane przyciskiem ⏱ albo pobrane z PKP PLK (gdy w Ustawieniach jest klucz PLK).']; c.kw = (c.kw || '') + ' etykieta numer pociągu pwj pwm man opóźnienie plk'; });
+aghTutFix('Ustawienia', c => { c.s = c.s.map(x => /Klucz <b>Opóźnienia PKP PLK<\/b>/.test(x) ? 'Klucz <b>Opóźnienia PKP PLK</b> wpisuje się tylko tutaj – wklej go i kliknij <b>Zapisz klucz</b>, potem <b>🔌 Sprawdź klucz</b>. Nigdy nie wysyłaj go nikomu.' : x); });
+
+/* nowe rozdziały (dopisane na końcu – najnowsze) */
+TUT.push(
+  { g: 'Nowości', t: 'Program na telefonie (Android i iPhone) – ikonka jak aplikacja', ic: '📱', kw: 'telefon komórka smartfon android iphone ipad zainstaluj na telefonie ekran początkowy udostępnij dodaj do ekranu safari chrome aplikacja ikonka',
+    s: ['<b>Android</b>: otwórz program w <b>Chrome</b> → dotknij <b>⋮</b> (prawy górny róg) → <b>Zainstaluj aplikację</b> (albo <b>Dodaj do ekranu głównego</b>) → <b>Zainstaluj</b>.',
+      '<b>iPhone</b>: otwórz program w <b>Safari</b> → dotknij <b>Udostępnij</b> (kwadrat ze strzałką ⬆ na dole) → <b>Do ekranu początkowego</b> → <b>Dodaj</b>.',
+      'Na telefonie u góry jest przycisk <b>📱 Zainstaluj na telefonie</b> – pokazuje te kroki. Na komputerze: <b>Aa Formatowanie</b> → karta <b>Widok</b> → <b>📱 Zainstaluj na telefonie</b>.',
+      'Na telefonie menu, przyciski i zakładki na dole <b>przesuwasz palcem w bok</b>. Tabelę przewijasz palcem, a powiększasz dwoma palcami (albo suwakiem na dole).'],
+    show: { view: 'grid', sel: '#nav' } },
+  { g: 'Nowości', t: 'Podgląd i edycja na żywo – dla każdego, także jako aplikacja', ic: '👁', kw: 'podgląd naczelnik każdy telefon link edycji link podglądu aplikacja tylko do odczytu na żywo odświeża',
+    s: ['Dyspozytor: kliknij u góry napis <b>„na żywo”</b> i skopiuj <b>Link PODGLĄDU</b> – wyślij go naczelnikowi (tylko osobom z firmy).',
+      'Każdy z linkiem (naczelnik, mistrz, drugi dyspozytor) otwiera go na telefonie albo komputerze. Widzi Pracę, Sytuację, PK+PH, Paliwo – wszystko odświeża się samo po kilku sekundach.',
+      'W podglądzie <b>nic nie da się zmienić</b> – nie ma przycisków do wpisywania, a próba wpisu pokazuje „tylko do odczytu”.',
+      'Kliknij u góry napis <b>na żywo</b> → <b>📱 Zainstaluj na telefonie</b>. Działa <b>tak samo dla linku podglądu i linku edycji</b>: ikonka zawsze otworzy ten link, który był otwarty przy instalacji – z linku edycji można pisać, z linku podglądu tylko oglądać.'] },
+  { g: 'Nowości', t: 'Mapa: na etykiecie sam numer pociągu; PWJ / PWM inaczej', ic: '🏷', kw: 'mapa etykieta numer pociągu bez nazwiska służba pwj pwm man próżny manewry kolor',
+    s: ['Na mapie przy pociągu jest <b>tylko numer pociągu</b> – bez numeru służby i bez nazwiska.',
+      'Jazdy próżne mają rodzaj przed numerem i fioletowy pasek: <b>PWJ 556222</b>, <b>PWM 556313</b>. Manewry: <b>MAN</b> (pomarańczowy). Pasażerskie: sam numer (czerwony).',
+      'Kto prowadzi – kliknij pociąg na liście „W ruchu” po prawej.'] },
+  { g: 'Nowości', t: 'Opóźnienia PKP PLK – jak sprawdzić, czy klucz działa', ic: '🔌', kw: 'pkp plk klucz api opóźnienia sprawdź klucz działa mapa otwarte dane',
+    s: ['Kliknij w menu <b>Ustawienia</b> → karta <b>Opóźnienia PKP PLK</b>.',
+      'Wklej klucz z maila od PKP PLK i kliknij <b>Zapisz klucz</b> (albo <b>🔌 Sprawdź klucz</b>, gdy klucz już jest).',
+      'Działa: zielony napis <b>„✓ Klucz DZIAŁA”</b> z nazwą i limitem zapytań, a niżej „Ostatnie pobranie: … pociągów PLK”.',
+      'Nie działa: czerwony napis z przyczyną – np. klucz nieprawidłowy, nieaktywny (kliknij link aktywacyjny z maila i zaakceptuj regulamin), limit wyczerpany albo brak połączenia z serwerem PLK.',
+      'Na <b>Mapie 3D</b>, w liście „W ruchu”, obok tytułu widać <b>PLK ✓ 12:03</b> (godzina pobrania), a przy pociągach opóźnienie, np. <b>+4\' PLK</b>. Opóźnienie wpisane ręcznie (⏱) ma zawsze pierwszeństwo.'],
+    show: { view: 'ust', sel: '#nav' } }
+);
+
+/* ---------- start ---------- */
+function aghBoot() { try { aghNavBtn(); } catch (e) { } try { aghViewRo(); } catch (e) { } try { aghTutSort(); } catch (e) { } }
+document.readyState === 'loading' ? addEventListener('DOMContentLoaded', () => setTimeout(aghBoot, 0)) : setTimeout(aghBoot, 0);
 
 </script>
 </body>
