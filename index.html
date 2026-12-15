@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="709d9fe128e1">
+<head><meta name="app-ver" content="30ea80502b22">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1684,7 +1684,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 15.12.2026 20:30</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 15.12.2026 21:43</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -3746,13 +3746,30 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     dusk: { top: C('#334f86'), hor: C('#f2a15e'), gnd: C('#6f6372'), sun: C('#ffad6a'), hemiS: C('#8fa0c8'), hemiG: C('#5a4a40') },
     night: { top: C('#040811'), hor: C('#1a2944'), gnd: C('#0a0f18'), sun: C('#8fa6e8'), hemiS: C('#3a4f86'), hemiG: C('#141a26') }
   };
+  /* agO: wschód/zachód i wysokość słońca wg daty (Gdynia, 54,5°N 18,5°E; czas polski z DST) – w grudniu ciemno już ok. 15:30, latem jasno do ok. 21 */
+  function sunDay() {
+    let t = Date.now();
+    try { if (typeof MECH !== 'undefined' && MECH.clock && !MECH.clock.live && MECH.clock.t) t = MECH.clock.t; } catch (e) { }
+    const d = new Date(t), y = d.getFullYear(), key = y * 1000 + d.getMonth() * 40 + d.getDate();
+    if (sunDay.k === key) return sunDay.v;
+    const N = Math.round((new Date(y, d.getMonth(), d.getDate()) - new Date(y, 0, 1)) / 864e5) + 1;
+    const rd = Math.PI / 180, fi = 54.52 * rd, dec = -23.44 * rd * Math.cos(2 * Math.PI * (N + 10) / 365);
+    const H0 = Math.acos(clamp((Math.sin(-0.833 * rd) - Math.sin(fi) * Math.sin(dec)) / (Math.cos(fi) * Math.cos(dec)), -1, 1)) / rd; // z refrakcją (górny brzeg tarczy)
+    const B = 2 * Math.PI * (N - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    const lastSun = m => { const e = new Date(y, m + 1, 0); return e.getDate() - e.getDay(); }, mo = d.getMonth(), dd = d.getDate();
+    const dst = (mo > 2 && mo < 9) || (mo === 2 && dd >= lastSun(2)) || (mo === 9 && dd < lastSun(9)) ? 60 : 0; // czas letni wg reguły UE (niezależnie od strefy przeglądarki)
+    const noon = 720 - (18.55 - 15) * 4 - eot + dst, half = H0 * 4;
+    const azR = Math.acos(clamp(Math.sin(dec) / Math.cos(fi), -1, 1)) / rd; // azymut wschodu od północy
+    sunDay.k = key; sunDay.v = { rise: noon - half, set: noon + half, peak: 90 - 54.52 + dec / rd, azR };
+    return sunDay.v;
+  }
   function skyState(min) {
-    const rise = 6.5 * 60, set = 18 * 60;
+    const SD = sunDay(), rise = SD.rise, set = SD.set;
     let elev, az;
     const df = (min - rise) / (set - rise);
     if (df >= 0 && df <= 1) {
-      elev = 48 * Math.sin(Math.PI * df);
-      az = 110 + df * 140;
+      elev = SD.peak * Math.sin(Math.PI * df);
+      az = SD.azR + df * (360 - 2 * SD.azR);
     } else {
       const dm = df > 1 ? min - set : min < rise ? rise - min : 1e9;
       const dd = Math.min(dm < 0 ? dm + 1440 : dm, (min - set + 1440) % 1440, (rise - min + 1440) % 1440);
@@ -3832,6 +3849,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
     /* ====================== SCENA MAPY ====================== */
     const map = makeEnv(new T.Scene());
+    const SZ = window.SEASON3D || null, szP = (m, k) => (SZ ? SZ.patch(m, k) : m); // agQ: pory roku (agQ.js)
     const W2 = (x, y) => [x - 500, y - 400]; // mapa -> świat (x,z)
     const M2 = (x, z) => [x + 500, z + 400];
     const tyW = (x, z) => trackY(x + 500, z + 400);
@@ -3884,7 +3902,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           bc.push(r / 3, gg / 3, bb / 3);
         }
       }
-      const tmat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 });
+      const tmat = szP(new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 }), 'ground');
       bufs.forEach(([bp, bc], i) => {
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.Float32BufferAttribute(bp, 3));
@@ -3894,7 +3912,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         m.receiveShadow = i === 0;
         map.scene.add(m);
       });
-      const sea = new T.Mesh(new T.PlaneGeometry(40000, 40000), seaMaterial(uTime));
+      const sea = new T.Mesh(new T.PlaneGeometry(40000, 40000), SZ ? SZ.seaMat(seaMaterial(uTime)) : seaMaterial(uTime));
       sea.rotation.x = -Math.PI / 2;
       sea.position.y = 0.02;
       map.scene.add(sea);
@@ -4107,7 +4125,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       });
       [-1, 1].forEach(k => staticParts.push([CYL6, '#4b5563', M(b.x + b.dx * k * bw * 0.45 + b.nX * 0.02, b.y + 0.55, b.z + b.dz * k * bw * 0.45 + b.nZ * 0.02, 0, 0, 0, 0.025, 1.1, 0.025)]));
     });
-    const stMesh = new T.Mesh(merge(staticParts), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }));
+    const stMesh = new T.Mesh(merge(staticParts), szP(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }), 'roof'));
     stMesh.castShadow = stMesh.receiveShadow = true;
     map.scene.add(stMesh);
     const winMat = new T.MeshStandardMaterial({ color: 0x3b4450, emissive: 0xffc977, emissiveIntensity: 0, roughness: 0.4 });
@@ -4152,7 +4170,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const uv = geo.attributes.uv;
       for (let i = 8; i < 16; i++) uv.setXY(i, 0.02, 0.02);
       const mat = new T.MeshStandardMaterial({ map: texOf(c), emissiveMap: texOf(ce), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.85 });
-      cityTex = mat;
+      cityTex = szP(mat, 'roof');
       mat.userData.lit = 1.0;
       litMats.add(mat);
       const im = new T.InstancedMesh(geo, mat, list.length);
@@ -4182,9 +4200,9 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       const pg = merge([[new T.ConeGeometry(1, 1, 6), '#ffffff', M(0, 1.7, 0, 0, 0, 0, 0.9, 2.2, 0.9)], [new T.ConeGeometry(1, 1, 6), '#ffffff', M(0, 2.6, 0, 0, 0, 0, 0.65, 1.6, 0.65)], [CYL6, '#6b4f3a', M(0, 0.4, 0, 0, 0, 0, 0.14, 0.9, 0.14)]]);
       const lg = merge([[new T.IcosahedronGeometry(1, 0), '#ffffff', M(0, 1.9, 0, 0, 0, 0, 1.15, 1.05, 1.15)], [CYL6, '#6b4f3a', M(0, 0.5, 0, 0, 0, 0, 0.16, 1.2, 0.16)]]);
-      const mat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
-      [[pines, pg, ['#2f5a34', '#3a6b3c', '#2c4f30', '#46703f']], [leafs, lg, ['#5f8f3e', '#6e9c45', '#4f7d38', '#7ba14c']]].forEach(([arr, geo, cols]) => {
-        const im = new T.InstancedMesh(geo, mat, arr.length);
+      const mat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), matL = szP(mat.clone(), 'leaf'); szP(mat, 'pine');
+      [[pines, pg, ['#2f5a34', '#3a6b3c', '#2c4f30', '#46703f']], [leafs, lg, ['#5f8f3e', '#6e9c45', '#4f7d38', '#7ba14c']]].forEach(([arr, geo, cols], ti) => {
+        const im = new T.InstancedMesh(geo, ti ? matL : mat, arr.length);
         const cc = cols.map(C);
         arr.forEach((t, i) => {
           const [wx, wz] = W2(t[0], t[1]);
@@ -4227,11 +4245,11 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       q = toPx(110, -40); x.fillRect(q[0], q[1], (8 / 420) * 1024, (80 / 260) * 512);
       x.strokeStyle = 'rgba(255,255,255,.7)'; x.setLineDash([10, 10]); x.lineWidth = 1.5;
       q = toPx(-140, 34.5); x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(q[0] + (260 / 420) * 1024, q[1]); x.stroke();
-      const ground = new T.Mesh(new T.PlaneGeometry(420, 260), new T.MeshStandardMaterial({ map: texOf(c), roughness: 0.95 }));
+      const ground = new T.Mesh(new T.PlaneGeometry(420, 260), szP(new T.MeshStandardMaterial({ map: texOf(c), roughness: 0.95 }), 'flat'));
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       depRoot.add(ground);
-      const outer = new T.Mesh(new T.PlaneGeometry(4000, 4000), new T.MeshStandardMaterial({ color: 0x6f8a4f, roughness: 1 }));
+      const outer = new T.Mesh(new T.PlaneGeometry(4000, 4000), szP(new T.MeshStandardMaterial({ color: 0x6f8a4f, roughness: 1 }), 'flat'));
       outer.rotation.x = -Math.PI / 2;
       outer.position.y = -0.05;
       outer.receiveShadow = true;
@@ -4336,7 +4354,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         depRoot.add(pool);
         dep.night.push(pool);
       });
-      const pm = new T.Mesh(merge(parts), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.1 }));
+      const pm = new T.Mesh(merge(parts), szP(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.1 }), 'roof'));
       pm.castShadow = pm.receiveShadow = true;
       depRoot.add(pm);
       const wm = new T.MeshStandardMaterial({ color: 0x46505c, emissive: 0xffd49a, emissiveIntensity: 0, roughness: 0.4 });
@@ -4350,7 +4368,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         tr.push([x2, z2, 2.2 + R2() * 1.6, R2()]);
       }
       const tg = merge([[new T.IcosahedronGeometry(1, 0), '#ffffff', M(0, 1.9, 0, 0, 0, 0, 1.15, 1.05, 1.15)], [CYL6, '#6b4f3a', M(0, 0.5, 0, 0, 0, 0, 0.16, 1.2, 0.16)]]);
-      const tim = new T.InstancedMesh(tg, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), tr.length);
+      const tim = new T.InstancedMesh(tg, szP(new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), 'leaf'), tr.length);
       const tc = ['#4f7d38', '#5f8f3e', '#3a6b3c', '#6e9c45'].map(C);
       tr.forEach((t, i) => { tim.setMatrixAt(i, M(t[0], 0, t[1], 0, t[3] * 6, 0, t[2], t[2], t[2])); tim.setColorAt(i, tc[i % 4]); });
       tim.castShadow = true;
@@ -4781,11 +4799,18 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       }
       let d = 0;
       d += cur.target.distanceTo(V.target) / Math.max(1, cur.radius) + Math.abs(cur.theta - V.theta) + Math.abs(cur.phi - V.phi) + Math.abs(cur.radius - V.radius) / cur.radius;
-      if (d < 1e-4) return false;
-      cur.target.lerp(V.target, k);
-      cur.theta += (V.theta - cur.theta) * k;
-      cur.phi += (V.phi - cur.phi) * k;
-      cur.radius += (V.radius - cur.radius) * k;
+      if (d < 1e-4) { camStep.v = null; camStep.fly = false; return false; }
+      // agO: płynny „sprężynowy” dojazd kamery (łagodny start i hamowanie, bez szarpnięcia); daleki skok = spokojny przelot
+      const cv0 = camStep.v || (camStep.v = { x: 0, y: 0, z: 0, th: 0, ph: 0, r: 0 });
+      const still = Math.abs(cv0.x) + Math.abs(cv0.z) + Math.abs(cv0.r) < 1e-3;
+      if (still) camStep.fly = cur.target.distanceTo(V.target) / Math.max(1, cur.radius) > 1.2 || Math.abs(cur.radius - V.radius) / cur.radius > 1;
+      const st = ft ? 0.14 : camStep.fly ? 0.38 : 0.11;
+      const sd = (c, t, key) => { const om = 2 / st, x = om * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = c - t, tmp = (cv0[key] + om * ch) * dt; cv0[key] = (cv0[key] - om * tmp) * e; return t + (ch + tmp) * e; };
+      if (!(dt > 0)) { cur.target.lerp(V.target, k); return true; }
+      cur.target.set(sd(cur.target.x, V.target.x, 'x'), sd(cur.target.y, V.target.y, 'y'), sd(cur.target.z, V.target.z, 'z'));
+      cur.theta = sd(cur.theta, V.theta, 'th');
+      cur.phi = sd(cur.phi, V.phi, 'ph');
+      cur.radius = Math.max(1, sd(cur.radius, V.radius, 'r'));
       return true;
     }
     function groundAt(v) {
@@ -4980,6 +5005,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       const cl = WXS.on ? clamp(WXS.cloud + (WXS.rain > 0.1 || WXS.snow > 0.05 ? 0.15 : 0), 0, 1) : 0; const gloom = cl * (1 - sky.night * 0.6);
       if (gloom > 0) { const grey = new T.Color('#8a949e').multiplyScalar(1 - sky.night * 0.85); ['top', 'hor', 'gnd', 'hemiS'].forEach(k => sky[k].lerp(grey.clone().multiplyScalar(k === 'top' ? 0.85 : 1), gloom * (k === 'top' ? 0.8 : 0.65))); sky.sun.lerp(new T.Color('#c9cfd6'), gloom * 0.7); }
       sky.cloud = cl;
+      if (SZ) try { SZ.update(WXS); } catch (e) { } // agQ: pora roku wg daty mapy + śnieg z pogody
       [map, dep].forEach(E => {
         const u = E.sky.material.uniforms;
         u.top.value.copy(sky.top); u.hor.value.copy(sky.hor); u.gnd.value.copy(E === map ? sky.hor : sky.gnd); u.sunDir.value.copy(sky.sunDir); u.sunCol.value.copy(sky.sun).multiplyScalar(1 - sky.night); u.night.value = sky.night; u.cloud.value = sky.cloud || 0;
@@ -4987,7 +5013,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         E.sun.intensity = lerp(2.7 * (0.35 + 0.65 * sstep(-2, 25, sky.elev)), 0.7, sky.night) * (1 - 0.72 * (sky.cloud || 0));
         E.hemi.color.copy(sky.hemiS);
         E.hemi.groundColor.copy(sky.hemiG);
-        E.hemi.intensity = lerp(1.0, 1.5, sky.night);
+        E.hemi.intensity = lerp(1.0, 1.5, sky.night) + 0.3 * (1 - sstep(4, 30, sky.elev)) * (1 - sky.night); // agO: niskie (zimowe) słońce – miększe, jaśniejsze tło
         E.scene.fog.color.copy(sky.hor);
         E.lamps.forEach(g => (g.visible = sky.night > 0.15, g.material.opacity = sky.night));
         E.night.forEach(m => (m.material.opacity = 0.55 * sky.night));
@@ -5032,7 +5058,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     }
     function resize() {
       const w = Math.max(1, container.clientWidth), h = Math.max(1, container.clientHeight);
-      vp.w = w; vp.h = h;
+      vp.w = w; vp.h = h; layoutLabels._ov = null;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -5051,12 +5077,37 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       });
       act.sort((a, b) => b.p - a.p);
       const dist = camera.position.distanceTo(cur.target);
+      // agO: nakładki HTML na mapie (np. karta pogody) – podpisy pod nimi chowane, jak w nawigacji
+      const nowT = performance.now();
+      if (!layoutLabels._ov || nowT - layoutLabels._ovT > 500) {
+        layoutLabels._ovT = nowT; const cr = container.getBoundingClientRect();
+        // widoczny fragment płótna (przodkowie z overflow≠visible i okno mogą je przycinać)
+        let x0 = 0, y0 = 0, x1 = vp.w, y1 = vp.h;
+        for (let e = container.parentElement; e && e !== document.body; e = e.parentElement) {
+          if (getComputedStyle(e).overflow === 'visible') continue;
+          const r = e.getBoundingClientRect(); x0 = Math.max(x0, r.left - cr.left); y0 = Math.max(y0, r.top - cr.top); x1 = Math.min(x1, r.right - cr.left); y1 = Math.min(y1, r.bottom - cr.top);
+        }
+        x1 = Math.min(x1, innerWidth - cr.left); y1 = Math.min(y1, innerHeight - cr.top);
+        layoutLabels._clip = x1 - x0 > 50 && y1 - y0 > 50 ? [x0, y0, x1, y1] : [0, 0, vp.w, vp.h];
+        layoutLabels._ov = [...container.children].filter(e => e !== cv && e.offsetParent !== null).map(e => { const r = e.getBoundingClientRect(); return { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height }; }).filter(b => b.w > 0 && b.h > 0);
+      }
+      boxes.push(...layoutLabels._ov);
+      const M = 3; // margines od krawędzi widoku
       act.forEach(L => {
         L.sprite.scale.set(L.w * k, L.h * k, 1);
-        let vis = L.z < 1 && L.sx > -50 && L.sx < vp.w + 50 && L.sy > -10 && L.sy < vp.h + 60;
+        // agO: podpis nigdy nie jest ucięty krawędzią – podpis stacji dosuwany do krawędzi (gdy jej punkt jest w kadrze), pozostałe chowane
+        const [X0, Y0, X1, Y1] = layoutLabels._clip;
+        let vis = L.z < 1 && L.sx >= X0 && L.sx <= X1 && L.sy - L.h >= Y0 + M && L.sy <= Y1 - M;
+        let cx = L.sx;
+        if (vis && !L.fixed) {
+          const lo = X0 + M + L.w / 2, hi = X1 - M - L.w / 2;
+          if (L.obj && L.obj.train != null) { if (cx < lo || cx > hi) vis = false; }
+          else cx = hi < lo ? (X0 + X1) / 2 : clamp(cx, lo, hi);
+        }
+        L.sprite.center.x = 0.5 - (cx - L.sx) / L.w; L.cx = cx;
         if (vis && L.pri === 1 && dist > 420) vis = false;
         if (vis) {
-          const b = { x: L.sx - L.w / 2 - 2, y: L.sy - L.h - 2, w: L.w + 4, h: L.h + 4 };
+          const b = { x: cx - L.w / 2 - 2, y: L.sy - L.h - 2, w: L.w + 4, h: L.h + 4 };
           if (!L.fixed && boxes.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h)) vis = false;
           else boxes.push(b);
         }
@@ -5172,13 +5223,14 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       get following() { return follow != null ? { id: follow, mode: followMode } : null; },
       setView,
       setWeather,
+      season: () => SZ && SZ.state,
       get weather() { return Object.assign({}, WXS); },
       /** cel kamery w układzie mapy (x,y jak NET) – do wyboru najbliższej stacji pogodowej */
       targetXY() { const [x, y] = M2(cur.target.x, cur.target.z); return { x, y, radius: cur.radius }; },
       get view() { return viewName; },
       resize,
       select(id) { selected = id; dirty = true; },
-      _debug: () => ({ trains: [...trains.values()].map(t => [t.id, !!t.path, t.g.visible, t.pos && t.pos.toArray().map(v => +v.toFixed(1)), t.heading]), labels: labels.slice(0, 50).map(L => [L.text, L.sprite.visible, +(L.sx || 0).toFixed(0), +(L.sy || 0).toFixed(0), L.z && +L.z.toFixed(4), L.sprite.scale.x.toExponential(2)]), cam: camera.position.toArray(), scene: map.scene, dirty: () => (dirty = true) }),
+      _debug: () => ({ lbl: labels.filter(L => L.scene === map.scene && L.tv).map(L => ({ t: L.text, x: L.cx, y: L.sy, w: L.w, h: L.h })), clip: layoutLabels._clip, ov: layoutLabels._ov, cur: { x: cur.target.x, z: cur.target.z, r: cur.radius }, sun: sunDay, trains: [...trains.values()].map(t => [t.id, !!t.path, t.g.visible, t.pos && t.pos.toArray().map(v => +v.toFixed(1)), t.heading]), labels: labels.slice(0, 50).map(L => [L.text, L.sprite.visible, +(L.sx || 0).toFixed(0), +(L.sy || 0).toFixed(0), L.z && +L.z.toFixed(4), L.sprite.scale.x.toExponential(2)]), cam: camera.position.toArray(), scene: map.scene, dirty: () => (dirty = true) }),
       dispose() {
         alive = false;
         cancelAnimationFrame(raf);
@@ -5828,8 +5880,9 @@ const MONTHS = ['STYCZEŃ', 'LUTY', 'MARZEC', 'KWIECIEŃ', 'MAJ', 'CZERWIEC', 'L
 const pad = n => String(n).padStart(2, '0');
 const D = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 const iso = dt => `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
-const addDays = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
-const dow = s => D(s).getUTCDay();
+const _adC = new Map(), _dwC = new Map(); // agI: pamięć wyników (te same daty liczone tysiące razy przy rysowaniu)
+const addDays = (s, n) => { const k = typeof s === 'string' && typeof n === 'number' ? s + '|' + n : null; if (k !== null) { const v = _adC.get(k); if (v !== undefined) return v; } const d = D(s); d.setUTCDate(d.getUTCDate() + n); const r = iso(d); if (k !== null) { if (_adC.size > 100000) _adC.clear(); _adC.set(k, r); } return r; };
+const dow = s => { if (typeof s !== 'string') return D(s).getUTCDay(); let v = _dwC.get(s); if (v === undefined) { v = D(s).getUTCDay(); if (_dwC.size > 20000) _dwC.clear(); _dwC.set(s, v); } return v; };
 const plDate = s => { const [y, m, d] = s.split('-'); return `${d}.${m}.${y}`; };
 const shortDate = s => { const [, m, d] = s.split('-'); return `${d}.${m}`; };
 /* CZAS POLSKI: zawsze strefa Europe/Warsaw (CET/CEST – zmiana czasu w ostatnią niedzielę marca i października), niezależnie od ustawień komputera */
@@ -5837,7 +5890,16 @@ let _plFmt = null;
 function plParts(dt) { dt = dt || new Date(); try { _plFmt = _plFmt || new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
     const o = {}; for (const p of _plFmt.formatToParts(dt)) o[p.type] = p.value; return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second }; }
   catch (e) { return { y: dt.getFullYear(), mo: dt.getMonth() + 1, d: dt.getDate(), h: dt.getHours(), mi: dt.getMinutes(), s: dt.getSeconds() }; } }
-const plIso = dt => { const p = plParts(dt); return `${p.y}-${pad(p.mo)}-${pad(p.d)}`; };
+/* agI: data polska dla chwili – zapamiętany przedział czasu, w którym na pewno jest ten sam dzień (sprawdzony na obu końcach, także przy zmianie czasu) */
+const _plIsoC = [];
+const _plIsoF = dt => { const p = plParts(dt); return `${p.y}-${pad(p.mo)}-${pad(p.d)}`; };
+const plIso = dt => {
+  const t = dt instanceof Date ? dt.getTime() : dt == null ? new Date().getTime() : NaN; if (!(t === t)) return _plIsoF(dt);
+  for (const c of _plIsoC) if (t >= c[0] && t <= c[1]) return c[2];
+  const p = plParts(new Date(t)), v = `${p.y}-${pad(p.mo)}-${pad(p.d)}`, sec = p.h * 3600 + p.mi * 60 + p.s;
+  try { let lo = t - sec * 1000, hi = t + (86399 - sec) * 1000; if (_plIsoF(new Date(lo)) !== v) lo = t - Math.max(0, sec - 3700) * 1000; if (_plIsoF(new Date(hi)) !== v) hi = t + Math.max(0, 86399 - sec - 3700) * 1000;
+    if (hi >= lo && _plIsoF(new Date(lo)) === v && _plIsoF(new Date(hi)) === v) { _plIsoC.unshift([lo, hi, v]); if (_plIsoC.length > 6) _plIsoC.pop(); } } catch (e) { }
+  return v; };
 const plHM = dt => { const p = plParts(dt); return `${pad(p.h)}:${pad(p.mi)}`; };
 const todayIso = () => plIso(new Date());
 function easter(y) {
@@ -6687,8 +6749,8 @@ function fitDayText(tds) {
   for (const [td, el, sw, cw] of meas) {
     if (!cw || !sw || el.classList.contains('vcw') || !el.style.fontSize) continue;
     const fs = parseFloat(el.style.fontSize) || 19.5, mx = 25 * +(S.settings.gfs || 1);
-    if (sw > cw + 1) { el.style.fontSize = Math.max(9, Math.floor(fs * (cw - 1) / sw * 10) / 10) + 'px'; td.title = td.title || el.textContent; }
-    else if (sw < cw * 0.9 && fs < mx) el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px';
+    if (sw > cw + 1) { td._fx = 1; /* agI: komórka zmieniona po narysowaniu */ el.style.fontSize = Math.max(9, Math.floor(fs * (cw - 1) / sw * 10) / 10) + 'px'; td.title = td.title || el.textContent; }
+    else if (sw < cw * 0.9 && fs < mx) { td._fx = 1; el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px'; }
   }
 }
 function gridCols(p) {
@@ -6976,7 +7038,7 @@ function seriaTitle(s) {
 /* kolumny obiegu poszerzają się same, by każdy wpis (seria, relacja, godzina…) mieścił się w jednej linii */
 function fitCols() {
   const wrap = $('#gridwrap'); if (!wrap) return;
-  const cg = G.colEls || []; let ch = false;
+  const cg = G.colEls || []; let ch = false; const pend = [];
   G.cols.forEach((c, ci) => {
     if (c.date || c.k === 'ob' || c.k === 'uw' || c.userW) return;
     const cx = fitCols.cx || (fitCols.cx = document.createElement('canvas').getContext('2d'));
@@ -6991,8 +7053,9 @@ function fitCols() {
     const th = wrap.querySelector(`thead tr.h1 th[data-hc="${ci}"]`);
     if (th) { const cs = getComputedStyle(th); cx.font = cs.font; lastF = ''; for (const wd of th.textContent.trim().split(/\s+/)) { const w = cx.measureText(cs.textTransform === 'uppercase' ? wd.toUpperCase() : wd).width + wd.length * (parseFloat(cs.letterSpacing) || 0); if (w > need) need = w; } }
     need = Math.min(Math.ceil(need + 12), c.k === 'uwagi' || c.k === 'uw' ? 900 : 340); // limit – jeden zły wpis nie rozciągnie kolumny na cały ekran
-    if (need > c.w) { c.w = need; for (const ce of cg[ci] || []) ce.style.width = c.w + 'px'; ch = true; (G.fitW ||= {})[c.k] = need; }
+    if (need > c.w) { c.w = need; pend.push(ci); ch = true; (G.fitW ||= {})[c.k] = need; }
   });
+  for (const ci of pend) for (const ce of cg[ci] || []) ce.style.width = G.cols[ci].w + 'px'; // agI: zapis szerokości po wszystkich pomiarach (bez ponownego układania tabeli po każdej kolumnie)
   // zabezpieczenie: gdy mimo pomiaru tekst się nie mieści (inna czcionka w systemie, pogrubienie, znaczki) – kolumna rośnie wg rzeczywistej szerokości; godzina nigdy nie może być ucięta
   G.cols.forEach((c, ci) => {
     if (c.date || c.k === 'ob' || c.k === 'uw' || (c.userW && !['odj', 'prz'].includes(c.k))) return;
@@ -7006,7 +7069,7 @@ function fitCols() {
 function wrapOverflow() {
   const hit = [];
   G.cols.forEach((c, ci) => { if (c.date || c.k === 'ob') return; for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (td && !td.classList.contains('ovwrap') && td.scrollWidth > td.clientWidth + 1) hit.push([r, ci, td]); } });
-  for (const [r, ci, td] of hit) { td.classList.add('ovwrap'); const m = G.tdm && G.tdm[r] && G.tdm[r][ci]; if (m && m !== td) m.classList.add('ovwrap'); }
+  for (const [r, ci, td] of hit) { td.classList.add('ovwrap'); td._fx = 1; const m = G.tdm && G.tdm[r] && G.tdm[r][ci]; if (m && m !== td) m.classList.add('ovwrap'); }
   return hit.length;
 }
 /* panel zamrożonych kolumn: wysokości wierszy = wysokości w tabeli głównej */
@@ -7076,15 +7139,32 @@ function renderGrid(keepScroll = true) {
   html += '</tr><tr class="h2">';
   G.cols.forEach((c, ci) => { if (c.date) html += `<th data-hc="${ci}" class="dw${dow(c.date)} ${isHol(c.date) ? 'hol' : ''}${c.date === today ? ' today' : ''}">${+c.date.slice(8)}</th>`; });
   html += '</tr></thead><tbody>';
+  const _rk = []; const _hd = [html, fzh, FZ.length, fzW].join('\u0001'); // agI: zapamiętane części tabeli (do ponownego użycia przy tej samej budowie)
   G.rows.forEach((row, ri) => {
     if (row.first && ri > 0) { html += `<tr><td class="gap" colspan="${G.cols.length}"></td></tr>`; fzh += `<tr><td class="gap" colspan="${nfzc}"></td></tr>`; }
     const rz = row.r.rodz.toUpperCase();
     const trc = (row.sum ? 'sumr ' : '') + (/^R/.test(rz) ? 'hand' : (/^PW|^PS/.test(rz) ? 'pw ' : /MAN/.test(rz) ? 'man ' : '') + depotCls(row.r)) + (row.zsep ? ' zsep' : '') + (row.r.strike ? ' strike' : '') + (row.first ? ' first' : '') + (row.last ? ' last' : '') + (p.obiegi.indexOf(row.ob) % 2 ? ' obB' : ' obA');
-    const cells = G.cols.map((c, ci) => cellHTML(row, c, p, ci, ri));
+    const cells = G.cols.map((c, ci) => cellHTML(row, c, p, ci, ri)); _rk.push((row.first && ri > 0 ? 'g' : '') + trc); row._cs = cells;
     html += `<tr class="${trc}">` + cells.join('') + '</tr>';
     fzh += `<tr class="${trc}">` + FZ.map(([c, ci]) => cells[ci]).join('') + '</tr>';
   });
   html += '</tbody></table>'; fzh += '</tbody></table>';
+  // agI: ta sama budowa tabeli (nagłówki, wiersze, kolumny) co w obecnej – podmień tylko zmienione komórki zamiast rysować wszystko od nowa (np. zmiana z pracy na żywo)
+  const _o = G._hs; G._hs = null;
+  if (G._ruOK && _o && _o.pid === p.id && _o.hd === _hd && wrap.firstElementChild === _o.node && _o.rk.length === _rk.length && _rk.every((k, i) => k === _o.rk[i]) && G.tds && G.tds.length >= _rk.length && !wrap.querySelector('input,textarea,select,[contenteditable]')) {
+    const T = window.AGI_TRANSIENT || []; if (T.length) for (const el of wrap.querySelectorAll(T.map(c => '.' + c).join(','))) el.classList.remove(...T);
+    for (let ri = 0; ri < _rk.length; ri++) { const A = G.rows[ri]._cs; for (let ci = 0; ci < A.length; ci++) { const old = G.tds[ri] && G.tds[ri][ci]; if (!old || (!old._fx && A[ci] === (old._h !== undefined ? old._h : old._s))) continue;
+      const tmp = document.createElement('tbody'); tmp.innerHTML = '<tr>' + A[ci] + '</tr>'; const nw = tmp.firstChild.firstChild; const hid = G.tdm[ri] && G.tdm[ri][ci]; if (hid) { const c2 = nw.cloneNode(true); hid.replaceWith(c2); G.tdm[ri][ci] = c2; c2._s = A[ci]; } old.replaceWith(nw); G.tds[ri][ci] = nw; nw._s = A[ci]; } }
+    for (const row of G.rows) delete row._cs;
+    { const t = wrap.querySelector('table.gmain'); if (t) t.style.width = ''; } // jak w świeżej tabeli: szerokość ustawia dopiero layoutObLabels (pomiary tekstu dni muszą dać ten sam wynik)
+    try { for (const k in XH) if (XH[k]) XH[k].n = null; } catch (e) { }
+    G._hs = { pid: p.id, hd: _hd, node: _o.node, rk: _rk };
+    if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
+    if (fitCols() && !renderGrid._again) { G._hs = null; renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
+    fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
+    $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
+    return;
+  }
   // zamrożone kolumny = jeden przyklejony panel (zamiast tysięcy przyklejonych komórek) – płynne przewijanie
   wrap.innerHTML = FZ.length ? `<div class="gpane"><div class="fzpane">${fzh}</div>${html.replace('<table class="grid gmain"', `<table class="grid gmain" style="margin-left:-${fzW}px"`)}</div>` : html;
   const mainT = wrap.querySelector('table.gmain'), fzT = wrap.querySelector('table.gfz');
@@ -7092,10 +7172,12 @@ function renderGrid(keepScroll = true) {
   // rowspan dla tytułu – nagłówki stałych kolumn zajmują 2 wiersze
   G.tds = [];
   G.tdm = [];
-  for (const td of mainT.querySelectorAll('td[data-r]')) { const r = +td.dataset.r; (G.tds[r] = G.tds[r] || [])[+td.dataset.c] = td; }
-  if (fzT) for (const td of fzT.querySelectorAll('td[data-r]')) { const r = +td.dataset.r, c = +td.dataset.c; (G.tdm[r] = G.tdm[r] || [])[c] = G.tds[r][c]; G.tds[r][c] = td; }
+  for (const td of mainT.querySelectorAll('td[data-r]')) { const r = +td.dataset.r, c = +td.dataset.c; (G.tds[r] = G.tds[r] || [])[c] = td; td._s = G.rows[r] && G.rows[r]._cs ? G.rows[r]._cs[c] : undefined; }
+  if (fzT) for (const td of fzT.querySelectorAll('td[data-r]')) { const r = +td.dataset.r, c = +td.dataset.c; (G.tdm[r] = G.tdm[r] || [])[c] = G.tds[r][c]; G.tds[r][c] = td; td._s = G.tdm[r][c]._s; }
+  for (const row of G.rows) delete row._cs;
   // nagłówki stałe: top offsety
   for (const th of wrap.querySelectorAll('tr.h1 th[rowspan]')) th.style.height = '52px';
+  G._hs = { pid: p.id, hd: _hd, node: wrap.firstElementChild, rk: _rk };
   if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
   if (fitCols() && !renderGrid._again) { renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
   fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
@@ -7122,6 +7204,7 @@ function refreshCells(batch) {
       const old = G.tds[ri][ci]; if (!old) return;
       const html = cellHTML(row, c, p, ci, ri);
       if (old._h === html) return; // komórka bez zmian – nie przerysowuj (szybkość na pełnym arkuszu)
+      if (old._h === undefined && old.outerHTML === html) { const hd = G.tdm[ri] && G.tdm[ri][ci]; if (!hd || hd.outerHTML === html) { old._h = html; return; } } // agI: komórka z pierwszego rysowania, nietknięta i identyczna – też bez przerysowania
       const tmp = document.createElement('tbody'); tmp.innerHTML = '<tr>' + html + '</tr>';
       const nw = tmp.firstChild.firstChild; nw._h = html; const hid = G.tdm[ri] && G.tdm[ri][ci]; if (hid) { const c2 = nw.cloneNode(true); hid.replaceWith(c2); G.tdm[ri][ci] = c2; } old.replaceWith(nw); G.tds[ri][ci] = nw; if (c.date) _fitL.push(nw);
     });
@@ -9683,11 +9766,11 @@ function ssPrintSnapshot(sheet, titleHtml, docTitle, prnMode) {
   for (const tr of tbl.querySelectorAll('thead tr')) { if (tr.classList.contains('h0') || tr.classList.contains('ssbr')) continue;
     head += '<tr>' + [...tr.cells].map(th => { const x = st(th, true); return `<th${th.colSpan > 1 ? ` colspan="${th.colSpan}"` : ''}${th.rowSpan > 1 ? ` rowspan="${th.rowSpan}"` : ''} data-fs="${x.fs}" style="${x.css}">${th.innerHTML.replace(/<(?!br\b)[^>]+>/gi, '')}</th>`; }).join('') + '</tr>'; }
   let body = '', n = 0;
-  for (const tr of tbl.querySelectorAll('tbody tr')) { const isHz = tr.classList.contains('syh') || (tr.classList.contains('sylbl') && tr.nextElementSibling && tr.nextElementSibling.classList.contains('syh')); if ((prnMode === 'veh' && isHz) || (prnMode === 'hala' && !isHz)) continue; n++;
+  for (const tr of tbl.querySelectorAll('tbody tr')) { if (tr.style.display === 'none') continue; /* wiersz ukryty (Ctrl+9) – jak w Excelu nie drukuje się */ const isHz = tr.classList.contains('syh') || (tr.classList.contains('sylbl') && tr.nextElementSibling && tr.nextElementSibling.classList.contains('syh')); if ((prnMode === 'veh' && isHz) || (prnMode === 'hala' && !isHz)) continue; n++;
     if (tr.classList.contains('sylbl')) { const t = (tr.querySelector('.sylt') || tr).textContent.trim(); const td0 = tr.querySelector('td'); let st = '', sp = ''; if (td0 && /\bfmt\b/.test(td0.className)) { const a = getComputedStyle(td0), q = getComputedStyle(tr.querySelector('.sylt') || td0); st = ` style="background:${a.backgroundColor}!important"`; sp = ` style="color:${q.color};font-weight:${q.fontWeight};font-style:${q.fontStyle};text-decoration:${q.textDecorationLine};font-family:${q.fontFamily.replace(/"/g, "'")}"`; } body += `<tr class="glbl${tr.nextElementSibling && tr.nextElementSibling.classList.contains('syh') ? ' hz' : ''}"><td colspan="${colW.length}" data-fs="22"${st}><div class="x"><span${sp}>${esc(t)}</span></div></td></tr>`; continue; }
     body += '<tr' + (tr.classList.contains('syh') ? ' class="hz"' : '') + '>' + [...tr.cells].map(td => { const x = st(td, false); const hint = td.querySelector('.syhint'); const txt = hint ? hint.textContent.trim() : (td.querySelector('.syna') ? '—' : td.textContent.replace(/▾/g, '').trim());
       const ta = getComputedStyle(td).textAlign; const jx = /left|start/.test(ta) ? 'flex-start' : /right|end/.test(ta) ? 'flex-end' : '';
-      return `<td${td.colSpan > 1 ? ` colspan="${td.colSpan}"` : ''} data-fs="${x.fs}" style="${x.css}"><div class="x"${jx ? ` style="justify-content:${jx};text-align:${jx === 'flex-start' ? 'left' : 'right'}"` : ''}><span${hint ? ` style="color:${getComputedStyle(hint).color};font-style:${getComputedStyle(hint).fontStyle}"` : ''}>${esc(txt)}</span></div></td>`; }).join('') + '</tr>'; }
+      return `<td${td.colSpan > 1 ? ` colspan="${td.colSpan}"` : ''} data-fs="${x.fs}" style="${x.css}"><div class="x"${jx ? ` style="justify-content:${jx};text-align:${jx === 'flex-start' ? 'left' : 'right'}"` : ''}><span${hint ? ` style="color:${getComputedStyle(hint).color};font-style:${getComputedStyle(hint).fontStyle}"` : ''}>${!hint && typeof agmRtHtml === 'function' ? agmRtHtml(td, txt) : esc(txt)}</span></div></td>`; }).join('') + '</tr>'; }
   const rowH = parseFloat(getComputedStyle(tbl.querySelector('tbody tr td') || tbl).height) || 40;
   const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').trim(); const wmCss = /^url\(/.test(wm) && !/<\/style/i.test(wm) ? `.tw::after{content:"";position:absolute;inset:0;pointer-events:none;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}@media print{.tw::after{display:none!important}body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}}` : '';
   for (const [el, cl] of saved) el.classList.add(...cl); trs.forEach((tr, i) => { if (rowsOn[i]) tr.classList.add('rowhl'); });
@@ -14256,7 +14339,7 @@ function prnTable(t) {
       if (c.classList.contains('fmtmgc')) continue;
       const n = document.createElement(c.tagName === 'TH' ? 'th' : 'td');
       if (c.colSpan > 1) n.colSpan = c.colSpan; if (c.rowSpan > 1) n.rowSpan = c.rowSpan;
-      n.textContent = (c.innerText || c.textContent || '').trim();
+      { const tx = (c.innerText || c.textContent || '').trim(); if (c._agm && typeof agmRtHtml === 'function' && c._agm.T === tx) n.innerHTML = agmRtHtml(c, tx); else n.textContent = tx; }
       if (/\boz-/.test(tr.className)) { const bg = getComputedStyle(c).backgroundColor; if (bg && bg !== 'rgba(0, 0, 0, 0)') n.style.cssText = `background:${bg};-webkit-print-color-adjust:exact;print-color-adjust:exact;font-weight:700`; } // kolory grup w Oznaczeniach
       o.append(n);
     }
@@ -14419,7 +14502,7 @@ function wxTick(iso, min) {
   const w = wxAt(i, iso, min, live); const key = i + '|' + (w ? w.when + w.code + w.rain + w.snow + w.cloud + w.vis + w.wind : 'none') + '|' + WX.fetchedAt;
   if (key === WX.applied) return;
   WX.applied = key; WX.pick = i; WX.cur = w;
-  MV.ctl.setWeather(w ? { cloud: w.cloud, rain: w.rain, snow: w.snow, vis: w.vis, wind: w.wind, dir: w.dir, thunder: w.thunder } : null);
+  MV.ctl.setWeather(w ? { cloud: w.cloud, rain: w.rain, snow: w.snow, vis: w.vis, wind: w.wind, dir: w.dir, thunder: w.thunder, snowDepth: w.snowDepth } : null);
   wxCard();
 }
 function wxCard() {
@@ -14462,9 +14545,9 @@ async function exportExcel() {
   const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } }; const B = { top: thin, left: thin, bottom: thin, right: thin };
   const fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } });
   // formatowanie użytkownika (wstążka) → Excel
-  const xlFmt = (c, key) => { const f = S.fmt && S.fmt[key]; if (!f) return; const fo = { ...(c.font || {}) };
+  const xlFmt = (c, key) => { const f = S.fmt && S.fmt[key]; if (typeof agmXlCell === 'function' && !f) agmXlCell(c, key, f); if (!f) return; const fo = { ...(c.font || {}) };
     if (f.fc) fo.color = { argb: 'FF' + f.fc.slice(1).toUpperCase() }; if (f.b != null) fo.bold = !!f.b; if (f.i) fo.italic = true; if (f.u) fo.underline = true; if (f.s) fo.strike = true; if (f.fs) fo.size = +f.fs; if (f.ff) fo.name = f.ff;
-    c.font = fo; if (f.bg) c.fill = fill(f.bg.slice(1).toUpperCase()); if (f.al) c.alignment = { ...(c.alignment || {}), horizontal: f.al }; };
+    c.font = fo; if (f.bg) c.fill = fill(f.bg.slice(1).toUpperCase()); if (f.al) c.alignment = { ...(c.alignment || {}), horizontal: f.al }; if (typeof agmXlCell === 'function') agmXlCell(c, key, f); };
   // nazwy arkuszy Excela: bez znaków zabronionych, max 31 znaków, bez powtórzeń
   const usedWs = new Set(); const wsName = base => { let b = String(base).replace(/[\\/?*\[\]:]/g, '').trim().slice(0, 31) || 'Arkusz'; let n = b, i = 2; while (usedWs.has(n.toLowerCase())) { const suf = ` (${i++})`; n = b.slice(0, 31 - suf.length) + suf; } usedWs.add(n.toLowerCase()); return n; };
   const XK = ['ob', 'sl', 'm1', 'rodz', 'nr', 'kurs', 'km', 'seria', 'od', 'odj', 'do', 'prz', 'uw'];
@@ -18100,7 +18183,10 @@ function aghTrainLabel(d) {
   const k = aghKind(R, nr, d && d.kind);
   if (k === 'srv') { const pre = R || 'PW'; return new RegExp('^' + pre + '\\b', 'i').test(nr) ? nr : (pre + ' ' + nr).trim(); }
   if (k === 'man') return /\d/.test(nr) ? 'MAN ' + nr.replace(/^MAN\s*/i, '') : 'MAN';
-  return nr;
+  // pasażerski: rodzaj PKP PLK przed numerem (ROJ = EZT, ROM = szynobus SA, ROS/ROE = lokomotywa, MOM…), gdy brak w danych – z trakcji pojazdu
+  let K = /^[A-Z]{3}$/.test(R) ? R : '';
+  if (!K) { const ser = String((r && (r.seria || r.skl)) || (d && d.ser) || '').toUpperCase(); K = /\bSA\d|SN8|SR\d|VT|ROM/.test(ser) ? 'ROM' : ser ? 'ROJ' : ''; }
+  return K && !new RegExp('^' + K + '\\b').test(nr) ? K + ' ' + nr : nr;
 }
 /* lista pociągów przed narysowaniem: etykieta bez służby i nazwiska, rodzaj wg rodzaju pociągu, opóźnienie z PKP PLK (gdy brak ręcznego) */
 function aghMapPrep(list) {
@@ -18321,7 +18407,7 @@ aghTutFix('Wpisać tankowanie (PALIWO)', c => { c.s = [...c.s, 'Wiersze same ust
 aghTutFix('Przeglądy PK+PH (P1, P2, PH)', c => { c.s = c.s.map(x => /Prognoza/.test(x) && /podpowiada/.test(x) ? 'Termin następnego przeglądu program pokazuje <b>w kalendarzu</b> (dni przy pojeździe). Kolumna „Prognoza przeglądów” jest na razie pusta.' : x); });
 aghTutFix('PK+PH – skąd są liczby i jak je poprawić lub usunąć', c => { c.s = c.s.map(x => /^Prognoza przeglądów, Do P1 i Km od PK/.test(x) ? '<b>Do P1</b> i <b>Km od PK</b> program liczy sam: ostatni wpisany przegląd (P1, P2, PH) + cykl serii (przycisk <b>⚙ Cykle przeglądów</b>) + kilometry z Pracy. Terminy przeglądów widać w kalendarzu.' : /^Prognoza sama przechodzi/.test(x) ? 'Terminy w kalendarzu same przechodzą na kolejne miesiące (styczeń, luty…) – otwórz zakładkę PK+PH nowego miesiąca, przeglądy już tam są.' : x); });
 aghTutFix('Praca na żywo – kilka komputerów naraz', c => { c.s = [...c.s, 'Link <b>podglądu</b> działa też na telefonie (np. dla naczelnika): otwórz go, a potem kliknij u góry napis „PODGLĄD NA ŻYWO” → <b>📱 Zainstaluj na telefonie</b>. Ikonka zawsze otworzy podgląd. W podglądzie nic nie da się zmienić, a dane odświeżają się same.']; c.kw = (c.kw || '') + ' telefon naczelnik podgląd'; });
-aghTutFix('Mapa 3D', c => { c.s = [...c.s, 'Na etykiecie pociągu jest <b>sam numer pociągu</b>. Jazdy próżne mają przed numerem rodzaj i kolor <b>fioletowy</b> (np. <b>PWJ 556222</b>, <b>PWM 556313</b>), manewry – <b>MAN</b> i kolor pomarańczowy, pasażerskie – czerwony.', 'Opóźnienie (np. <b>+4\'</b>) – wpisane przyciskiem ⏱ albo pobrane z PKP PLK (gdy w Ustawieniach jest klucz PLK).']; c.kw = (c.kw || '') + ' etykieta numer pociągu pwj pwm man opóźnienie plk'; });
+aghTutFix('Mapa 3D', c => { c.s = [...c.s, 'Na etykiecie pociągu jest <b>rodzaj i numer pociągu</b> (bez nazwisk). Jazdy próżne mają przed numerem rodzaj i kolor <b>fioletowy</b> (np. <b>PWJ 556222</b>, <b>PWM 556313</b>), manewry – <b>MAN</b> i kolor pomarańczowy, pasażerskie – czerwony, z rodzajem przed numerem: <b>ROJ</b> (elektryczny zespół – EZT, np. <b>ROJ 50241</b>) albo <b>ROM</b> (spalinowy – szynobus SA, np. <b>ROM 90309</b>).', 'Opóźnienie (np. <b>+4\'</b>) – wpisane przyciskiem ⏱ albo pobrane z PKP PLK (gdy w Ustawieniach jest klucz PLK).']; c.kw = (c.kw || '') + ' etykieta numer pociągu pwj pwm man opóźnienie plk'; });
 aghTutFix('Ustawienia', c => { c.s = c.s.map(x => /Klucz <b>Opóźnienia PKP PLK<\/b>/.test(x) ? 'Klucz <b>Opóźnienia PKP PLK</b> wpisuje się tylko tutaj – wklej go i kliknij <b>Zapisz klucz</b>, potem <b>🔌 Sprawdź klucz</b>. Nigdy nie wysyłaj go nikomu.' : x); });
 
 /* nowe rozdziały (dopisane na końcu – najnowsze) */
@@ -18337,9 +18423,9 @@ TUT.push(
       'Każdy z linkiem (naczelnik, mistrz, drugi dyspozytor) otwiera go na telefonie albo komputerze. Widzi Pracę, Sytuację, PK+PH, Paliwo – wszystko odświeża się samo po kilku sekundach.',
       'W podglądzie <b>nic nie da się zmienić</b> – nie ma przycisków do wpisywania, a próba wpisu pokazuje „tylko do odczytu”.',
       'Kliknij u góry napis <b>na żywo</b> → <b>📱 Zainstaluj na telefonie</b>. Działa <b>tak samo dla linku podglądu i linku edycji</b>: ikonka zawsze otworzy ten link, który był otwarty przy instalacji – z linku edycji można pisać, z linku podglądu tylko oglądać.'] },
-  { g: 'Nowości', t: 'Mapa: na etykiecie sam numer pociągu; PWJ / PWM inaczej', ic: '🏷', kw: 'mapa etykieta numer pociągu bez nazwiska służba pwj pwm man próżny manewry kolor',
+  { g: 'Nowości', t: 'Mapa: na etykiecie rodzaj i numer pociągu (ROJ, ROM, PWJ, PWM)', ic: '🏷', kw: 'mapa etykieta numer pociągu rodzaj roj rom kategoria bez nazwiska służba pwj pwm man próżny manewry kolor',
     s: ['Na mapie przy pociągu jest <b>tylko numer pociągu</b> – bez numeru służby i bez nazwiska.',
-      'Jazdy próżne mają rodzaj przed numerem i fioletowy pasek: <b>PWJ 556222</b>, <b>PWM 556313</b>. Manewry: <b>MAN</b> (pomarańczowy). Pasażerskie: sam numer (czerwony).',
+      'Jazdy próżne mają rodzaj przed numerem i fioletowy pasek: <b>PWJ 556222</b>, <b>PWM 556313</b>. Manewry: <b>MAN</b> (pomarańczowy). Pasażerskie (czerwony): rodzaj i numer – <b>ROJ 50241</b> (EZT), <b>ROM 90309</b> (szynobus SA).',
       'Kto prowadzi – kliknij pociąg na liście „W ruchu” po prawej.'] },
   { g: 'Nowości', t: 'Opóźnienia PKP PLK – jak sprawdzić, czy klucz działa', ic: '🔌', kw: 'pkp plk klucz api opóźnienia sprawdź klucz działa mapa otwarte dane',
     s: ['Kliknij w menu <b>Ustawienia</b> → karta <b>Opóźnienia PKP PLK</b>.',
@@ -19544,6 +19630,1029 @@ try {
         'W nocy z tyłu pociągu świeci czerwona poświata świateł końcowych – łatwo poznać, w którą stronę jedzie.',
         'Pojazdy jadące w składzie wielokrotnym (np. <b>18+19</b>) nie pokazują się już jednocześnie na <b>Zapleczu</b>.'] });
 } catch (e) { console.warn('agL TUT', e); }
+
+'use strict';
+/* ====================== agI – SZYBKOŚĆ (bez zmiany wyglądu i działania) ======================
+   1. Praca (D)/(C): powrót do zakładki Pracy, której dane się nie zmieniły, nie buduje tabeli od nowa
+      (ta sama tabela zostaje w pamięci; dla drugiej Pracy – odłożona i wstawiona z powrotem).
+      O tym, czy dane się zmieniły, decyduje treść S (to samo co zapis do pamięci przeglądarki),
+      dzień, wielkość okna, filtr, tryb podglądu – każda różnica = pełne rysowanie jak dotąd.
+   2. Pełne rysowanie Pracy: odczyt szerokości obszaru bez przeliczania układu starej (znikającej) tabeli.
+   3. Rysowanie Pracy przy otwieraniu zakładki i przy zmianie z pracy na żywo: gdy budowa tabeli (nagłówki, wiersze, kolumny)
+      jest taka sama, podmieniane są tylko komórki o innej treści (renderGrid w grid.js, G._ruOK).
+   Każdy inny przypadek (edycja w toku, formuły w trakcie, rysowanie wywołane po zmianie danych) – bez zmian. */
+const AGI = {
+  rs: 0, inRG: 0, stamp: null, stash: new Map(), dim: null, _cs: null, _cn: 0, _xs: null, _xn: 0,
+  // klasy chwilowe (zaznaczenie, krzyż kursora, wyniki szukania, podgląd wypełniania) – świeża tabela ich nie ma
+  transient: ['insel', 'cur', 'colsel', 'colhl', 'rowhl', 'colhov', 'rowhov', 'hit', 'xlfp', 'agxs', 'agmv', 'agfnl'],
+  stats: { hit: 0, swap: 0, full: 0 },
+  bodyTransient: ['ssmode', 'xrec'] // klasy body zależne tylko od otwartej zakładki / nagrywania – nie zmieniają wyglądu Pracy
+};
+window.AGI_TRANSIENT = AGI.transient;
+/* numer treści danych: zmienia się tylko, gdy zmieni się cokolwiek w zapisywanych danych (poza: otwarta zakładka/widok/czas zapisu/ostatnio używane) */
+function agiContentId() {
+  const o = { ...S }; for (const k of ['cur', 'tab', 'view', '_t', '_e', '_fresh']) delete o[k];
+  if (o.settings) { o.settings = { ...o.settings }; delete o.settings.recent; }
+  let s; try { s = JSON.stringify(o); } catch (e) { return 'x' + Math.random(); }
+  if (s !== AGI._cs) { AGI._cs = s; AGI._cn++; }
+  let x = null; try { x = localStorage.getItem('dt_xfsnap'); } catch (e) { }
+  if (x !== AGI._xs) { AGI._xs = x; AGI._xn++; }
+  return AGI._cn + '.' + AGI._xn;
+}
+function agiKey(p) {
+  let xf = ''; try { xf = (XF.on ? 1 : 0) + JSON.stringify(Object.entries(XF.f || {}).map(([k, v]) => [k, [...(v || [])]])) + (typeof XAF !== 'undefined' ? JSON.stringify(XAF.adv || null) : ''); } catch (e) { xf = 'e' + Math.random(); }
+  const side = $('#side');
+  return [agiContentId(), p.id, todayIso(), innerWidth, innerHeight, devicePixelRatio, G.planEdit ? 1 : 0, xf,
+    (typeof LIVE !== 'undefined' ? LIVE.mode || '' : ''), side && side.classList.contains('on') ? 1 : 0, [...document.body.classList].filter(c => !AGI.bodyTransient.includes(c)).sort().join(' '),
+    document.fonts ? document.fonts.status : '', typeof xfOn === 'function' ? (xfOn() ? 1 : 0) : ''].join('|');
+}
+const agiFk = P => P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; // jak w gridCols
+const agiEditing = wrap => !!(G.ed || wrap.querySelector('input,textarea,select,.editor,[contenteditable]'));
+function agiClean(wrap) {
+  const sel = AGI.transient.map(c => '.' + c).join(',');
+  for (const el of wrap.querySelectorAll(sel)) el.classList.remove(...AGI.transient);
+  try { for (const k in XH) if (XH[k]) XH[k].n = null; } catch (e) { }
+}
+/* to, co pełne rysowanie robi po zbudowaniu tabeli, a co zależy od chwili (zaznaczenie, szukanie, pasek stanu) */
+function agiPost(p, wrap, keepScroll, sx, sy, info) {
+  updateIssueBadge(); dupWarn(p);
+  if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
+  clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
+  $('#pracaInfo').textContent = info;
+  try { xmBgApply(); } catch (e) { }
+  try { if (S.settings.split) x2SplitDraw(); x2RulerApply(); } catch (e) { }
+  try { x2Post(wrap); } catch (e) { }
+  try { if (wrap.firstElementChild) AGI.dim = { node: wrap.firstElementChild, ow: wrap.offsetWidth, oh: wrap.offsetHeight, cw: wrap.clientWidth, sh: wrap.scrollHeight }; } catch (e) { }
+}
+function agiGState() { return { rows: G.rows, cols: G.cols, flags: G.flags, issues: G.issues, tds: G.tds, tdm: G.tdm, colEls: G.colEls, _pid: G._pid, fzCut: G.fzCut, _fitK: G._fitK, fitW: G.fitW, xfInfo: G.xfInfo, _hs: G._hs }; }
+function agiTryRestore(p, keepScroll) {
+  const wrap = $('#gridwrap'); if (!wrap || !AGI.stamp || agiEditing(wrap)) return false;
+  const st0 = AGI.stamp; const same = G._pid === p.id && st0.pid === p.id && wrap.firstElementChild === st0.node && st0.node;
+  const sv = same ? null : AGI.stash.get(p.id); if (!same && !sv) return false;
+  const k = agiKey(p);
+  const sx = G._sx != null ? G._sx : wrap.scrollLeft, sy = G._sy != null ? G._sy : wrap.scrollTop;
+  if (same) {
+    if (st0.key !== k) return false;
+    agiClean(wrap); agiPost(p, wrap, keepScroll, sx, sy, st0.info); AGI.stats.hit++; return true;
+  }
+  if (sv.key !== k) { AGI.stash.delete(p.id); return false; }
+  agiStashCur(wrap);
+  AGI.stash.delete(p.id);
+  wrap.replaceChildren(...sv.nodes); Object.assign(G, sv.g);
+  AGI.stamp = { key: k, pid: p.id, node: wrap.firstElementChild, info: sv.info, fresh: true };
+  agiClean(wrap); agiPost(p, wrap, keepScroll, sx, sy, sv.info); AGI.stats.swap++;
+  return true;
+}
+/* odłóż tabelę bieżącej Pracy (tylko gdy jest aktualna i narysowana „od zera” – wtedy jest identyczna z nowym rysowaniem) */
+function agiStashCur(wrap) {
+  const st = AGI.stamp; if (!st || !st.fresh || st.pid !== G._pid || wrap.firstElementChild !== st.node || agiEditing(wrap)) return;
+  AGI.stash.set(st.pid, { key: st.key, nodes: [...wrap.childNodes], g: agiGState(), info: st.info });
+  while (AGI.stash.size > 6) AGI.stash.delete(AGI.stash.keys().next().value);
+}
+/* zmiana z pracy na żywo rysuje otwartą zakładkę dwa razy z rzędu (renderAll, potem showView) – przy tych samych danych
+   drugi raz dla arkuszy (PK+PH, Sytuacja, PALIWO…) jest pomijany: wynik byłby identyczny */
+function agiLiveRSKey() { return [curTabKey(), S.view, agiContentId(), innerWidth, innerHeight, devicePixelRatio, document.body.className].join('|'); }
+renderSheet = (o => function () {
+  let lk = null;
+  try { if (typeof LIVE !== 'undefined' && LIVE.applying && S.view === 'grid' && !curTabKey().startsWith('p:')) { lk = agiLiveRSKey(); const h = $('#sheethost'), L = AGI.liveRS;
+    if (L && L.key === lk && h && h.firstElementChild === L.node && L.node && SimpleSheet.active && L.sh === SimpleSheet.active && !SimpleSheet.active.ed && !h.querySelector('input,textarea,select,[contenteditable]')) { AGI.stats.liveSkip = (AGI.stats.liveSkip || 0) + 1; return; } } } catch (e) { lk = null; }
+  AGI.rs++; try { return o.apply(this, arguments); } finally { AGI.rs--;
+    if (lk) { try { const h = $('#sheethost'); AGI.liveRS = { key: agiLiveRSKey(), node: h && h.firstElementChild, sh: SimpleSheet.active }; } catch (e) { AGI.liveRS = null; } } }
+})(renderSheet);
+if (typeof liveApply === 'function') liveApply = (o => function () { AGI.liveRS = null; try { return o.apply(this, arguments); } finally { AGI.liveRS = null; } })(liveApply);
+renderGrid = (o => function (keepScroll = true) {
+  if (AGI.inRG || renderGrid._again) return o.apply(this, arguments);
+  const p = curPraca(); const wrap = $('#gridwrap');
+  if (AGI.rs && p && wrap) { try { if (agiTryRestore(p, keepScroll)) return; } catch (e) { console.warn('agI', e); } }
+  const fresh = !!p && G._fitK !== agiFk(p);
+  if (p && wrap && G._pid && G._pid !== p.id) { try { agiStashCur(wrap); } catch (e) { } }
+  AGI.stamp = null;
+  // szerokość obszaru bez przeliczania układu starej tabeli (jest wysoka – pasek przewijania na pewno jest)
+  let hid = null;
+  try {
+    const d = AGI.dim;
+    const ruP = (AGI.rs || (typeof LIVE !== 'undefined' && LIVE.applying)) && G._hs && G._hs.pid === (p && p.id) && G._hs.node === (wrap && wrap.firstElementChild); // tabela może zostać użyta ponownie – nie ukrywaj jej
+    if (!ruP && wrap && d && wrap.firstElementChild === d.node && G._sx != null && G._sy != null && d.sh > d.oh + 400) {
+      hid = [...wrap.children].map(el => [el, el.getAttribute('style')]); for (const [el] of hid) el.style.display = 'none';
+      if (wrap.offsetWidth === d.ow && wrap.offsetHeight < d.sh - 400) { const cw = d.cw; Object.defineProperty(wrap, 'clientWidth', { configurable: true, get() { delete wrap.clientWidth; return cw; } }); }
+      else { for (const [el, s] of hid) s == null ? el.removeAttribute('style') : el.setAttribute('style', s); hid = null; }
+    }
+  } catch (e) { hid = null; }
+  AGI.inRG++; let r; const ru0 = G._ruOK; G._ruOK = !!(AGI.rs || (typeof LIVE !== 'undefined' && LIVE.applying));
+  try { r = o.apply(this, arguments); }
+  finally {
+    AGI.inRG--; G._ruOK = ru0;
+    try { delete wrap.clientWidth; } catch (e) { }
+    if (hid) for (const [el, s] of hid) s == null ? el.removeAttribute('style') : el.setAttribute('style', s);
+  }
+  AGI.stats.full++;
+  try {
+    if (p && wrap && wrap.firstElementChild) {
+      AGI.stamp = { key: agiKey(p), pid: p.id, node: wrap.firstElementChild, info: $('#pracaInfo').textContent, fresh };
+      AGI.dim = { node: wrap.firstElementChild, ow: wrap.offsetWidth, oh: wrap.offsetHeight, cw: wrap.clientWidth, sh: wrap.scrollHeight };
+    }
+  } catch (e) { AGI.stamp = null; }
+  return r;
+})(renderGrid);
+
+/* 3. Mapa 3D przygotowywana w tle (gdy nic nie robisz): ruch myszy też liczy się jako praca – przygotowanie nie zacznie się
+      w chwili, gdy sięgasz myszą po przycisk (wtedy program by na moment „stanął”). */
+{ let t = 0; addEventListener('pointermove', () => { const n = Date.now(); if (n - t > 250) { t = n; try { _lastInput = n; } catch (e) { } } }, { capture: true, passive: true }); }
+
+/* Samouczek – Nowości */
+try {
+  const i0 = TUT.findIndex(t => t.g === 'Nowości'); TUT.splice(i0 < 0 ? TUT.length : i0, 0,
+    { g: 'Nowości', t: 'Program działa szybciej', ic: '⚡', kw: 'na żywo szybciej szybkość wolno zawiesza laguje przełączanie zakładek praca d c paliwo pk+ph sytuacja zapis start',
+      s: ['Nic nie musisz robić – program sam działa szybciej.', 'Kliknij zakładkę, np. <b>GRUDZIEŃ w (D)</b>, potem <b>PALIWO</b> i z powrotem – Praca otwiera się od razu, bez czekania.', 'Szybciej działa też przechodzenie między (D) i (C), wpisywanie w PK+PH i uruchamianie programu.', 'Przy pracy na żywo zmiany od drugiego dyspozytora pojawiają się szybciej, a program nie „staje” w trakcie Twojej pracy.', 'Wygląd i wszystkie wpisy są takie same jak wcześniej.'] });
+} catch (e) { console.warn('agI TUT', e); }
+
+/* =====================================================================
+   agM – JAK W EXCELU, w każdej zakładce (Praca D/C i wszystkie arkusze):
+   1) Formatowanie FRAGMENTU tekstu w komórce (rich text): w trybie edycji (F2 / dwuklik) zaznacz część
+      tekstu i naciśnij Ctrl+B / Ctrl+I / Ctrl+U / Ctrl+5, Ctrl+Shift+> / <, albo kliknij na wstążce
+      B / I / U / kolor czcionki / rozmiar. Zapis: S.fmt[klucz].rt = { tekst: [[od, do, {b,i,u,s,fc,fs}], …] }
+      – przebiegi są przypięte do tekstu komórki (gdy tekst zmieni automat, wklejenie albo cofnięcie – pokazują
+      się przebiegi pasujące do aktualnego tekstu; Ctrl+Z przywraca poprzedni tekst razem z jego formatowaniem).
+   2) Ukrywanie wierszy: Ctrl+9 ukryj, Ctrl+Shift+9 odkryj, menu prawego przycisku „Ukryj wiersze” / „Odkryj wiersze”;
+      podwójna linia w miejscu ukrytych wierszy; zapis per zakładka w S.rowHid (synchronizuje się jak plik Excela).
+      Ukrycie dotyczy tylko wyświetlania i wydruku (jak w Excelu) – dane, sumy, filtry i formuły bez zmian.
+   ===================================================================== */
+const AGM = { keep: 0, painted: new Set() };
+const AGM_P = ['b', 'i', 'u', 's', 'fc', 'fs'];
+const agmSortO = o => { const x = {}; for (const k of Object.keys(o || {}).sort()) x[k] = o[k]; return x; };
+const agmJ = o => JSON.stringify(agmSortO(o));
+function agmChars(T, runs) { const a = Array.from({ length: T.length }, () => null); for (const [x, y, p] of runs || []) for (let i = Math.max(0, x); i < Math.min(T.length, y); i++) a[i] = { ...(a[i] || {}), ...p }; return a; }
+function agmRuns(ch) {
+  const o = []; let cur = null;
+  for (let i = 0; i < ch.length; i++) { const p = ch[i] && Object.keys(ch[i]).length ? ch[i] : null; const j = p ? agmJ(p) : '';
+    if (cur && cur.j === j) cur.z = i + 1; else { if (cur && cur.j) o.push([cur.a, cur.z, JSON.parse(cur.j)]); cur = { a: i, z: i + 1, j }; } }
+  if (cur && cur.j) o.push([cur.a, cur.z, JSON.parse(cur.j)]); return o;
+}
+const agmRunsOf = (f, T) => f && f.rt && typeof f.rt === 'object' && Array.isArray(f.rt[T]) && f.rt[T].length ? f.rt[T] : null;
+// przeniesienie formatów znaków na zmieniony tekst (jak w Excelu: formaty zostają na pozostałych znakach, wstawione znaki – jak znak przed nimi)
+function agmMap(oT, ch, nT) {
+  if (oT === nT) return ch.slice(); const A = oT.toLowerCase(), B = nT.toLowerCase(); if (A.length !== oT.length || B.length !== nT.length) return Array.from({ length: nT.length }, () => null);
+  let p = 0; while (p < A.length && p < B.length && A[p] === B[p]) p++;
+  let s = 0; while (s < A.length - p && s < B.length - p && A[A.length - 1 - s] === B[B.length - 1 - s]) s++;
+  const mid = nT.length - p - s; const fill = !p && !s ? null : p > 0 ? ch[p - 1] : ch[oT.length - s];
+  return [...ch.slice(0, p), ...Array.from({ length: mid }, () => fill ? { ...fill } : null), ...ch.slice(oT.length - s)];
+}
+const agmOkC = v => /^#[0-9a-f]{3,8}$/i.test(String(v || '')) || /^[a-z]{3,20}$/i.test(String(v || '')) || /^rgb\(\s*\d+,\s*\d+,\s*\d+\s*\)$/.test(String(v || ''));
+function agmCss(p, emBase) {
+  if (!p) return ''; let s = '';
+  if (p.b != null) s += `font-weight:${p.b ? 900 : 400}!important;`;
+  if (p.i != null) s += `font-style:${p.i ? 'italic' : 'normal'}!important;`;
+  if (p.u != null || p.s != null) { const L = [p.u && 'underline', p.s && 'line-through'].filter(Boolean).join(' '); s += `text-decoration:${L || 'none'}!important;`; }
+  if (p.fc && agmOkC(p.fc)) s += `color:${p.fc}!important;`;
+  if (+p.fs > 0) s += emBase ? `font-size:${(+p.fs / emBase).toFixed(3)}em!important;` : `font-size:${+p.fs}px!important;`;
+  return s;
+}
+function agmSegs(T, ch) { const o = []; let i = 0; while (i < T.length) { const j0 = agmJ(ch[i]); let j = i + 1; while (j < T.length && agmJ(ch[j]) === j0) j++; o.push([T.slice(i, j), ch[i] && Object.keys(ch[i]).length ? ch[i] : null]); i = j; } return o; }
+// HTML fragmentu z przebiegami (wydruk, schowek)
+function agmRtHtml(td, txt) {
+  const A = td && td._agm; if (!A || A.T !== txt) return esc(txt);
+  let base = 0; try { base = parseFloat(getComputedStyle(td).fontSize) || 0; } catch (e) { }
+  return agmSegs(A.T, agmChars(A.T, A.runs)).map(([t, p]) => p ? `<span style="${agmCss(p, base)}">${esc(t)}</span>` : esc(t)).join('');
+}
+
+/* ---------------- wyświetlanie przebiegów w komórkach ---------------- */
+function agmUnwrap(td) { if (!td || !td._agm) return; for (const sp of td.querySelectorAll('span.agmr')) sp.replaceWith(document.createTextNode(sp.textContent)); td.normalize(); delete td._agm; td.classList.remove('agmrt'); }
+function agmPaintTd(td, T, runs) {
+  agmUnwrap(td); if (!T || !runs || !runs.length) return;
+  const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('.ddb,.xfbtn,.syhint') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; let n, s = ''; while ((n = w.nextNode())) { nodes.push([n, s.length]); s += n.nodeValue; }
+  const at = s.indexOf(T); if (at < 0) return; const ch = agmChars(T, runs); const pr = g => { const i = g - at; return i >= 0 && i < T.length ? ch[i] : null; };
+  for (const [node, g0] of nodes) { const v = node.nodeValue; if (g0 + v.length <= at || g0 >= at + T.length) continue;
+    const frag = document.createDocumentFragment(); let i = 0;
+    while (i < v.length) { const p = pr(g0 + i), j0 = agmJ(p); let j = i + 1; while (j < v.length && agmJ(pr(g0 + j)) === j0) j++; const piece = v.slice(i, j);
+      if (p && Object.keys(p).length) { const sp = document.createElement('span'); sp.className = 'agmr'; sp.setAttribute('style', agmCss(p)); sp.textContent = piece; frag.append(sp); } else frag.append(document.createTextNode(piece)); i = j; }
+    node.replaceWith(frag); }
+  td._agm = { T, runs }; td.classList.add('agmrt'); AGM.painted.add(td);
+}
+const agmRtKeys = pre => S.fmt ? Object.keys(S.fmt).filter(k => k.startsWith(pre) && S.fmt[k] && S.fmt[k].rt) : [];
+const agmShPre = sh => `s|${sh.cfg.fmtName || sh.cfg.name}|`;
+const agmShRid = (sh, row) => { if (!row || row._new || row._sum) return null; const pre = agmShPre(sh); return sh.fmtKey(row, { k: '' }).slice(pre.length, -1); };
+const agmGRid = row => row && row.r ? String(row.r.uid) : null; // wiersz sumy ma uid „Σ…”
+function agmPaintSheet(sh) {
+  if (!sh || !sh.tds || !S.fmt) return; const pre = agmShPre(sh); const L = agmRtKeys(pre); if (!L.length) return;
+  const rows = sh.rows, cols = sh.cols; const ri = new Map(), ci = new Map(); rows.forEach((r, i) => { const id = agmShRid(sh, r); if (id != null && !ri.has(id)) ri.set(id, i); }); cols.forEach((c, i) => ci.set(String(c.k), i));
+  for (const k of L) { const rest = k.slice(pre.length), j = rest.lastIndexOf('|'); const r = ri.get(rest.slice(0, j)), c = ci.get(rest.slice(j + 1)); if (r == null || c == null) continue;
+    const td = sh.tds[r] && sh.tds[r][c]; if (!td || (sh.ed && sh.ed.row === rows[r] && sh.ed.col === cols[c])) continue; let v = ''; try { v = sh.val(rows[r], cols[c]); } catch (e) { } const T = String(v == null ? '' : v); const runs = agmRunsOf(S.fmt[k], T); if (runs) agmPaintTd(td, T, runs); }
+}
+function agmPaintGrid() {
+  const p = typeof curPraca === 'function' && curPraca(); if (!p || !S.fmt || !G.tds) return; const pre = `g|${p.id}|`; const L = agmRtKeys(pre); if (!L.length) return;
+  const ri = new Map(), ci = new Map(); G.rows.forEach((r, i) => { if (!r.sum && r.r && !ri.has(String(r.r.uid))) ri.set(String(r.r.uid), i); }); G.cols.forEach((c, i) => ci.set(c.date ? 'd:' + c.date : String(c.k), i));
+  for (const k of L) { const rest = k.slice(pre.length), j = rest.lastIndexOf('|'); const r = ri.get(rest.slice(0, j)), c = ci.get(rest.slice(j + 1)); if (r == null || c == null) continue;
+    const row = G.rows[r], col = G.cols[c]; let T = ''; try { T = String(cellText(row, col, p) ?? ''); } catch (e) { } const runs = agmRunsOf(S.fmt[k], T); if (!runs) continue;
+    for (const td of new Set([G.tds[r] && G.tds[r][c], G.tdm && G.tdm[r] && G.tdm[r][c]])) if (td) agmPaintTd(td, T, runs); }
+}
+function agmPaintAll() {
+  try { for (const td of AGM.painted) if (td.isConnected) agmUnwrap(td); AGM.painted.clear(); if (!S || S.view !== 'grid') return;
+    const sh = XA.sh(); if (sh) { agmPaintSheet(sh); agmRowsApply(sh); } else if (XA.grid()) { agmPaintGrid(); agmRowsApply(null); } } catch (e) { console.warn('agm', e); }
+}
+
+/* ---------------- edycja: pole edycji z formatowaniem fragmentów ---------------- */
+function agmEdCtx() { if (typeof S === 'undefined' || !S || S.view !== 'grid' || typeof XA === 'undefined') return null; const sh = XA.sh(); if (sh) return sh.ed ? { sh, ed: sh.ed } : null; return typeof G !== 'undefined' && G.ed ? { sh: null, ed: G.ed } : null; }
+function agmEdKey(c) {
+  const { sh, ed } = c; if (!ed || !ed.row || !ed.col) return null;
+  if (sh) return !ed.row._new && !ed.row._sum && !ed.row.lbl ? sh.fmtKey(ed.row, ed.col) : null;
+  if (ed.row.sum || !ed.row.r) return null; const p = (S.prace || []).find(q => q.id === ed.pid) || curPraca(); return p ? gridFmtKey(p, ed.row, ed.col) : null;
+}
+function agmEdOrig(c) { const { sh, ed } = c; if (sh) { let v = ''; try { v = sh.val(ed.row, ed.col); } catch (e) { } return String(v == null ? '' : v); } return String(ed.orig == null ? '' : ed.orig); }
+function agmEdTd(c) { const { sh } = c; if (sh) return sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; return G.tds && G.tds[G.sel.r] && G.tds[G.sel.r][G.sel.c]; }
+const agmCommitCtx = c => { try { if (c.sh) c.sh.commit(); else commitEdit(); } catch (e) { console.warn('agm commit', e); } };
+// zamiana zwykłego pola edycji na pole z formatowaniem (contenteditable) – dotychczasowa obsługa klawiszy dalej działa na starym polu
+function agmRich(c) {
+  const ed = c.ed; if (ed._agm) return ed._agm; const key = agmEdKey(c); if (!key) return null;
+  const el = ed.inp; if (!el || !el.isConnected) return null;
+  const T0 = String(el.value); let a0 = T0.length, b0 = T0.length; try { a0 = el.selectionStart ?? a0; b0 = el.selectionEnd ?? b0; } catch (e) { }
+  const oT = agmEdOrig(c); const f = S.fmt && S.fmt[key]; const ch = agmMap(oT, agmChars(oT, agmRunsOf(f, oT)), T0);
+  const td = agmEdTd(c); const cs = td ? getComputedStyle(td) : null;
+  const base = cs ? { b: +cs.fontWeight >= 600 ? 1 : 0, i: cs.fontStyle === 'italic' ? 1 : 0, u: /underline/.test(cs.textDecorationLine) ? 1 : 0, s: /line-through/.test(cs.textDecorationLine) ? 1 : 0, fc: cs.color, fs: parseFloat(cs.fontSize) || 14 } : { b: 0, i: 0, u: 0, s: 0, fc: '#000', fs: 14 };
+  const div = h('div', { class: 'editor agmrte', contenteditable: 'true', spellcheck: 'false' });
+  div.style.cssText = el.style.cssText; const H0 = el.offsetHeight || parseFloat(el.style.height) || 24;
+  if (cs) Object.assign(div.style, { fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: cs.color });
+  const W0 = el.offsetWidth || parseFloat(el.style.width) || 90; Object.assign(div.style, { height: 'auto', minHeight: H0 + 'px', width: 'max-content', minWidth: W0 + 'px', maxWidth: '900px', display: el.style.display === 'none' ? '' : el.style.display });
+  const R = { el, div, base, T: T0, ch, pend: null, lastSel: [a0, b0], key, ed };
+  R.render = () => { div.textContent = ''; for (const [t, p] of agmSegs(R.T, R.ch)) { if (p) { const sp = document.createElement('span'); sp.className = 'agmr'; sp.dataset.p = JSON.stringify(p); sp.setAttribute('style', agmCss(p)); sp.textContent = t; div.append(sp); } else div.append(document.createTextNode(t)); } R.fit(); };
+  R.fit = () => { const lh = (parseFloat(getComputedStyle(div).fontSize) || 14) * 1.25; div.style.paddingTop = div.style.paddingBottom = Math.max(0, Math.floor((H0 - 4 - lh) / 2)) + 'px'; };
+  R.read = () => { let T = ''; const out = [];
+    const walk = (node, p) => { for (const x of node.childNodes) { if (x.nodeType === 3) { const t = x.nodeValue.replace(/ /g, ' '); T += t; for (let i = 0; i < t.length; i++) out.push(p ? { ...p } : null); }
+      else if (x.nodeType === 1) { if (x.tagName === 'BR') { if (!(node === div && x === div.lastChild)) { T += '\n'; out.push(p ? { ...p } : null); } continue; }
+        let q = p; if (x.dataset && x.dataset.p) { try { q = { ...(p || {}), ...JSON.parse(x.dataset.p) }; } catch (e) { } }
+        else { const tg = x.tagName; if (tg === 'B' || tg === 'STRONG') q = { ...(q || {}), b: 1 }; if (tg === 'I' || tg === 'EM') q = { ...(q || {}), i: 1 }; if (tg === 'U') q = { ...(q || {}), u: 1 }; if (tg === 'S' || tg === 'STRIKE') q = { ...(q || {}), s: 1 }; if ((tg === 'DIV' || tg === 'P') && T.length && !T.endsWith('\n')) { T += '\n'; out.push(null); } }
+        walk(x, q); } } };
+    walk(div, null); R.T = T; R.ch = out; };
+  R.sel = () => { const s = getSelection(); if (!s || !s.rangeCount || !div.contains(s.anchorNode)) return R.lastSel.slice(); const off = (nd, o) => { const r = document.createRange(); r.setStart(div, 0); try { r.setEnd(nd, o); } catch (e) { return 0; } return r.toString().length; }; const a = off(s.anchorNode, s.anchorOffset), b = off(s.focusNode, s.focusOffset); return [Math.min(a, b), Math.max(a, b)]; };
+  R.setSel = (a, b) => { a = Math.max(0, Math.min(R.T.length, a)); b = Math.max(0, Math.min(R.T.length, b == null ? a : b));
+    const pos = x => { const w = document.createTreeWalker(div, NodeFilter.SHOW_TEXT); let nd, acc = 0, last = null; while ((nd = w.nextNode())) { const L = nd.nodeValue.length; if (x <= acc + L) return [nd, x - acc]; acc += L; last = nd; } return last ? [last, last.nodeValue.length] : [div, 0]; };
+    const [n1, o1] = pos(a), [n2, o2] = pos(b); try { getSelection().setBaseAndExtent(n1, o1, n2, o2); } catch (e) { } R.lastSel = [a, b]; };
+  R.insert = t => { const [a, b] = R.sel(); const fill = R.pend || (a > 0 ? R.ch[a - 1] : R.ch[b] || null); R.T = R.T.slice(0, a) + t + R.T.slice(b); R.ch.splice(a, b - a, ...Array.from({ length: t.length }, () => fill ? { ...fill } : null)); R.pend = null; R.render(); R.setSel(a + t.length); el.dispatchEvent(new Event('input', { bubbles: true })); };
+  // stare pole: wartość i zaznaczenie czytane z nowego pola
+  Object.defineProperty(el, 'value', { configurable: true, get: () => R.T, set: v => { v = String(v == null ? '' : v); R.ch = agmMap(R.T, R.ch, v); R.T = v; R.render(); R.setSel(v.length); } });
+  Object.defineProperty(el, 'selectionStart', { configurable: true, get: () => R.sel()[0] });
+  Object.defineProperty(el, 'selectionEnd', { configurable: true, get: () => R.sel()[1] });
+  el.setSelectionRange = (a, b) => R.setSel(a, b); el.select = () => R.setSel(0, R.T.length); el.focus = () => div.focus({ preventScroll: true });
+  const oRm = el.remove.bind(el); el.remove = () => { div.remove(); oRm(); };
+  el.addEventListener('blur', ev => ev.stopImmediatePropagation(), true); // fokus przechodzi na nowe pole – to nie koniec edycji
+  el.style.visibility = 'hidden'; el.style.pointerEvents = 'none'; div._agmR = R;
+  div.addEventListener('beforeinput', () => { R.pre = R.sel(); R.preLen = R.T.length; });
+  div.addEventListener('input', () => { R.read(); if (R.pend && R.pre && R.T.length >= R.preLen - (R.pre[1] - R.pre[0])) { const a = R.pre[0], n = R.T.length - R.preLen + (R.pre[1] - R.pre[0]); for (let i = a; i < a + n && i < R.ch.length; i++) R.ch[i] = Object.keys(R.pend).length ? { ...R.pend } : null; R.pend = null; R.render(); R.setSel(a + n); } el.dispatchEvent(new Event('input', { bubbles: true })); });
+  div.addEventListener('paste', e => { e.preventDefault(); const t = (e.clipboardData && e.clipboardData.getData('text/plain')) || ''; R.insert(t.replace(/\r/g, '').replace(/\n+$/, '')); });
+  div.addEventListener('drop', e => e.preventDefault());
+  div.addEventListener('mousedown', e => { R.pend = null; e.stopPropagation(); });
+  div.addEventListener('blur', () => setTimeout(() => { const c2 = agmEdCtx(); if (!c2 || c2.ed !== ed || document.activeElement === div || AGM.keep > Date.now()) return; agmCommitCtx(c2); }, 150));
+  el.after(div); ed._agm = R; R.render(); div.focus({ preventScroll: true }); R.setSel(a0, b0);
+  return R;
+}
+// formatowanie zaznaczonego fragmentu (mode: 'toggle' prop | 'set' {fc|fs} | 'size' ±1)
+function agmEdApply(c, mode, arg) {
+  const R = agmRich(c); if (!R) { toast('Tej komórki nie można formatować fragmentami', 'warn'); return true; }
+  const [a, b] = document.activeElement === R.div ? R.sel() : R.lastSel; AGM.keep = 0;
+  const eff = (x, p) => x && x[p] != null ? x[p] : R.base[p];
+  const setp = (x, p, v) => { x = { ...(x || {}) }; if (v == null || (/^(b|i|u|s)$/.test(p) && +v === +R.base[p]) || (p === 'fs' && Math.abs(+v - R.base.fs) < 0.01)) delete x[p]; else x[p] = v; return Object.keys(x).length ? x : null; };
+  let fnc;
+  if (mode === 'toggle') { const on = a === b ? !eff({ ...(R.ch[a - 1] || {}), ...(R.pend || {}) }, arg) : !R.ch.slice(a, b).every(x => eff(x, arg)); fnc = x => setp(x, arg, on ? 1 : 0); }
+  else if (mode === 'set') fnc = x => { for (const k of Object.keys(arg)) x = setp(x, k, arg[k] == null || arg[k] === '' ? null : (k === 'fs' ? +arg[k] : arg[k])); return x; };
+  else fnc = x => { const cur = +eff(x, 'fs') || 14; const L = FMT_SIZES; let nv; if (arg > 0) nv = L.find(s => s > cur + 0.01) || L[L.length - 1]; else nv = [...L].reverse().find(s => s < cur - 0.01) || L[0]; return setp(x, 'fs', nv); };
+  if (a === b) { R.pend = fnc({ ...(R.ch[a - 1] || {}), ...(R.pend || {}) }) || {}; R.div.focus({ preventScroll: true }); R.setSel(a); return true; }
+  for (let i = a; i < b; i++) R.ch[i] = fnc(R.ch[i]);
+  R.render(); R.div.focus({ preventScroll: true }); R.setSel(a, b); return true;
+}
+// zapis przebiegów dla tekstu komórki (bez zmian tekstu → osobny wpis cofania)
+function agmRtPut(key, T, runs, undoLbl) {
+  const st = fmtStore(); const old = st[key] ? JSON.parse(JSON.stringify(st[key])) : null; const f = old ? JSON.parse(JSON.stringify(old)) : {};
+  const rt = { ...(f.rt && typeof f.rt === 'object' ? f.rt : {}) }; const had = rt[T]; delete rt[T]; if (runs && runs.length) rt[T] = runs; else if (!had) return false;
+  const ks = Object.keys(rt); while (ks.length > 4) delete rt[ks.shift()]; if (Object.keys(rt).length) f.rt = rt; else delete f.rt;
+  const nw = Object.keys(f).length ? f : null; if (JSON.stringify(old) === JSON.stringify(nw)) return false;
+  const put = v => { const s = fmtStore(); if (v) s[key] = JSON.parse(JSON.stringify(v)); else delete s[key]; save(); agmPaintAll(); };
+  put(nw); if (undoLbl) { undoStack.push({ label: undoLbl, custom: true, view: S.view, undo: () => put(old), redo: () => put(nw) }); redoStack.length = 0; }
+  return true;
+}
+function agmPre(c) { if (!c || !c.ed) return null; const key = agmEdKey(c); if (!key) return null; const R = c.ed._agm; return { key, sh: c.sh, row: c.ed.row, col: c.ed.col, pid: c.ed.pid, oT: agmEdOrig(c), quick: !!c.ed.quick, R: R ? { T: R.T, ch: R.ch.slice() } : null }; }
+function agmPost(I) {
+  if (!I) return; let T = null;
+  try {
+    if (I.sh) { const sh = SimpleSheet.active && SimpleSheet.active.cfg && SimpleSheet.active.cfg.name === I.sh.cfg.name ? SimpleSheet.active : I.sh; const row = sh.rows.find(r => !r._new && !r._sum && sh.fmtKey(r, I.col) === I.key) || I.row; const v = sh.val(row, I.col); T = String(v == null ? '' : v); }
+    else { const p = (S.prace || []).find(q => q.id === I.pid) || curPraca(); const uid = I.row.r.uid; const row = (p && p.id === (curPraca() || {}).id && G.rows.find(r => !r.sum && r.r && r.r.uid === uid)) || I.row; T = String(cellText(row, I.col, p) ?? ''); }
+  } catch (e) { return; }
+  if (I.R) { const ch = agmMap(I.R.T.trim() === I.R.T ? I.R.T : I.R.T, I.R.ch, T); const runs = agmRuns(ch); agmRtPut(I.key, T, runs, T === I.oT ? 'Formatowanie fragmentu tekstu' : null); }
+  else if (T !== I.oT) { const f = S.fmt && S.fmt[I.key]; if (agmRunsOf(f, T)) agmRtPut(I.key, T, null, null); } // nowy wpis z klawiatury = bez starych formatów fragmentów
+  agmPaintAll();
+}
+
+/* ---------------- ukrywanie wierszy ---------------- */
+const agmTabK = () => { const sh = XA.sh(); if (sh) return agmShPre(sh).slice(0, -1); const p = XA.grid() && curPraca(); return p ? 'g|' + p.id : null; };
+const agmHid = tab => new Set(((S.rowHid || {})[tab]) || []);
+const agmRowId = r => { const sh = XA.sh(); const row = XA.row(r); return sh ? agmShRid(sh, row) : (row && !row._new ? agmGRid(row) : null); };
+function agmTrs(sh, r) { const s = new Set(); const T = sh ? [sh.tds && sh.tds[r]] : [G.tds && G.tds[r], G.tdm && G.tdm[r]]; for (const L of T) if (L) for (const td of L) if (td && td.parentElement) s.add(td.parentElement); return [...s]; }
+function agmRowsApply(sh) {
+  const tab = sh ? agmShPre(sh).slice(0, -1) : (curPraca() ? 'g|' + curPraca().id : null); const H = agmHid(tab); if (!H.size) return;
+  const rows = sh ? sh.rows : G.rows; const hid = rows.map(row => H.has(sh ? agmShRid(sh, row) : agmGRid(row)));
+  let lastVis = -1;
+  rows.forEach((row, r) => { const trs = agmTrs(sh, r); for (const tr of trs) { tr.style.display = hid[r] ? 'none' : ''; tr.classList.toggle('agmhb', !hid[r] && r > 0 && hid[r - 1]); tr.classList.remove('agmha'); } if (!hid[r]) lastVis = r; });
+  if (lastVis >= 0 && lastVis < rows.length - 1 && hid[lastVis + 1]) for (const tr of agmTrs(sh, lastVis)) tr.classList.add('agmha');
+}
+function agmHideRows(on) {
+  if (!XA.ok() || xaRo()) return; const tab = agmTabK(); if (!tab) return; const old = [...agmHid(tab)]; const H = new Set(old);
+  const rects = typeof agfRects === 'function' ? agfRects() : [XA.rect()]; const ids = []; for (const R of rects) for (let r = R.r0; r <= R.r1; r++) { const id = agmRowId(r); if (id != null) ids.push([r, id]); }
+  let n = 0;
+  if (on) { for (const [, id] of ids) if (!H.has(id)) { H.add(id); n++; } if (!n) { toast('Zaznaczone wiersze są już ukryte', 'warn'); return; } }
+  else { for (const [, id] of ids) if (H.delete(id)) n++;
+    if (!n) { const R = XA.rect(); const nR = XA.nR(); for (const d of [-1, 1]) { let r = d < 0 ? R.r0 - 1 : R.r1 + 1; while (r >= 0 && r < nR) { const id = agmRowId(r); if (!H.has(id)) break; H.delete(id); n++; r += d; } } }
+    if (!n) { toast(H.size ? 'W zaznaczeniu nie ma ukrytych wierszy – zaznacz wiersze nad i pod podwójną linią (albo Ctrl+A) i odkryj' : 'Na tej zakładce nie ma ukrytych wierszy', 'warn'); return; } }
+  const nw = [...H]; const put = arr => { S.rowHid = S.rowHid || {}; if (arr.length) S.rowHid[tab] = arr; else delete S.rowHid[tab]; if (!Object.keys(S.rowHid).length) delete S.rowHid; save(); if (agmTabK() === tab) XA.refresh(); };
+  put(nw); undoStack.push({ label: on ? 'Ukrycie wierszy' : 'Odkrycie wierszy', custom: true, view: S.view, undo: () => put(old), redo: () => put(nw) }); redoStack.length = 0;
+  toast(on ? `Ukryto ${n} wiersz(y) – Ctrl+Shift+9 albo prawy przycisk → Odkryj wiersze` : `Odkryto ${n} wiersz(y)`, 'ok');
+}
+function agmUnhideAll() { const tab = agmTabK(); const n = agmHid(tab).size; if (!n) return; const nR = XA.nR(); const s = XA.sh() ? XA.sh().sel : G.sel; const keep = { ...s }; Object.assign(s, { ar: 0, r: nR - 1 }); try { agmHideRows(false); } finally { Object.assign(s, keep); XA.refresh(); } }
+function agmSkip(r0) {
+  if (!XA.ok() || agmEdCtx()) return; const H = agmHid(agmTabK()); if (!H.size) return; const sh = XA.sh(); const s = sh ? sh.sel : G.sel; const n = XA.nR(); const hid = r => H.has(agmRowId(r)); if (!hid(s.r)) return;
+  const single = s.ar === s.r && s.ac === s.c; let d = s.r >= r0 ? 1 : -1; let r = s.r; while (r >= 0 && r < n && hid(r)) r += d; if (r < 0 || r >= n) { d = -d; r = s.r; while (r >= 0 && r < n && hid(r)) r += d; } if (r < 0 || r >= n) return;
+  s.r = r; if (single) s.ar = r; if (sh) { sh.paint(); try { sh.vis(); } catch (e) { } } else { paintSel(); try { ensureVisible(r, s.c); } catch (e) { } }
+}
+
+/* ---------------- podpięcia ---------------- */
+(function () {
+  const oR = renderGrid; renderGrid = function () { const r = oR.apply(this, arguments); agmPaintAll(); return r; };
+  const oF = refreshCells; refreshCells = function () { const r = oF.apply(this, arguments); agmPaintAll(); return r; };
+  const P = SimpleSheet.prototype, oS = P.render; P.render = function () { const r = oS.apply(this, arguments); try { if (XA.sh() === this) agmPaintAll(); else { agmPaintSheet(this); agmRowsApply(this); } } catch (e) { } return r; };
+  // start edycji (F2 / dwuklik / Enter): komórka z formatowaniem fragmentów → od razu pole z formatowaniem
+  const oE = startEdit; startEdit = function (initial) { const r = oE.apply(this, arguments); try { const c = agmEdCtx(); if (c && initial == null) { const k = agmEdKey(c); if (k && agmRunsOf(S.fmt && S.fmt[k], agmEdOrig(c))) agmRich(c); } } catch (e) { console.warn('agm', e); } return r; };
+  const oPE = P.edit; P.edit = function (initial) { const r = oPE.apply(this, arguments); try { const c = agmEdCtx(); if (c && c.sh === this && initial == null) { const k = agmEdKey(c); if (k && agmRunsOf(S.fmt && S.fmt[k], agmEdOrig(c))) agmRich(c); } } catch (e) { console.warn('agm', e); } return r; };
+  const oC = commitEdit0; commitEdit0 = function () { const I = agmPre(G.ed ? { sh: null, ed: G.ed } : null); const r = oC.apply(this, arguments); try { agmPost(I); } catch (e) { console.warn('agm', e); } return r; };
+  const oPC = P.commit; P.commit = function () { const I = agmPre(this.ed ? { sh: this, ed: this.ed } : null); const r = oPC.apply(this, arguments); try { agmPost(I); } catch (e) { console.warn('agm', e); } return r; };
+  // wstążka w trakcie edycji: B/I/U/S, kolor czcionki, rozmiar → zaznaczony fragment; inne polecenia → najpierw zatwierdź wpis
+  const oT = fmtToggle; fmtToggle = function (prop) { const c = agmEdCtx(); if (c && AGM_P.includes(prop)) { agmEdApply(c, 'toggle', prop); return; } return oT.apply(this, arguments); };
+  const oZ = fmtSize; fmtSize = function (step) { const c = agmEdCtx(); if (c) { agmEdApply(c, 'size', step); return; } return oZ.apply(this, arguments); };
+  const oA = fmtApply; fmtApply = function (label, fn) {
+    const c = agmEdCtx();
+    if (c) { let n = null; try { n = fn({}, null, null); } catch (e) { n = null; } const ks = n ? Object.keys(n) : []; if (ks.length && ks.every(k => k === 'fc' || k === 'fs')) { agmEdApply(c, 'set', n); return; } agmCommitCtx(c); }
+    // formatowanie całej komórki zdejmuje tę samą cechę z fragmentów (jak w Excelu)
+    return oA.call(this, label, function (f, pos, t) { const before = { ...(f || {}) }; const n = fn.apply(this, arguments); if (n && n.rt && typeof n.rt === 'object') { const chg = AGM_P.filter(p => JSON.stringify(before[p]) !== JSON.stringify(n[p])); if (chg.length) { const rt = {}; for (const [T, runs] of Object.entries(n.rt)) { const rr = (runs || []).map(([a, z, p]) => { const q = { ...p }; chg.forEach(k => delete q[k]); return [a, z, q]; }).filter(x => Object.keys(x[2]).length); if (rr.length) rt[T] = rr; } n.rt = Object.keys(rt).length ? rt : null; } } return n; });
+  };
+  // menu prawego przycisku
+  const oX = xaCellItems; xaCellItems = function () { const L = oX.apply(this, arguments); try { const n = agmHid(agmTabK()).size; const i = L.findIndex(x => x && x.t === 'Wyczyść zawartość');
+    L.splice(i >= 0 ? i + 1 : L.length, 0, { t: 'Ukryj wiersze', k: 'Ctrl+9', f: () => agmHideRows(true) }, { t: 'Odkryj wiersze', k: 'Ctrl+Shift+9', f: () => agmHideRows(false), dis: !n }, ...(n ? [{ t: `Odkryj wszystkie wiersze (${n})`, k: '', f: agmUnhideAll }] : [])); } catch (e) { } return L; };
+  // schowek: przebiegi w formacie komórki i w HTML (Excel, Arkusze Google, Word)
+  if (typeof AGF_FMT_KEYS !== 'undefined' && !AGF_FMT_KEYS.includes('rt')) AGF_FMT_KEYS.push('rt');
+  const oH = agfHtml; agfHtml = function (M, F) {
+    const rich = {}; const M2 = M.map((a, i) => a.map((v, j) => { const f = F && F[i] && F[i][j]; const T = String(v == null ? '' : v); const runs = agmRunsOf(f, T); if (!runs) return v; const id = `\u0001AGM${i}_${j}\u0001`; rich[id] = agmSegs(T, agmChars(T, runs)).map(([t, p]) => { if (!p) return esc(t); let s = agmCss(p).replace(/!important/g, '').replace(/font-weight:900/, 'font-weight:700'); if (+p.fs > 0) s = s.replace(/font-size:[\d.]+px/, `font-size:${Math.round(+p.fs * 7.5) / 10}pt`); return `<font style="${s}">${esc(t)}</font>`; }).join(''); return id; }));
+    let html = oH.call(this, M2, F); for (const id in rich) html = html.split(esc(id)).join(rich[id]); return html; };
+  const oHP = agfHtmlParse; agfHtmlParse = function (html) { const X = oHP.apply(this, arguments); try { if (X) agmHtmlRuns(html, X); } catch (e) { console.warn('agm html', e); } return X; };
+  // eksport do Excela (arkusze z widoku): przebiegi tekstu + ukryte wiersze
+  const oXV = xlSheetFromView; xlSheetFromView = function (wb, sh) { const ws = oXV.apply(this, arguments); try { if (ws) agmXlFromView(ws, sh); } catch (e) { console.warn('agm xl', e); } return ws; };
+})();
+function agmHtmlRuns(html, X) {
+  const doc = new DOMParser().parseFromString(String(html || ''), 'text/html'); const tbl = doc.querySelector('table'); if (!tbl) return;
+  const cls = {}; for (const st of doc.querySelectorAll('style')) { const txt = st.textContent.replace(/<!--|-->/g, ''); for (const m of txt.matchAll(/([^{}]+)\{([^}]*)\}/g)) for (const sel of m[1].split(',')) { const mm = /^\s*(?:\w+)?\.([\w-]+)\s*$/i.exec(sel); if (mm) cls[mm[1]] = (cls[mm[1]] || '') + ';' + m[2]; } }
+  const decl = s => { const o = {}; for (const part of String(s || '').split(';')) { const i = part.indexOf(':'); if (i < 0) continue; o[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim().replace(/\s*!important$/, ''); } return o; };
+  const col = v => { v = String(v || '').trim().toLowerCase(); if (!v || /^(windowtext|auto|inherit|initial|transparent)$/.test(v)) return null; const m = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(v); if (m) return '#' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join(''); return agmOkC(v) ? v : null; };
+  const propsOf = (el, own) => { const d = {}; for (const c of (el.getAttribute('class') || '').split(/\s+/)) if (cls[c]) Object.assign(d, decl(cls[c])); Object.assign(d, decl(el.getAttribute('style'))); const p = {}; const tg = el.tagName;
+    if (!own) { if (tg === 'B' || tg === 'STRONG') p.b = 1; if (tg === 'I' || tg === 'EM') p.i = 1; if (tg === 'U') p.u = 1; if (tg === 'S' || tg === 'STRIKE' || tg === 'DEL') p.s = 1; if (tg === 'FONT' && el.getAttribute('color')) { const c = col(el.getAttribute('color')); if (c) p.fc = c; } }
+    const fw = d['font-weight']; if (fw) p.b = /^(bold|bolder|[6-9]00)$/.test(fw) ? 1 : 0; if (d['font-style']) p.i = /italic|oblique/.test(d['font-style']) ? 1 : 0;
+    const tdc = d['text-decoration'] || d['text-decoration-line']; if (tdc) { p.u = /underline/.test(tdc) ? 1 : 0; p.s = /line-through/.test(tdc) ? 1 : 0; } if (/single|double/.test(d['text-underline-style'] || '')) p.u = 1;
+    if (d.color) { const c = col(d.color); if (c) p.fc = c; } const fs = /^([\d.]+)\s*(pt|px)?$/.exec(d['font-size'] || ''); if (fs) { const px = fs[2] === 'px' ? +fs[1] : +fs[1] * 4 / 3; if (px > 0) p.fs = Math.round(px); }
+    return p; };
+  const V = []; [...tbl.rows].forEach((tr, i) => { const a = V[i] = V[i] || []; let j = 0; for (const td of tr.cells) { while (a[j] !== undefined) j++; const cs = Math.max(1, +td.colSpan || 1), rs = Math.max(1, +td.rowSpan || 1);
+    for (let y = 0; y < rs; y++) for (let x = 0; x < cs; x++) { const A = V[i + y] = V[i + y] || []; A[j + x] = 1; }
+    const own = propsOf(td, true); const raw = []; const walk = (n, p) => { for (const x of n.childNodes) { if (x.nodeType === 3) for (const chr of x.nodeValue) raw.push([chr === ' ' ? ' ' : chr, p]); else if (x.nodeType === 1) { if (x.tagName === 'BR') { raw.push(['\n', p]); continue; } const q = { ...(p || {}), ...propsOf(x, false) }; walk(x, Object.keys(q).length ? q : null); } } }; walk(td, null);
+    // ta sama normalizacja co w odczycie tekstu: biały znak z \n → spacja, obcięcie końców
+    const out = []; for (let k = 0; k < raw.length; k++) { if (/\s/.test(raw[k][0])) { let e = k; let nl = false; while (e < raw.length && /\s/.test(raw[e][0])) { if (raw[e][0] === '\n') nl = true; e++; } if (nl) { out.push([' ', raw[k][1]]); k = e - 1; continue; } } out.push(raw[k]); }
+    while (out.length && /\s/.test(out[0][0])) out.shift(); while (out.length && /\s/.test(out[out.length - 1][0])) out.pop();
+    const T = out.map(x => x[0]).join(''); const t = X.v[i] && X.v[i][j]; if (T && t === T) { const ch = out.map(x => { const p = x[1]; if (!p) return null; const q = {}; for (const k of AGM_P) if (p[k] != null && JSON.stringify(p[k]) !== JSON.stringify(own[k] ?? (k === 'b' || k === 'i' || k === 'u' || k === 's' ? 0 : undefined))) q[k] = p[k]; return Object.keys(q).length ? q : null; });
+      const js = new Set(ch.map(agmJ)); if (js.size > 1) { const runs = agmRuns(ch); const f = { ...((X.f[i] && X.f[i][j]) || {}) }; for (const k of AGM_P) { delete f[k]; if (own[k] != null && own[k] !== 0) f[k] = own[k]; } if (own.b === 0 && f.b == null) { } f.rt = { [T]: runs }; X.f[i] = X.f[i] || []; X.f[i][j] = f; } }
+    j += cs; } });
+}
+function agmArgb(c) { c = String(c || '').trim(); let m = /^#([0-9a-f]{3})$/i.exec(c); if (m) return 'FF' + m[1].split('').map(x => x + x).join('').toUpperCase(); m = /^#([0-9a-f]{6})$/i.exec(c); if (m) return 'FF' + m[1].toUpperCase();
+  try { const d = document.createElement('i'); d.style.color = c; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); const q = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(v); if (q) return 'FF' + [q[1], q[2], q[3]].map(x => (+x).toString(16).padStart(2, '0')).join('').toUpperCase(); } catch (e) { } return null; }
+function agmXlRunsFont(p, baseFont, sizeOf) { const f = { ...(baseFont || {}) }; if (p.b != null) f.bold = !!p.b; if (p.i != null) f.italic = !!p.i; if (p.u != null) f.underline = !!p.u; if (p.s != null) f.strike = !!p.s; if (p.fc) { const a = agmArgb(p.fc); if (a) f.color = { argb: a }; } if (+p.fs > 0) f.size = sizeOf(+p.fs); return f; }
+function agmXlRich(cell, T, runs, sizeOf) { cell.value = { richText: agmSegs(T, agmChars(T, runs)).map(([t, p]) => ({ text: t, font: p ? agmXlRunsFont(p, cell.font, sizeOf) : { ...(cell.font || {}) } })) }; }
+// Praca (io.js): wywoływane dla każdej komórki z kluczem formatu
+function agmXlCell(c, key, f) {
+  try { const m = /^g\|([^|]+)\|(.+)\|[^|]+$/.exec(key); if (m && agmHid('g|' + m[1]).has(m[2])) c.worksheet.getRow(c.row).hidden = true; } catch (e) { }
+  try { const v = c.value; const T = v == null ? '' : typeof v === 'object' ? null : String(v); const runs = T != null && agmRunsOf(f, T); if (runs) agmXlRich(c, T, runs, px => f && f.fs ? px : Math.round(px * 0.75 * 2) / 2); } catch (e) { }
+}
+function agmXlFromView(ws, sh) {
+  const tbl = sh.wrap && sh.wrap.querySelector('table.grid'); if (!tbl) return;
+  [...tbl.querySelectorAll('tbody tr')].forEach((tr, ri) => { const r = ri + 3; if (tr.style.display === 'none') ws.getRow(r).hidden = true;
+    let cx = 0; for (const td of tr.cells) { const ci = cx; cx += td.colSpan || 1; const A = td._agm; if (!A) continue; const cell = ws.getCell(r, ci + 1); const v = cell.value; if (v == null || typeof v === 'object' || String(v) !== A.T) continue;
+      const px = parseFloat(getComputedStyle(td).fontSize) || 14; const pt = (cell.font && cell.font.size) || 11; agmXlRich(cell, A.T, A.runs, q => Math.round(pt * q / px * 2) / 2); } });
+}
+
+/* ---------------- klawiatura ---------------- */
+addEventListener('keydown', e => {
+  const t = e.target; if (!t || !t.classList || !t.classList.contains('editor')) return; const c = agmEdCtx(); if (!c) return;
+  const R = t._agmR; const ctrl = (e.ctrlKey || e.metaKey) && !(typeof agfAltGr === 'function' ? agfAltGr(e) : (e.ctrlKey && e.altKey));
+  const go = f => { e.preventDefault(); e.stopImmediatePropagation(); f(); };
+  if (ctrl && !e.altKey) {
+    if (e.code === 'KeyB' && !e.shiftKey) return go(() => agmEdApply(c, 'toggle', 'b'));
+    if (e.code === 'KeyI' && !e.shiftKey) return go(() => agmEdApply(c, 'toggle', 'i'));
+    if (e.code === 'KeyU' && !e.shiftKey) return go(() => agmEdApply(c, 'toggle', 'u'));
+    if (e.code === 'Digit5' && !e.shiftKey) return go(() => agmEdApply(c, 'toggle', 's'));
+    if (e.shiftKey && (e.code === 'Period' || e.key === '>')) return go(() => agmEdApply(c, 'size', 1));
+    if (e.shiftKey && (e.code === 'Comma' || e.key === '<')) return go(() => agmEdApply(c, 'size', -1));
+  }
+  if (!R) return; // dalej tylko pole z formatowaniem
+  if (e.key === 'Enter' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) return go(() => R.insert('\n'));
+  if (/^(Arrow|Home|End|Page)/.test(e.key)) R.pend = null;
+  // pozostałe klawisze – do dotychczasowej obsługi pola edycji (Enter, Tab, Esc, strzałki, podpowiedzi…)
+  const k = new KeyboardEvent('keydown', { key: e.key, code: e.code, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey, repeat: e.repeat, bubbles: true, cancelable: true });
+  e.stopImmediatePropagation(); R.el.dispatchEvent(k); if (k.defaultPrevented) e.preventDefault();
+}, true);
+document.addEventListener('selectionchange', () => { const a = document.activeElement; if (a && a._agmR) a._agmR.lastSel = a._agmR.sel(); });
+// klik na wstążce / palecie kolorów w trakcie edycji – pole edycji zostaje (jak w Excelu)
+document.addEventListener('mousedown', e => { const c = agmEdCtx(); if (!c) return; const t = e.target; if (!t || !t.closest || !t.closest('#fmtBar, .fmtpal')) return;
+  if (t.closest('select, input, label, option')) { const R = agmRich(c); if (R) AGM.keep = Date.now() + 20000; return; } e.preventDefault(); }, true);
+// Ctrl+9 / Ctrl+Shift+9 – ukryj / odkryj wiersze
+addEventListener('keydown', e => {
+  if (e.code !== 'Digit9' || !(e.ctrlKey || e.metaKey) || e.altKey) return; if (!S || S.view !== 'grid' || uiModalOpen() || !XA.ok() || agmEdCtx()) return;
+  const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+  e.preventDefault(); e.stopImmediatePropagation(); agmHideRows(!e.shiftKey);
+}, true);
+// strzałki / Enter / PgUp / PgDn omijają ukryte wiersze
+addEventListener('keydown', e => { if (!/^(ArrowUp|ArrowDown|PageUp|PageDown|Enter|Home|End|Tab)$/.test(e.key)) return; if (!S || S.view !== 'grid' || typeof XA === 'undefined' || !XA.ok()) return; const tab = agmTabK(); if (!tab || !agmHid(tab).size) return; const r0 = XA.cur().r; setTimeout(() => agmSkip(r0), 0); }, true);
+
+document.head.append(h('style', {}, `
+.editor.agmrte{white-space:pre;overflow:hidden;cursor:text;text-align:left;line-height:1.25;box-sizing:border-box}
+#gridwrap tr.agmhb>td,.gridwrap.ss tr.agmhb>td{border-top:3px double #217346!important}
+#gridwrap tr.agmha>td,.gridwrap.ss tr.agmha>td{border-bottom:3px double #217346!important}
+@media print{tr.agmhb>td{border-top-style:solid!important}tr.agmha>td{border-bottom-style:solid!important}}
+`));
+
+/* ---------------- Samouczek ---------------- */
+TUT.splice(Math.max(0, TUT.findIndex(t => t.g === 'Nowości')), 0,
+  { g: 'Nowości', t: 'Pogrubienie lub kolor tylko części tekstu w komórce', ic: '🅱', kw: 'fragment tekstu część komórki pogrubienie kolor czcionki kursywa podkreślenie przekreślenie rozmiar f2 dwuklik zaznacz litery ctrl b ctrl i ctrl u ctrl 5 rich text',
+    s: ['Kliknij dwa razy komórkę (albo naciśnij <b>F2</b>) – zaczynasz pisać w komórce.', 'Zaznacz myszą lub <b>Shift+strzałkami</b> tylko część tekstu, np. „PK” w „1482-PK”.', 'Naciśnij <b>Ctrl+B</b> (pogrubienie), <b>Ctrl+I</b> (kursywa), <b>Ctrl+U</b> (podkreślenie), <b>Ctrl+5</b> (przekreślenie) albo kliknij na wstążce <b>B</b>, <b>I</b>, <b>U</b>, <b>kolor czcionki</b> lub rozmiar. Zmieni się tylko zaznaczony fragment.', 'Naciśnij <b>Enter</b>. Formatowanie zostaje zapisane, kopiuje się (Ctrl+C / Ctrl+V, także do Excela), drukuje i trafia do pliku Excela. Gdy nie edytujesz – B, I, U i kolory działają na całą komórkę, jak dawniej.'] },
+  { g: 'Nowości', t: 'Ukrywanie wierszy (Ctrl+9) – jak w Excelu', ic: '🙈', kw: 'ukryj wiersze odkryj wiersze odkryj wszystkie wiersze ctrl 9 ctrl shift 9 podwójna linia schowaj wiersz wydruk',
+    s: ['Zaznacz wiersz lub kilka wierszy (wystarczy jedna komórka w każdym) i naciśnij <b>Ctrl+9</b> – albo kliknij prawym przyciskiem i wybierz <b>Ukryj wiersze</b>.', 'W miejscu ukrytych wierszy widać <b>podwójną zieloną linię</b>. Dane nie znikają – liczą się w sumach i formułach, tylko nie są pokazane ani drukowane.', 'Aby pokazać je z powrotem: zaznacz komórki nad i pod podwójną linią i naciśnij <b>Ctrl+Shift+9</b> albo prawy przycisk → <b>Odkryj wiersze</b> / <b>Odkryj wszystkie wiersze</b>. Jeśli przeglądarka zajmuje Ctrl+9 – użyj prawego przycisku myszy.'] });
+
+/* agO: mapa 3D – podpisy stacji nie są ucinane krawędzią ani chowane pod kartą pogody, płynna kamera,
+   słońce wg pory roku (zmiany w gfx3d.js: layoutLabels, camStep, sunDay/skyState) + wpis do Samouczka. */
+try {
+  const i = TUT.findIndex(t => t.g === 'Nowości');
+  TUT.splice(i < 0 ? TUT.length : i, 0,
+    { g: 'Nowości', t: 'Mapa 3D: czytelne podpisy i prawdziwe słońce', ic: '🗺️', kw: 'mapa 3d podpisy stacji ucięte krawędź kamera płynna słońce zima lato zmrok noc latarnie',
+      s: ['Kliknij <b>Mapa 3D</b>.',
+        'Nazwy stacji przy brzegu mapy nie są już ucięte – podpis dosuwa się do krawędzi, a gdy stacja wyjdzie poza mapę, podpis znika (jak w nawigacji samochodowej).',
+        'Podpisy nie chowają się pod kartą <b>Pogoda</b>.',
+        'Przybliżanie, przesuwanie i śledzenie pociągu są płynne – kamera łagodnie rusza i łagodnie się zatrzymuje.',
+        'Słońce wschodzi i zachodzi jak naprawdę w Gdyni: w grudniu ciemno ok. 15:30, latem jasno do ok. 21. Po zmroku na stacjach świecą latarnie.'] });
+} catch (e) { console.warn('agO TUT', e); }
+
+/* =====================================================================
+   agN – skróty klawiszowe i mysz „jak w Excelu” – JEDEN wspólny mechanizm dla wszystkich zakładek
+   (Praca D/C – grid.js, arkusze SimpleSheet – sheet.js, także przyszłe zakładki: wszystko przez XA).
+   Rejestr AGN.keys: { n: opis, m: e => pasuje?, f: e => akcja, ro: zmienia dane (blokada podglądu / ochrony),
+   ed: działa też w trakcie edycji, any: działa także poza arkuszem (wstążka, pasek zakładek) }.
+   Klawisze: Ctrl+Shift+_ (bez obramowania), Ctrl+Shift+1/2/3/4/5/~ (formaty liczb – tylko wyświetlanie),
+   Ctrl+' / Ctrl+Shift+' (wartość z góry), F12 (Zapisz jako), Ctrl+O (Otwórz), Ctrl+Backspace, Ctrl+.,
+   Ctrl+Shift+8 (bieżący obszar), Ctrl+E (wypełnianie błyskawiczne), Alt / Alt+H (wstążka z literami),
+   F6 (wstążka → zakładki → arkusz), Ctrl+Shift+U (rozwiń pasek formuły), Shift+F11 (nowy arkusz),
+   Ctrl+Shift+O (komórki z notatkami), Ctrl+T / Ctrl+L (formatuj jako tabelę), Ctrl+Q (szybka analiza),
+   Ctrl+Shift+Spacja (zaznacz wszystko), Scroll Lock.
+   Mysz: prawy przycisk na uchwycie wypełniania (menu), wysokość wiersza (krawędź pierwszej kolumny),
+   przycisk „zaznacz wszystko” w rogu, Shift+przeciąganie krawędzi zaznaczenia (wstaw z przesunięciem),
+   Ctrl+przeciąganie zakładki Pracy (kopia), pole nazwy (A1 / B5:C9).
+   ===================================================================== */
+const AGN = { keys: [], scl: false, kt: null, altTap: false, tabCtrl: false };
+const agnCtl = e => !!(e.ctrlKey || e.metaKey);
+const agnMod = (e, c, s, a) => agnCtl(e) === !!c && !!e.shiftKey === !!s && !!e.altKey === !!a;
+const agnEd = () => { const sh = XA.sh(); return sh ? !!sh.ed : !!(typeof G !== 'undefined' && G.ed); };
+const agnWrap = () => { const sh = XA.sh(); return sh ? sh.wrap : $('#gridwrap'); };
+const agnTds = () => { const sh = XA.sh(); return sh ? sh.tds : G.tds; };
+const agnHost = () => XA.sh() || G;
+const agnNF = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 4 });
+function agnKey(d) { AGN.keys.push(d); return d; }
+function agnFocusGrid() { const w = agnWrap(); if (w) w.focus({ preventScroll: true }); }
+function agnShow() { const sh = XA.sh(); if (sh) { sh.paint(); sh.vis(); } else { paintSel(); try { ensureVisible(G.sel.r, G.sel.c); } catch (e) { } } }
+// zaznaczenie z zachowaniem kotwicy (a – kotwica, b – aktywna komórka)
+function agnSel(ar, ac, r, c) { const H = agnHost(); const nR = XA.nR() - 1, nC = XA.nC() - 1, cl = (v, m) => Math.max(0, Math.min(m, v)); AGF.keep++; try { agfClearXs(false); Object.assign(H.sel, { ar: cl(ar, nR), ac: cl(ac, nC), r: cl(r, nR), c: cl(c, nC) }); agnShow(); } finally { AGF.keep--; } }
+// czy komórkę wolno zmienić (te same reguły co przy wpisywaniu)
+function agnCanEdit(r, c) { const sh = XA.sh(); const row = XA.row(r), col = XA.col(c); if (!row || !col) return false; if (sh) return !row.lbl && !row._sum && !row._new && sh.canEdit(row, col) && !(sh.cfg.editHook && /baza|lic/.test(col.k || '')); return !row.sum && !!row.r && isEditable(row, col); }
+// zapis wielu komórek jednym krokiem cofania; pomija komórki tylko do odczytu
+function agnWrite(cells, label) {
+  const sh = XA.sh(); cells = cells.filter(([r, c]) => agnCanEdit(r, c)); if (!cells.length) return 0;
+  if (sh) return sh.set(cells.map(([r, c, v]) => ({ row: sh.rows[r], col: sh.cols[c], v: String(v) })), sh.cfg.name + ': ' + label) || 0;
+  const p = curPraca(); const ch = cells.map(([r, c, v]) => ({ u: G.rows[r].r.uid, f: fieldOf(G.cols[c]), v: xlNorm(G.cols[c], v) }));
+  for (const x of ch.filter(x => x.f === 'sl')) { const fr = findRow(p, x.u); if (fr) ch.push(...crewChanges(fr.r, 'sl', x.v).filter(y => y.u === x.u)); }
+  return applyChanges(ch, label) || 0;
+}
+
+/* ---------------- wspólny odbiornik klawiszy (window, faza przechwytywania – przed starszymi obsługami) ---------------- */
+addEventListener('keydown', e => {
+  if (typeof S === 'undefined' || !S) return;
+  if (AGN.kt) { agnKtKey(e); return; }
+  if (e.key !== 'Alt') AGN.altTap = false;
+  if ((e.ctrlKey && e.altKey) || (e.getModifierState && e.getModifierState('AltGraph'))) return; // AltGr – polskie litery
+  const t = e.target || document.body; const modal = uiModalOpen();
+  const inGrid = agfInGrid(t) || t === document.body || t === document.documentElement;
+  const inEditor = !!(t.classList && t.classList.contains('editor'));
+  const inInput = !inEditor && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.isContentEditable;
+  const ok = S.view === 'grid' && XA.ok();
+  for (const d of AGN.keys) {
+    if (!d.m(e)) continue;
+    if (modal && !d.modal) continue;
+    if (!d.any && (!ok || !inGrid || inInput)) continue;
+    if (d.any && inInput && !d.inp) continue;
+    if (ok && agnEd() && !d.ed) continue;
+    if (inEditor && !d.ed) continue;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (d.ro && xaRo()) return;
+    try { d.f(e); } catch (er) { console.warn('agN', d.n, er); }
+    return;
+  }
+}, true);
+
+/* ---------------- 1. obramowanie ---------------- */
+agnKey({ n: 'Ctrl+Shift+_ bez obramowania', m: e => agnMod(e, 1, 1, 0) && (e.code === 'Minus' || e.key === '_'), f: () => fmtBorder('none') });
+
+/* ---------------- 2. formaty liczb (tylko wyświetlanie – wartości w komórkach się nie zmieniają) ---------------- */
+const AGN_NF = { Digit1: ['d2', 'Liczbowy (1 234,00)'], Digit2: ['tm', 'Czas (gg:mm)'], Digit3: ['dt', 'Data (dd.mm.rrrr)'], Digit4: ['cur', 'Walutowy (zł)'], Digit5: ['pct', 'Procentowy (%)'], Backquote: ['gen', 'Ogólny'] };
+const AGN_NFK = { '!': 'Digit1', '@': 'Digit2', '#': 'Digit3', '$': 'Digit4', '%': 'Digit5', '~': 'Backquote' };
+function agnNum(nf, lbl) {
+  fmtApply('Format liczby: ' + lbl, o => { delete o.nf; delete o.dp; if (nf === 'gen') return o; o.nf = nf; if (nf === 'd2' || nf === 'cur') o.dp = 2; if (nf === 'pct') o.dp = 0; return o; });
+  toast('Format: ' + lbl + ' (zmienia tylko wygląd – wartość w komórce zostaje)', 'ok');
+}
+agnKey({ n: 'Ctrl+Shift+1…5, ~ formaty liczb', m: e => agnMod(e, 1, 1, 0) && !!(AGN_NF[e.code] || AGN_NF[AGN_NFK[e.key]]), f: e => { const x = AGN_NF[e.code] || AGN_NF[AGN_NFK[e.key]]; agnNum(x[0], x[1]); } });
+// klasa formatu dla czasu i daty + wyświetlanie
+fmtCls = (o => function (f) { let s = o.apply(this, arguments); if (f && /^(tm|dt)$/.test(f.nf || '')) s = s.replace(/ fmtnf nf-\S+/, '') + ` fmtnf nf-${f.nf}-x`; return s; })(fmtCls);
+function agnTm(t) {
+  const s = String(t).trim(); let m = /^(\d{1,2})[:.](\d{1,2})$/.exec(s); if (m && +m[1] < 48 && +m[2] < 60) return m[1].padStart(2, '0') + ':' + m[2].padStart(2, '0');
+  if (!/^-?\d+([.,]\d+)?$/.test(s)) return null; const v = parseFloat(s.replace(',', '.')); if (!isFinite(v)) return null;
+  const mins = Math.round((((v % 1) + 1) % 1) * 1440) % 1440; return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+}
+function agnDt(t) {
+  const s = String(t).trim(); const pad = x => String(x).padStart(2, '0'); let m;
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) return pad(m[3]) + '.' + pad(m[2]) + '.' + m[1];
+  if ((m = /^(\d{1,2})[./](\d{1,2})[./](\d{2,4})$/.exec(s))) return pad(m[1]) + '.' + pad(m[2]) + '.' + (m[3].length === 2 ? '20' + m[3] : m[3]);
+  if (/^\d{1,6}$/.test(s) && +s > 0) { const d = new Date(Date.UTC(1899, 11, 30) + (+s) * 864e5); return pad(d.getUTCDate()) + '.' + pad(d.getUTCMonth() + 1) + '.' + d.getUTCFullYear(); } // numer seryjny daty jak w Excelu
+  return null;
+}
+xmFmtNum = (o => function (t, nf) { if (nf === 'tm') return agnTm(t); if (nf === 'dt') return agnDt(t); return o.apply(this, arguments); })(xmFmtNum);
+
+/* ---------------- 3. wartość z komórki powyżej ---------------- */
+agnKey({ n: "Ctrl+' / Ctrl+Shift+' z góry", ro: true, m: e => agnCtl(e) && !e.altKey && (e.code === 'Quote' || e.key === "'" || e.key === '"'), f: e => {
+  const { r, c } = XA.cur(); if (r < 1) { toast('Nad tą komórką nie ma wiersza', 'warn'); return; }
+  const v = agfCellTxt(r - 1, c);
+  if (e.shiftKey) { const n = agnWrite([[r, c, v]], 'wartość z komórki powyżej'); if (!n) toast('Tej komórki nie można zmienić (wyliczana / tylko do odczytu)', 'warn'); return; }
+  if (!agnCanEdit(r, c)) { toast('Tej komórki nie można zmienić (wyliczana / tylko do odczytu)', 'warn'); return; }
+  const sh = XA.sh(); if (sh) { sh.edit(v); if (sh.ed) sh.ed.quick = false; } else { startEdit(v); if (G.ed) G.ed.quick = false; }
+} });
+
+/* ---------------- 4. plik: F12 = Zapisz jako, Ctrl+O = Otwórz ---------------- */
+agnKey({ n: 'F12 zapisz jako', any: 1, m: e => e.key === 'F12' && agnMod(e, 0, 0, 0), f: () => xpOpen('saveas') });
+agnKey({ n: 'Ctrl+O otwórz', any: 1, m: e => agnMod(e, 1, 0, 0) && (e.code === 'KeyO' || (e.key || '').toLowerCase() === 'o'), f: () => xpOpen('open') });
+
+/* ---------------- 5. poruszanie ---------------- */
+agnKey({ n: 'Ctrl+Backspace pokaż aktywną', ed: 0, m: e => e.key === 'Backspace' && agnMod(e, 1, 0, 0), f: () => { const sh = XA.sh(); if (sh) sh.vis(); else ensureVisible(G.sel.r, G.sel.c); } });
+agnKey({ n: 'Ctrl+. narożnik', m: e => agnMod(e, 1, 0, 0) && (e.code === 'Period' || e.key === '.'), f: () => {
+  const H = agnHost(), s = H.sel; const R = XA.rect(); const K = [[R.r0, R.c0], [R.r0, R.c1], [R.r1, R.c1], [R.r1, R.c0]];
+  let i = K.findIndex(([r, c]) => r === s.r && c === s.c); i = (i + 1) % 4; let [r, c] = K[i];
+  for (let k = 0; k < 4 && r === s.r && c === s.c; k++) { i = (i + 1) % 4;[r, c] = K[i]; }
+  agnSel(r === R.r0 ? R.r1 : R.r0, c === R.c0 ? R.c1 : R.c0, r, c);
+} });
+function agnRegion(r, c) { // bieżący obszar (Ctrl+*): prostokąt niepustych komórek wokół komórki
+  const nR = XA.nR(), nC = XA.nC(); const full = (r, c) => r >= 0 && c >= 0 && r < nR && c < nC && agfCellTxt(r, c).trim() !== '';
+  let R = { r0: r, r1: r, c0: c, c1: c }; for (let it = 0; it < 400; it++) { let g = false;
+    const rowAny = rr => { for (let j = R.c0 - 1; j <= R.c1 + 1; j++) if (full(rr, j)) return true; return false; }, colAny = cc => { for (let i = R.r0 - 1; i <= R.r1 + 1; i++) if (full(i, cc)) return true; return false; };
+    if (R.r0 > 0 && rowAny(R.r0 - 1)) { R.r0--; g = true; } if (R.r1 < nR - 1 && rowAny(R.r1 + 1)) { R.r1++; g = true; }
+    if (R.c0 > 0 && colAny(R.c0 - 1)) { R.c0--; g = true; } if (R.c1 < nC - 1 && colAny(R.c1 + 1)) { R.c1++; g = true; } if (!g) break; }
+  return R;
+}
+agnKey({ n: 'Ctrl+Shift+8 bieżący obszar', m: e => (agnMod(e, 1, 1, 0) && (e.code === 'Digit8' || e.key === '*')) || (agnMod(e, 1, 0, 0) && e.code === 'NumpadMultiply'), f: () => { const { r, c } = XA.cur(); const R = agnRegion(r, c); agnSel(R.r0, R.c0, R.r1, R.c1); toast(`Bieżący obszar: ${xaAddr(R.r0, R.c0)}:${xaAddr(R.r1, R.c1)}`); } });
+agnKey({ n: 'Ctrl+Shift+Spacja zaznacz wszystko', m: e => agnMod(e, 1, 1, 0) && (e.code === 'Space' || e.key === ' ' || e.key === 'Space'), f: () => agnSel(0, 0, XA.nR() - 1, XA.nC() - 1) });
+
+/* ---------------- 6. Ctrl+E – wypełnianie błyskawiczne ---------------- */
+const AGN_SEP = /[ \-\/,;.]+/;
+function agnCase(s, k) { return k === 'u' ? s.toUpperCase() : k === 'l' ? s.toLowerCase() : k === 't' ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s; }
+function agnFFprogs(src, out) { // wszystkie rozbiory wyniku na: tokeny źródła (od początku / od końca, wielkość liter, pierwsza litera) + stałe teksty
+  const T = src.split(AGN_SEP).filter(Boolean); const progs = []; const n = T.length;
+  const rec = (p, acc) => { if (progs.length > 400) return; if (p >= out.length) { progs.push(acc.slice()); return; } let any = false;
+    for (let i = 0; i < n; i++) for (const k of ['n', 'u', 'l', 't']) { const v = agnCase(T[i], k); if (v && out.startsWith(v, p)) { any = true; acc.push({ i, e: i - n, k }); rec(p + v.length, acc); acc.pop(); } }
+    for (let i = 0; i < n; i++) for (const k of ['n', 'u', 'l']) { const v = agnCase(T[i].charAt(0), k); if (v && out.startsWith(v, p) && !/[a-ząćęłńóśźż0-9]/i.test(out.charAt(p + 1) || '')) { any = true; acc.push({ i, e: i - n, k, f1: 1 }); rec(p + 1, acc); acc.pop(); } }
+    const last = acc[acc.length - 1]; if (last && last.lit != null) { last.lit += out[p]; rec(p + 1, acc); last.lit = last.lit.slice(0, -1); } else { acc.push({ lit: out[p] }); rec(p + 1, acc); acc.pop(); } void any; };
+  rec(0, []); return progs;
+}
+function agnFFrun(prog, src, fromEnd) { const T = src.split(AGN_SEP).filter(Boolean); let o = ''; for (const x of prog) { if (x.lit != null) { o += x.lit; continue; } const t = T[fromEnd ? T.length + x.e : x.i]; if (t == null) return null; o += agnCase(x.f1 ? t.charAt(0) : t, x.k); } return o; }
+function agnFlash() {
+  const { r, c } = XA.cur(); if (c < 1) { toast('Wypełnianie błyskawiczne: w kolumnie po lewej muszą być dane źródłowe', 'warn'); return; }
+  const src = rr => agfCellTxt(rr, c - 1).trim(), dst = rr => agfCellTxt(rr, c).trim();
+  // przykłady: wpisane w tej kolumnie powyżej (ciągły blok) + bieżąca komórka, jeśli wypełniona
+  const ex = []; let top = r; if (dst(r) && src(r)) ex.push([src(r), dst(r)]); for (let i = r - 1; i >= 0; i--) { if (!dst(i) || !src(i)) break; ex.unshift([src(i), dst(i)]); top = i; } void top;
+  const msg = () => uiChoice('Wypełnianie błyskawiczne nie rozpoznało wzorca.\n\nWpisz w tej kolumnie 1–2 przykłady (np. z „Jan Kowalski” → „Kowalski J.”), ustaw kursor pod nimi i naciśnij Ctrl+E jeszcze raz.\nŹródłem jest kolumna po lewej.', [{ t: 'OK', v: 1, pri: true }]);
+  if (!ex.length) return msg();
+  let best = null; const progs = agnFFprogs(ex[ex.length - 1][0], ex[ex.length - 1][1]).filter(p => p.some(x => x.lit == null));
+  for (let k = Math.min(ex.length, 12); k >= 1 && !best; k--) { const E = ex.slice(-k); // najwięcej najbliższych przykładów, które pasują do jednego wzorca
+    for (const prog of progs) for (const fe of [false, true]) if (E.every(([s, o]) => agnFFrun(prog, s, fe) === o)) { const sc = prog.length * 10 + prog.filter(x => x.lit != null).reduce((a, x) => a + x.lit.length, 0); if (!best || sc < best.sc) best = { prog, fe, sc }; } }
+  if (!best) return msg();
+  const out = []; const nR = XA.nR(); let rr = dst(r) ? r + 1 : r; while (rr < nR && src(rr)) { if (!dst(rr)) { const v = agnFFrun(best.prog, src(rr), best.fe); if (v != null) out.push([rr, c, v]); } rr++; }
+  if (!out.length) { toast('Wypełnianie błyskawiczne: brak pustych komórek do wypełnienia poniżej', 'warn'); return; }
+  const n = agnWrite(out, 'wypełnianie błyskawiczne'); if (n) { agnSel(out[0][0], c, out[out.length - 1][0], c); toast(`Wypełnianie błyskawiczne: ${n} kom. (Ctrl+Z cofa)`, 'ok'); } else toast('Te komórki są tylko do odczytu', 'warn');
+}
+agnKey({ n: 'Ctrl+E wypełnianie błyskawiczne', ro: true, m: e => agnMod(e, 1, 0, 0) && (e.code === 'KeyE' || (e.key || '').toLowerCase() === 'e'), f: agnFlash });
+
+/* ---------------- 7. Alt / Alt+H – wstążka z literami (keytips) ---------------- */
+const AGN_TABK = { home: 'H', ins: 'N', lay: 'P', fx: 'M', dat: 'A', rev: 'R', view: 'W' };
+function agnKtClear() { $$('.agnkt').forEach(x => x.remove()); AGN.kt = null; }
+function agnKtBadge(el, k) { const b = el.getBoundingClientRect(); if (!b.width) return; document.body.append(h('div', { class: 'agnkt', style: `left:${Math.round(b.left + b.width / 2 - 8)}px;top:${Math.round(b.bottom - 9)}px` }, k)); }
+function agnRibbon() { const bar = $('#fmtBar'); if (!bar) return null; if (bar.style.display === 'none') fmtToggleBar(true); return bar; }
+function agnKtTabs() { const bar = agnRibbon(); if (!bar) return; agnKtClear(); const map = {}; bar.querySelectorAll('.xrtab').forEach(b => { const k = b.classList.contains('xrfile') ? 'F' : AGN_TABK[b.dataset.t]; if (!k) return; map[k] = b; agnKtBadge(b, k); }); AGN.kt = { lvl: 1, map }; const f = bar.querySelector('.xrtab.on') || bar.querySelector('.xrtab'); if (f) f.focus(); }
+function agnKtPane(t) { const bar = agnRibbon(); if (!bar) return; xrShow(t); agnKtClear(); const pane = bar.querySelector(`.xrpane[data-p="${t}"]`); if (!pane) return; const L = [...pane.querySelectorAll('button')].filter(b => b.offsetParent !== null);
+  const keys = '123456789ABCDEFGIJKLMNOPQRSTUVXYZ'.split(''); const map = {}; L.slice(0, keys.length).forEach((b, i) => { map[keys[i]] = b; agnKtBadge(b, keys[i]); }); AGN.kt = { lvl: 2, map }; if (L[0]) L[0].focus(); }
+function agnKtKey(e) {
+  const K = AGN.kt; if (['Shift', 'Control', 'Meta'].includes(e.key)) return; if (/^(Tab|Enter| |Arrow\w+)$/.test(e.key)) { agnKtClear(); return; } e.preventDefault(); e.stopImmediatePropagation();
+  if (e.key === 'Escape' || e.key === 'Alt') { const back = K.lvl === 2 && e.key === 'Escape'; agnKtClear(); if (back) agnKtTabs(); else agnFocusGrid(); return; }
+  const k = (e.code && /^(Key|Digit)/.test(e.code) ? e.code.replace(/^(Key|Digit)/, '') : (e.key || '')).toUpperCase(); const b = K.map[k];
+  if (!b) { agnKtClear(); return; }
+  if (K.lvl === 1) { if (b.classList.contains('xrfile')) { agnKtClear(); b.click(); return; } agnKtPane(b.dataset.t); return; }
+  agnKtClear(); b.click();
+}
+addEventListener('keyup', e => { if (e.key === 'Alt' && AGN.altTap) { AGN.altTap = false; e.preventDefault(); if (S && S.view === 'grid' && !uiModalOpen()) agnKtTabs(); } }, true);
+addEventListener('keydown', e => { if (e.key === 'Alt' && e.code !== 'AltRight' && !e.ctrlKey && !e.shiftKey && !(e.getModifierState && e.getModifierState('AltGraph')) && !AGN.kt && S && S.view === 'grid' && !agnEd() && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || ''))) AGN.altTap = true; }, true);
+addEventListener('mousedown', () => { AGN.altTap = false; if (AGN.kt) agnKtClear(); }, true); addEventListener('blur', () => { AGN.altTap = false; });
+agnKey({ n: 'Alt+H wstążka', any: 1, m: e => agnMod(e, 0, 0, 1) && e.code === 'KeyH' && S.view === 'grid' && !(XA.sh() && XA.sh().cfg.altKeys && XA.sh().cfg.altKeys.h), f: () => agnKtPane('home') });
+
+/* ---------------- 8. F6, pasek formuły, nowy arkusz, notatki, tabela, szybka analiza, Scroll Lock ---------------- */
+function agnF6(back) {
+  const a = document.activeElement; const bar = $('#fmtBar'); const ribOn = bar && bar.style.display !== 'none' && bar.offsetParent !== null;
+  const areas = [ribOn ? 'rib' : null, 'tabs', 'grid'].filter(Boolean);
+  const cur = a && a.closest && a.closest('#fmtBar') ? 'rib' : a && a.closest && a.closest('#sheettabs,#sytabs') ? 'tabs' : 'grid';
+  let i = areas.indexOf(cur); i = (i + (back ? -1 : 1) + areas.length) % areas.length; const nx = areas[i];
+  if (nx === 'rib') { const b = bar.querySelector('.xrtab.on') || bar.querySelector('button'); if (b) b.focus(); toast('Wstążka – Tab / strzałki, Enter wybiera (F6 – dalej)'); }
+  else if (nx === 'tabs') { const b = document.querySelector('#sheettabs .stab.on') || document.querySelector('#sheettabs .stab'); if (b) b.focus(); toast('Zakładki arkuszy – Tab / Enter (F6 – dalej)'); }
+  else agnFocusGrid();
+}
+agnKey({ n: 'F6 obszary', any: 1, m: e => e.key === 'F6' && !agnCtl(e) && !e.altKey && S.view === 'grid', f: e => agnF6(e.shiftKey) });
+// pasek formuły: Ctrl+Shift+U rozwija (kilka wierszy) / zwija
+function agnFxToggle() {
+  const bar = $('#fxBar'); const inp = $('#fxInp'); if (!bar || !inp) { toast('Brak paska formuły', 'warn'); return; }
+  if (S.settings.nofx) { S.settings.nofx = false; save(); bar.style.display = ''; }
+  let ta = $('#agnFxTa');
+  if (!ta) { ta = h('textarea', { id: 'agnFxTa', class: 'fxinp', spellcheck: 'false', rows: 4, title: 'Zawartość komórki (rozwinięty pasek formuły) – Enter zatwierdza, Alt+Enter nowy wiersz, Esc anuluje, Ctrl+Shift+U zwija' }); inp.after(ta);
+    ta.addEventListener('input', () => { inp.value = ta.value; });
+    ta.addEventListener('focus', () => { AGN.fxC = fxCur(); });
+    ta.addEventListener('keydown', e => { e.stopPropagation();
+      if (e.key === 'Enter' && e.altKey) { e.preventDefault(); const a = ta.selectionStart, b = ta.selectionEnd; ta.value = ta.value.slice(0, a) + '\n' + ta.value.slice(b); ta.setSelectionRange(a + 1, a + 1); inp.value = ta.value; return; }
+      if (e.key === 'Enter') { e.preventDefault(); inp.value = ta.value.replace(/\n/g, ' '); AGN.fxC = null; fxCommit(); agnFxSync(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); AGN.fxC = null; ta.blur(); fxUpdate(); agnFxSync(); agnFocusGrid(); return; }
+      if (agnCtl(e) && e.shiftKey && e.code === 'KeyU') { e.preventDefault(); agnFxToggle(); } });
+  }
+  const on = !bar.classList.contains('agnfxx'); bar.classList.toggle('agnfxx', on); agnFxSync(); toast(on ? 'Pasek formuły rozwinięty (Ctrl+Shift+U zwija)' : 'Pasek formuły zwinięty');
+}
+function agnFxSync() { const bar = $('#fxBar'), ta = $('#agnFxTa'), inp = $('#fxInp'); if (!bar || !ta || !inp) return; if (document.activeElement !== ta) ta.value = inp.value; ta.readOnly = inp.readOnly; }
+fxUpdate = (o => function () { if (document.activeElement && document.activeElement.id === 'fxName' && document.activeElement.isContentEditable) return; const r = o.apply(this, arguments); try { agnFxSync(); } catch (e) { } return r; })(fxUpdate);
+document.addEventListener('mousedown', e => { const ta = $('#agnFxTa'); if (!ta || document.activeElement !== ta || e.target === ta) return; const c = AGN.fxC, v = ta.value.replace(/\n/g, ' '); AGN.fxC = null; if (!c || c.ro || v === c.val) return; try { const sh = c.sh; if (sh) { sh.edit(v); sh.ed && sh.commit(); } else { startEdit(v); G.ed && commitEdit(); } } catch (er) { console.warn('agN fx', er); } }, true);
+agnKey({ n: 'Ctrl+Shift+U pasek formuły', any: 1, m: e => agnMod(e, 1, 1, 0) && e.code === 'KeyU' && S.view === 'grid', f: agnFxToggle });
+agnKey({ n: 'Shift+F11 nowy arkusz', any: 1, m: e => e.key === 'F11' && agnMod(e, 0, 1, 0) && S.view === 'grid', f: () => { if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; } tabInsertDlg(curTabKey()); } });
+// Ctrl+Shift+O – zaznacz wszystkie komórki z notatkami
+agnKey({ n: 'Ctrl+Shift+O notatki', m: e => agnMod(e, 1, 1, 0) && e.code === 'KeyO', f: () => {
+  const L = []; const nR = XA.nR(), nC = XA.nC(); if (S.fmt) for (let r = 0; r < nR; r++) for (let c = 0; c < nC; c++) { const k = XA.fkey(r, c); if (k && S.fmt[k] && S.fmt[k].nt) L.push({ r0: r, r1: r, c0: c, c1: c }); }
+  if (!L.length) { toast('W tej zakładce nie ma komórek z notatkami (Shift+F2 – wstaw notatkę)', 'warn'); return; }
+  const H = agnHost(); const last = L.pop(); AGF.keep++; try { if (XA.sh()) XA.sh()._xs = L; else G._xs = L; Object.assign(H.sel, { ar: last.r0, ac: last.c0, r: last.r0, c: last.c0 }); agnShow(); } finally { AGF.keep--; }
+  toast(`Zaznaczono komórki z notatkami: ${L.length + 1}`, 'ok');
+} });
+// Ctrl+T / Ctrl+L – formatuj jako tabelę: nagłówek, pasy, autofiltr (ręczne tło komórek ma pierwszeństwo)
+function agnTable() {
+  let R = XA.rect(); if (R.r0 === R.r1 && R.c0 === R.c1) R = agnRegion(R.r0, R.c0);
+  if (R.r0 === R.r1 && R.c0 === R.c1 && !agfCellTxt(R.r0, R.c0).trim()) { toast('Zaznacz dane (albo ustaw kursor w danych), aby sformatować je jako tabelę', 'warn'); return; }
+  agnSel(R.r0, R.c0, R.r1, R.c1); const hdrRow = R.r0 > 0 && R.r1 > R.r0 ? R.r0 : -1; // na górze arkusza nagłówkiem jest nagłówek kolumn
+  fmtApply('Formatuj jako tabelę', (o, pos) => { if (!pos) return o; const [r] = pos;
+    if (r === hdrRow) { o.b = 1; if (!o.bg) { o.bg = '#4472c4'; if (!o.fc) o.fc = '#ffffff'; } return o; }
+    const i = r - (hdrRow >= 0 ? hdrRow + 1 : R.r0); if (i % 2 === 0 && !o.bg) o.bg = '#d9e1f2'; return o; });
+  if (!XA.sh()) { if (!XF.on) xfToggle(true); toast('Sformatowano jako tabelę – autofiltr włączony (Ctrl+Z cofa formatowanie)', 'ok'); }
+  else toast('Sformatowano jako tabelę (Ctrl+Z cofa). Filtr: Ctrl+Shift+L albo prawy przycisk na nagłówku kolumny', 'ok');
+}
+agnKey({ n: 'Ctrl+T / Ctrl+L tabela', m: e => agnMod(e, 1, 0, 0) && (e.code === 'KeyT' || e.code === 'KeyL'), f: agnTable });
+// Ctrl+Q – szybka analiza
+function agnNumOf(t) { const s = String(t).replace(/[\s ]/g, '').replace(/zł$/i, ''); if (!/^-?\d+([.,]\d+)?%?$/.test(s)) return null; let v = parseFloat(s.replace(',', '.')); if (s.endsWith('%')) v /= 100; return isFinite(v) ? v : null; }
+function agnQuick() {
+  const V = [], seen = new Set(); let cnt = 0;
+  for (const R of agfRects()) for (let r = R.r0; r <= R.r1; r++) for (let c = R.c0; c <= R.c1; c++) { const k = r + ',' + c; if (seen.has(k)) continue; seen.add(k); const t = agfCellTxt(r, c).trim(); if (!t) continue; cnt++; const v = agnNumOf(t); if (v != null) V.push(v); }
+  const f = v => agnNF.format(Math.round(v * 10000) / 10000); const sum = V.reduce((a, b) => a + b, 0);
+  const cp = (lbl, v) => () => { try { navigator.clipboard.writeText(String(v).replace('.', ',')); } catch (e) { } toast(`${lbl}: ${f(v)} – skopiowano do schowka`, 'ok'); };
+  const td = (agnTds()[XA.rect().r1] || [])[XA.rect().c1]; const b = td ? td.getBoundingClientRect() : { right: innerWidth / 2, bottom: innerHeight / 2 };
+  showContext(b.right + 4, b.bottom + 4, [{ hd: `Szybka analiza – ${seen.size} kom., liczb: ${V.length}` },
+    { t: 'Suma: ' + f(sum), f: cp('Suma', sum), dis: !V.length }, { t: 'Średnia: ' + (V.length ? f(sum / V.length) : '—'), f: cp('Średnia', V.length ? sum / V.length : 0), dis: !V.length },
+    { t: 'Licznik (niepuste): ' + cnt, f: cp('Licznik', cnt) }, { t: 'Min: ' + (V.length ? f(Math.min(...V)) : '—'), f: cp('Min', V.length ? Math.min(...V) : 0), dis: !V.length }, { t: 'Max: ' + (V.length ? f(Math.max(...V)) : '—'), f: cp('Max', V.length ? Math.max(...V) : 0), dis: !V.length },
+    { sep: 1 }, { t: 'Formatuj jako tabelę', k: 'Ctrl+T', f: () => { if (!xaRo()) agnTable(); } }]);
+}
+agnKey({ n: 'Ctrl+Q szybka analiza', m: e => agnMod(e, 1, 0, 0) && (e.code === 'KeyQ' || (e.key || '').toLowerCase() === 'q'), f: agnQuick });
+// Scroll Lock – strzałki przewijają widok zamiast przesuwać komórkę
+function agnSclInd() { let el = $('#agnScl'); const st = $('footer.status'); if (!el && st) { el = h('span', { id: 'agnScl', class: 'agnscl', title: 'Scroll Lock – strzałki przewijają arkusz (naciśnij Scroll Lock, aby wyłączyć)', onclick: () => { AGN.scl = false; agnSclInd(); } }, 'SCROLL LOCK'); st.insertBefore(el, $('#saveInd') || null); } if (el) el.style.display = AGN.scl ? '' : 'none'; }
+agnKey({ n: 'Scroll Lock', any: 1, m: e => e.key === 'ScrollLock' || e.code === 'ScrollLock', f: () => { AGN.scl = !AGN.scl; agnSclInd(); toast(AGN.scl ? 'Scroll Lock włączony – strzałki przewijają arkusz' : 'Scroll Lock wyłączony'); } });
+agnKey({ n: 'strzałki przy Scroll Lock', m: e => AGN.scl && !agnCtl(e) && !e.altKey && !e.shiftKey && /^Arrow/.test(e.key), f: e => { const w = agnWrap(); const dy = { ArrowUp: -1, ArrowDown: 1 }[e.key] || 0, dx = { ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0; w.scrollTop += dy * 30; w.scrollLeft += dx * 90; } });
+
+// Ctrl+[ – zaznacz poprzedniki formuły (komórki, z których korzysta), Ctrl+] – pokaż zależne
+agnKey({ n: 'Ctrl+[ poprzedniki', m: e => agnMod(e, 1, 0, 0) && (e.code === 'BracketLeft' || e.code === 'BracketRight'), f: e => {
+  if (e.code === 'BracketRight') { xfTraceDep(); return; }
+  const { r, c } = XA.cur(); const fx = xfFormulaAt(r, c); xfTracePrec(); if (!fx) return;
+  const L = xfRefsOf(fx).map(R => ({ r0: Math.max(0, R.r0), r1: Math.min(XA.nR() - 1, R.r1), c0: Math.max(0, R.c0), c1: Math.min(XA.nC() - 1, R.c1) })).filter(R => R.r0 <= R.r1 && R.c0 <= R.c1); if (!L.length) return;
+  const last = L.pop(); const H = agnHost(); AGF.keep++; try { if (XA.sh()) XA.sh()._xs = L; else G._xs = L; Object.assign(H.sel, { ar: last.r0, ac: last.c0, r: last.r1, c: last.c1 }); agnShow(); } finally { AGF.keep--; }
+} });
+// F3 – wklej nazwę (zdefiniowane nazwy zakresów)
+agnKey({ n: 'F3 wklej nazwę', ed: 1, m: e => e.key === 'F3' && agnMod(e, 0, 0, 0), f: async () => {
+  const L = Object.keys(S.names || {}); if (!L.length) { toast('Brak zdefiniowanych nazw – zaznacz komórki → prawy przycisk → Definiuj nazwę…', 'warn'); return; }
+  const sh = XA.sh(); const ed = sh ? sh.ed : G.ed; const inp = ed && ed.inp; const pos = inp ? [inp.selectionStart, inp.selectionEnd] : null;
+  const v = await uiChoice('Wklej nazwę', [{ t: 'Anuluj', v: null }, ...L.slice(0, 14).map(n => ({ t: n, v: n }))]); if (!v) return;
+  if (inp && inp.isConnected) { inp.focus(); const a = pos[0] ?? inp.value.length, b = pos[1] ?? a; inp.value = inp.value.slice(0, a) + v + inp.value.slice(b); inp.setSelectionRange(a + v.length, a + v.length); inp.dispatchEvent(new Event('input')); return; }
+  if (xaRo()) return; const { r, c } = XA.cur(); if (!agnCanEdit(r, c)) { toast('Tej komórki nie można zmienić', 'warn'); return; } if (sh) { sh.edit('=' + v); if (sh.ed) sh.ed.quick = false; } else { startEdit('=' + v); if (G.ed) G.ed.quick = false; }
+} });
+/* ---------------- lista skrótów (F1 / Pomoc) ---------------- */
+const AGN_HELP = [['Ctrl+Shift+_', 'Usuń obramowanie zaznaczenia'], ['Ctrl+Shift+1', 'Format liczbowy 1 234,00'], ['Ctrl+Shift+2', 'Format czasu gg:mm'], ['Ctrl+Shift+3', 'Format daty dd.mm.rrrr'], ['Ctrl+Shift+4', 'Format walutowy (zł)'], ['Ctrl+Shift+5', 'Format procentowy'], ['Ctrl+Shift+~', 'Format ogólny'],
+  ["Ctrl+'", 'Edytuj z wartością komórki powyżej'], ["Ctrl+Shift+'", 'Wpisz wartość komórki powyżej'], ['F12', 'Zapisz jako'], ['Ctrl+O', 'Otwórz (kopia z pliku, rozkład)'], ['Ctrl+Backspace', 'Pokaż aktywną komórkę'], ['Ctrl+.', 'Następny róg zaznaczenia'], ['Ctrl+Shift+8', 'Zaznacz bieżący obszar danych'],
+  ['Ctrl+E', 'Wypełnianie błyskawiczne (wg przykładów)'], ['Alt / Alt+H', 'Wstążka z literami (klawisze)'], ['F6', 'Wstążka → zakładki → arkusz'], ['Ctrl+Shift+U', 'Rozwiń / zwiń pasek formuły'], ['Shift+F11', 'Nowy arkusz (Wstaw…)'], ['Ctrl+Shift+O', 'Zaznacz komórki z notatkami'], ['Ctrl+T / Ctrl+L', 'Formatuj jako tabelę'], ['Ctrl+Q', 'Szybka analiza (suma, średnia…)'], ['Ctrl+Shift+Spacja', 'Zaznacz wszystko'], ['Scroll Lock', 'Strzałki przewijają arkusz'], ['Ctrl+[ / Ctrl+]', 'Poprzedniki / zależne formuły'], ['F3', 'Wklej nazwę']];
+const AGN_HELPM = [['prawy przycisk na uchwycie', 'Menu: Kopiuj komórki / Wypełnij serią / Tylko formaty / Bez formatów'], ['2×klik na uchwycie', 'Wypełnij do końca danych obok'], ['dolna krawędź 1. kolumny', 'Przeciągnij – wysokość wiersza, 2×klik – automatyczna'], ['trójkąt w rogu arkusza', 'Zaznacz wszystko'], ['Shift+przeciągnij krawędź', 'Przenieś z rozsunięciem (wstaw)'], ['Ctrl+przeciągnij zakładkę Pracy', 'Kopia zakładki'], ['2×klik na zakładce', 'Zmień nazwę'], ['pole adresu (np. A4)', 'Wpisz A1 albo B5:C9 i Enter']];
+showHelp = (o => function () { const r = o.apply(this, arguments); try { const b = $('.modal-bg .body.keys'); if (b) { const sec = (t, rows) => [h('h4', {}, t), ...rows.map(([k, d]) => h('div', {}, h('span', {}, d), h('span', { html: k.split(' / ').map(x => `<kbd>${esc(x)}</kbd>`).join(' / ') })))]; b.append(...sec('Nowe skróty jak w Excelu', AGN_HELP), ...sec('Mysz – jak w Excelu', AGN_HELPM)); } } catch (e) { } return r; })(showHelp);
+
+/* ================= MYSZ ================= */
+// prawy przycisk na uchwycie wypełniania → przeciągnij → menu
+function agnFillMode(src, tgt, dir, mode) {
+  if (xaRo()) return; const oS = agfSeries, oF = agfFmtCopy;
+  if (mode === 'fmt') return agnFillFmt(src, tgt, dir);
+  try { if (mode === 'copy') agfSeries = () => null; else if (mode === 'series') agfSeries = (sv, n, c) => oS(sv, n, false) || oS(sv, n, true); else if (mode === 'nofmt') agfFmtCopy = () => null; agfFillRun(src, tgt, dir, false); }
+  finally { agfSeries = oS; agfFmtCopy = oF; }
+}
+function agnFillFmt(src, tgt, dir) {
+  const vert = dir === 'down' || dir === 'up', keys = [], news = [];
+  const lines = vert ? Array.from({ length: src.c1 - src.c0 + 1 }, (_, i) => src.c0 + i) : Array.from({ length: src.r1 - src.r0 + 1 }, (_, i) => src.r0 + i);
+  for (const L of lines) { let sp = vert ? Array.from({ length: src.r1 - src.r0 + 1 }, (_, i) => [src.r0 + i, L]) : Array.from({ length: src.c1 - src.c0 + 1 }, (_, i) => [L, src.c0 + i]); if (dir === 'up' || dir === 'left') sp.reverse();
+    const tp = vert ? (dir === 'down' ? Array.from({ length: tgt.r1 - src.r1 }, (_, i) => [src.r1 + 1 + i, L]) : Array.from({ length: src.r0 - tgt.r0 }, (_, i) => [src.r0 - 1 - i, L])) : (dir === 'right' ? Array.from({ length: tgt.c1 - src.c1 }, (_, i) => [L, src.c1 + 1 + i]) : Array.from({ length: src.c0 - tgt.c0 }, (_, i) => [L, src.c0 - 1 - i]));
+    const sf = sp.map(([r, c]) => agfFmtCopy(XA.fmt(r, c))); tp.forEach(([r, c], i) => { const k = XA.fkey(r, c); if (!k) return; const old = (S.fmt || {})[k]; const nf = sf[i % sf.length] ? { ...sf[i % sf.length] } : {}; if (old && old.nt) nf.nt = old.nt; keys.push(k); news.push(Object.keys(nf).length ? nf : null); }); }
+  if (!keys.length) { toast('Nic do wypełnienia', 'warn'); return; }
+  const st = fmtStore(); const olds = keys.map(k => st[k] ? JSON.parse(JSON.stringify(st[k])) : null);
+  fmtPut(keys, news); XA.refresh(); undoStack.push({ label: 'Wypełnienie: tylko formaty', custom: true, view: S.view, undo: () => { fmtPut(keys, olds); XA.refresh(); }, redo: () => { fmtPut(keys, news); XA.refresh(); } }); redoStack.length = 0;
+  agnSel(tgt.r0, tgt.c0, tgt.r1, tgt.c1); toast(`Wypełniono formatami ${keys.length} kom. (Ctrl+Z cofa)`, 'ok');
+}
+addEventListener('mousedown', e => {
+  const hd = e.target && e.target.closest && e.target.closest('#xlFill, .ssfh'); if (!hd || e.button !== 2 || !S || S.view !== 'grid' || !XA.ok()) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return;
+  const w = agnWrap(), T = agnTds(); const src = XA.rect(); let tgt = { ...src }, dir = null;
+  const mark = () => { $$('.agnfp').forEach(x => x.classList.remove('agnfp')); for (let r = tgt.r0; r <= tgt.r1; r++) for (let c = tgt.c0; c <= tgt.c1; c++) T[r]?.[c]?.classList.add('agnfp'); };
+  const mv = ev => { const el = document.elementFromPoint(ev.clientX, ev.clientY); const t = el && el.closest && el.closest('td[data-r]'); if (!t || !w.contains(t)) return; const r = +t.dataset.r, c = +t.dataset.c;
+    const dr = r > src.r1 ? r - src.r1 : r < src.r0 ? r - src.r0 : 0, dc = c > src.c1 ? c - src.c1 : c < src.c0 ? c - src.c0 : 0; tgt = { ...src }; dir = null;
+    if (Math.abs(dr) >= Math.abs(dc)) { if (dr > 0) { tgt.r1 = r; dir = 'down'; } else if (dr < 0) { tgt.r0 = r; dir = 'up'; } } else { if (dc > 0) { tgt.c1 = c; dir = 'right'; } else if (dc < 0) { tgt.c0 = c; dir = 'left'; } } mark(); };
+  const sup = ev => { ev.preventDefault(); ev.stopImmediatePropagation(); }; addEventListener('contextmenu', sup, true);
+  const up = ev => { removeEventListener('mousemove', mv, true); removeEventListener('mouseup', up, true); $$('.agnfp').forEach(x => x.classList.remove('agnfp'));
+    setTimeout(() => removeEventListener('contextmenu', sup, true), 400); ev.preventDefault(); ev.stopImmediatePropagation();
+    if (!dir) return; const d = dir, s = { ...src }, t = { ...tgt };
+    setTimeout(() => showContext(ev.clientX, ev.clientY, [{ hd: 'Wypełnianie' }, { t: 'Kopiuj komórki', f: () => agnFillMode(s, t, d, 'copy') }, { t: 'Wypełnij serią', f: () => agnFillMode(s, t, d, 'series') }, { t: 'Tylko formaty', f: () => agnFillMode(s, t, d, 'fmt') }, { t: 'Bez formatów', f: () => agnFillMode(s, t, d, 'nofmt') }]), 0); };
+  addEventListener('mousemove', mv, true); addEventListener('mouseup', up, true);
+}, true);
+
+// wysokość wiersza: dolna krawędź komórki w pierwszej kolumnie (zamiast nagłówka wiersza) – przeciągnij; 2×klik = automatyczna
+function agnRowH() { return ((S.settings.rowH || {})[curTabKey()]) || null; }
+function agnRowHApply() {
+  if (!S || S.view !== 'grid' || !XA.ok()) return; const H = agnRowH(); const sh = XA.sh(); const w = agnWrap(); if (!w) return; let any = false;
+  const trs = sh ? [...w.querySelectorAll('tbody tr')] : [...w.querySelectorAll('table.gmain tbody tr')];
+  for (const tr of trs) { const td = tr.querySelector('td[data-r]'); if (!td) continue; const id = xmRowId(+td.dataset.r, sh || null); const v = H && id != null ? H[id] : null;
+    if (v) { tr.style.setProperty('height', v + 'px', 'important'); tr.dataset.agnh = 1; any = true; } else if (tr.dataset.agnh) { tr.style.removeProperty('height'); delete tr.dataset.agnh; any = true; } }
+  if (any && !sh && typeof layoutObLabels === 'function') try { layoutObLabels(); } catch (e) { }
+}
+function agnRowHSet(id, px) { const key = curTabKey(); const all = S.settings.rowH = { ...(S.settings.rowH || {}) }; const old = (all[key] || {})[id] ?? null;
+  const put = v => { const A = { ...(S.settings.rowH || {}) }; const M = { ...(A[key] || {}) }; if (v) M[id] = v; else delete M[id]; if (Object.keys(M).length) A[key] = M; else delete A[key]; S.settings.rowH = A; save(); XA.refresh(); agnRowHApply(); };
+  if (old === px) return; put(px); undoStack.push({ label: 'Wysokość wiersza', custom: true, view: S.view, undo: () => put(old), redo: () => put(px) }); redoStack.length = 0; }
+const agnRowEdge = e => { const td = e.target && e.target.closest && e.target.closest('td[data-r]'); if (!td || +td.dataset.c !== 0 || !agfInGrid(td)) return null; const b = td.getBoundingClientRect(); return e.clientY > b.bottom - 4 && e.clientY <= b.bottom + 1 ? td : null; };
+(function () { const o = renderGrid; renderGrid = function () { const r = o.apply(this, arguments); try { if (agnRowH()) agnRowHApply(); } catch (e) { } return r; }; })();
+(function () { const P = SimpleSheet.prototype, o = P.render; P.render = function () { const r = o.apply(this, arguments); try { if (agnRowH()) agnRowHApply(); } catch (e) { } return r; }; })();
+addEventListener('mousemove', e => { if (e.buttons || !S || S.view !== 'grid') return; const w = e.target && e.target.closest && e.target.closest('#gridwrap, .gridwrap.ss'); if (!w) return; w.classList.toggle('agnrs', !!agnRowEdge(e)); }, true);
+addEventListener('mousedown', e => {
+  if (e.button !== 0 || !S || S.view !== 'grid' || !XA.ok()) return; const td = agnRowEdge(e); if (!td) return; if (agnEd()) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (xaRo()) return; const r = +td.dataset.r; const id = xmRowId(r, XA.sh() || null); if (id == null) return; const tr = td.parentNode;
+  const now = Date.now(), P = AGN.rh0; AGN.rh0 = { id, t: now, y: e.clientY };
+  if (P && P.id === id && now - P.t < 450 && Math.abs(P.y - e.clientY) < 6) { AGN.rh0 = null; agnRowHSet(id, null); toast('Wysokość wiersza: automatyczna', 'ok'); return; }
+  const y0 = e.clientY, h0 = tr.getBoundingClientRect().height; const ln = h('div', { class: 'agnrsl', style: `top:${e.clientY}px` }); document.body.append(ln); let hh = h0;
+  const mv = ev => { hh = Math.max(12, Math.round(h0 + ev.clientY - y0)); ln.style.top = (tr.getBoundingClientRect().top + hh) + 'px'; ln.textContent = `Wysokość: ${hh} px`; };
+  const up = () => { removeEventListener('mousemove', mv, true); removeEventListener('mouseup', up, true); ln.remove(); if (Math.abs(hh - h0) >= 2) { agnRowHSet(id, hh); toast(`Wysokość wiersza: ${hh} px (2×klik na krawędzi – automatyczna, Ctrl+Z cofa)`, 'ok'); } };
+  addEventListener('mousemove', mv, true); addEventListener('mouseup', up, true);
+}, true);
+
+// Praca: przeciąganie po nagłówkach kolumn zaznacza kilka kolumn (w arkuszach działa już w sheet.js)
+document.addEventListener('mousedown', e => { AGN.hd = null; if (e.button !== 0 || !S || S.view !== 'grid' || !XA.grid()) return; const th = e.target.closest && e.target.closest('#gridwrap thead th[data-hc]'); if (th) AGN.hd = 1; });
+document.addEventListener('mouseover', e => { if (!AGN.hd || !(e.buttons & 1) || !XA.grid()) { AGN.hd = null; return; } const th = e.target.closest && e.target.closest('#gridwrap thead th[data-hc]'); if (!th) return; const c = +th.dataset.hc; if (G.sel.c !== c) { G.sel.c = c; G.sel.ar = 0; G.sel.r = G.rows.length - 1; paintSel(); } });
+addEventListener('mouseup', () => { AGN.hd = null; }, true);
+
+// przycisk „zaznacz wszystko” w lewym górnym rogu arkusza (nakładka – nie zmienia układu)
+function agnAllPos() {
+  let el = $('#agnAll'); const on = S && S.view === 'grid' && XA.ok() && !uiModalOpen(); const w = on ? agnWrap() : null;
+  if (!w || !w.offsetParent) { if (el) el.style.display = 'none'; return; }
+  if (!el) { el = h('div', { id: 'agnAll', title: 'Zaznacz wszystko (Ctrl+A)', onmousedown: e => { e.preventDefault(); e.stopPropagation(); agnSel(0, 0, XA.nR() - 1, XA.nC() - 1); agnFocusGrid(); } }); document.body.append(el); }
+  const b = w.getBoundingClientRect(); const hr = w.querySelector('thead tr.h1, thead tr.h2s, thead tr'); const hb = hr ? hr.getBoundingClientRect() : b; // róg nagłówka kolumn
+  el.style.display = 'block'; el.style.left = (b.left + w.clientLeft) + 'px'; el.style.top = Math.max(b.top + w.clientTop, hb.top) + 'px';
+}
+setInterval(() => { try { agnAllPos(); } catch (e) { } }, 700); addEventListener('resize', () => { try { agnAllPos(); } catch (e) { } });
+
+// Shift+przeciąganie krawędzi zaznaczenia = przeniesienie z rozsunięciem (jak „Wstaw wycięte komórki”)
+addEventListener('mousedown', e => {
+  if (e.button !== 0 || !e.shiftKey || agnCtl(e) || e.altKey || !S || S.view !== 'grid' || !XA.ok()) return; const w = e.target.closest && e.target.closest('#gridwrap, .gridwrap.ss'); if (!w || !e.target.closest('td[data-r]') || !agfOnEdge(e) || agnEd()) return;
+  e.preventDefault(); e.stopImmediatePropagation(); const R = XA.rect(); const td0 = e.target.closest('td[data-r]'); const r0 = +td0.dataset.r, c0 = +td0.dataset.c; const T = agnTds(); const nR = XA.nR(), nC = XA.nC();
+  const box = h('div', { class: 'agmvbox agnins' }); document.body.append(box); let D = null;
+  const mv = ev => { const el = document.elementFromPoint(ev.clientX, ev.clientY); const td = el && el.closest && el.closest('td[data-r]'); if (!td || !w.contains(td)) return; let dr = +td.dataset.r - r0, dc = +td.dataset.c - c0;
+    if (Math.abs(dr) >= Math.abs(dc)) dc = 0; else dr = 0; dr = Math.max(-R.r0, Math.min(nR - 1 - R.r1, dr)); dc = Math.max(-R.c0, Math.min(nC - 1 - R.c1, dc)); D = { r0: R.r0 + dr, r1: R.r1 + dr, c0: R.c0 + dc, c1: R.c1 + dc };
+    const a = T[D.r0] && T[D.r0][D.c0], b = T[D.r1] && T[D.r1][D.c1]; if (!a || !b) return; const A = a.getBoundingClientRect(), B = b.getBoundingClientRect(); Object.assign(box.style, { left: A.left + 'px', top: A.top + 'px', width: (B.right - A.left) + 'px', height: (B.bottom - A.top) + 'px', display: 'block' }); box.textContent = '⇕ ' + xaAddr(D.r0, D.c0); };
+  const up = () => { removeEventListener('mousemove', mv, true); removeEventListener('mouseup', up, true); box.remove(); if (!D || (D.r0 === R.r0 && D.c0 === R.c0)) return; agnInsMove(R, D); };
+  addEventListener('mousemove', mv, true); addEventListener('mouseup', up, true);
+}, true);
+function agnInsMove(R, D) {
+  if (xaRo()) return; const vert = D.c0 === R.c0; const U = { r0: Math.min(R.r0, D.r0), r1: Math.max(R.r1, D.r1), c0: Math.min(R.c0, D.c0), c1: Math.max(R.c1, D.c1) };
+  const get = (r, c) => ({ v: agfCellTxt(r, c), f: agfFmtCopy(XA.fmt(r, c)) });
+  // nowe położenie każdej komórki w obszarze U: blok idzie w D, reszta zsuwa się w zwolnione miejsce
+  const src = {}; const order = vert ? Array.from({ length: U.r1 - U.r0 + 1 }, (_, i) => U.r0 + i) : Array.from({ length: U.c1 - U.c0 + 1 }, (_, i) => U.c0 + i);
+  const blk = vert ? order.filter(x => x >= R.r0 && x <= R.r1) : order.filter(x => x >= R.c0 && x <= R.c1); const rest = order.filter(x => !blk.includes(x));
+  const at = vert ? D.r0 - U.r0 : D.c0 - U.c0; const neu = rest.slice(); neu.splice(at, 0, ...blk); // neu[i] = skąd bierze pozycja order[i]
+  const cells = [], keys = [], news = []; let bad = 0;
+  order.forEach((dst, i) => { const from = neu[i]; if (from === dst) return; const span = vert ? Array.from({ length: R.c1 - R.c0 + 1 }, (_, j) => R.c0 + j) : Array.from({ length: R.r1 - R.r0 + 1 }, (_, j) => R.r0 + j);
+    for (const s of span) { const [dr, dc, sr, sc] = vert ? [dst, s, from, s] : [s, dst, s, from]; const a = get(sr, sc), b = get(dr, dc);
+      if (a.v !== b.v) { if (!agnCanEdit(dr, dc)) bad++; else cells.push([dr, dc, a.v]); }
+      const k = XA.fkey(dr, dc); if (k && JSON.stringify(a.f) !== JSON.stringify(b.f)) { const old = (S.fmt || {})[k]; const nf = a.f ? { ...a.f } : {}; if (old && old.nt) nf.nt = old.nt; keys.push(k); news.push(Object.keys(nf).length ? nf : null); } } });
+  if (bad) { toast('Nie można przenieść z rozsunięciem – w obszarze są komórki tylko do odczytu (wyliczane)', 'warn'); return; }
+  agfUndoGroup('Przeniesienie z rozsunięciem', () => {
+    if (cells.length) agnWrite(cells, 'przeniesienie z rozsunięciem');
+    if (keys.length) { const st = fmtStore(); const olds = keys.map(k => st[k] ? JSON.parse(JSON.stringify(st[k])) : null); fmtPut(keys, news); undoStack.push({ label: 'formaty', custom: true, undo: () => { fmtPut(keys, olds); XA.refresh(); }, redo: () => { fmtPut(keys, news); XA.refresh(); } }); }
+  });
+  XA.refresh(); agnSel(D.r0, D.c0, D.r1, D.c1); toast(`Przeniesiono z rozsunięciem do ${xaAddr(D.r0, D.c0)} (Ctrl+Z cofa)`, 'ok');
+}
+
+// Ctrl+przeciąganie zakładki Pracy = kopia zakładki w nowym miejscu (jedno Ctrl+Z)
+addEventListener('pointerdown', e => { if (e.target && e.target.closest && e.target.closest('#sheettabs .stab')) AGN.tabCtrl = agnCtl(e); }, true);
+addEventListener('pointerup', e => { if (e.target && e.target.closest && e.target.closest('#sheettabs')) AGN.tabCtrl = agnCtl(e); }, true);
+tabDragMove = (o => function (key, beforeKey) {
+  if (!AGN.tabCtrl) return o.apply(this, arguments); AGN.tabCtrl = false;
+  if (key[0] !== 'p') { toast('Kopię przeciąganiem (Ctrl) można zrobić tylko dla zakładki Pracy (D/C). Sytuację kopiuje „＋ Nowy dzień”.', 'warn'); return; }
+  const n0 = undoStack.length; tabCopy(key); if (undoStack.length === n0) return; const nk = 'p:' + S.cur; o.call(this, nk, beforeKey === key ? null : beforeKey); agfUndoMerge('Kopia zakładki (przeciągnięcie z Ctrl)', n0);
+})(tabDragMove);
+
+// pole nazwy (adres): kliknij, wpisz A1 / B5:C9 / nazwę / numer pociągu, Enter
+function agnAddr(s) { const m = /^\$?([A-Z]{1,3})\$?(\d{1,6})$/i.exec(s.trim()); if (!m) return null; let c = 0; for (const ch of m[1].toUpperCase()) c = c * 26 + ch.charCodeAt(0) - 64; return { r: +m[2] - (XA.sh() ? 1 : 4), c: c - 1 }; }
+async function agnNameGo(txt) {
+  const v = String(txt || '').trim(); if (!v) return; const parts = v.split(':'); const A = agnAddr(parts[0]), B = parts[1] ? agnAddr(parts[1]) : A;
+  if (A && B && parts.length <= 2) { const nR = XA.nR(), nC = XA.nC(); if (A.r < 0 || B.r < 0 || A.c >= nC || B.c >= nC || A.r >= nR || B.r >= nR) { toast(`Adres ${v.toUpperCase()} jest poza arkuszem`, 'warn'); return; } agnSel(Math.min(A.r, B.r), Math.min(A.c, B.c), Math.max(A.r, B.r), Math.max(A.c, B.c)); const sh = XA.sh(); if (sh) { const s = sh.sel; const t = { r: s.r, c: s.c }; s.r = Math.min(A.r, B.r); s.c = Math.min(A.c, B.c); sh.vis(); s.r = t.r; s.c = t.c; } agnFocusGrid(); return; }
+  if (S.names && S.names[v.toUpperCase().replace(/\s+/g, '_')]) { xaGotoName(v); return; }
+  const o = uiPrompt; uiPrompt = async () => v; try { await xlGoto(); } finally { uiPrompt = o; } // tekst – jak „Przejdź do” (numer pociągu, obieg, dzień)
+}
+document.addEventListener('click', e => { const el = e.target && e.target.closest && e.target.closest('#fxName'); if (!el || !S || S.view !== 'grid') return; e.stopImmediatePropagation(); if (el.isContentEditable) return;
+  AGN.nb = el.textContent; el.contentEditable = 'true'; el.classList.add('agned'); el.focus(); const rg = document.createRange(); rg.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); }, true);
+document.addEventListener('keydown', e => { const el = e.target; if (!el || el.id !== 'fxName' || !el.isContentEditable) return; e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); const v = el.textContent; el.contentEditable = 'false'; el.classList.remove('agned'); agnNameGo(v).finally(() => fxUpdate()); }
+  else if (e.key === 'Escape') { e.preventDefault(); el.contentEditable = 'false'; el.classList.remove('agned'); el.textContent = AGN.nb || ''; agnFocusGrid(); } }, true);
+document.addEventListener('focusout', e => { const el = e.target; if (el && el.id === 'fxName' && el.isContentEditable) { el.contentEditable = 'false'; el.classList.remove('agned'); setTimeout(() => { try { fxUpdate(); } catch (er) { } }, 0); } }, true);
+
+/* ---------------- wygląd ---------------- */
+document.head.append(h('style', {}, `
+.agnkt{position:fixed;z-index:100000;min-width:16px;height:16px;padding:0 3px;font:700 11px/16px Segoe UI,Arial;color:#fff;background:#444;border:1px solid #fff;border-radius:3px;text-align:center;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+#fxBar.agnfxx{height:auto!important;align-items:flex-start}#fxBar.agnfxx #fxInp{display:none}#agnFxTa{display:none}#fxBar.agnfxx #agnFxTa{display:block;flex:1;min-height:64px;resize:vertical;font:inherit;white-space:pre-wrap}
+#fxName.agned{background:#fff;outline:2px solid #217346;cursor:text}
+.agnscl{margin:0 8px;padding:0 6px;font-weight:700;color:#fff;background:#217346;border-radius:3px;cursor:pointer}
+td.agnfp{outline:2px dashed #217346!important;outline-offset:-2px}
+.agnrs td[data-c="0"]{cursor:row-resize!important}
+.agnrsl{position:fixed;left:0;right:0;height:0;border-top:2px dashed #217346;z-index:100000;pointer-events:none;font:600 11px Arial;color:#217346}
+#agnAll{position:fixed;z-index:60;width:0;height:0;border-top:11px solid #9aa5b1;border-right:11px solid transparent;cursor:cell;display:none}
+#agnAll:hover{border-top-color:#217346}
+.agnins{border-style:dashed!important}
+`));
+setTimeout(() => { try { agnSclInd(); } catch (e) { } }, 0);
+
+/* ---------------- Samouczek ---------------- */
+try {
+  TUT.splice(TUT.findIndex(t => t.g === 'Nowości') < 0 ? TUT.length : TUT.findIndex(t => t.g === 'Nowości'), 0,
+    { g: 'Nowości', t: 'Nowe skróty klawiszowe jak w Excelu', ic: '⌨', kw: 'skróty klawisze excel format liczby waluta procent data czas obramowanie wypełnianie błyskawiczne ctrl+e alt+h wstążka f6 f12 zapisz jako ctrl+o otwórz scroll lock szybka analiza tabela notatki pasek formuły ctrl+shift+u shift+f11',
+      s: ['Działają w każdej zakładce: Praca, PALIWO, PK+PH, Sytuacja, Liczniki, Oznaczenia, Parametry.',
+        '<b>Ctrl+Shift+1</b> liczba 1 234,00 · <b>Ctrl+Shift+2</b> godzina · <b>Ctrl+Shift+3</b> data · <b>Ctrl+Shift+4</b> złote · <b>Ctrl+Shift+5</b> procent · <b>Ctrl+Shift+~</b> ogólny. Zmienia się tylko wygląd – liczba w komórce zostaje.',
+        '<b>Ctrl+Shift+_</b> usuwa obramowanie. <b>Ctrl+\'</b> bierze wartość z komórki powyżej (do poprawienia), <b>Ctrl+Shift+\'</b> wpisuje ją od razu.',
+        '<b>Ctrl+E</b> – wypełnianie błyskawiczne: wpisz 1–2 przykłady obok danych (np. z „Jan Kowalski” → „KOWALSKI”), naciśnij Ctrl+E – reszta wypełni się sama.',
+        '<b>Alt</b> albo <b>Alt+H</b> pokazuje litery na wstążce – naciśnij literę zamiast klikać. <b>F6</b> przechodzi: wstążka → zakładki → arkusz.',
+        '<b>F12</b> Zapisz jako, <b>Ctrl+O</b> Otwórz, <b>Shift+F11</b> nowy arkusz, <b>Ctrl+Shift+U</b> rozwija pasek formuły.',
+        '<b>Ctrl+Q</b> szybka analiza (suma, średnia, licznik, min, max), <b>Ctrl+T</b> (albo Ctrl+L) formatuj jako tabelę, <b>Ctrl+Shift+O</b> zaznacza komórki z notatkami.',
+        '<b>Ctrl+Shift+8</b> zaznacza cały blok danych, <b>Ctrl+Shift+Spacja</b> wszystko, <b>Ctrl+.</b> skacze po rogach zaznaczenia, <b>Ctrl+Backspace</b> pokazuje aktywną komórkę. <b>Scroll Lock</b> – strzałki przewijają (na dole napis SCROLL LOCK).'] },
+    { g: 'Nowości', t: 'Mysz jak w Excelu', ic: '🖱', kw: 'mysz uchwyt wypełniania prawy przycisk kopiuj komórki wypełnij serią tylko formaty bez formatów wysokość wiersza zaznacz wszystko róg shift przeciąganie wstaw zakładka kopia pole adresu',
+      s: ['Złap <b>prawym</b> przyciskiem kwadracik w rogu zaznaczenia i przeciągnij – po puszczeniu wybierz: <b>Kopiuj komórki</b>, <b>Wypełnij serią</b>, <b>Tylko formaty</b> albo <b>Bez formatów</b>.',
+        'Dolną krawędź komórki w pierwszej kolumnie przeciągnij w dół – wiersz będzie wyższy. Dwuklik na tej krawędzi przywraca wysokość automatyczną.',
+        'Szary trójkąt w lewym górnym rogu arkusza – kliknij, aby zaznaczyć wszystko.',
+        'Przytrzymaj <b>Shift</b> i przeciągnij krawędź zaznaczenia – komórki przeniosą się, a pozostałe rozsuną (jak „wstaw wycięte”).',
+        'Przytrzymaj <b>Ctrl</b> i przeciągnij zakładkę Pracy – powstanie jej kopia w tym miejscu.',
+        'Kliknij pole adresu (lewy górny róg, np. „A4”), wpisz <b>B5</b> albo <b>B5:C9</b> i Enter – program zaznaczy te komórki.'] });
+} catch (e) { console.warn('agN TUT', e); }
+
+/* agQ: mapa 3D – cztery pory roku wg daty z mapy (zima: śnieg i gołe drzewa, wiosna: świeża zieleń i kwitnące drzewa,
+   lato: pełna zieleń, jesień: żółto-pomarańczowe liście), płynne przejścia ok. 2 tygodni; śnieg także gdy pogoda online
+   podaje pokrywę śnieżną / opady śniegu. Bez przebudowy geometrii – tylko wspólne uniformy shaderów (gfx3d.js: SZ.patch/SZ.update). */
+window.SEASON3D = (function () {
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const U = { uSnow: { value: 0 }, uWin: { value: 0 }, uSpr: { value: 0 }, uSum: { value: 1 }, uAut: { value: 0 }, uBloom: { value: 0 } };
+  const MD = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  const doyOf = d => MD[d.getMonth()] + d.getDate(); // 1..365 (29 II = 1 III)
+  // środki przejść (dzień roku), każde trwa ~14 dni: zima→wiosna 10 III, wiosna→lato 1 VI, lato→jesień 17 IX, jesień→zima 27 XI
+  const TR = [69, 152, 260, 331], HW = 7;
+  function at(date) {
+    const d = date instanceof Date ? date : new Date(date || Date.now());
+    const n = doyOf(d), s = TR.map(c => sstep(c - HW, c + HW, n));
+    const w = { zima: Math.max(1 - s[0], s[3]), wiosna: s[0] * (1 - s[1]), lato: s[1] * (1 - s[2]), jesien: s[2] * (1 - s[3]) };
+    const name = Object.keys(w).reduce((a, k) => (w[k] > w[a] ? k : a), 'zima');
+    const bloom = sstep(88, 100, n) * (1 - sstep(132, 146, n)); // kwitnienie: od ok. 1 IV do ok. 20 V
+    return { doy: n, w, name, bloom, snow: w.zima };
+  }
+  const S = { U, at, state: at(new Date()), wx: 0, sea: [] };
+  // pogoda online: pokrywa śnieżna (m) lub opad śniegu (cm/h) dodaje śnieg niezależnie od kalendarza
+  S.wxSnow = wx => (!wx || !wx.on) ? 0 : Math.max(clamp((+wx.snowDepth || 0) / 0.03, 0, 1), sstep(0.05, 0.6, +wx.snow || 0) * 0.85);
+  S.update = function (wx) {
+    let t = Date.now();
+    try { if (typeof MECH !== 'undefined' && MECH.clock && !MECH.clock.live && MECH.clock.t) t = MECH.clock.t; } catch (e) { }
+    const st = at(new Date(t)); S.wx = S.wxSnow(wx);
+    st.snow = Math.max(st.w.zima, S.wx);
+    U.uSnow.value = st.snow; U.uWin.value = st.w.zima; U.uSpr.value = st.w.wiosna; U.uSum.value = st.w.lato; U.uAut.value = st.w.jesien; U.uBloom.value = st.bloom;
+    S.sea.forEach(([m, c0, c1]) => m.color.copy(c0).lerp(c1, 0.55 * st.snow));
+    S.state = st;
+    return st;
+  };
+  S.seaMat = m => { try { S.sea.push([m, m.color.clone(), new THREE.Color('#5a7a8c')]); } catch (e) { } return m; };
+  const HEAD = 'uniform float uSnow,uWin,uSpr,uSum,uAut,uBloom; varying vec3 vSqW; varying vec3 vSqO; varying float vSqR; varying float vSqC;\n' +
+    'float sqH(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n';
+  const VS = {
+    all: `vSqO = position; vSqC = 0.0;
+#ifdef USE_COLOR
+      vSqC = color.r;
+#endif
+      vSqW = (modelMatrix * vec4(transformed,1.0)).xyz; vSqR = 0.0;
+#ifdef USE_INSTANCING
+      vSqW = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz; vSqR = sqH(instanceMatrix[3].xz);
+#endif`,
+    leaf: `#ifdef USE_COLOR
+      if (color.r > 0.9) transformed = vec3(0.0,1.9,0.0) + (transformed - vec3(0.0,1.9,0.0)) * mix(1.0, 0.82, uWin);
+#endif`
+  };
+  const SNOWC = 'vec3(0.9,0.93,0.97)';
+  const FS = {
+    // grunt: zieleń wiosną jaśniejsza, jesienią przygaszona; zimą śnieg na płaskim lądzie (nie pod wodą)
+    ground: `{ vec3 c = diffuseColor.rgb; float veg = clamp((c.g - max(c.r, c.b)) * 7.0, 0.0, 1.0); float fld = clamp((c.r - c.b) * 3.0, 0.0, 1.0) * (1.0 - veg);
+        float lum = dot(c, vec3(0.3,0.59,0.11));
+        vec3 spr = mix(c, c * vec3(1.0,1.1,0.8) + vec3(0.03,0.04,0.0), veg);
+        float fst = 1.0 - smoothstep(0.11, 0.2, lum);
+        vec3 aut = mix(c, mix(vec3(lum*1.2, lum*1.05, lum*0.5), vec3(lum*1.9, lum*0.95, lum*0.3), fst), max(veg, fld*0.5) * 0.7);
+        vec3 win = mix(c, vec3(lum*1.05, lum*1.0, lum*0.78), max(veg, fld));
+        c = c*uSum + spr*uSpr + aut*uAut + win*uWin;
+        float up = inverseTransformDirection(normal, viewMatrix).y;
+#ifdef SQ_FLAT
+        float land = 1.0;
+#else
+        float land = smoothstep(0.02, 0.3, vSqW.y);
+#endif
+        float sn = uSnow * land * smoothstep(0.5, 0.8, up) * (1.0 - 0.4 * fst) * (0.86 + 0.14 * sqH(floor(vSqW.xz * 0.7)));
+        diffuseColor.rgb = mix(c, ${SNOWC}, sn); }`,
+    // dachy i perony: śnieg na powierzchniach zwróconych w górę
+    roof: `{ float up = inverseTransformDirection(normal, viewMatrix).y;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8,0.83,0.88), uSnow * smoothstep(0.3, 0.55, up) * 0.85); }`,
+    // drzewa iglaste: zimą ciemniejsze z czapami śniegu
+    pine: `#ifdef USE_COLOR
+      if (vSqC > 0.9) { vec3 c = diffuseColor.rgb * mix(1.0, 0.78, uWin) * mix(1.0, 1.12, uSpr);
+        float y = vSqO.y, cap = max(smoothstep(2.55, 2.85, y), smoothstep(1.25, 1.5, y) * (1.0 - smoothstep(1.72, 1.8, y)));
+        cap = max(cap, step(0.72, sqH(floor(vSqW.xz * 6.0) + floor(y * 5.0))) * 0.8);
+        diffuseColor.rgb = mix(c, ${SNOWC}, uSnow * cap * 0.92); }
+#endif`,
+    // drzewa liściaste: wiosną świeże/kwitnące, latem zielone, jesienią żółte/pomarańczowe/rdzawe, zimą gołe gałęzie
+    leaf: `#ifdef USE_COLOR
+      if (vSqC > 0.9) { vec3 c = diffuseColor.rgb; float r = vSqR;
+        vec3 spr = c * vec3(1.06,1.2,0.72) + vec3(0.05,0.07,0.0);
+        float bl = uBloom * step(r, 0.36); vec3 blc = r < 0.17 ? vec3(0.9,0.48,0.58) : vec3(0.92,0.9,0.86);
+        spr = mix(spr, blc, bl);
+        vec3 aut = r < 0.3 ? vec3(0.75,0.36,0.015) : r < 0.55 ? vec3(0.69,0.13,0.01) : r < 0.78 ? vec3(0.36,0.045,0.012) : vec3(0.27,0.26,0.03);
+        aut *= 0.8 + 0.4 * sqH(floor(vSqO.xz * 3.0) + r);
+        vec3 win = vec3(0.15,0.1,0.07) * (0.8 + 0.4 * r);
+        diffuseColor.rgb = c*uSum + spr*uSpr + aut*uAut + win*uWin;
+        vec3 hq = floor(vSqO * 5.0); float hole = sqH(hq.xz + vec2(hq.y * 3.1, r * 7.0));
+        if (uWin > 0.02 && hole < uWin * 0.62) discard;
+        float up = inverseTransformDirection(normal, viewMatrix).y;
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${SNOWC}, uSnow * (1.0 - uWin * 0.6) * smoothstep(0.5, 0.85, up) * 0.6); }
+#endif`
+  };
+  S.patch = function (mat, kind) {
+    if (!mat || !FS[kind.replace('flat', 'ground')]) return mat;
+    const prev = mat.onBeforeCompile, fk = kind === 'flat' ? 'ground' : kind;
+    mat.onBeforeCompile = function (sh, r) {
+      if (prev) prev.call(this, sh, r);
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (kind === 'leaf' ? VS.leaf : ''))
+        .replace('#include <project_vertex>', '#include <project_vertex>\n' + VS.all);
+      sh.fragmentShader = (kind === 'flat' ? '#define SQ_FLAT\n' : '') + HEAD + sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FS[fk]);
+    };
+    mat.customProgramCacheKey = () => 'agQ-' + kind + (prev ? '+' + prev.toString().length : '');
+    mat.needsUpdate = true;
+    return mat;
+  };
+  return S;
+})();
+
+try {
+  const i = TUT.findIndex(t => t.g === 'Nowości');
+  TUT.splice(i < 0 ? TUT.length : i, 0,
+    { g: 'Nowości', t: 'Mapa 3D: cztery pory roku i prawdziwe godziny słońca', ic: '🍂', kw: 'mapa 3d pory roku zima wiosna lato jesień śnieg drzewa liście kwitnące słońce wschód zachód data',
+      s: ['Kliknij <b>Mapa 3D</b>.',
+        'Wybierz datę w polu daty nad mapą (albo kliknij <b>teraz</b>). Mapa sama pokaże porę roku dla tego dnia.',
+        '<b>Zima</b>: śnieg na ziemi i dachach, drzewa liściaste bez liści, choinki ze śniegiem. <b>Wiosna</b>: jasna zieleń i kwitnące drzewa. <b>Lato</b>: soczysta zieleń. <b>Jesień</b>: żółte, pomarańczowe i rdzawe liście.',
+        'Pory roku zmieniają się łagodnie, przez około dwa tygodnie – bez nagłego skoku.',
+        'Gdy pogoda z internetu podaje śnieg (opady albo pokrywę śnieżną), mapa pokaże śnieg także poza zimą. Bez internetu działa sam kalendarz.',
+        'Słońce wschodzi i zachodzi o prawdziwych godzinach dla Gdyni w wybranym dniu.'] });
+} catch (e) { console.warn('agQ TUT', e); }
 
 </script>
 </body>
