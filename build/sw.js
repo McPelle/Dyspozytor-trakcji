@@ -43,3 +43,8 @@ self.addEventListener('fetch', e => {
     })));
   }
 });
+/* agJ: kliknięcie powiadomienia o zmianie (podgląd na żywo) – wróć do otwartego programu albo go otwórz */
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { const c = cs.find(x => 'focus' in x); return c ? c.focus() : self.clients.openWindow((e.notification.data && e.notification.data.url) || './'); }));
+});

@@ -93,7 +93,7 @@ function wxTick(iso, min) {
   const w = wxAt(i, iso, min, live); const key = i + '|' + (w ? w.when + w.code + w.rain + w.snow + w.cloud + w.vis + w.wind : 'none') + '|' + WX.fetchedAt;
   if (key === WX.applied) return;
   WX.applied = key; WX.pick = i; WX.cur = w;
-  MV.ctl.setWeather(w ? { cloud: w.cloud, rain: w.rain, snow: w.snow, vis: w.vis, wind: w.wind, dir: w.dir, thunder: w.thunder } : null);
+  MV.ctl.setWeather(w ? { cloud: w.cloud, rain: w.rain, snow: w.snow, vis: w.vis, wind: w.wind, dir: w.dir, thunder: w.thunder, snowDepth: w.snowDepth } : null);
   wxCard();
 }
 function wxCard() {

@@ -807,13 +807,30 @@
     dusk: { top: C('#334f86'), hor: C('#f2a15e'), gnd: C('#6f6372'), sun: C('#ffad6a'), hemiS: C('#8fa0c8'), hemiG: C('#5a4a40') },
     night: { top: C('#040811'), hor: C('#1a2944'), gnd: C('#0a0f18'), sun: C('#8fa6e8'), hemiS: C('#3a4f86'), hemiG: C('#141a26') }
   };
+  /* agO: wschód/zachód i wysokość słońca wg daty (Gdynia, 54,5°N 18,5°E; czas polski z DST) – w grudniu ciemno już ok. 15:30, latem jasno do ok. 21 */
+  function sunDay() {
+    let t = Date.now();
+    try { if (typeof MECH !== 'undefined' && MECH.clock && !MECH.clock.live && MECH.clock.t) t = MECH.clock.t; } catch (e) { }
+    const d = new Date(t), y = d.getFullYear(), key = y * 1000 + d.getMonth() * 40 + d.getDate();
+    if (sunDay.k === key) return sunDay.v;
+    const N = Math.round((new Date(y, d.getMonth(), d.getDate()) - new Date(y, 0, 1)) / 864e5) + 1;
+    const rd = Math.PI / 180, fi = 54.52 * rd, dec = -23.44 * rd * Math.cos(2 * Math.PI * (N + 10) / 365);
+    const H0 = Math.acos(clamp((Math.sin(-0.833 * rd) - Math.sin(fi) * Math.sin(dec)) / (Math.cos(fi) * Math.cos(dec)), -1, 1)) / rd; // z refrakcją (górny brzeg tarczy)
+    const B = 2 * Math.PI * (N - 81) / 364, eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    const lastSun = m => { const e = new Date(y, m + 1, 0); return e.getDate() - e.getDay(); }, mo = d.getMonth(), dd = d.getDate();
+    const dst = (mo > 2 && mo < 9) || (mo === 2 && dd >= lastSun(2)) || (mo === 9 && dd < lastSun(9)) ? 60 : 0; // czas letni wg reguły UE (niezależnie od strefy przeglądarki)
+    const noon = 720 - (18.55 - 15) * 4 - eot + dst, half = H0 * 4;
+    const azR = Math.acos(clamp(Math.sin(dec) / Math.cos(fi), -1, 1)) / rd; // azymut wschodu od północy
+    sunDay.k = key; sunDay.v = { rise: noon - half, set: noon + half, peak: 90 - 54.52 + dec / rd, azR };
+    return sunDay.v;
+  }
   function skyState(min) {
-    const rise = 6.5 * 60, set = 18 * 60;
+    const SD = sunDay(), rise = SD.rise, set = SD.set;
     let elev, az;
     const df = (min - rise) / (set - rise);
     if (df >= 0 && df <= 1) {
-      elev = 48 * Math.sin(Math.PI * df);
-      az = 110 + df * 140;
+      elev = SD.peak * Math.sin(Math.PI * df);
+      az = SD.azR + df * (360 - 2 * SD.azR);
     } else {
       const dm = df > 1 ? min - set : min < rise ? rise - min : 1e9;
       const dd = Math.min(dm < 0 ? dm + 1440 : dm, (min - set + 1440) % 1440, (rise - min + 1440) % 1440);
@@ -893,6 +910,7 @@
 
     /* ====================== SCENA MAPY ====================== */
     const map = makeEnv(new T.Scene());
+    const SZ = window.SEASON3D || null, szP = (m, k) => (SZ ? SZ.patch(m, k) : m); // agQ: pory roku (agQ.js)
     const W2 = (x, y) => [x - 500, y - 400]; // mapa -> świat (x,z)
     const M2 = (x, z) => [x + 500, z + 400];
     const tyW = (x, z) => trackY(x + 500, z + 400);
@@ -945,7 +963,7 @@
           bc.push(r / 3, gg / 3, bb / 3);
         }
       }
-      const tmat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 });
+      const tmat = szP(new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0 }), 'ground');
       bufs.forEach(([bp, bc], i) => {
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.Float32BufferAttribute(bp, 3));
@@ -955,7 +973,7 @@
         m.receiveShadow = i === 0;
         map.scene.add(m);
       });
-      const sea = new T.Mesh(new T.PlaneGeometry(40000, 40000), seaMaterial(uTime));
+      const sea = new T.Mesh(new T.PlaneGeometry(40000, 40000), SZ ? SZ.seaMat(seaMaterial(uTime)) : seaMaterial(uTime));
       sea.rotation.x = -Math.PI / 2;
       sea.position.y = 0.02;
       map.scene.add(sea);
@@ -1168,7 +1186,7 @@
       });
       [-1, 1].forEach(k => staticParts.push([CYL6, '#4b5563', M(b.x + b.dx * k * bw * 0.45 + b.nX * 0.02, b.y + 0.55, b.z + b.dz * k * bw * 0.45 + b.nZ * 0.02, 0, 0, 0, 0.025, 1.1, 0.025)]));
     });
-    const stMesh = new T.Mesh(merge(staticParts), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }));
+    const stMesh = new T.Mesh(merge(staticParts), szP(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, flatShading: true }), 'roof'));
     stMesh.castShadow = stMesh.receiveShadow = true;
     map.scene.add(stMesh);
     const winMat = new T.MeshStandardMaterial({ color: 0x3b4450, emissive: 0xffc977, emissiveIntensity: 0, roughness: 0.4 });
@@ -1213,7 +1231,7 @@
       const uv = geo.attributes.uv;
       for (let i = 8; i < 16; i++) uv.setXY(i, 0.02, 0.02);
       const mat = new T.MeshStandardMaterial({ map: texOf(c), emissiveMap: texOf(ce), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.85 });
-      cityTex = mat;
+      cityTex = szP(mat, 'roof');
       mat.userData.lit = 1.0;
       litMats.add(mat);
       const im = new T.InstancedMesh(geo, mat, list.length);
@@ -1243,9 +1261,9 @@
       }
       const pg = merge([[new T.ConeGeometry(1, 1, 6), '#ffffff', M(0, 1.7, 0, 0, 0, 0, 0.9, 2.2, 0.9)], [new T.ConeGeometry(1, 1, 6), '#ffffff', M(0, 2.6, 0, 0, 0, 0, 0.65, 1.6, 0.65)], [CYL6, '#6b4f3a', M(0, 0.4, 0, 0, 0, 0, 0.14, 0.9, 0.14)]]);
       const lg = merge([[new T.IcosahedronGeometry(1, 0), '#ffffff', M(0, 1.9, 0, 0, 0, 0, 1.15, 1.05, 1.15)], [CYL6, '#6b4f3a', M(0, 0.5, 0, 0, 0, 0, 0.16, 1.2, 0.16)]]);
-      const mat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
-      [[pines, pg, ['#2f5a34', '#3a6b3c', '#2c4f30', '#46703f']], [leafs, lg, ['#5f8f3e', '#6e9c45', '#4f7d38', '#7ba14c']]].forEach(([arr, geo, cols]) => {
-        const im = new T.InstancedMesh(geo, mat, arr.length);
+      const mat = new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), matL = szP(mat.clone(), 'leaf'); szP(mat, 'pine');
+      [[pines, pg, ['#2f5a34', '#3a6b3c', '#2c4f30', '#46703f']], [leafs, lg, ['#5f8f3e', '#6e9c45', '#4f7d38', '#7ba14c']]].forEach(([arr, geo, cols], ti) => {
+        const im = new T.InstancedMesh(geo, ti ? matL : mat, arr.length);
         const cc = cols.map(C);
         arr.forEach((t, i) => {
           const [wx, wz] = W2(t[0], t[1]);
@@ -1288,11 +1306,11 @@
       q = toPx(110, -40); x.fillRect(q[0], q[1], (8 / 420) * 1024, (80 / 260) * 512);
       x.strokeStyle = 'rgba(255,255,255,.7)'; x.setLineDash([10, 10]); x.lineWidth = 1.5;
       q = toPx(-140, 34.5); x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(q[0] + (260 / 420) * 1024, q[1]); x.stroke();
-      const ground = new T.Mesh(new T.PlaneGeometry(420, 260), new T.MeshStandardMaterial({ map: texOf(c), roughness: 0.95 }));
+      const ground = new T.Mesh(new T.PlaneGeometry(420, 260), szP(new T.MeshStandardMaterial({ map: texOf(c), roughness: 0.95 }), 'flat'));
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       depRoot.add(ground);
-      const outer = new T.Mesh(new T.PlaneGeometry(4000, 4000), new T.MeshStandardMaterial({ color: 0x6f8a4f, roughness: 1 }));
+      const outer = new T.Mesh(new T.PlaneGeometry(4000, 4000), szP(new T.MeshStandardMaterial({ color: 0x6f8a4f, roughness: 1 }), 'flat'));
       outer.rotation.x = -Math.PI / 2;
       outer.position.y = -0.05;
       outer.receiveShadow = true;
@@ -1397,7 +1415,7 @@
         depRoot.add(pool);
         dep.night.push(pool);
       });
-      const pm = new T.Mesh(merge(parts), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.1 }));
+      const pm = new T.Mesh(merge(parts), szP(new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.1 }), 'roof'));
       pm.castShadow = pm.receiveShadow = true;
       depRoot.add(pm);
       const wm = new T.MeshStandardMaterial({ color: 0x46505c, emissive: 0xffd49a, emissiveIntensity: 0, roughness: 0.4 });
@@ -1411,7 +1429,7 @@
         tr.push([x2, z2, 2.2 + R2() * 1.6, R2()]);
       }
       const tg = merge([[new T.IcosahedronGeometry(1, 0), '#ffffff', M(0, 1.9, 0, 0, 0, 0, 1.15, 1.05, 1.15)], [CYL6, '#6b4f3a', M(0, 0.5, 0, 0, 0, 0, 0.16, 1.2, 0.16)]]);
-      const tim = new T.InstancedMesh(tg, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), tr.length);
+      const tim = new T.InstancedMesh(tg, szP(new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }), 'leaf'), tr.length);
       const tc = ['#4f7d38', '#5f8f3e', '#3a6b3c', '#6e9c45'].map(C);
       tr.forEach((t, i) => { tim.setMatrixAt(i, M(t[0], 0, t[1], 0, t[3] * 6, 0, t[2], t[2], t[2])); tim.setColorAt(i, tc[i % 4]); });
       tim.castShadow = true;
@@ -1509,6 +1527,7 @@
       const fl = (tr.cars[0].c.L / 2 + 0.3) * ts;
       tr.glow.position.set(f.position.x + Math.cos(ang) * fl, f.position.y + 0.38 * trainK, f.position.z - Math.sin(ang) * fl);
       tr.glow.scale.setScalar(2.2 * trainK);
+      if (tr.tglow) { const lk = tr.cars[tr.cars.length - 1]; at(P, tr.s - lk.off * ts - (lk.c.L / 2 + 0.3) * ts, _b); tr.tglow.position.set(_b.x, _b.y + 0.38 * trainK, _b.z); tr.tglow.scale.setScalar(1.3 * trainK); } // agL
       tr.label.sprite.position.set(mid.x, mid.y + 1.6 * trainK, mid.z);
       tr.heading = ang;
       if (tr.halo.visible) {
@@ -1676,12 +1695,13 @@
       const glow = glowSprite(0xfff2d0, 2.2);
       glow.material.opacity = 0.15 + 0.85 * nightF;
       g.add(glow);
+      const tglow = glowSprite(0xff2a1a, 1.3); tglow.material.opacity = 0.9 * nightF; g.add(tglow); // agL: poświata świateł końcowych (noc)
       const halo = new T.Mesh(HALO_GEO, new T.MeshBasicMaterial({ map: glowTex(), color: 0xffd27a, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3 }));
       halo.visible = false;
       halo.renderOrder = 3;
       g.add(halo);
       trainsRoot.add(g);
-      const tr = { id: d.id, d, g, cars, len: cs.len, series, rev, kind: d.kind || '', photos, glow, halo, s: 0, target: 0, path: null };
+      const tr = { id: d.id, d, g, cars, len: cs.len, series, rev, kind: d.kind || '', photos, glow, tglow, halo, s: 0, s0: 0, tU: 0, dU: 1000, target: 0, path: null };
       const sp = new T.Sprite(new T.SpriteMaterial({ sizeAttenuation: false, depthTest: false, depthWrite: false, transparent: true, fog: false, toneMapped: false }));
       sp.center.set(0.5, 0);
       sp.renderOrder = 25;
@@ -1693,7 +1713,7 @@
     }
     function removeTrain(tr) {
       trainsRoot.remove(tr.g);
-      tr.halo.material.dispose();
+      tr.halo.material.dispose(); tr.glow.material.dispose(); if (tr.tglow) tr.tglow.material.dispose(); // agL: wyciek materiałów
       tr.cars.forEach(k => { const i = pickables.indexOf(k.node.userData.pick); if (i >= 0) pickables.splice(i, 1); });
       (tr.photos || []).forEach(p => { const i = pickables.indexOf(p.mesh); if (i >= 0) pickables.splice(i, 1); p.mat.dispose(); p.lamps.forEach(s => s.material.dispose()); });
       map.scene.remove(tr.label.sprite);
@@ -1709,8 +1729,10 @@
       const A = new T.Vector3(), B = new T.Vector3(); at(P, s0, A); at(P, s1, B);
       const dx = B.x - A.x, dz = B.z - A.z, n = Math.hypot(dx, dz) || 1; return [dx / n, dz / n];
     }
+    let updLast = 0, updNow = 0, updDt = 1000;
     function update(list) {
       const seen = new Set();
+      { const n = performance.now(); updDt = updLast ? clamp(n - updLast, 200, 2500) : 1000; updLast = updNow = n; } // agL: odstęp między odczytami
       (list || []).forEach(d => {
         if (!d || d.id == null) return;
         seen.add(d.id);
@@ -1729,9 +1751,10 @@
         tr.label.hidden = false;
         let s = P.stationary ? P.len - 1.0 : clamp(+d.frac || 0, 0, 1) * P.len;
         // postój: czoło wysunięte tak, by skład stał przy peronie (środek składu ≈ stacja)
-        if (stop && !P.stationary) s = Math.min(P.len + 2, s + (tr.len * TS * trainK) / 2);
-        if (tr.path !== P || Math.abs(s - tr.s) > 40) { tr.path = P; tr.s = tr.target = s; placeTrain(tr); }
-        else { tr.target = s; if (stop) placeTrain(tr); }
+        // agL: przesunięcie stosowane zawsze (nie tylko na postoju) – inaczej po postoju pośrednim skład cofał się o pół długości i dopiero ruszał
+        if (!P.stationary) s = Math.min(P.len + 2, s + (tr.len * TS * trainK) / 2);
+        if (tr.path !== P || Math.abs(s - tr.s) > 40) { tr.path = P; tr.s = tr.s0 = tr.target = s; tr.tU = 0; placeTrain(tr); }
+        else { tr.s0 = tr.s; tr.tU = updNow; tr.dU = updDt; tr.target = s; if (stop) placeTrain(tr); } // agL: płynny ruch
       });
       trains.forEach((tr, id) => { if (!seen.has(id)) { removeTrain(tr); trains.delete(id); if (follow === id) follow = null; } });
       queueStops();
@@ -1765,7 +1788,7 @@
             at(tr.path, s, _a); const dd = (_a.x - px) ** 2 + (_a.z - pz) ** 2;
             if (dd < bd) { bd = dd; best = s; }
           }
-          if (bd < 4) { tr.target = tr.s = best; placeTrain(tr); }
+          if (bd < 4) { tr.target = tr.s = tr.s0 = best; tr.tU = 0; placeTrain(tr); }
           back += L + 0.6 * trainK;
         }
       });
@@ -1837,11 +1860,18 @@
       }
       let d = 0;
       d += cur.target.distanceTo(V.target) / Math.max(1, cur.radius) + Math.abs(cur.theta - V.theta) + Math.abs(cur.phi - V.phi) + Math.abs(cur.radius - V.radius) / cur.radius;
-      if (d < 1e-4) return false;
-      cur.target.lerp(V.target, k);
-      cur.theta += (V.theta - cur.theta) * k;
-      cur.phi += (V.phi - cur.phi) * k;
-      cur.radius += (V.radius - cur.radius) * k;
+      if (d < 1e-4) { camStep.v = null; camStep.fly = false; return false; }
+      // agO: płynny „sprężynowy” dojazd kamery (łagodny start i hamowanie, bez szarpnięcia); daleki skok = spokojny przelot
+      const cv0 = camStep.v || (camStep.v = { x: 0, y: 0, z: 0, th: 0, ph: 0, r: 0 });
+      const still = Math.abs(cv0.x) + Math.abs(cv0.z) + Math.abs(cv0.r) < 1e-3;
+      if (still) camStep.fly = cur.target.distanceTo(V.target) / Math.max(1, cur.radius) > 1.2 || Math.abs(cur.radius - V.radius) / cur.radius > 1;
+      const st = ft ? 0.14 : camStep.fly ? 0.38 : 0.11;
+      const sd = (c, t, key) => { const om = 2 / st, x = om * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = c - t, tmp = (cv0[key] + om * ch) * dt; cv0[key] = (cv0[key] - om * tmp) * e; return t + (ch + tmp) * e; };
+      if (!(dt > 0)) { cur.target.lerp(V.target, k); return true; }
+      cur.target.set(sd(cur.target.x, V.target.x, 'x'), sd(cur.target.y, V.target.y, 'y'), sd(cur.target.z, V.target.z, 'z'));
+      cur.theta = sd(cur.theta, V.theta, 'th');
+      cur.phi = sd(cur.phi, V.phi, 'ph');
+      cur.radius = Math.max(1, sd(cur.radius, V.radius, 'r'));
       return true;
     }
     function groundAt(v) {
@@ -2036,6 +2066,7 @@
       const cl = WXS.on ? clamp(WXS.cloud + (WXS.rain > 0.1 || WXS.snow > 0.05 ? 0.15 : 0), 0, 1) : 0; const gloom = cl * (1 - sky.night * 0.6);
       if (gloom > 0) { const grey = new T.Color('#8a949e').multiplyScalar(1 - sky.night * 0.85); ['top', 'hor', 'gnd', 'hemiS'].forEach(k => sky[k].lerp(grey.clone().multiplyScalar(k === 'top' ? 0.85 : 1), gloom * (k === 'top' ? 0.8 : 0.65))); sky.sun.lerp(new T.Color('#c9cfd6'), gloom * 0.7); }
       sky.cloud = cl;
+      if (SZ) try { SZ.update(WXS); } catch (e) { } // agQ: pora roku wg daty mapy + śnieg z pogody
       [map, dep].forEach(E => {
         const u = E.sky.material.uniforms;
         u.top.value.copy(sky.top); u.hor.value.copy(sky.hor); u.gnd.value.copy(E === map ? sky.hor : sky.gnd); u.sunDir.value.copy(sky.sunDir); u.sunCol.value.copy(sky.sun).multiplyScalar(1 - sky.night); u.night.value = sky.night; u.cloud.value = sky.cloud || 0;
@@ -2043,7 +2074,7 @@
         E.sun.intensity = lerp(2.7 * (0.35 + 0.65 * sstep(-2, 25, sky.elev)), 0.7, sky.night) * (1 - 0.72 * (sky.cloud || 0));
         E.hemi.color.copy(sky.hemiS);
         E.hemi.groundColor.copy(sky.hemiG);
-        E.hemi.intensity = lerp(1.0, 1.5, sky.night);
+        E.hemi.intensity = lerp(1.0, 1.5, sky.night) + 0.3 * (1 - sstep(4, 30, sky.elev)) * (1 - sky.night); // agO: niskie (zimowe) słońce – miększe, jaśniejsze tło
         E.scene.fog.color.copy(sky.hor);
         E.lamps.forEach(g => (g.visible = sky.night > 0.15, g.material.opacity = sky.night));
         E.night.forEach(m => (m.material.opacity = 0.55 * sky.night));
@@ -2051,7 +2082,7 @@
       });
       litMats.forEach(m => (m.emissiveIntensity = (m.userData.lit || 1.6) * sstep(0.2, 0.9, sky.night)));
       renderer.toneMappingExposure = lerp(0.82, 1.35, sky.night);
-      trains.forEach(tr => (tr.glow.material.opacity = 0.15 + 0.85 * sky.night));
+      trains.forEach(tr => { tr.glow.material.opacity = 0.15 + 0.85 * sky.night; if (tr.tglow) tr.tglow.material.opacity = 0.9 * sky.night; });
       if (Math.abs(clockMin - lastEnvMin) >= 5 || !envTex) {
         lastEnvMin = clockMin;
         const u = envSky.material.uniforms, s0 = map.sky.material.uniforms;
@@ -2088,7 +2119,7 @@
     }
     function resize() {
       const w = Math.max(1, container.clientWidth), h = Math.max(1, container.clientHeight);
-      vp.w = w; vp.h = h;
+      vp.w = w; vp.h = h; layoutLabels._ov = null;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -2107,12 +2138,37 @@
       });
       act.sort((a, b) => b.p - a.p);
       const dist = camera.position.distanceTo(cur.target);
+      // agO: nakładki HTML na mapie (np. karta pogody) – podpisy pod nimi chowane, jak w nawigacji
+      const nowT = performance.now();
+      if (!layoutLabels._ov || nowT - layoutLabels._ovT > 500) {
+        layoutLabels._ovT = nowT; const cr = container.getBoundingClientRect();
+        // widoczny fragment płótna (przodkowie z overflow≠visible i okno mogą je przycinać)
+        let x0 = 0, y0 = 0, x1 = vp.w, y1 = vp.h;
+        for (let e = container.parentElement; e && e !== document.body; e = e.parentElement) {
+          if (getComputedStyle(e).overflow === 'visible') continue;
+          const r = e.getBoundingClientRect(); x0 = Math.max(x0, r.left - cr.left); y0 = Math.max(y0, r.top - cr.top); x1 = Math.min(x1, r.right - cr.left); y1 = Math.min(y1, r.bottom - cr.top);
+        }
+        x1 = Math.min(x1, innerWidth - cr.left); y1 = Math.min(y1, innerHeight - cr.top);
+        layoutLabels._clip = x1 - x0 > 50 && y1 - y0 > 50 ? [x0, y0, x1, y1] : [0, 0, vp.w, vp.h];
+        layoutLabels._ov = [...container.children].filter(e => e !== cv && e.offsetParent !== null).map(e => { const r = e.getBoundingClientRect(); return { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height }; }).filter(b => b.w > 0 && b.h > 0);
+      }
+      boxes.push(...layoutLabels._ov);
+      const M = 3; // margines od krawędzi widoku
       act.forEach(L => {
         L.sprite.scale.set(L.w * k, L.h * k, 1);
-        let vis = L.z < 1 && L.sx > -50 && L.sx < vp.w + 50 && L.sy > -10 && L.sy < vp.h + 60;
+        // agO: podpis nigdy nie jest ucięty krawędzią – podpis stacji dosuwany do krawędzi (gdy jej punkt jest w kadrze), pozostałe chowane
+        const [X0, Y0, X1, Y1] = layoutLabels._clip;
+        let vis = L.z < 1 && L.sx >= X0 && L.sx <= X1 && L.sy - L.h >= Y0 + M && L.sy <= Y1 - M;
+        let cx = L.sx;
+        if (vis && !L.fixed) {
+          const lo = X0 + M + L.w / 2, hi = X1 - M - L.w / 2;
+          if (L.obj && L.obj.train != null) { if (cx < lo || cx > hi) vis = false; }
+          else cx = hi < lo ? (X0 + X1) / 2 : clamp(cx, lo, hi);
+        }
+        L.sprite.center.x = 0.5 - (cx - L.sx) / L.w; L.cx = cx;
         if (vis && L.pri === 1 && dist > 420) vis = false;
         if (vis) {
-          const b = { x: L.sx - L.w / 2 - 2, y: L.sy - L.h - 2, w: L.w + 4, h: L.h + 4 };
+          const b = { x: cx - L.w / 2 - 2, y: L.sy - L.h - 2, w: L.w + 4, h: L.h + 4 };
           if (!L.fixed && boxes.some(q => b.x < q.x + q.w && q.x < b.x + b.w && b.y < q.y + q.h && q.y < b.y + b.h)) vis = false;
           else boxes.push(b);
         }
@@ -2148,7 +2204,7 @@
       if (viewName === 'map') trains.forEach(tr => {
         if (!tr.path) return;
         const df = tr.target - tr.s;
-        if (Math.abs(df) > 0.002) { tr.s += df * (1 - Math.exp(-dt * 3)); placeTrain(tr); moving = true; }
+        if (Math.abs(df) > 0.002) { if (tr.tU) { const k = clamp((now - tr.tU) / tr.dU, 0, 1); tr.s = tr.s0 + (tr.target - tr.s0) * k; } else tr.s += df * (1 - Math.exp(-dt * 3)); placeTrain(tr); moving = true; } // agL: stała prędkość między odczytami
       });
       doHover();
       const wxAnim = wxStep(dt, now);
@@ -2228,13 +2284,14 @@
       get following() { return follow != null ? { id: follow, mode: followMode } : null; },
       setView,
       setWeather,
+      season: () => SZ && SZ.state,
       get weather() { return Object.assign({}, WXS); },
       /** cel kamery w układzie mapy (x,y jak NET) – do wyboru najbliższej stacji pogodowej */
       targetXY() { const [x, y] = M2(cur.target.x, cur.target.z); return { x, y, radius: cur.radius }; },
       get view() { return viewName; },
       resize,
       select(id) { selected = id; dirty = true; },
-      _debug: () => ({ trains: [...trains.values()].map(t => [t.id, !!t.path, t.g.visible, t.pos && t.pos.toArray().map(v => +v.toFixed(1)), t.heading]), labels: labels.slice(0, 50).map(L => [L.text, L.sprite.visible, +(L.sx || 0).toFixed(0), +(L.sy || 0).toFixed(0), L.z && +L.z.toFixed(4), L.sprite.scale.x.toExponential(2)]), cam: camera.position.toArray(), scene: map.scene, dirty: () => (dirty = true) }),
+      _debug: () => ({ lbl: labels.filter(L => L.scene === map.scene && L.tv).map(L => ({ t: L.text, x: L.cx, y: L.sy, w: L.w, h: L.h })), clip: layoutLabels._clip, ov: layoutLabels._ov, cur: { x: cur.target.x, z: cur.target.z, r: cur.radius }, sun: sunDay, trains: [...trains.values()].map(t => [t.id, !!t.path, t.g.visible, t.pos && t.pos.toArray().map(v => +v.toFixed(1)), t.heading]), labels: labels.slice(0, 50).map(L => [L.text, L.sprite.visible, +(L.sx || 0).toFixed(0), +(L.sy || 0).toFixed(0), L.z && +L.z.toFixed(4), L.sprite.scale.x.toExponential(2)]), cam: camera.position.toArray(), scene: map.scene, dirty: () => (dirty = true) }),
       dispose() {
         alive = false;
         cancelAnimationFrame(raf);

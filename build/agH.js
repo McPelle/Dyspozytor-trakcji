@@ -193,7 +193,10 @@ function aghTrainLabel(d) {
   const k = aghKind(R, nr, d && d.kind);
   if (k === 'srv') { const pre = R || 'PW'; return new RegExp('^' + pre + '\\b', 'i').test(nr) ? nr : (pre + ' ' + nr).trim(); }
   if (k === 'man') return /\d/.test(nr) ? 'MAN ' + nr.replace(/^MAN\s*/i, '') : 'MAN';
-  return nr;
+  // pasażerski: rodzaj PKP PLK przed numerem (ROJ = EZT, ROM = szynobus SA, ROS/ROE = lokomotywa, MOM…), gdy brak w danych – z trakcji pojazdu
+  let K = /^[A-Z]{3}$/.test(R) ? R : '';
+  if (!K) { const ser = String((r && (r.seria || r.skl)) || (d && d.ser) || '').toUpperCase(); K = /\bSA\d|SN8|SR\d|VT|ROM/.test(ser) ? 'ROM' : ser ? 'ROJ' : ''; }
+  return K && !new RegExp('^' + K + '\\b').test(nr) ? K + ' ' + nr : nr;
 }
 /* lista pociągów przed narysowaniem: etykieta bez służby i nazwiska, rodzaj wg rodzaju pociągu, opóźnienie z PKP PLK (gdy brak ręcznego) */
 function aghMapPrep(list) {
@@ -414,7 +417,7 @@ aghTutFix('Wpisać tankowanie (PALIWO)', c => { c.s = [...c.s, 'Wiersze same ust
 aghTutFix('Przeglądy PK+PH (P1, P2, PH)', c => { c.s = c.s.map(x => /Prognoza/.test(x) && /podpowiada/.test(x) ? 'Termin następnego przeglądu program pokazuje <b>w kalendarzu</b> (dni przy pojeździe). Kolumna „Prognoza przeglądów” jest na razie pusta.' : x); });
 aghTutFix('PK+PH – skąd są liczby i jak je poprawić lub usunąć', c => { c.s = c.s.map(x => /^Prognoza przeglądów, Do P1 i Km od PK/.test(x) ? '<b>Do P1</b> i <b>Km od PK</b> program liczy sam: ostatni wpisany przegląd (P1, P2, PH) + cykl serii (przycisk <b>⚙ Cykle przeglądów</b>) + kilometry z Pracy. Terminy przeglądów widać w kalendarzu.' : /^Prognoza sama przechodzi/.test(x) ? 'Terminy w kalendarzu same przechodzą na kolejne miesiące (styczeń, luty…) – otwórz zakładkę PK+PH nowego miesiąca, przeglądy już tam są.' : x); });
 aghTutFix('Praca na żywo – kilka komputerów naraz', c => { c.s = [...c.s, 'Link <b>podglądu</b> działa też na telefonie (np. dla naczelnika): otwórz go, a potem kliknij u góry napis „PODGLĄD NA ŻYWO” → <b>📱 Zainstaluj na telefonie</b>. Ikonka zawsze otworzy podgląd. W podglądzie nic nie da się zmienić, a dane odświeżają się same.']; c.kw = (c.kw || '') + ' telefon naczelnik podgląd'; });
-aghTutFix('Mapa 3D', c => { c.s = [...c.s, 'Na etykiecie pociągu jest <b>sam numer pociągu</b>. Jazdy próżne mają przed numerem rodzaj i kolor <b>fioletowy</b> (np. <b>PWJ 556222</b>, <b>PWM 556313</b>), manewry – <b>MAN</b> i kolor pomarańczowy, pasażerskie – czerwony.', 'Opóźnienie (np. <b>+4\'</b>) – wpisane przyciskiem ⏱ albo pobrane z PKP PLK (gdy w Ustawieniach jest klucz PLK).']; c.kw = (c.kw || '') + ' etykieta numer pociągu pwj pwm man opóźnienie plk'; });
+aghTutFix('Mapa 3D', c => { c.s = [...c.s, 'Na etykiecie pociągu jest <b>rodzaj i numer pociągu</b> (bez nazwisk). Jazdy próżne mają przed numerem rodzaj i kolor <b>fioletowy</b> (np. <b>PWJ 556222</b>, <b>PWM 556313</b>), manewry – <b>MAN</b> i kolor pomarańczowy, pasażerskie – czerwony, z rodzajem przed numerem: <b>ROJ</b> (elektryczny zespół – EZT, np. <b>ROJ 50241</b>) albo <b>ROM</b> (spalinowy – szynobus SA, np. <b>ROM 90309</b>).', 'Opóźnienie (np. <b>+4\'</b>) – wpisane przyciskiem ⏱ albo pobrane z PKP PLK (gdy w Ustawieniach jest klucz PLK).']; c.kw = (c.kw || '') + ' etykieta numer pociągu pwj pwm man opóźnienie plk'; });
 aghTutFix('Ustawienia', c => { c.s = c.s.map(x => /Klucz <b>Opóźnienia PKP PLK<\/b>/.test(x) ? 'Klucz <b>Opóźnienia PKP PLK</b> wpisuje się tylko tutaj – wklej go i kliknij <b>Zapisz klucz</b>, potem <b>🔌 Sprawdź klucz</b>. Nigdy nie wysyłaj go nikomu.' : x); });
 
 /* nowe rozdziały (dopisane na końcu – najnowsze) */
@@ -430,9 +433,9 @@ TUT.push(
       'Każdy z linkiem (naczelnik, mistrz, drugi dyspozytor) otwiera go na telefonie albo komputerze. Widzi Pracę, Sytuację, PK+PH, Paliwo – wszystko odświeża się samo po kilku sekundach.',
       'W podglądzie <b>nic nie da się zmienić</b> – nie ma przycisków do wpisywania, a próba wpisu pokazuje „tylko do odczytu”.',
       'Kliknij u góry napis <b>na żywo</b> → <b>📱 Zainstaluj na telefonie</b>. Działa <b>tak samo dla linku podglądu i linku edycji</b>: ikonka zawsze otworzy ten link, który był otwarty przy instalacji – z linku edycji można pisać, z linku podglądu tylko oglądać.'] },
-  { g: 'Nowości', t: 'Mapa: na etykiecie sam numer pociągu; PWJ / PWM inaczej', ic: '🏷', kw: 'mapa etykieta numer pociągu bez nazwiska służba pwj pwm man próżny manewry kolor',
+  { g: 'Nowości', t: 'Mapa: na etykiecie rodzaj i numer pociągu (ROJ, ROM, PWJ, PWM)', ic: '🏷', kw: 'mapa etykieta numer pociągu rodzaj roj rom kategoria bez nazwiska służba pwj pwm man próżny manewry kolor',
     s: ['Na mapie przy pociągu jest <b>tylko numer pociągu</b> – bez numeru służby i bez nazwiska.',
-      'Jazdy próżne mają rodzaj przed numerem i fioletowy pasek: <b>PWJ 556222</b>, <b>PWM 556313</b>. Manewry: <b>MAN</b> (pomarańczowy). Pasażerskie: sam numer (czerwony).',
+      'Jazdy próżne mają rodzaj przed numerem i fioletowy pasek: <b>PWJ 556222</b>, <b>PWM 556313</b>. Manewry: <b>MAN</b> (pomarańczowy). Pasażerskie (czerwony): rodzaj i numer – <b>ROJ 50241</b> (EZT), <b>ROM 90309</b> (szynobus SA).',
       'Kto prowadzi – kliknij pociąg na liście „W ruchu” po prawej.'] },
   { g: 'Nowości', t: 'Opóźnienia PKP PLK – jak sprawdzić, czy klucz działa', ic: '🔌', kw: 'pkp plk klucz api opóźnienia sprawdź klucz działa mapa otwarte dane',
     s: ['Kliknij w menu <b>Ustawienia</b> → karta <b>Opóźnienia PKP PLK</b>.',

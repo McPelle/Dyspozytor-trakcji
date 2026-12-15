@@ -260,6 +260,7 @@ function mapTick() {
     const v = getCell(p, r.uid, d); const ids = vehTokens(v).map(resolveVeh2).filter(Boolean); const id = ids[0];
     const rev = obRev(p, ob, d)[r.uid] || 0;
     let cons = ids.length ? ids.slice() : !r.seria ? [] : /^[A-Z0-9]+$/i.test(r.seria) ? Array.from({ length: Math.max(1, Math.min(4, parseInt(r.ile) || 1)) }, () => r.seria) : [r.seria]; // „SA136-016+017” – skład już podany w planie
+    if (typeof mapConsist === 'function') cons = mapConsist(cons, rev); // agK: kolejność składu dla renderera – wagon 120A na końcu składu zawsze z tyłu (oblot na stacji końcowej)
     const kind = /MAN/i.test(r.rodz) || /manewr/i.test(r.nr || '') ? 'man' : /^PW|^PS/i.test(r.rodz) ? 'srv' : 'pas';
     const mv = mm < e.dep ? { frac: 0, stopped: true, at: r.od } : moveAlong(r.od, r.do, mm - e.dep, e.arr - e.dep, kind === 'pas');
     L.push({ id: r.uid, label: r.nr, from: r.od, to: r.do, frac: mv.frac, stopped: mv.stopped, atStation: mv.at || '', delay: e.delay, driver: crewLabel(r), kind, series: cons.join('+') || id || r.seria, veh: id || v, ob: ob.id, r, v, dep: e.dep, arr: e.arr, rev });
@@ -325,7 +326,7 @@ async function askDelay(uid, d) {
   if ($('#m3side')) $('#m3side').dataset.key = ''; mapTick();
 }
 function depotList(d, L) {
-  const busy = new Set(L.map(t => t.series)); const out = []; let tr = 1;
+  const busy = new Set(L.flatMap(t => String(t.series || "").split("+"))); const out = []; let tr = 1; // agL: skład wielokrotny „A+B” – oba pojazdy zajęte
   for (const f of S.fleet) { const a = MECH.avail(f.id, d); if (a !== 'GD' || busy.has(f.id)) continue; const w = MECH.worst(f.id, d); out.push({ track: (tr++ % 8) + 1, series: f.id, number: f.id, status: w === 'err' ? 'repair' : w === 'warn' ? 'p1' : 'ok' }); }
   return out;
 }
@@ -458,7 +459,7 @@ function prnTable(t) {
       if (c.classList.contains('fmtmgc')) continue;
       const n = document.createElement(c.tagName === 'TH' ? 'th' : 'td');
       if (c.colSpan > 1) n.colSpan = c.colSpan; if (c.rowSpan > 1) n.rowSpan = c.rowSpan;
-      n.textContent = (c.innerText || c.textContent || '').trim();
+      { const tx = (c.innerText || c.textContent || '').trim(); if (c._agm && typeof agmRtHtml === 'function' && c._agm.T === tx) n.innerHTML = agmRtHtml(c, tx); else n.textContent = tx; }
       if (/\boz-/.test(tr.className)) { const bg = getComputedStyle(c).backgroundColor; if (bg && bg !== 'rgba(0, 0, 0, 0)') n.style.cssText = `background:${bg};-webkit-print-color-adjust:exact;print-color-adjust:exact;font-weight:700`; } // kolory grup w Oznaczeniach
       o.append(n);
     }

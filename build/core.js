@@ -32,8 +32,9 @@ const MONTHS = ['STYCZEŃ', 'LUTY', 'MARZEC', 'KWIECIEŃ', 'MAJ', 'CZERWIEC', 'L
 const pad = n => String(n).padStart(2, '0');
 const D = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 const iso = dt => `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
-const addDays = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
-const dow = s => D(s).getUTCDay();
+const _adC = new Map(), _dwC = new Map(); // agI: pamięć wyników (te same daty liczone tysiące razy przy rysowaniu)
+const addDays = (s, n) => { const k = typeof s === 'string' && typeof n === 'number' ? s + '|' + n : null; if (k !== null) { const v = _adC.get(k); if (v !== undefined) return v; } const d = D(s); d.setUTCDate(d.getUTCDate() + n); const r = iso(d); if (k !== null) { if (_adC.size > 100000) _adC.clear(); _adC.set(k, r); } return r; };
+const dow = s => { if (typeof s !== 'string') return D(s).getUTCDay(); let v = _dwC.get(s); if (v === undefined) { v = D(s).getUTCDay(); if (_dwC.size > 20000) _dwC.clear(); _dwC.set(s, v); } return v; };
 const plDate = s => { const [y, m, d] = s.split('-'); return `${d}.${m}.${y}`; };
 const shortDate = s => { const [, m, d] = s.split('-'); return `${d}.${m}`; };
 /* CZAS POLSKI: zawsze strefa Europe/Warsaw (CET/CEST – zmiana czasu w ostatnią niedzielę marca i października), niezależnie od ustawień komputera */
@@ -41,7 +42,16 @@ let _plFmt = null;
 function plParts(dt) { dt = dt || new Date(); try { _plFmt = _plFmt || new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
     const o = {}; for (const p of _plFmt.formatToParts(dt)) o[p.type] = p.value; return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second }; }
   catch (e) { return { y: dt.getFullYear(), mo: dt.getMonth() + 1, d: dt.getDate(), h: dt.getHours(), mi: dt.getMinutes(), s: dt.getSeconds() }; } }
-const plIso = dt => { const p = plParts(dt); return `${p.y}-${pad(p.mo)}-${pad(p.d)}`; };
+/* agI: data polska dla chwili – zapamiętany przedział czasu, w którym na pewno jest ten sam dzień (sprawdzony na obu końcach, także przy zmianie czasu) */
+const _plIsoC = [];
+const _plIsoF = dt => { const p = plParts(dt); return `${p.y}-${pad(p.mo)}-${pad(p.d)}`; };
+const plIso = dt => {
+  const t = dt instanceof Date ? dt.getTime() : dt == null ? new Date().getTime() : NaN; if (!(t === t)) return _plIsoF(dt);
+  for (const c of _plIsoC) if (t >= c[0] && t <= c[1]) return c[2];
+  const p = plParts(new Date(t)), v = `${p.y}-${pad(p.mo)}-${pad(p.d)}`, sec = p.h * 3600 + p.mi * 60 + p.s;
+  try { let lo = t - sec * 1000, hi = t + (86399 - sec) * 1000; if (_plIsoF(new Date(lo)) !== v) lo = t - Math.max(0, sec - 3700) * 1000; if (_plIsoF(new Date(hi)) !== v) hi = t + Math.max(0, 86399 - sec - 3700) * 1000;
+    if (hi >= lo && _plIsoF(new Date(lo)) === v && _plIsoF(new Date(hi)) === v) { _plIsoC.unshift([lo, hi, v]); if (_plIsoC.length > 6) _plIsoC.pop(); } } catch (e) { }
+  return v; };
 const plHM = dt => { const p = plParts(dt); return `${pad(p.h)}:${pad(p.mi)}`; };
 const todayIso = () => plIso(new Date());
 function easter(y) {

@@ -7,9 +7,9 @@ async function exportExcel() {
   const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } }; const B = { top: thin, left: thin, bottom: thin, right: thin };
   const fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } });
   // formatowanie użytkownika (wstążka) → Excel
-  const xlFmt = (c, key) => { const f = S.fmt && S.fmt[key]; if (!f) return; const fo = { ...(c.font || {}) };
+  const xlFmt = (c, key) => { const f = S.fmt && S.fmt[key]; if (typeof agmXlCell === 'function' && !f) agmXlCell(c, key, f); if (!f) return; const fo = { ...(c.font || {}) };
     if (f.fc) fo.color = { argb: 'FF' + f.fc.slice(1).toUpperCase() }; if (f.b != null) fo.bold = !!f.b; if (f.i) fo.italic = true; if (f.u) fo.underline = true; if (f.s) fo.strike = true; if (f.fs) fo.size = +f.fs; if (f.ff) fo.name = f.ff;
-    c.font = fo; if (f.bg) c.fill = fill(f.bg.slice(1).toUpperCase()); if (f.al) c.alignment = { ...(c.alignment || {}), horizontal: f.al }; };
+    c.font = fo; if (f.bg) c.fill = fill(f.bg.slice(1).toUpperCase()); if (f.al) c.alignment = { ...(c.alignment || {}), horizontal: f.al }; if (typeof agmXlCell === 'function') agmXlCell(c, key, f); };
   // nazwy arkuszy Excela: bez znaków zabronionych, max 31 znaków, bez powtórzeń
   const usedWs = new Set(); const wsName = base => { let b = String(base).replace(/[\\/?*\[\]:]/g, '').trim().slice(0, 31) || 'Arkusz'; let n = b, i = 2; while (usedWs.has(n.toLowerCase())) { const suf = ` (${i++})`; n = b.slice(0, 31 - suf.length) + suf; } usedWs.add(n.toLowerCase()); return n; };
   const XK = ['ob', 'sl', 'm1', 'rodz', 'nr', 'kurs', 'km', 'seria', 'od', 'odj', 'do', 'prz', 'uw'];

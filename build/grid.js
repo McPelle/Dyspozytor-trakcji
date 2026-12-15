@@ -35,8 +35,8 @@ function fitDayText(tds) {
   for (const [td, el, sw, cw] of meas) {
     if (!cw || !sw || el.classList.contains('vcw') || !el.style.fontSize) continue;
     const fs = parseFloat(el.style.fontSize) || 19.5, mx = 25 * +(S.settings.gfs || 1);
-    if (sw > cw + 1) { el.style.fontSize = Math.max(9, Math.floor(fs * (cw - 1) / sw * 10) / 10) + 'px'; td.title = td.title || el.textContent; }
-    else if (sw < cw * 0.9 && fs < mx) el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px';
+    if (sw > cw + 1) { td._fx = 1; /* agI: komórka zmieniona po narysowaniu */ el.style.fontSize = Math.max(9, Math.floor(fs * (cw - 1) / sw * 10) / 10) + 'px'; td.title = td.title || el.textContent; }
+    else if (sw < cw * 0.9 && fs < mx) { td._fx = 1; el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px'; }
   }
 }
 function gridCols(p) {
@@ -324,7 +324,7 @@ function seriaTitle(s) {
 /* kolumny obiegu poszerzają się same, by każdy wpis (seria, relacja, godzina…) mieścił się w jednej linii */
 function fitCols() {
   const wrap = $('#gridwrap'); if (!wrap) return;
-  const cg = G.colEls || []; let ch = false;
+  const cg = G.colEls || []; let ch = false; const pend = [];
   G.cols.forEach((c, ci) => {
     if (c.date || c.k === 'ob' || c.k === 'uw' || c.userW) return;
     const cx = fitCols.cx || (fitCols.cx = document.createElement('canvas').getContext('2d'));
@@ -339,8 +339,9 @@ function fitCols() {
     const th = wrap.querySelector(`thead tr.h1 th[data-hc="${ci}"]`);
     if (th) { const cs = getComputedStyle(th); cx.font = cs.font; lastF = ''; for (const wd of th.textContent.trim().split(/\s+/)) { const w = cx.measureText(cs.textTransform === 'uppercase' ? wd.toUpperCase() : wd).width + wd.length * (parseFloat(cs.letterSpacing) || 0); if (w > need) need = w; } }
     need = Math.min(Math.ceil(need + 12), c.k === 'uwagi' || c.k === 'uw' ? 900 : 340); // limit – jeden zły wpis nie rozciągnie kolumny na cały ekran
-    if (need > c.w) { c.w = need; for (const ce of cg[ci] || []) ce.style.width = c.w + 'px'; ch = true; (G.fitW ||= {})[c.k] = need; }
+    if (need > c.w) { c.w = need; pend.push(ci); ch = true; (G.fitW ||= {})[c.k] = need; }
   });
+  for (const ci of pend) for (const ce of cg[ci] || []) ce.style.width = G.cols[ci].w + 'px'; // agI: zapis szerokości po wszystkich pomiarach (bez ponownego układania tabeli po każdej kolumnie)
   // zabezpieczenie: gdy mimo pomiaru tekst się nie mieści (inna czcionka w systemie, pogrubienie, znaczki) – kolumna rośnie wg rzeczywistej szerokości; godzina nigdy nie może być ucięta
   G.cols.forEach((c, ci) => {
     if (c.date || c.k === 'ob' || c.k === 'uw' || (c.userW && !['odj', 'prz'].includes(c.k))) return;
@@ -354,7 +355,7 @@ function fitCols() {
 function wrapOverflow() {
   const hit = [];
   G.cols.forEach((c, ci) => { if (c.date || c.k === 'ob') return; for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (td && !td.classList.contains('ovwrap') && td.scrollWidth > td.clientWidth + 1) hit.push([r, ci, td]); } });
-  for (const [r, ci, td] of hit) { td.classList.add('ovwrap'); const m = G.tdm && G.tdm[r] && G.tdm[r][ci]; if (m && m !== td) m.classList.add('ovwrap'); }
+  for (const [r, ci, td] of hit) { td.classList.add('ovwrap'); td._fx = 1; const m = G.tdm && G.tdm[r] && G.tdm[r][ci]; if (m && m !== td) m.classList.add('ovwrap'); }
   return hit.length;
 }
 /* panel zamrożonych kolumn: wysokości wierszy = wysokości w tabeli głównej */
@@ -424,15 +425,32 @@ function renderGrid(keepScroll = true) {
   html += '</tr><tr class="h2">';
   G.cols.forEach((c, ci) => { if (c.date) html += `<th data-hc="${ci}" class="dw${dow(c.date)} ${isHol(c.date) ? 'hol' : ''}${c.date === today ? ' today' : ''}">${+c.date.slice(8)}</th>`; });
   html += '</tr></thead><tbody>';
+  const _rk = []; const _hd = [html, fzh, FZ.length, fzW].join('\u0001'); // agI: zapamiętane części tabeli (do ponownego użycia przy tej samej budowie)
   G.rows.forEach((row, ri) => {
     if (row.first && ri > 0) { html += `<tr><td class="gap" colspan="${G.cols.length}"></td></tr>`; fzh += `<tr><td class="gap" colspan="${nfzc}"></td></tr>`; }
     const rz = row.r.rodz.toUpperCase();
     const trc = (row.sum ? 'sumr ' : '') + (/^R/.test(rz) ? 'hand' : (/^PW|^PS/.test(rz) ? 'pw ' : /MAN/.test(rz) ? 'man ' : '') + depotCls(row.r)) + (row.zsep ? ' zsep' : '') + (row.r.strike ? ' strike' : '') + (row.first ? ' first' : '') + (row.last ? ' last' : '') + (p.obiegi.indexOf(row.ob) % 2 ? ' obB' : ' obA');
-    const cells = G.cols.map((c, ci) => cellHTML(row, c, p, ci, ri));
+    const cells = G.cols.map((c, ci) => cellHTML(row, c, p, ci, ri)); _rk.push((row.first && ri > 0 ? 'g' : '') + trc); row._cs = cells;
     html += `<tr class="${trc}">` + cells.join('') + '</tr>';
     fzh += `<tr class="${trc}">` + FZ.map(([c, ci]) => cells[ci]).join('') + '</tr>';
   });
   html += '</tbody></table>'; fzh += '</tbody></table>';
+  // agI: ta sama budowa tabeli (nagłówki, wiersze, kolumny) co w obecnej – podmień tylko zmienione komórki zamiast rysować wszystko od nowa (np. zmiana z pracy na żywo)
+  const _o = G._hs; G._hs = null;
+  if (G._ruOK && _o && _o.pid === p.id && _o.hd === _hd && wrap.firstElementChild === _o.node && _o.rk.length === _rk.length && _rk.every((k, i) => k === _o.rk[i]) && G.tds && G.tds.length >= _rk.length && !wrap.querySelector('input,textarea,select,[contenteditable]')) {
+    const T = window.AGI_TRANSIENT || []; if (T.length) for (const el of wrap.querySelectorAll(T.map(c => '.' + c).join(','))) el.classList.remove(...T);
+    for (let ri = 0; ri < _rk.length; ri++) { const A = G.rows[ri]._cs; for (let ci = 0; ci < A.length; ci++) { const old = G.tds[ri] && G.tds[ri][ci]; if (!old || (!old._fx && A[ci] === (old._h !== undefined ? old._h : old._s))) continue;
+      const tmp = document.createElement('tbody'); tmp.innerHTML = '<tr>' + A[ci] + '</tr>'; const nw = tmp.firstChild.firstChild; const hid = G.tdm[ri] && G.tdm[ri][ci]; if (hid) { const c2 = nw.cloneNode(true); hid.replaceWith(c2); G.tdm[ri][ci] = c2; c2._s = A[ci]; } old.replaceWith(nw); G.tds[ri][ci] = nw; nw._s = A[ci]; } }
+    for (const row of G.rows) delete row._cs;
+    { const t = wrap.querySelector('table.gmain'); if (t) t.style.width = ''; } // jak w świeżej tabeli: szerokość ustawia dopiero layoutObLabels (pomiary tekstu dni muszą dać ten sam wynik)
+    try { for (const k in XH) if (XH[k]) XH[k].n = null; } catch (e) { }
+    G._hs = { pid: p.id, hd: _hd, node: _o.node, rk: _rk };
+    if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
+    if (fitCols() && !renderGrid._again) { G._hs = null; renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
+    fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
+    $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
+    return;
+  }
   // zamrożone kolumny = jeden przyklejony panel (zamiast tysięcy przyklejonych komórek) – płynne przewijanie
   wrap.innerHTML = FZ.length ? `<div class="gpane"><div class="fzpane">${fzh}</div>${html.replace('<table class="grid gmain"', `<table class="grid gmain" style="margin-left:-${fzW}px"`)}</div>` : html;
   const mainT = wrap.querySelector('table.gmain'), fzT = wrap.querySelector('table.gfz');
@@ -440,10 +458,12 @@ function renderGrid(keepScroll = true) {
   // rowspan dla tytułu – nagłówki stałych kolumn zajmują 2 wiersze
   G.tds = [];
   G.tdm = [];
-  for (const td of mainT.querySelectorAll('td[data-r]')) { const r = +td.dataset.r; (G.tds[r] = G.tds[r] || [])[+td.dataset.c] = td; }
-  if (fzT) for (const td of fzT.querySelectorAll('td[data-r]')) { const r = +td.dataset.r, c = +td.dataset.c; (G.tdm[r] = G.tdm[r] || [])[c] = G.tds[r][c]; G.tds[r][c] = td; }
+  for (const td of mainT.querySelectorAll('td[data-r]')) { const r = +td.dataset.r, c = +td.dataset.c; (G.tds[r] = G.tds[r] || [])[c] = td; td._s = G.rows[r] && G.rows[r]._cs ? G.rows[r]._cs[c] : undefined; }
+  if (fzT) for (const td of fzT.querySelectorAll('td[data-r]')) { const r = +td.dataset.r, c = +td.dataset.c; (G.tdm[r] = G.tdm[r] || [])[c] = G.tds[r][c]; G.tds[r][c] = td; td._s = G.tdm[r][c]._s; }
+  for (const row of G.rows) delete row._cs;
   // nagłówki stałe: top offsety
   for (const th of wrap.querySelectorAll('tr.h1 th[rowspan]')) th.style.height = '52px';
+  G._hs = { pid: p.id, hd: _hd, node: wrap.firstElementChild, rk: _rk };
   if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
   if (fitCols() && !renderGrid._again) { renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
   fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
@@ -470,6 +490,7 @@ function refreshCells(batch) {
       const old = G.tds[ri][ci]; if (!old) return;
       const html = cellHTML(row, c, p, ci, ri);
       if (old._h === html) return; // komórka bez zmian – nie przerysowuj (szybkość na pełnym arkuszu)
+      if (old._h === undefined && old.outerHTML === html) { const hd = G.tdm[ri] && G.tdm[ri][ci]; if (!hd || hd.outerHTML === html) { old._h = html; return; } } // agI: komórka z pierwszego rysowania, nietknięta i identyczna – też bez przerysowania
       const tmp = document.createElement('tbody'); tmp.innerHTML = '<tr>' + html + '</tr>';
       const nw = tmp.firstChild.firstChild; nw._h = html; const hid = G.tdm[ri] && G.tdm[ri][ci]; if (hid) { const c2 = nw.cloneNode(true); hid.replaceWith(c2); G.tdm[ri][ci] = c2; } old.replaceWith(nw); G.tds[ri][ci] = nw; if (c.date) _fitL.push(nw);
     });
