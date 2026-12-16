@@ -168,5 +168,8 @@ function uiChoice(msg, buttons) {
     document.body.append(ov); setTimeout(() => { const b = box.querySelector('.btn.pri'); if (b) b.focus(); }, 0);
   });
 }
-const uiConfirm = msg => uiDialog(msg, false);
+/* przyciski nazwane czynnością: „Usunąć…?” → [Nie, zostaw] [Usuń] (jeden mechanizm dla każdego pytania) */
+const UI_ACT = [[/usunąć/i, 'Usuń'], [/przywrócić/i, 'Przywróć'], [/utworzyć/i, 'Utwórz'], [/połączyć/i, 'Połącz'], [/wyłączyć/i, 'Wyłącz'], [/zakończyć/i, 'Zakończ'], [/unieważnić/i, 'Unieważnij'], [/wygenerować/i, 'Wygeneruj'], [/ukryć/i, 'Ukryj'], [/zastąpić/i, 'Zastąp'], [/wczytać/i, 'Wczytaj'], [/nadpisać/i, 'Nadpisz'], [/zapisać/i, 'Zapisz'], [/dodać/i, 'Dodaj'], [/zmienić/i, 'Zmień'], [/wyczyścić/i, 'Wyczyść'], [/przenieść/i, 'Przenieś'], [/skopiować/i, 'Kopiuj'], [/kontynuować/i, 'Kontynuuj'], [/odtworzyć/i, 'Odtwórz'], [/wpisać/i, 'Wpisz'], [/nanieść/i, 'Nanieś']];
+function uiActOpt(msg) { const t = String(msg || ''); const q = t.slice(0, Math.max(t.indexOf('?') + 1, 0) || 160); let best = null, bi = 1e9; for (const [re, w] of UI_ACT) { const m = re.exec(q); if (m && m.index < bi) { bi = m.index; best = w; } } return best ? { okText: best, noText: 'Nie, zostaw' } : undefined; }
+const uiConfirm = msg => uiDialog(msg, false, null, uiActOpt(msg));
 const uiConfirmDel = (msg, okText) => uiDialog(msg, false, null, { danger: true, okText: okText || '🗑 Usuń', noText: 'Nie usuwaj' });

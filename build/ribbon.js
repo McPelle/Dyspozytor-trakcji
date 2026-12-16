@@ -257,9 +257,9 @@ function xaMini() { // mini pasek formatowania nad menu (jak w Excelu)
     B('A<sup>+</sup>', 'Zwiększ czcionkę', () => fmtSize(1)), B('A<sup>−</sup>', 'Zmniejsz czcionkę', () => fmtSize(-1)),
     B('<span class="al al-c"></span>', 'Wyśrodkuj', () => fmtSet('al', 'center', 'środek')));
   const fc = h('button', { class: 'btn sm fb', title: 'Kolor czcionki', html: '<b style="border-bottom:3px solid ' + FMT.lastFc + '">A</b>', onmousedown: e => e.preventDefault(), onclick: () => { const q = fc.getBoundingClientRect(); closeContext(); fmtPalette({ getBoundingClientRect: () => q }, 'fc'); } });
-  const bg = h('button', { class: 'btn sm fb', title: 'Kolor wypełnienia', html: '🪣', onmousedown: e => e.preventDefault(), onclick: () => { const q = bg.getBoundingClientRect(); closeContext(); fmtPalette({ getBoundingClientRect: () => q }, 'bg'); } });
-  const bd = h('button', { class: 'btn sm fb', title: 'Obramowanie – wszystkie krawędzie', html: '▦', onmousedown: e => e.preventDefault(), onclick: () => { closeContext(); fmtBorder('all'); } });
-  const pt = h('button', { class: 'btn sm fb', title: 'Malarz formatów', html: '🖌', onmousedown: e => e.preventDefault(), onclick: () => { closeContext(); fmtPainter(false); } });
+  const bg = h('button', { class: 'btn sm fb', title: 'Kolor wypełnienia', html: '🪣<small> Tło</small>', onmousedown: e => e.preventDefault(), onclick: () => { const q = bg.getBoundingClientRect(); closeContext(); fmtPalette({ getBoundingClientRect: () => q }, 'bg'); } });
+  const bd = h('button', { class: 'btn sm fb', title: 'Obramowanie – wszystkie krawędzie', html: '▦<small> Ramka</small>', onmousedown: e => e.preventDefault(), onclick: () => { closeContext(); fmtBorder('all'); } });
+  const pt = h('button', { class: 'btn sm fb', title: 'Malarz formatów', html: '🖌<small> Malarz</small>', onmousedown: e => e.preventDefault(), onclick: () => { closeContext(); fmtPainter(false); } });
   bar.append(fc, bg, bd, pt); return bar;
 }
 function xaCellItems(x, y) {
@@ -297,7 +297,16 @@ function xaCellItems(x, y) {
     if (XA._cell) { XA._cell = false;
       const rest = (items || []).filter(it => !(it.t && XLDUP.test(it.t)));
       const hd = rest[0] && rest[0].hd ? [rest.shift()] : [];
-      orig(x, y, [...hd, ...xaCellItems(x, y), { sep: 1 }, ...rest]);
+      let L = [...hd, ...xaCellItems(x, y), { sep: 1 }, ...rest];
+      { const seen = new Set(); L = L.slice().reverse().map(it => { if (!it || !it.k || it.dis) return it; if (seen.has(it.k)) return Object.assign({}, it, { k: '' }); seen.add(it.k); return it; }).reverse(); } /* ten sam skrót tylko raz – przy poleceniu, które go naprawdę wykonuje (to niżej, właściwe dla zakładki) */
+      if (!XA.sh() && typeof simpleOn === 'function' && simpleOn()) { /* tryb prosty: w Pracy najczęstsze polecenia, reszta pod „⋯ Więcej poleceń” */
+        const RARE = /^(🪣 Kolor wypełnienia|A  Kolor czcionki|Bez wypełnienia|Wyczyść formatowanie|Definiuj nazwę|🔗 Hiperłącze|Usuń hiperłącze|📋 Wklej z transpozycją|Pokaż dzień na wykresie|Karta służby|Zatwierdź propozycje|Zaznacz cały obieg|Wypełnij w prawo)/;
+        const full = L, core = [], more = []; let adn = false;
+        for (const it of L) { if (!it) continue; if (it.hd === 'Adnotacje') { adn = true; more.push(it); continue; } if (it.sep) { adn = false; core.push(it); continue; } if (adn || (it.t && RARE.test(it.t))) more.push(it); else core.push(it); }
+        if (more.filter(x => x.t).length > 3) { const c2 = core.filter((it, k) => !(it.sep && (k === 0 || core[k - 1].sep || k === core.length - 1))); /* bez podwójnych kresek */
+          L = [...c2, { sep: 1 }, { t: '⋯ Więcej poleceń (' + more.filter(x => x.t).length + ')', k: '', f: () => setTimeout(() => { orig(x, y, full); if (ctxEl) { ctxEl.prepend(xaMini()); const r = ctxEl.getBoundingClientRect(); if (r.bottom > innerHeight - 4) ctxEl.style.top = Math.max(4, innerHeight - r.height - 4) + 'px'; } }, 0) }]; }
+      }
+      orig(x, y, L);
       if (ctxEl) { ctxEl.prepend(xaMini()); const r = ctxEl.getBoundingClientRect(); if (r.bottom > innerHeight - 4) ctxEl.style.top = Math.max(4, innerHeight - r.height - 4) + 'px'; }
       return;
     }

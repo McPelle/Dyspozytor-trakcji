@@ -130,7 +130,7 @@ function xfSnapFill() {
   if (done) setTimeout(() => { try { xfRecalc(true); } catch (e) { } }, 0);
 }
 // po otwarciu zakładki z odwołaniami do innych zakładek – przelicz (raz, bez pętli)
-let XF_XR = false; function xfXRecalc() { if (XF_XR || XF_SNAP_BUSY || (S.settings && S.settings.xfManual)) return; const { at } = xfPos(); if (![...at.keys()].some(k => (S.xfx[k].f || '').indexOf('!') >= 0)) return; XF_XR = true; setTimeout(() => { try { XFM.busy++; try { xfRecalc(); } finally { XFM.busy--; } } catch (e) { } XF_XR = false; }, 0); }
+let XF_XR = false; function xfXRecalc() { if (XF_XR || XF_SNAP_BUSY || (S.settings && S.settings.xfManual)) return; const { at } = xfPos(); try { if (at.size && !XFM.busy && xfFixRefs(at)) { setTimeout(() => { try { XFM.busy++; try { xfRecalc(); } finally { XFM.busy--; } } catch (e) { } }, 0); return; } } catch (e) { } if (![...at.keys()].some(k => (S.xfx[k].f || '').indexOf('!') >= 0)) return; XF_XR = true; setTimeout(() => { try { XFM.busy++; try { xfRecalc(); } finally { XFM.busy--; } } catch (e) { } XF_XR = false; }, 0); }
 function xfSnapCells(node) {
   const rec = xfSnapAll()[xfNmK(node.sh)];
   if (!rec) { if (!XF_SNAP_TRY.has(xfNmK(node.sh))) setTimeout(xfSnapFill, 0); if (xfCurNames().includes(xfNmK(node.sh))) { node = { ...node, sh: null }; return xfCells(node, { pos: new Map(), memo: new Map(), stack: new Set() }); } throw new XfErr('#ADR!'); }
@@ -207,6 +207,7 @@ function xfRecalc(force) {
   if (!xfOn() || xfOff()) return 0;
   if (S.settings.xfManual && !force) return 0;
   const { pos, at } = xfPos(); if (!at.size) return 0;
+  try { if (xfFixRefs(at)) { const q = xfPos(); pos.clear(); at.clear(); q.pos.forEach((v, k) => pos.set(k, v)); q.at.forEach((v, k) => at.set(k, v)); } } catch (e) { }
   // komórka zmieniona ręcznie (inna wartość niż ostatni wynik formuły) – formuła znika jak w Excelu
   for (const [k, [r, c]] of at) if (S.xfx[k] && S.xfx[k].v != null && XA.txt(r, c) !== S.xfx[k].v) { delete S.xfx[k]; pos.delete(r + ',' + c); at.delete(k); }
   const ctx = { pos, memo: new Map(), stack: new Set() }; let n = 0;
@@ -219,6 +220,42 @@ function xfRecalc(force) {
     }
   } finally { XFM.busy--; }
   return n;
+}
+
+/* ---------- wstawione / usunięte wiersze: odwołania idą za wierszem (jak w Excelu) ----------
+   Każda formuła pamięta, na którą komórkę (klucz wiersza+kolumny) wskazuje każdy adres.
+   Gdy wiersze się przesuną (wstawienie, usunięcie, sortowanie) – adres w formule zmienia się sam;
+   gdy wskazanego wiersza nie widać (filtr) albo go usunięto – adres zostaje bez zmian. Jeden mechanizm dla każdej zakładki. */
+function xfMapRefs(f, fn) {
+  let out = '', i = 0; const s = String(f);
+  while (i < s.length) {
+    if (s[i] === '"') { const j = s.indexOf('"', i + 1); const e = j < 0 ? s.length : j + 1; out += s.slice(i, e); i = e; continue; }
+    if (s[i] === "'") { let j = i + 1; while (j < s.length && !(s[j] === "'" && s[j + 1] !== "'")) j += s[j] === "'" ? 2 : 1; const e = Math.min(s.length, j + 1); out += s.slice(i, e); i = e; continue; }
+    const prev = i ? s[i - 1] : '';
+    const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d{1,6})(?![A-Za-z0-9_.(!])/.exec(s.slice(i));
+    if (m && prev !== '!' && !/[A-Za-z0-9_.ĄĆĘŁŃÓŚŹŻąćęłńóśźż]/.test(prev)) { out += fn(m); i += m[0].length; continue; }
+    const w = /^[A-Za-z0-9_.ĄĆĘŁŃÓŚŹŻąćęłńóśźż!]+/.exec(s.slice(i)); if (w) { out += w[0]; i += w[0].length; continue; }
+    out += s[i++];
+  }
+  return out;
+}
+const xfRefRC = m => [+m[4] - xfRowOff(), xfColIdx(m[2].toUpperCase())];
+function xfFixRefs(at) {
+  let where = null, changed = 0; const nR = XA.nR(), nC = XA.nC();
+  const keyAt = (r, c) => (r >= 0 && c >= 0 && r < nR && c < nC) ? XA.fkey(r, c) : null;
+  const find = fk => { if (!where) { where = new Map(); for (let r = 0; r < nR; r++) for (let c = 0; c < nC; c++) { const k = XA.fkey(r, c); if (k) where.set(k, [r, c]); } } return where.get(fk); };
+  for (const [k] of at) {
+    const o = S.xfx[k]; if (!o || !o.f) continue;
+    if (!o.rk || o.rkf !== o.f) { const rk = {}; xfMapRefs(o.f, m => { const [r, c] = xfRefRC(m); const fk = keyAt(r, c); if (fk) rk[m[2].toUpperCase() + m[4]] = fk; return m[0]; }); o.rk = rk; o.rkf = o.f; continue; }
+    let dirty = false; const rk2 = {};
+    const nf = xfMapRefs(o.f, m => { const id = m[2].toUpperCase() + m[4], fk = o.rk[id]; if (!fk) return m[0]; const [r, c] = xfRefRC(m);
+      if (keyAt(r, c) === fk) { rk2[id] = fk; return m[0]; }
+      const p = find(fk); if (!p) { rk2[id] = fk; return m[0]; } /* wiersz niewidoczny (filtr) albo usunięty – zostaw adres bez zmian */ dirty = true;
+      const nid = colName(p[1]) + (p[0] + xfRowOff()); rk2[nid] = fk; return m[1] + colName(p[1]) + m[3] + (p[0] + xfRowOff()); });
+    if (dirty) { o.f = nf; o.rk = rk2; o.rkf = nf; o.c = null; changed++; }
+  }
+  if (changed) try { toast(`Formuły: poprawiono adresy po przesunięciu wierszy (${changed})`, 'ok'); } catch (e) { }
+  return changed;
 }
 /* ---------- grupowanie w jedno Ctrl+Z ---------- */
 function xfRunOp(op, redo) {

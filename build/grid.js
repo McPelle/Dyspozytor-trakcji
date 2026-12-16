@@ -950,6 +950,15 @@ function runSearch(q) {
   if (nq) G.rows.forEach((row, ri) => G.cols.forEach((col, ci) => { const t = cellText(row, col, p); if (t && t !== 'X' && norm(t).includes(nq)) G.hits.push([ri, ci]); }));
   G.hitIdx = -1; applyHits();
   $('#searchCount').textContent = nq ? `${G.hits.length} wyn.` : '';
+  { const old = $('#searchOther'); if (old) old.remove(); }
+  if (nq) try { // cały miesiąc: trafienia w drugiej Pracy (D / C) tego samego miesiąca
+    const m0 = (pracaDates(p)[0] || '').slice(0, 7); const other = [];
+    for (const q2 of S.prace) { if (q2 === p || !pracaDates(q2).some(d => d.slice(0, 7) === m0)) continue; let n = 0; const ds = pracaDates(q2);
+      for (const ob of q2.obiegi) for (const r of ob.rows) { if ([r.nr, r.od, r.do, r.rodz, ob.id].some(v => v && norm(String(v)).includes(nq))) n++; for (const d of ds) { const v = getCell(q2, r.uid, d); if (v && v !== 'X' && norm(String(v)).includes(nq)) n++; } }
+      if (n) other.push([q2, n]); }
+    if (other.length) { const sp = h('span', { id: 'searchOther', class: 'muted', style: 'margin-left:4px' }, ' też w: ', ...other.map(([q2, n]) => h('a', { href: '#', style: 'font-weight:600', title: 'Przejdź do tej Pracy i szukaj tam', onclick: ev => { ev.preventDefault(); const qq = $('#searchInp').value; S.cur = q2.id; openTab('p:' + q2.id); setTimeout(() => { $('#searchInp').value = qq; runSearch(qq); nextHit(1); }, 50); } }, `${q2.name} (${n}) `)));
+      $('#searchCount').after(sp); }
+  } catch (e) { }
 }
 function applyHits() { $$('#gridwrap td.hit').forEach(td => td.classList.remove('hit')); for (const [r, c] of G.hits) { const td = G.tds[r] && G.tds[r][c]; if (td) td.classList.add('hit'); } }
 function nextHit(dir = 1) {

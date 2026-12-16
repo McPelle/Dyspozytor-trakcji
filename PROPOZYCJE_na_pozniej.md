@@ -56,14 +56,27 @@
   - tryb pełny: `full_1366.png`
   - skróty: `k_f1.png`, `k_ctrlg.png`
 
-# Drobne poprawki z audytu – na później (zostało 10; zrobione w Łatce 10.2: Kontrola, Tabor z klawiatury, czcionki Sytuacji, Słowniczek/Kontrola rodzaj pociągu, Pokaż mi, ucięte napisy, Kopie zapasowe, Mapa „teraz”, Alt+=, Liczniki)
-1. Menu prawego przycisku w Pracy: krótsze w trybie prostym, bez powtórzonych skrótów, podpisy przy ikonach (C17).
-2. Telefon: przycisk „☰ Menu”, krótszy zegar (C18).
-3. Telefon: niższe wiersze Sytuacji (C19 – ostrożnie, wygląd Sytuacji na komputerze bez zmian).
-4. Większe pola: rok/miesiąc, wstążka „Szybki dostęp”, przycisk ⌨ bez podpisu (C32) + fokus w oknie wyboru miesiąca (C20).
-5. Okna pytań: przyciski nazwane czynnością (C33).
-6. Ta sama stacja dwiema nazwami (Gdynia Cis./Cisowa) – NIE ruszać danych grudnia (C34).
-7. Okienko „Szukaj” pod paskiem, nie zasłania „Aa Formatowanie”; szukanie w całym miesiącu (C38).
-8. Import z Excela: zachowanie formatowania z pliku (B19).
-9. Formuły przy wstawianiu wierszy – przesunięcie albo ostrzeżenie (B24).
-10. Import PALIWA z pliku (B23).
+# Drobne poprawki z audytu – na później (zostało 5; w Łatce 10.3 zrobione: Szukaj, formuły przy wstawianiu wierszy, okna pytań, menu prawego przycisku, rok/miesiąc z klawiatury)
+1. Telefon: przycisk „☰ Menu”, krótszy zegar (C18).
+2. Telefon: niższe wiersze Sytuacji (C19 – ostrożnie, wygląd Sytuacji na komputerze bez zmian).
+3. Ta sama stacja dwiema nazwami (Gdynia Cis./Cisowa) – NIE ruszać danych grudnia (C34).
+4. Import z Excela: zachowanie formatowania z pliku (B19).
+5. Import PALIWA z pliku (B23).
+
+# DUŻE ZADANIE (jutro, po pliku od mistrzów) – przebudowa PK+PH: „Licznik od przeglądu” (wersja B – w środku programu)
+Dla wszystkich EZT, hybryd i autobusów „tylko km” (SA133-029…031, SA136-013…019) + każdy przyszły pojazd. PK i P2 (oraz PH).
+1. Punkt startu z pliku mistrzów: data + licznik ostatniego PK i P2 (ręczny wpis wygrywa).
+2. Km co dzień same z Pracy (tylko obsadzone kursy, X i dni poza Gdynią nie liczą).
+3. Odczyt z Liczników wyrównuje różnicę (prawdziwy licznik ważniejszy od planu).
+4. Wpis „PK” / „P2” w dniu przeglądu = zerowanie od tego dnia + następny termin sam.
+5. Tabela: od PK km/limit, zostało, prognoza dnia; to samo P2 i PH; kolory zielony/żółty/czerwony.
+6. EZT i hybrydy: km LUB dni (co pierwsze); autobusy „tylko km”: same km (lista w Ustawieniach).
+7. Ostrzeżenia: Kontrola, „✔ Jutro” (F9), Sytuacja.
+8. Nowy pojazd: dodany raz → liczy się wszędzie. Do potwierdzenia: limity km/dni każdej serii.
+9. JEDEN niezawodny mechanizm, powiązany wszystko ze wszystkim, w każdym miesiącu i roku (także przyszłych):
+   Praca (D)/(C) → km dnia pojazdu (zerówka = 0 km, kurs nieodbyty/X = nie liczy, ręczny „stan km na koniec dnia” wygrywa)
+   → PK+PH (licznik od PK/P2/PH) ↔ Sytuacja (położenie, naprawa = km nie rosną) ↔ Liczniki (odczyt wyrównuje) ↔ plik mistrzów (punkt startu).
+   Zmiana w jednym miejscu = od razu wszędzie. Przejście miesiąca/roku bez utraty stanu.
+10. ZAKAZ NARUSZANIA: nowy system NIE zmienia ani nie usuwa żadnych istniejących przeglądów i wpisów (PK+PH, P1/P2/PH, cykle, motogodziny, wpisy ręczne) – szczególnie autobusów szynowych (SA). Działa obok/na tych danych tylko do odczytu, nowe dane zapisuje osobno. Przed włączeniem kopia zapasowa + test „przed/po” (każda komórka PK+PH identyczna).
+
+**Wybór użytkownika (16.12):** koncepcje **01 Pasek paliwa + 02 Kolejka + 14 Alarm w Pracy** – razem, w zakładce PK+PH (wersja B, wewnątrz programu).

@@ -180,7 +180,7 @@ function showHelp() {
   modal('Skróty klawiszowe i obsługa myszy', body, [h('button', { class: 'btn pri', onclick: closeModal }, 'OK')], { w: 'min(980px,96vw)' });
 }
 /* ---------- wyszukiwanie ---------- */
-function openSearch() { if (S.view !== 'grid') showView('grid'); if (!curTabKey().startsWith('p:')) openTab('p:' + S.cur); const s = $('#search'); s.classList.add('on'); const i = $('#searchInp'); i.focus(); i.select(); }
+function openSearch() { if (S.view !== 'grid') showView('grid'); if (!curTabKey().startsWith('p:')) openTab('p:' + S.cur); const s = $('#search'); s.classList.add('on'); try { const gw = $('#gridwrap'); if (gw && gw.offsetParent === s.offsetParent) s.style.top = (gw.offsetTop + 6) + 'px'; } catch (e) { } const i = $('#searchInp'); i.focus(); i.select(); }
 function closeSearch() { $('#search').classList.remove('on'); $('#searchInp').value = ''; G.hits = []; applyHits(); gridFocus(); }
 
 /* ---------- globalne skróty ---------- */

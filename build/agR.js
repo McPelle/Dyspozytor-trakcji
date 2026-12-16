@@ -21,7 +21,12 @@ function ymInfo(m) {
 /* rozwijana lista: lata jeden pod drugim, kliknięty rok rozwija swoje 12 miesięcy */
 function ymClose() { YM.open = false; const p = $('#ymPanel'); if (p) p.remove(); document.removeEventListener('mousedown', ymOut, true); document.removeEventListener('keydown', ymKey, true); }
 function ymOut(e) { const p = $('#ymPanel'); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('#monSel'))) ymClose(); }
-function ymKey(e) { if (YM.open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ymClose(); } }
+function ymKey(e) { if (!YM.open) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ymClose(); const b = $('#monSel .ymmb'); if (b) b.focus(); return; }
+  const a = document.activeElement, p = $('#ymPanel'); if (!p || !p.contains(a)) return; /* strzałki: poruszanie po miesiącach i latach, Enter wybiera */
+  const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key]; if (!d) return;
+  const L = [...p.querySelectorAll('.ymy, .ymm:not([disabled])')]; let i = L.indexOf(a); if (i < 0) return;
+  if (a.classList.contains('ymm') && Math.abs(d) === 3) { const g = [...a.parentElement.querySelectorAll('.ymm:not([disabled])')], j = g.indexOf(a) + d; if (j >= 0 && j < g.length) { e.preventDefault(); e.stopPropagation(); g[j].focus(); return; } }
+  i = Math.max(0, Math.min(L.length - 1, i + Math.sign(d))); e.preventDefault(); e.stopPropagation(); L[i].focus(); L[i].scrollIntoView({ block: 'nearest' }); }
 function ymPanel() {
   const old = $('#ymPanel'), keepScroll = old ? old.querySelector('.ymyl').scrollTop : 0; if (old) old.remove();
   const anchor = $('#monSel'); if (!anchor) return;
@@ -50,6 +55,7 @@ function ymPanel() {
     h('div', { class: 'ymhd' }, h('span', { class: 'ymt' }, 'Kliknij rok, potem miesiąc'), h('button', { class: 'ymx', title: 'Zamknij (Esc)', onclick: ymClose }, '✕')), list);
   const r = anchor.getBoundingClientRect(); p.style.top = Math.round(r.bottom + 6) + 'px'; p.style.left = Math.max(8, Math.min(Math.round(r.left), innerWidth - 490)) + 'px';
   document.body.append(p); list.scrollTop = keepScroll;
+  setTimeout(() => { const f = p.querySelector('.ymm.on') || p.querySelector('.ymgrid .ymm:not([disabled])') || p.querySelector('.ymy.on') || p.querySelector('.ymy'); if (f && p.isConnected) f.focus({ preventScroll: true }); }, 0);
   const on = list.querySelector('.ymy.on'); if (on) { const g = on.nextElementSibling; const top = on.offsetTop - list.offsetTop, bot = (g && g.classList.contains('ymgrid') ? g.offsetTop + g.offsetHeight : on.offsetTop + on.offsetHeight) - list.offsetTop;
     if (top < list.scrollTop) list.scrollTop = top - 4; else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = Math.min(top - 4, bot - list.clientHeight + 4); }
 }
@@ -117,6 +123,8 @@ try {
 .ympanel .ymy.on .ymarrow{color:#fff}
 .ympanel .ymy.now:not(.on){border-color:#3ddc84;border-width:2px}
 .ympanel .ymnext{font-size:15px;background:#fff;border-style:dashed;color:#666;justify-content:center}
+.ympanel button:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}
+.top .monsel .mbtn.ymyb,.top .monsel .mbtn.ymmb{font-size:14px;min-height:32px;padding:5px 14px}
 .ympanel .ymgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 4px 22px}
 .ympanel .ymm{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid #8bc79a;background:#eef8f0;border-radius:10px;padding:8px 10px;cursor:pointer;color:#222;min-height:54px}
 .ympanel .ymm b{font:800 15px "Segoe UI",Arial;letter-spacing:.2px}
