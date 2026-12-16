@@ -14,6 +14,7 @@ const L = require('./lib'); const ok = L.report('t7_misc'); const fs = require('
   for (const [t, k] of Object.entries(keys)) { if (!k) continue;
     await I.pg.evaluate(k => openTab(k), k); await L.sleep(500); let c = await L.findCell(I.pg, 6);
     if (t === 'k') c = await I.pg.evaluate(() => { const sh = XA.sh(); const ci = sh.cols.findIndex(x => /^d:/.test(x.k) && x.k.slice(2) > todayIso()); for (let r = 6; r < sh.rows.length; r++) if (sh.canEdit(sh.rows[r], sh.cols[ci])) return [r, ci]; return [6, ci]; });
+    if (t === 'f') c = await I.pg.evaluate(c => { const sh = XA.sh(); const ci = sh.cols.findIndex(x => x.k === 'uw'); return ci >= 0 ? [c[0], ci] : c; }, c); /* PALIWO: kolumna tekstowa (godzina i litry są sprawdzane) */
     await I.pg.evaluate(([r, c]) => { XA.select(r, c); gridFocus(); }, c);
     const tok = 'NIEZ' + (++n); await I.pg.keyboard.type(tok); await L.sleep(150); const A = await L.state(I.pg);
     const e = await restart(); const B = await L.state(I.pg);

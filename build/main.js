@@ -430,7 +430,7 @@ function simpleHelp() {
   dl.append(h('button', { class: 'btn', style: 'margin-right:8px', onclick: () => { ov.remove(); tutOpen(); } }, '📖 Pełny samouczek krok po kroku'));
   const cl = h('button', { class: 'btn pri', onclick: () => ov.remove() }, 'Zamknij');
   dl.append(cl); ov.append(dl); document.body.append(ov);
-  ov.addEventListener('keydown', e => { if (e.key === 'Escape') ov.remove(); }); cl.focus();
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape') ov.remove(); }); { const f1 = dl.querySelector('summary'); (f1 || cl).focus({ preventScroll: true }); dl.scrollTop = 0; } /* otwiera się od góry – tytuł i pierwsze pytania widać */
 }
 
 
@@ -727,7 +727,7 @@ const TUT = [
   { g: 'Nowości', t: 'Wagony rowerowe 120A w PK+PH', ic: '🚲', kw: 'wagon rowerowy rowery 120a pm przegląd 5 dni b kreska 115b dane wagonów miejsca wieszaki kable fotele',
     s: ['W zakładce <b>PK+PH</b>, pod autobusami SA, jest pasek <b>WAGONY ROWEROWE 120A</b>. Kliknij <b>▸</b> – rozwiną się wagony (005, 045, 115, 136, 244, 367, 372, 385). <b>▾</b> zwija. Program pamięta, czy pasek jest zwinięty.', 'Przegląd wagonu to <b>PM co 5 dni</b>. Wpisz <b>PM</b> w dniu wykonania – program sam pokaże następny PM (za 5 dni). P2 wpisuj jak zwykle.', 'W <b>Pracy</b> wagon wpisuj między autobusami: <b>18+115b+19</b> albo <b>18+115-+19</b>. Kilometry liczą się dla obu autobusów i dla wagonu.', 'Przycisk <b>📋 Dane wagonów</b> na pasku pokazuje: kable, miejsca siedzące, wieszaki na rowery i fotele. To samo jest w karcie wagonu.'] },
   { g: 'Nowości', t: 'Nowa zakładka: PARAMETRY EZT (zmiana parametrów na EZT)', ic: '🚆', kw: 'parametry ezt zmiana pojazd pierwotny po zmianie przyczyna dyspozytor prdt prd en57 en90 31webb 36wehb',
-    s: ['W każdym miesiącu, obok <b>PARAMETRY TABORU</b>, jest zakładka <b>PARAMETRY EZT</b>.', 'To ta sama tabela co w Excelu „Zmiana parametrów na EZT”: data, nr pociągu, pojazd pierwotny, pojazd po zmianie, przyczyna i nazwiska dyspozytorów.', 'Wpisujesz jak w Excelu. Wpis w ostatnim wierszu (＋) dodaje nowy wiersz, <b>Ctrl+Del</b> usuwa, <b>Ctrl+Z</b> cofa.', '<b>🖨 Drukuj A4</b> – jedna kartka pionowo. <b>⬇ Pobierz PDF / Excel</b> – plik na komputer.'] },
+    s: ['W każdym miesiącu, obok <b>PARAMETRY TABORU</b>, jest zakładka <b>ZMIANY PARAMETRÓW EZT</b>.', 'To ta sama tabela co w Excelu „Zmiana parametrów na EZT”: data, nr pociągu, pojazd pierwotny, pojazd po zmianie, przyczyna i nazwiska dyspozytorów.', 'Wpisujesz jak w Excelu. Wpis w ostatnim wierszu (＋) dodaje nowy wiersz, <b>Ctrl+Del</b> usuwa, <b>Ctrl+Z</b> cofa.', '<b>🖨 Drukuj A4</b> – jedna kartka pionowo. <b>⬇ Pobierz PDF / Excel</b> – plik na komputer.'] },
   { g: 'Nowości', t: 'Nowa zakładka: PRZEKROCZENIE GODZIN (druk poziomo)', ic: '⏱', kw: 'przekroczenie godzin czas pracy maszynista polecenie podpis stacja poziomo',
     s: ['W każdym miesiącu jest zakładka <b>PRZEKROCZENIE GODZIN</b> – taka sama tabela jak w Excelu.', 'Kolumny: data, godzina, nr polecenia, imię i nazwisko maszynisty, numer pociągu, czas przekroczenia, nazwa stacji, przyczyna, podpis.', 'Nazwiska wpisujesz sam – program ich nie podpowiada.', '<b>🖨 Drukuj A4 poziomo</b> drukuje kartkę <b>poziomo</b>. PDF i Excel też są poziomo.'] },
   { g: 'Nowości', t: 'Nowa zakładka: TAŚMY PRĘDKOŚCIOMIERZY (4 albo 6 na kartce)', ic: '🎞', kw: 'taśmy taśma prędkościomierz prędkościomierza owijanie karta pracy archiwum formularz 4 6 na kartce',

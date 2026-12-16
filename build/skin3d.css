@@ -471,3 +471,6 @@ td.sydf{box-shadow:none!important}
 .toast{font-size:14px!important;line-height:1.35}
 #print table tr.dyspchg td{border-top:2.5px solid #000!important}
 #print table tr.first td{border-top-width:1.5px}
+/* Łatka 10.1: większe pola do klikania (starsze osoby) + telefon: całe górne menu dostępne (przewijane palcem w bok) */
+.zoomsl button{min-width:30px;min-height:28px;font-size:16px}
+

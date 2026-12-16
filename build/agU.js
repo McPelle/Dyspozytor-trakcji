@@ -193,7 +193,7 @@
   add(GA, { t: 'Zakładki stałe w każdym miesiącu', ic: '📑', kw: 'zakładki oznaczenia sa parametry taboru ezt przekroczenie godzin taśmy prędkościomierzy stałe',
     s: ['Oprócz Prac, PALIWA, PK+PH i SYTUACJI każdy miesiąc ma zakładki stałe:',
       '<b>OZNACZENIA SA</b> – numery z tablicy pojazdów spalinowych.',
-      '<b>PARAMETRY TABORU</b> i <b>PARAMETRY EZT</b> – miejsca, masy, długości, prędkości.',
+      '<b>PARAMETRY TABORU</b> i <b>ZMIANY PARAMETRÓW EZT</b> – miejsca, masy, długości, prędkości.',
       '<b>PRZEKROCZENIE GODZIN</b> (druk poziomo) i <b>TAŚMY PRĘDKOŚCIOMIERZY</b> (4 albo 6 na kartce).',
       'Wpisujesz w nich tak samo jak w Excelu.'] });
   add(GA, { t: 'Przełączanie, przesuwanie i odkrywanie zakładek', ic: '↔', kw: 'zakładka przełącz następna poprzednia przesuń kolejność ukryj odkryj kolor nazwa',
@@ -352,13 +352,17 @@
       'Zamiast drukarki możesz wybrać <b>Zapisz jako PDF</b> i wysłać plik.'] });
 
   /* ---------- SŁOWNICZEK ---------- */
-  add(GZ, { t: 'Słowniczek – skróty i nazwy w programie', ic: '🔤', kw: 'słowniczek skróty znaczenie co znaczy obieg służba pk p1 p2 ph roj pwj man gp cis d c nb adblue ezt sa',
+  add(GZ, { t: 'Słowniczek – skróty i nazwy w programie', ic: '🔤', kw: 'słowniczek skróty znaczenie co znaczy obieg służba pk p1 p2 ph roj rom pwj pwm man gp cis d c nb adblue ezt sa pk+pm puc4 byd x',
     s: ['<b>ADBLUE</b> – uzupełnienie płynu AdBlue w pojeździe spalinowym.',
       '<b>CH</b> – Chojnice (pojazd przebywa w Chojnicach).',
       '<b>D</b> – kursuje w dni robocze pn–pt. <b>C</b> – w soboty, niedziele i święta.',
       '<b>EZT</b> – elektryczny zespół trakcyjny. <b>SA</b> – szynobus / autobus szynowy.',
       '<b>GP</b> – Gdynia Postojowa. <b>CIS</b> – Gdynia Cisowa.',
-      '<b>MAN</b> – jazda manewrowa. <b>PWJ</b> – przejazd bez pasażerów (np. zjazd na GP / Cisową). <b>ROJ</b> – pociąg pasażerski.',
+      '<b>MAN</b> – jazda manewrowa. <b>PWJ</b> – przejazd bez pasażerów zespołem elektrycznym (EZT), np. zjazd na GP / Cisową. <b>PWM</b> – to samo szynobusem (SA).',
+      '<b>ROJ</b> – pociąg pasażerski prowadzony zespołem elektrycznym (EZT). <b>ROM</b> – pociąg pasażerski szynobusem (SA).',
+      '<b>PK+PH</b> – zakładka przeglądów i lokalizacji pojazdów. <b>PK+PM</b> – to coś innego: dopisek w Pracy „przegląd kontrolny + mycie”.',
+      '<b>PUC4</b> – mycie okresowe (kolumna „Mycie PUC4” w Sytuacji).',
+      '<b>BYD, TOR…</b> – skróty innych miejscowości (Bydgoszcz, Toruń…) w kalendarzu PK+PH. <b>X</b> – pojazd wyłączony.',
       '<b>NB</b> – nieobsadzony / do decyzji. <b>ŁĄCZ.</b> – łączenie składów.',
       '<b>Obieg</b> – kolejne kursy jednego składu. <b>Służba</b> – praca jednego maszynisty.',
       '<b>PK+PM</b> – przegląd kontrolny + mycie. <b>P1, P2</b> – przeglądy okresowe. <b>PH</b> – próba hamulca.',
@@ -446,9 +450,12 @@ function aguSearch(q) {
 const AGU_PHR = [
   [/\b(naprawe do|na naprawe|jedzie na napraw|toczeni|emilian|bydgoszcz|torun)/, ['Pojazd jedzie na naprawę (Bydgoszcz, Toruń, Emilianowo…) – Sytuacja i PK+PH same się zgadzają']],
   [/\b(z innego zakladu|przyszedl|przyszla|nowa jednostk|nowy pojazd)/, ['Nowy pojazd z innego zakładu (np. EN57-1990) – dodaj raz, jest wszędzie', 'Tabor: dodać nowy pojazd']],
+  [/\b(zawies|nie reaguj)/, ['Program się zawiesił, nie reaguje albo okno się nie zamyka']],
+  [/\bnock/, ['Nocki – zasady, których pilnuje program', 'Nocki: pewniejsze pytanie o drugą nockę']],
   [/\b(nie dziala|nie dzia|zawies|nie wiem|pomoc|ratunk|co robic|zepsul)/, ['Coś poszło nie tak – co robić?']],
   [/\b(ctrl z|wstecz|cofn|pomyl)/, ['Cofnąć pomyłkę']],
-  [/\b(zaloguj|logow|wyloguj|login|haslo)/, ['Czy trzeba się logować? – Nie', 'Bezpieczeństwo – link, hasła i dane z pracy']],
+  [/\bhasl/, ['Bezpieczeństwo – link, hasła i dane z pracy', 'Czy trzeba się logować? – Nie']],
+  [/\b(zaloguj|logow|wyloguj|login)/, ['Czy trzeba się logować? – Nie', 'Bezpieczeństwo – link, hasła i dane z pracy']],
   [/\b(naczelnik|link dla|podglad dla)/, ['Praca na żywo – udostępnij innym / link podglądu', 'Podgląd na żywo – co widzi osoba z linkiem podglądu']],
   [/\bmaszynist/, ['Maszynista i numer służby']],
   [/\b(zmien\w* miesiac|inny miesiac|wybor miesiac|zmien\w* rok|inny rok)/, ['Wybór roku i miesiąca', 'Wybór miesiąca']],
@@ -462,7 +469,6 @@ aguSearch = function (q) {
   const n = AGU.N(q); let r = [];
   try { r = aguSearch0(q); } catch (e) { r = []; }
   const top = []; for (const [re, titles] of AGU_PHR) if (re.test(n)) for (const t of titles) { const i = TUT.findIndex(x => x.t === t); if (i >= 0 && !top.includes(i)) top.push(i); }
-  if (!r.length && !top.length && n) { const i = TUT.findIndex(x => x.t === 'Coś poszło nie tak – co robić?'); if (i >= 0) top.push(i); }
   return [...top, ...r.filter(i => !top.includes(i))];
 };
 if (typeof tutOpen === 'function') tutOpen = (o => function () {
@@ -492,6 +498,14 @@ if (typeof tutOpen === 'function') tutOpen = (o => function () {
 try {
   const i = TUT.findIndex(t => t.g === 'Nowości');
   TUT.splice(i < 0 ? TUT.length : i, 0,
+    { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
+      s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
+        'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Drobne ułatwienia (Łatka 10.1)', ic: '✨', kw: 'zmiany parametrów ezt nazwa zakładki pomoc słowniczek przyciski powiększenie',
+      s: ['Zakładka <b>PARAMETRY EZT</b> nazywa się teraz <b>ZMIANY PARAMETRÓW EZT</b> – żeby nie myliła się z PARAMETRY TABORU. Dane bez zmian.',
+        '<b>❓ Pomoc</b> otwiera się od góry – od razu widać pierwsze pytania.',
+        'Przyciski powiększenia (− / +) na dole są większe.',
+        '<b>Słowniczek</b> ma nowe hasła: PWM, ROM, PK+PM (to nie PK+PH!), PUC4, skróty miejscowości (BYD, TOR), X.'] },
     { g: 'Nowości', t: 'Pojazd jedzie na naprawę (Bydgoszcz, Toruń, Emilianowo…) – Sytuacja i PK+PH same się zgadzają', ic: '📍', kw: 'naprawa bydgoszcz emilianowo toruń toczenie zestawów lokalizacja położenie wyjazd inna miejscowość pk+ph sytuacja ezt hybryda autobus wraca',
       s: ['Dotyczy <b>każdego pojazdu</b>: EZT, hybrydy i autobusu szynowego. Pojazd na naprawie <b>nie znika</b> z Sytuacji – zostaje, tylko zmienia się jego położenie.',
         '<b>Sposób 1 – w PK+PH:</b> kliknij kolumnę <b>Lokalizacja</b> przy pojeździe → <b>Inna…</b> → wpisz miejscowość (np. Bydgoszcz) → wybierz dni <b>od</b> i <b>do</b> → <b>Zapisz</b>.',
@@ -551,7 +565,7 @@ try {
         'Nic nie musisz robić – wystarczy wpisywać swoje nazwisko w kolumnie <b>DYSPOZYTOR</b>. Puste pole nie przerywa ciągu.',
         'Kreska jest też na wydruku i w pliku Excel.'],
       show: { view: 'grid', tab: 'f', sel: '#sheethost' } },
-    { g: 'Nowości', t: 'Bezpieczniejsze usuwanie i czyszczenie w Pracy', ic: '🛡️', kw: 'usuwanie wiersza kolumny pytanie potwierdzenie ctrl minus delete czyszczenie przypadkiem skasowane',
+    { g: 'Nowości', t: 'Bezpieczniejsze usuwanie i czyszczenie w Pracy', show: { view: 'grid', tab: 'p', sel: '#gridwrap' }, ic: '🛡️', kw: 'usuwanie wiersza kolumny pytanie potwierdzenie ctrl minus delete czyszczenie przypadkiem skasowane',
       s: ['Program <b>zawsze pyta</b>, zanim usunie wiersz z obiegu (Ctrl + minus albo menu prawego przycisku) – także gdy to tylko jeden wiersz.',
         'Tak samo pyta przed usunięciem <b>kolumny z dniem</b>.',
         'Gdy zaznaczysz bardzo dużo wypełnionych komórek (ponad 200) i naciśniesz <b>Delete</b>, program zapyta, czy na pewno wyczyścić.',
@@ -570,7 +584,7 @@ try {
       s: ['Pytanie o drugą nockę <b>czeka na Twoją odpowiedź</b> tak długo, jak trzeba (wcześniej znikało po 30 sekundach).',
         'Zasada nocek działa też przy wpisie przez <b>Ctrl + Enter</b> (wpis do wielu komórek naraz).',
         'Przeciąganie maszynisty uchwytem w dół nie przepisuje go już do <b>drugiej części nocki</b> tej samej służby – program to wyjaśni na dole ekranu.'] },
-    { g: 'Nowości', t: 'Szybsze i pewniejsze wpisywanie w Pracy', ic: '⚡', kw: 'szybkość wpisywanie przycisk kliknięcie w trakcie wpisu zgubiony wpis km liczba suma',
+    { g: 'Nowości', t: 'Szybsze i pewniejsze wpisywanie w Pracy', show: { view: 'grid', tab: 'p', sel: '#gridwrap' }, ic: '⚡', kw: 'szybkość wpisywanie przycisk kliknięcie w trakcie wpisu zgubiony wpis km liczba suma',
       s: ['Wpis w komórce zapisuje się szybciej, także w pełnym miesiącu.',
         'Gdy w trakcie pisania klikniesz przycisk na górze (np. inną zakładkę), program <b>najpierw zapisze</b> to, co wpisałeś – nic nie ginie.',
         'W kolumnie <b>km</b> przy poprawianiu widać pełną liczbę (np. 123,5). Jeśli wpiszesz tam coś, co nie jest liczbą, program ostrzeże i nic nie zapisze (wcześniej po cichu wpisywał 0).',
