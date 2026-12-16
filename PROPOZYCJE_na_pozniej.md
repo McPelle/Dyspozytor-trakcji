@@ -56,9 +56,9 @@
   - tryb pełny: `full_1366.png`
   - skróty: `k_f1.png`, `k_ctrlg.png`
 
-# Drobne poprawki z audytu – zostały 2 (Łatka 10.4: zrobione telefon ☰ Menu/zegar, telefon wiersze Sytuacji, jedna stacja – kilka nazw)
-1. Import z Excela: zachowanie formatowania z pliku (B19).
-2. Import PALIWA z pliku (B23).
+# Drobne poprawki z audytu – został 1 (Łatka 10.4: zrobione telefon ☰ Menu/zegar, telefon wiersze Sytuacji, jedna stacja – kilka nazw)
+1. Import PALIWA z pliku (B23).
+(Import z Excela z formatowaniem – SKREŚLONY 16.12 decyzją użytkownika: kolory zawsze wg programu, z pliku tylko dane.)
 
 # DUŻE ZADANIE (jutro, po pliku od mistrzów) – przebudowa PK+PH: „Licznik od przeglądu” (wersja B – w środku programu)
 Dla wszystkich EZT, hybryd i autobusów „tylko km” (SA133-029…031, SA136-013…019) + każdy przyszły pojazd. PK i P2 (oraz PH).
