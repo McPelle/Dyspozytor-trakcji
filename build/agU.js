@@ -1,0 +1,422 @@
+/* agU: SAMOUCZEK OD A DO Z
+   1) Wyszukiwarka rozumie zwykłe pytanie („jak wydrukować sytuację”, „nie wiem jak dodać pojazd”):
+      pomija słowa typu „jak, gdzie, chcę, nie wiem”, rozumie odmianę (drukować / wydruk / drukuj), literówki,
+      pisanie bez polskich liter i słowa bliskoznaczne (lokomotywa / jednostka / skład → pojazd).
+      Od razu otwiera NAJLEPSZĄ odpowiedź krok po kroku (z „👉 Pokaż mi w programie”), niżej inne pasujące rozdziały.
+   2) Rozdziały uzupełnione o wszystko, co jest w programie – prostym językiem, krok po kroku, wg ekranów.
+   Jeden mechanizm: dopisuje rozdziały do TUT (te same grupy), nic nie usuwa. */
+(function () {
+  if (typeof TUT === 'undefined') return;
+  const NOW = 'Nowości';
+  const add = (g, e) => {
+    if (TUT.some(t => t.t === e.t)) return;
+    let at = -1; TUT.forEach((t, i) => { if (t.g === g) at = i; });
+    if (at < 0) { at = TUT.findIndex(t => t.g === NOW); at = at < 0 ? TUT.length : at; TUT.splice(at, 0, { g, ...e }); }
+    else TUT.splice(at + 1, 0, { g, ...e });
+  };
+  const fix = (title, patch) => { const c = TUT.find(t => t.t === title); if (c) Object.assign(c, patch); };
+  const G0 = 'Na początek', GP = 'Praca – codzienne wpisy', GS = 'Szukanie i sprawdzanie', GY = 'Sytuacja taborowa i liczniki', GA = 'Arkusze',
+    GF = 'Paliwo i przeglądy', GW = 'Wygląd i wygoda', GE = 'Excel, kopie, udostępnianie', GO = 'Pozostałe ekrany', GN = 'Gdy coś pójdzie nie tak',
+    GK = 'Klawiatura i mysz', GZ = 'Słowniczek od A do Z';
+
+  /* ---------- aktualizacja rozdziałów, które opisywały stary wygląd ---------- */
+  fix('Zapisać pracę do Excela', { show: { view: 'grid', tab: 'p', sel: '#gridTools button[onclick^="x2TbExport"], #gridTools button[onclick^="exportExcel"]' } });
+  fix('Nowy rozkład jazdy z pliku Excel – jak wczytać i jak cofnąć', { show: { view: 'rozklad', sel: '.gdrop' } });
+  fix('Mapa – nazwy stacji i przystanków', { show: { view: 'mapa', sel: '#mapa, #view-mapa, canvas, body' } });
+  fix('Wybór miesiąca', {
+    t: 'Wybór roku i miesiąca', kw: 'miesiąc rok styczeń luty marzec kwiecień maj czerwiec lipiec sierpień wrzesień październik listopad grudzień zmiana miesiąca kalendarz przejść',
+    s: ['Na górnym czerwonym pasku są dwa przyciski: <b>rok</b> (np. <b>2026 ▾</b>) i <b>miesiąc</b> (np. <b>GRUDZIEŃ ▾</b>).',
+      'Kliknij którykolwiek – rozwinie się lista lat.',
+      'Kliknij rok (np. <b>2027</b>) – pod nim pokaże się jego 12 miesięcy.',
+      'Kliknij miesiąc z napisem <b>✓ otwórz</b> – na dole pojawią się zakładki tego miesiąca.',
+      'Miesiąc z napisem <b>＋ utwórz</b> jeszcze nie istnieje – program zapyta i założy go. Wcześniejsze miesiące zostają bez zmian.'],
+    tip: 'Rok 2026 ma tylko Grudzień – od niego zaczyna się program. Esc zamyka listę.',
+    show: { view: 'grid', sel: '#monSel' } });
+
+  /* ---------- NA POCZĄTEK ---------- */
+  add(G0, { t: 'Jak szukać pomocy w samouczku – wpisz pytanie własnymi słowami', ic: '🙋', kw: 'pomoc samouczek szukaj pytanie nie wiem jak zrobić instrukcja',
+    s: ['Kliknij u góry <b>📖 Samouczek</b>.',
+      'W polu <b>„Czego szukasz?”</b> wpisz zwykłymi słowami, czego potrzebujesz, np. <b>jak wydrukować sytuację</b>, <b>dodać nowy pojazd</b>, <b>cofnąć pomyłkę</b>.',
+      'Program sam otworzy <b>najlepszą odpowiedź</b> – kroki po kolei. Niżej na liście są inne pasujące rozdziały.',
+      'Kliknij <b>👉 Pokaż mi w programie</b> – program pokaże miejsce na ekranie (czerwona ramka).',
+      'Możesz pisać bez polskich liter i z literówkami – program i tak zrozumie.'],
+    tip: 'Przyciski <b>◀ Poprzedni</b> i <b>Następny ▶</b> prowadzą po kolei przez cały samouczek.', show: { view: 'grid', sel: 'body', text: 'Samouczek' } });
+  add(G0, { t: 'Górny czerwony pasek – co oznaczają napisy', ic: '🟥', kw: 'pasek górny napisy zegar wersja dzwonek zielony na żywo podgląd logo',
+    s: ['Po lewej: nazwa programu, a obok przyciski <b>roku</b> i <b>miesiąca</b>.',
+      '<b>Zielony napis</b> („● NA ŻYWO” albo „● PODGLĄD”) – praca na żywo działa, zmiany idą do innych.',
+      '<b>🔔 Dzwonek</b> (w podglądzie) – lista zmian od dyspozytora.',
+      '<b>✓ wersja …</b> – data i godzina wersji programu.',
+      'Po prawej <b>zegar</b> – czas polski.'],
+    show: { view: 'grid', sel: '.top' } });
+  add(G0, { t: 'Nowa wersja programu – „✓ wersja” i Ctrl+F5', ic: '🔄', kw: 'nowa wersja aktualizacja odświeżyć ctrl+f5 f5 łatka update',
+    s: ['Po wydaniu nowej wersji program pobiera ją sam, zwykle w ciągu ~10 minut.',
+      'Żeby mieć ją od razu: naciśnij <b>Ctrl+F5</b> (albo zamknij i otwórz program).',
+      'Sprawdź napis <b>✓ wersja …</b> na górze – data i godzina muszą być nowe.',
+      'Twoje dane zostają – aktualizacja niczego nie kasuje.'] });
+  add(G0, { t: 'Pomoc ❓ i szukanie poleceń (Ctrl+K)', ic: '❓', kw: 'pomoc help f1 skróty polecenia paleta ctrl+k szukaj poleceń',
+    s: ['<b>❓ Pomoc</b> (u góry po prawej) – najczęstsze pytania „jak to zrobić?”.',
+      '<b>F1</b> – lista wszystkich skrótów klawiszowych i obsługi myszy.',
+      '<b>Ctrl+K</b> – okienko „szukaj poleceń”: wpisz np. <b>drukuj</b> albo <b>paliwo</b> i naciśnij Enter – polecenie wykona się od razu.'],
+    show: { view: 'grid', sel: 'body', text: 'Pomoc' } });
+  add(G0, { t: 'Tryb prosty i tryb pełny – mniej albo więcej przycisków', ic: '🎚', kw: 'tryb prosty pełny przyciski więcej menu ukryte',
+    s: ['W <b>trybie prostym</b> (domyślnie) na ekranie są tylko najważniejsze przyciski.',
+      'Pozostałe polecenia są w menu <b>⋯ Więcej</b>.',
+      'Chcesz wszystkie przyciski na wierzchu? <b>⋯ Więcej → Tryb pełny</b>. Powrót tak samo: <b>Tryb prosty</b>.'],
+    show: { view: 'grid', sel: 'body', text: 'Więcej' } });
+
+  add(G0, { t: 'Dzień pracy dyspozytora – krok po kroku', ic: '☀', kw: 'dzień pracy plan kolejność od czego zacząć codziennie rano zmiana dyżur krok po kroku',
+    s: ['Otwórz program (ikonka na pulpicie albo link). Sprawdź u góry <b>rok i miesiąc</b>.',
+      'Zakładka <b>Praca (D)</b> albo <b>(C)</b> – wpisz pojazdy na dziś i jutro. Szare podpowiedzi przyjmiesz Enterem.',
+      'Wpisz <b>maszynistów</b> przy służbach – program zapyta przy nockach.',
+      'Kliknij <b>Kontrola</b> (F8) – popraw czerwone i pomarańczowe pola.',
+      'Kliknij <b>✔ Jutro</b> (F9) – czy tabor i drużyny są gotowe na jutro.',
+      'Zakładka <b>SYTUACJA TABOROWA</b> → <b>＋ Nowy dzień</b> → <b>⤵ Wpisz szare podpowiedzi</b> → <b>🖨 Drukuj A4</b>.',
+      'PALIWO i PK+PH uzupełniaj na bieżąco. Zapisywać nie trzeba – program robi to sam.'] });
+  add(G0, { t: 'Okna z pytaniem – TAK / NIE, OK / Anuluj', ic: '💬', kw: 'okno pytanie tak nie ok anuluj potwierdź komunikat dialog enter esc',
+    s: ['Czasem program zadaje pytanie w okienku na środku ekranu.',
+      'Przeczytaj pytanie i kliknij odpowiedź: <b>TAK</b> / <b>NIE</b> albo <b>OK</b> / <b>Anuluj</b>.',
+      '<b>Enter</b> wybiera wyróżniony (kolorowy) przycisk. <b>Esc</b> = rezygnacja – nic się nie zmieni.',
+      'Pomyłka? Każdą odpowiedź cofniesz <b>Ctrl+Z</b>.'] });
+  add(G0, { t: 'Dolny pasek – „Zapisano”, suma i powiększenie', ic: '▁', kw: 'pasek dolny stan zapisano suma powiększenie suwak procent zoom',
+    s: ['Na samym dole widać, co jest zaznaczone (pociąg, relacja, godziny).',
+      'Napis <b>„Zapisano …”</b> – dane są zapisane. Kliknij go – lista kopii zapasowych.',
+      'Po zaznaczeniu kilku komórek – <b>suma</b> liczb i km.',
+      'Po prawej <b>suwak</b> i <b>−</b> / <b>+</b> – powiększenie tabeli (np. 100%).'],
+    show: { view: 'grid', sel: '#saveInd' } });
+
+  /* ---------- KLAWIATURA I MYSZ ---------- */
+  add(GK, { t: 'Mysz – podstawy (klik, dwuklik, prawy przycisk, przeciąganie)', ic: '🖱', kw: 'mysz klik kliknięcie dwuklik prawy przycisk przeciągnij kółko zaznacz',
+    s: ['<b>Klik</b> – wybierasz komórkę.',
+      '<b>Dwuklik</b> – wchodzisz do komórki i poprawiasz tekst.',
+      '<b>Przeciągnij</b> z wciśniętym przyciskiem – zaznaczasz kilka komórek.',
+      '<b>Prawy przycisk</b> – menu: kopiuj, wklej, wstaw, usuń, kolory, notatka…',
+      '<b>Kółko myszy</b> – przewijanie. <b>Ctrl + kółko</b> – powiększenie tabeli.'] });
+  add(GK, { t: 'Klawiatura – podstawy (Enter, Esc, strzałki, Delete)', ic: '⌨', kw: 'klawiatura enter esc escape strzałki delete backspace tab f2 klawisze',
+    s: ['<b>Strzałki</b> – przejście o jedną komórkę.',
+      'Zacznij pisać – wpis trafia do zaznaczonej komórki. <b>Enter</b> zatwierdza i schodzi w dół.',
+      '<b>F2</b> – poprawianie wpisu bez kasowania. <b>Esc</b> – rezygnacja z wpisu albo zamknięcie okna.',
+      '<b>Delete</b> – czyści zaznaczone komórki. <b>Tab</b> – następna kolumna.',
+      '<b>Ctrl+Z</b> – cofnij, <b>Ctrl+Y</b> – ponów.'] });
+  add(GK, { t: 'Najważniejsze skróty – ściągawka', ic: '📋', kw: 'skróty klawiszowe ściągawka ctrl lista klawisze',
+    s: ['<b>Ctrl+Z / Ctrl+Y</b> – cofnij / ponów. <b>Ctrl+C / Ctrl+X / Ctrl+V</b> – kopiuj / wytnij / wklej.',
+      '<b>Ctrl+F</b> – szukaj. <b>Ctrl+G</b> – przejdź do pociągu. <b>Ctrl+H</b> – znajdź i zamień.',
+      '<b>Ctrl+S</b> – zapisz do Excela. <b>Ctrl+P</b> – drukuj.',
+      '<b>Ctrl+Enter</b> – wypełnij cały obieg. <b>Ctrl+D / Ctrl+R</b> – wypełnij w dół / w prawo. <b>Ctrl+Shift+D</b> – obsada z dnia poprzedniego.',
+      '<b>F8</b> – Kontrola. <b>F9</b> – Gotowość na jutro. <b>F1</b> – wszystkie skróty.',
+      '<b>Alt+PgUp / Alt+PgDn</b> – poprzednia / następna zakładka.'] });
+  add(GK, { t: 'Zaznaczyć kilka komórek, cały dzień albo cały wiersz', ic: '▦', kw: 'zaznacz zaznaczenie kilka komórek shift ctrl dzień wiersz kolumna wszystko suma',
+    s: ['<b>Shift + strzałki</b> albo przeciągnięcie myszą – zaznacza obszar.',
+      '<b>Ctrl + klik</b> – dodaje kolejne, osobne komórki.',
+      'Klik w <b>nagłówek dnia</b> (np. 16) – zaznacza cały dzień. <b>Shift+Spacja</b> – cały wiersz, <b>Ctrl+Spacja</b> – cała kolumna.',
+      '<b>Ctrl+A</b> – wszystko.',
+      'Na dole ekranu widać <b>sumę</b> zaznaczonych liczb i km – jak w Excelu.'] });
+
+  /* ---------- PRACA ---------- */
+  add(GP, { t: 'Tabela Praca – co jest w kolumnach', ic: '🗂', kw: 'kolumny tabela praca obieg służba maszynista rodzaj numer pociągu kursuje km seria relacja odjazd przyjazd uwagi dni',
+    s: ['<b>OBIEG</b> – numer obiegu (pionowo po lewej). <b>NR SŁUŻBY</b> i <b>MASZYNISTA 1</b> – kto jedzie.',
+      '<b>RODZAJ POC.</b> (ROJ, PWJ, MAN…) i <b>NR POC.</b> – numer pociągu. <b>KURSUJE</b> – D, C…',
+      '<b>KM</b> – długość kursu. <b>SERIA TABORU</b> – jakim taborem.',
+      '<b>RELACJA OD / ODJ.</b> i <b>RELACJA DO / PRZYJ.</b> – skąd, o której, dokąd, o której.',
+      '<b>UWAGI PRZEJŚCIA</b>, a dalej <b>kolumny dni</b> (14, 15, 16…) – tu wpisujesz pojazdy.',
+      'Żółty wiersz <b>„stan na koniec dnia”</b> pod obiegiem – km pojazdu od przeglądu (Σ km od P1).'],
+    show: { view: 'grid', tab: 'p', sel: '#gridwrap' } });
+  add(GP, { t: 'Skład z kilku pojazdów (np. 1450+1250, 63+66)', ic: '🔗', kw: 'skład kilka pojazdów plus łączenie dwa trzy jednostki ezt sa szynobus hybryda numer',
+    s: ['W komórkę dnia wpisz pojazdy połączone znakiem <b>+</b>.',
+      'EZT: np. <b>1450+1250</b>. SA (szynobusy): skróty, np. <b>63+66+67</b>, albo pełne numery.',
+      'Można łączyć każdy z każdym, np. <b>22+1450</b> – najwyżej 3 jednostki.',
+      'Zatwierdź <b>Enter</b>. Sytuacja taborowa sama dostanie pociąg i położenie każdej jednostki.'] });
+  add(GP, { t: 'Kolory i ramki w Pracy – co oznaczają', ic: '🎨', kw: 'kolory ramka czerwona pomarańczowa kreskowane szare znaczenie konflikt ostrzeżenie nie kursuje',
+    s: ['<b>Czerwona ramka</b> – konflikt, np. ten sam pojazd w dwóch miejscach naraz.',
+      '<b>Pomarańczowa ramka</b> – ostrzeżenie, sprawdź wpis.',
+      '<b>Kreskowane pole</b> – pociąg tego dnia nie kursuje.',
+      '<b>Szary numer</b> – podpowiedź programu (jeszcze niewpisana).',
+      'Każda <b>służba</b> i każdy <b>dyspozytor</b> ma swój stały kolor (Ustawienia).',
+      'Listę wszystkich błędów pokazuje przycisk <b>Kontrola</b> (F8).'] });
+  add(GP, { t: 'Szare podpowiedzi – jak je przyjąć', ic: '💭', kw: 'szare podpowiedź propozycja przyjąć zatwierdzić obsada poprzednia praca',
+    s: ['Szary numer w komórce to <b>podpowiedź</b> – np. ten sam pojazd co w poprzedniej Pracy.',
+      'Jedna komórka: kliknij ją i naciśnij <b>Enter</b> – podpowiedź się wpisze.',
+      'Wszystkie naraz: <b>⋯ Więcej → Zatwierdź propozycje</b>.',
+      'Podpowiedź nie pasuje? Po prostu wpisz inny pojazd.'] });
+  add(GP, { t: 'Dopiski w komórce: PALIWO, PK+PM, ADBLUE, NAPRAWA, NB, ŁĄCZ.', ic: '🏷', kw: 'dopisek adnotacja paliwo pk+pm adblue naprawa nb łączenie składów oznaczenie komórka',
+    s: ['Kliknij komórkę z pojazdem w danym dniu.',
+      'Dopisek wstawisz przyciskiem na pasku (⛽ PALIWO, NAPRAWA) albo skrótem: <b>Alt+P</b> paliwo, <b>Alt+K</b> PK+PM, <b>Alt+A</b> AdBlue, <b>Alt+N</b> naprawa, <b>Alt+B</b> NB, <b>Alt+L</b> łączenie.',
+      'Ten sam przycisk / skrót drugi raz – zdejmuje dopisek.',
+      'PK+PM jest też w menu <b>⋯ Więcej → Wpisz PK+PM w komórce</b>.'] });
+  add(GP, { t: 'Nocki – zasady, których pilnuje program', ic: '🌙', kw: 'nocka noc nocna druga trzecia z rzędu maszynista służba 205 odpoczynek przejście służb',
+    s: ['Maszynista wpisany przy służbie pojawia się we <b>wszystkich wierszach tej służby</b>.',
+      'Służba nocna (np. <b>205</b>) ma część <b>u góry</b> (koniec nocki rano) i <b>na dole</b> (początek kolejnej nocki wieczorem). Wpis nie przechodzi sam z góry na dół.',
+      'Program zapyta: <b>„Czy maszynista … robi drugą nockę z rzędu?”</b> – <b>TAK</b> wpisze go też w drugiej części, <b>NIE</b> zostawi tam myślniki („—”).',
+      'Przy <b>trzeciej nocce z rzędu</b> program ostrzeże i zapyta.',
+      'Program pilnuje też, żeby następnego dnia służba nie zaczynała się wcześniej niż dziś (przejście służb do przodu).',
+      'Każdą odpowiedź cofniesz <b>Ctrl+Z</b>.'] });
+  add(GP, { t: 'Kopiuj, wytnij, wklej (Ctrl+C, Ctrl+X, Ctrl+V)', ic: '📋', kw: 'kopiuj wklej wytnij schowek ctrl+c ctrl+v ctrl+x przenieś excel',
+    s: ['Zaznacz komórki i naciśnij <b>Ctrl+C</b> (kopiuj) albo <b>Ctrl+X</b> (wytnij).',
+      'Kliknij miejsce docelowe i naciśnij <b>Ctrl+V</b>.',
+      'Działa między zakładkami, miesiącami i z Excelem – razem z kolorami.',
+      'To samo jest pod prawym przyciskiem myszy.'] });
+  add(GP, { t: 'Wypełnianie: Ctrl+D, Ctrl+R, kwadracik w rogu, F4', ic: '⬇', kw: 'wypełnij wypełnianie ctrl+d ctrl+r uchwyt kwadracik róg f4 powtórz seria w dół w prawo',
+    s: ['<b>Ctrl+D</b> – kopiuje górną komórkę w dół zaznaczenia. <b>Ctrl+R</b> – lewą w prawo.',
+      'Mały <b>kwadracik w prawym dolnym rogu</b> zaznaczenia – złap i przeciągnij, żeby wypełnić. Dwuklik na nim – wypełnia do końca.',
+      '<b>F4</b> – powtarza ostatni wpis w zaznaczonych komórkach.',
+      '<b>Ctrl+Enter</b> – ten sam pojazd na cały obieg.'] });
+  add(GP, { t: 'Edycja rozkładu – poprawić godzinę, relację albo numer pociągu', ic: '✎', kw: 'edycja rozkładu godzina odjazd przyjazd relacja numer pociągu poprawić zmienić kolumny ctrl+e',
+    s: ['Kliknij <b>✎ Edycja rozkładu</b> (albo <b>Ctrl+E</b>).',
+      'Kolumny rozkładu (numer, relacja, godziny, km) można wtedy poprawiać jak zwykłe komórki.',
+      'Kliknij przycisk jeszcze raz – edycja rozkładu się wyłączy.',
+      'Pomyłkę cofniesz <b>Ctrl+Z</b>.'],
+    show: { view: 'grid', tab: 'p', sel: 'body', text: 'Edycja rozkładu' } });
+  add(GP, { t: 'Notatka w komórce (Shift+F2)', ic: '🗒', kw: 'notatka komentarz uwaga komórka shift+f2 dopisać informację',
+    s: ['Kliknij komórkę i naciśnij <b>Shift+F2</b> (albo prawy przycisk → notatka).',
+      'Wpisz tekst i zatwierdź.',
+      'Komórka z notatką ma znaczek w rogu – najedź myszą, żeby przeczytać.'] });
+
+  /* ---------- SZUKANIE ---------- */
+  add(GS, { t: 'Przejść do pociągu, obiegu albo dnia (Ctrl+G)', ic: '🎯', kw: 'przejdź idź do pociągu obiegu dnia ctrl+g skocz',
+    s: ['Naciśnij <b>Ctrl+G</b>.', 'Wpisz numer pociągu, obieg albo dzień.', 'Naciśnij <b>Enter</b> – program przeskoczy we właściwe miejsce.'] });
+  add(GS, { t: 'Znajdź i zamień (Ctrl+H)', ic: '🔁', kw: 'znajdź zamień zamiana ctrl+h podmień wszystkie',
+    s: ['Naciśnij <b>Ctrl+H</b>.', 'W górnym polu wpisz, co szukasz, w dolnym – na co zamienić.', 'Zamień jedno albo wszystkie. Ctrl+Z cofa całość.'] });
+
+  /* ---------- SYTUACJA / LICZNIKI ---------- */
+  add(GY, { t: 'Sytuacja: wpisać szare podpowiedzi (⤵)', ic: '⤵', kw: 'sytuacja szare podpowiedzi wpisz alt+p położenie pociąg automatycznie',
+    s: ['Szare napisy w Sytuacji to podpowiedzi programu (z Pracy: pociąg, położenie).',
+      'Kliknij <b>⤵ Wpisz szare podpowiedzi</b> – wpiszą się do pustych pól.',
+      'Tylko część? Zaznacz pola i naciśnij <b>Alt+P</b>.',
+      'Twoje ręczne wpisy zostają – podpowiedzi ich nie nadpisują.'],
+    show: { view: 'grid', tab: 'y', sel: '#sheethost', text: 'Wpisz szare' } });
+  add(GY, { t: 'Sytuacja: wczytać z pliku Excel (📥)', ic: '📥', kw: 'wczytaj excel plik sytuacja import xlsx',
+    s: ['Otwórz zakładkę SYTUACJA danego dnia.', 'Kliknij <b>📥 Wczytaj z Excela</b> i wybierz plik „Sytuacja taborowa”.',
+      'Program wczyta tylko nasze jednostki i pokaże listę pominiętych.', 'Ctrl+Z cofa wczytanie.'],
+    show: { view: 'grid', tab: 'y', sel: '#sheethost', text: 'Wczytaj z Excela' } });
+  add(GY, { t: 'Liczniki: przepisać km do programu (⇢)', ic: '⇢', kw: 'liczniki km przepisz kilometry licznik pk+ph stan',
+    s: ['Otwórz zakładkę LICZNIKI.', 'Wpisz stany liczników.', 'Kliknij <b>⇢ Przepisz km do programu</b> – km trafią do PK+PH.'] });
+
+  /* ---------- ARKUSZE ---------- */
+  add(GA, { t: 'Zakładki stałe w każdym miesiącu', ic: '📑', kw: 'zakładki oznaczenia sa parametry taboru ezt przekroczenie godzin taśmy prędkościomierzy stałe',
+    s: ['Oprócz Prac, PALIWA, PK+PH i SYTUACJI każdy miesiąc ma zakładki stałe:',
+      '<b>OZNACZENIA SA</b> – numery z tablicy pojazdów spalinowych.',
+      '<b>PARAMETRY TABORU</b> i <b>PARAMETRY EZT</b> – miejsca, masy, długości, prędkości.',
+      '<b>PRZEKROCZENIE GODZIN</b> (druk poziomo) i <b>TAŚMY PRĘDKOŚCIOMIERZY</b> (4 albo 6 na kartce).',
+      'Wpisujesz w nich tak samo jak w Excelu.'] });
+  add(GA, { t: 'Przełączanie, przesuwanie i odkrywanie zakładek', ic: '↔', kw: 'zakładka przełącz następna poprzednia przesuń kolejność ukryj odkryj kolor nazwa',
+    s: ['Kliknij zakładkę na dole – otworzy się. <b>Alt+PgUp / Alt+PgDn</b> – poprzednia / następna.',
+      'Zakładkę można <b>przeciągnąć myszą</b> w inne miejsce.',
+      'Prawy przycisk na zakładce: zmień nazwę, kolor karty, ukryj, <b>Odkryj zakładkę</b>.',
+      'Usuniętą zakładkę przywrócisz <b>Ctrl+Z</b>.'] });
+
+  /* ---------- PALIWO / PRZEGLĄDY ---------- */
+  add(GF, { t: 'PALIWO: nowe tankowanie i usuwanie wiersza', ic: '⛽', kw: 'paliwo tankowanie nowy wiersz usuń wiersz ctrl+del litry',
+    s: ['Otwórz zakładkę <b>PALIWO</b>.', 'Nowe tankowanie wpisz w <b>ostatnim, pustym wierszu</b>.',
+      'Usunięcie wiersza: kliknij go i naciśnij <b>Ctrl+Delete</b> (albo prawy przycisk → Usuń).', 'Ctrl+Z cofa.'],
+    show: { view: 'grid', tab: 'f', sel: '#sheethost' } });
+  add(GF, { t: 'PK+PH: szybkie wpisy (Alt+1, Alt+2, Alt+H, Alt+X)', ic: '🛠', kw: 'pk+ph przegląd p1 p2 ph wpis alt+1 alt+2 alt+h alt+x wyłączony prognoza alt+p',
+    s: ['Otwórz zakładkę <b>PK+PH</b> i kliknij dzień przy pojeździe.',
+      '<b>Alt+1</b> – P1, <b>Alt+2</b> – P2, <b>Alt+H</b> – PH (próba hamulca).',
+      '<b>Alt+X</b> – pojazd wyłączony. <b>Alt+P</b> – przyjmij prognozę przeglądu.',
+      'Kolory i znaczenie wpisów są w LEGENDZIE pod tabelą.'],
+    show: { view: 'grid', tab: 'k', sel: '#sheethost' } });
+
+  /* ---------- WYGLĄD ---------- */
+  add(GW, { t: 'Pasek formatowania (Aa) i Ctrl+1', ic: 'Aa', kw: 'formatowanie pasek kolor czcionka pogrubienie kursywa podkreślenie ctrl+b ctrl+i ctrl+u ctrl+1 ctrl+f1',
+    s: ['Kliknij <b>Aa Formatowanie</b> (albo <b>Ctrl+F1</b>) – pokaże się pasek: kolor, tło, czcionka, rozmiar.',
+      '<b>Ctrl+B</b> pogrubienie, <b>Ctrl+I</b> kursywa, <b>Ctrl+U</b> podkreślenie.',
+      '<b>Ctrl+1</b> – okno „Formatowanie komórek”.',
+      'Twoje ręczne formatowanie ma pierwszeństwo – program go nie zmienia.'],
+    show: { view: 'grid', sel: 'body', text: 'Formatowanie' } });
+
+  /* ---------- EXCEL / KOPIE / UDOSTĘPNIANIE ---------- */
+  add(GE, { t: 'Kopia na pendrive i wczytanie kopii z pliku', ic: '💽', kw: 'kopia plik pendrive zapisz kopię wczytaj kopię backup przenieść inny komputer',
+    s: ['Wejdź w <b>Ustawienia → Dane</b>.',
+      '<b>💾 Zapisz kopię do pliku</b> – zapisze wszystko do jednego pliku (np. na pendrive).',
+      '<b>📂 Wczytaj kopię z pliku</b> – przywróci dane z takiego pliku (np. na innym komputerze).',
+      'Program raz na dobę sam przypomni o kopii do pliku.'],
+    show: { view: 'ust', sel: 'body', text: 'Zapisz kopię do pliku' } });
+  add(GE, { t: 'Drukowanie (Ctrl+P)', ic: '🖨', kw: 'drukuj wydruk drukarka kartka a4 ctrl+p papier',
+    s: ['Otwórz zakładkę, którą chcesz wydrukować.',
+      'Naciśnij <b>Ctrl+P</b> (w Sytuacji: <b>🖨 Drukuj A4</b>).',
+      'Wybierz drukarkę i kliknij <b>Drukuj</b>. Sytuacja mieści się na jednej kartce A4.',
+      'Zamiast drukować możesz zapisać PDF: w Sytuacji <b>⬇ Pobierz PDF / Excel</b>.'] });
+  add(GE, { t: 'Podgląd na żywo – co widzi osoba z linkiem podglądu', ic: '👀', kw: 'podgląd naczelnik link widzi powiadomienia dzwonek podkreślenie tylko do odczytu',
+    s: ['Z linkiem <b>podglądu</b> widać całą pracę na żywo, ale <b>nic nie da się zmienić</b> (napis „PODGLĄD – tylko do odczytu”).',
+      'Zmiana od dyspozytora przychodzi w 1–2 sekundy i pojawia się <b>powiadomienie</b> „było → jest”.',
+      'W Pracy (D, C) zmieniona komórka jest <b>podkreślona</b> (żółte tło, „było: …”). Kliknij <b>OK</b> w powiadomieniu – podkreślenie znika.',
+      '<b>🔔 Dzwonek</b> – lista ostatnich zmian.',
+      'Linki wysyłaj tylko osobom z firmy.'] });
+
+  /* ---------- POZOSTAŁE EKRANY ---------- */
+  add(GO, { t: 'Tabor: dodać nowy pojazd', ic: '🚆', kw: 'nowy pojazd dodaj tabor jednostka lokomotywa szynobus ezt karta',
+    s: ['Kliknij u góry <b>Tabor</b>.', 'Kliknij <b>＋ Nowy pojazd</b>.', 'Wpisz numer i serię, zatwierdź.',
+      'Pojazd od razu jest wszędzie: w Pracy, Sytuacji, Licznikach i PK+PH.'],
+    show: { view: 'tabor', sel: 'body', text: 'Nowy pojazd' } });
+  add(GO, { t: 'Rozkład / import – co robią przyciski', ic: '🧰', kw: 'rozkład import generator dodatków sprawdź popraw mapa rozbuduj odśwież cofnij rozbudowę',
+    s: ['<b>⚙ Generator dodatków i nowych obiegów</b> – dokłada nowe kursy i obiegi z pliku.',
+      '<b>🔍 Sprawdź i popraw bieżącą Pracę</b> – szuka błędów w obecnej Pracy.',
+      '<b>🗺 Generator mapy</b>, <b>🌐 Rozbuduj mapę automatycznie</b> – nowe linie i stacje na mapie; <b>🗑 Cofnij rozbudowę</b> – wraca do poprzedniej mapy.',
+      '<b>↻ Odśwież mapę 3D</b> – przerysowuje mapę.',
+      'Nowy rozkład z pliku – rozdział „Nowy rozkład jazdy (import z pliku)”.'],
+    show: { view: 'rozklad', sel: 'body', text: 'Generator dodatków' } });
+  add(GO, { t: 'Mapa 3D – sterowanie', ic: '🕹', kw: 'mapa 3d sterowanie kamera obrót powiększ śledź pociąg wasd strzałki dzień',
+    s: ['<b>Mysz</b>: przeciągnij – przesuwasz mapę, kółko – przybliżasz.',
+      '<b>W A S D</b> – ruch kamery, <b>Q / E</b> – obrót, <b>R</b> – widok od nowa, <b>F</b> – śledź pociąg.',
+      '<b>+ / − / 0</b> – powiększ / pomniejsz / reset.',
+      '<b>← / →</b> – dzień wstecz / dalej, <b>↑ / ↓</b> – poprzedni / następny kurs, <b>Enter</b> – pokaż kurs w tabeli.'],
+    show: { view: 'mapa', sel: 'body' } });
+  add(GO, { t: 'Pogoda na mapie', ic: '🌦', kw: 'pogoda temperatura deszcz śnieg wiatr prognoza miejscowość',
+    s: ['Na mapie widać aktualną pogodę w miejscowościach.', 'Kliknij nazwę miejscowości – pokaże się prognoza na 6 godzin.', 'Pogoda odświeża się sama.'] });
+  add(GO, { t: 'Ustawienia: dyspozytorzy i kolory', ic: '🧑‍💼', kw: 'ustawienia dyspozytor dodaj dyspozytora kolor dyspozytorów nazwisko',
+    s: ['Kliknij <b>Ustawienia</b>.', 'W części <b>Dyspozytorzy – kolory</b> każdy dyspozytor ma swój kolor.',
+      'Kliknij nazwisko, żeby zmienić kolor. <b>Dodaj dyspozytora</b> – nowa osoba.',
+      'W części <b>Ogólne</b>, w polu <b>Dyspozytor</b>, wpisujesz nazwę pokazywaną na górnym pasku.'],
+    show: { view: 'ust', sel: 'body', text: 'Dodaj dyspozytora' } });
+  add(GO, { t: 'Ustawienia: kolory służb', ic: '🌈', kw: 'kolor służby służba barwa generuj kolory ustawienia',
+    s: ['<b>Ustawienia → Służby – kolory</b>.', 'Kliknij numer służby (np. 51), żeby zmienić jej kolor.',
+      '<b>🎨 Generuj kolory od nowa</b> – program dobierze wszystkie kolory od nowa.'],
+    show: { view: 'ust', sel: 'body', text: 'Generuj kolory' } });
+  add(GO, { t: 'Ustawienia: cykle przeglądowe', ic: '🔧', kw: 'cykle przeglądowe p1 p2 ph km dni tabela ustawienia przegląd',
+    s: ['<b>Ustawienia → Cykle przeglądowe</b> – tabela: co ile km / dni jest P1, P2, PH dla każdej serii.',
+      'Według tych cykli PK+PH liczy terminy przeglądów.',
+      'Szczegóły – rozdział „CYKL PRZEGLĄDÓW krok po kroku”.'] });
+
+  /* ---------- GDY COŚ POJDZIE NIE TAK ---------- */
+  add(GN, { t: 'Wpisałem coś w złe miejsce', ic: '↶', kw: 'pomyłka złe miejsce błąd cofnij źle wpisałem skasowałem usunąłem przez przypadek',
+    s: ['Naciśnij <b>Ctrl+Z</b> (albo <b>↶ Cofnij</b> u góry) – ostatnia zmiana zniknie.',
+      'Naciskaj dalej, żeby cofać kolejne zmiany.',
+      'Cofnąłeś za dużo? <b>Ctrl+Y</b> (albo <b>↷ Ponów</b>).'] });
+  add(GN, { t: 'Nie widzę zakładki albo danych', ic: '🔍', kw: 'zniknęła zakładka nie widzę danych brak miesiąc rok ukryta',
+    s: ['Sprawdź u góry <b>rok i miesiąc</b> – zakładki pokazują się tylko dla wybranego miesiąca.',
+      'Zakładka mogła zostać ukryta: prawy przycisk na dowolnej zakładce → <b>Odkryj zakładkę</b>.',
+      'Usunąłeś ją przed chwilą? <b>Ctrl+Z</b>.',
+      'Starszy stan: kliknij na dole „Zapisano …” – lista kopii zapasowych.'] });
+  add(GN, { t: 'Program się zawiesił, nie reaguje albo okno się nie zamyka', ic: '🧊', kw: 'zawiesił nie reaguje okno nie zamyka zacięło esc f5 odśwież',
+    s: ['Naciśnij <b>Esc</b> – zamyka okna i przerywa wpisywanie.',
+      'Dalej nic? Naciśnij <b>F5</b> – program uruchomi się ponownie.',
+      'Dane są bezpieczne – program zapisuje każdą zmianę od razu i wraca w to samo miejsce.'] });
+  add(GN, { t: 'Nie widzę zmian kolegi (praca na żywo)', ic: '📡', kw: 'nie widzę zmian kolega na żywo internet podgląd nie odświeża połączenie',
+    s: ['Spójrz na górny pasek: <b>zielony napis</b> = połączenie działa.',
+      'Napis czerwony („brak internetu”)? Sprawdź internet – zmiany przyjdą same po jego powrocie.',
+      'Nadal nic? Naciśnij <b>F5</b>.'] });
+
+  /* ---------- SŁOWNICZEK ---------- */
+  add(GZ, { t: 'Słowniczek – skróty i nazwy w programie', ic: '🔤', kw: 'słowniczek skróty znaczenie co znaczy obieg służba pk p1 p2 ph roj pwj man gp cis d c nb adblue ezt sa',
+    s: ['<b>ADBLUE</b> – uzupełnienie płynu AdBlue w pojeździe spalinowym.',
+      '<b>CH</b> – Chojnice (pojazd przebywa w Chojnicach).',
+      '<b>D</b> – kursuje w dni robocze pn–pt. <b>C</b> – w soboty, niedziele i święta.',
+      '<b>EZT</b> – elektryczny zespół trakcyjny. <b>SA</b> – szynobus / autobus szynowy.',
+      '<b>GP</b> – Gdynia Postojowa. <b>CIS</b> – Gdynia Cisowa.',
+      '<b>MAN</b> – jazda manewrowa. <b>PWJ</b> – przejazd bez pasażerów (np. zjazd na GP / Cisową). <b>ROJ</b> – pociąg pasażerski.',
+      '<b>NB</b> – nieobsadzony / do decyzji. <b>ŁĄCZ.</b> – łączenie składów.',
+      '<b>Obieg</b> – kolejne kursy jednego składu. <b>Służba</b> – praca jednego maszynisty.',
+      '<b>PK+PM</b> – przegląd kontrolny + mycie. <b>P1, P2</b> – przeglądy okresowe. <b>PH</b> – próba hamulca.',
+      '<b>Σ km od P1</b> – ile km pojazd przejechał od ostatniego przeglądu P1.'] });
+})();
+
+/* ================= WYSZUKIWARKA: pytanie własnymi słowami ================= */
+const AGU = {
+  stop: new Set('a albo aby ale bo by byc chce chcialbym chcialabym chciałbym co czy dla do gdzie i ja jak jaki jaka jakie jest jestem juz kiedy ktory ktora ktore mam mi mnie moge mozna moj na nie niby nic o od on ona po pod pomoz pomocy prosze przez sie so ta tak te tego tej ten to tu tutaj w we wiem z za ze zeby zrobic robic zrobie mi program programie programu trzeba musze potrzebuje zmienic zmiana zmienia przejsc wejsc otworzyc ustawic'.split(' ')),
+  syn: [
+    ['pojazd', 'pojazdy pojazdu lokomotyw jednostk sklad skład ezt szynobus wagon tabor maszyna numer'],
+    ['druk', 'drukow drukuj wydruk drukark kartk papier a4 pdf'],
+    ['usun', 'usuń usunąć kasow skasow wymaz delete wyczysc wyczyść'],
+    ['cofn', 'cofnij cofać cofnąć wróć wroc pomyłk pomylk'],
+    ['zapis', 'zapisz zapisać zachow save'],
+    ['excel', 'xls xlsx arkusz plik'],
+    ['paliw', 'tankow ropa olej diesel'],
+    ['przegl', 'pk p1 p2 ph serwis cykl'],
+    ['maszyn', 'maszynist drużyn druzyn służb sluzb obsad kierow'],
+    ['nock', 'noc nocna nocny'],
+    ['szuk', 'znajdz znajdź wyszuk szukac'],
+    ['kolor', 'barw pomaluj tło tlo'],
+    ['miesi', 'styczen styczeń luty marzec kwiecien kwiecień maj czerwiec lipiec sierpien sierpień wrzesien wrzesień pazdziernik październik listopad grudzien grudzień rok'],
+    ['podgl', 'żywo zywo link udostęp udostep naczelnik powiadom dzwon'],
+    ['telefon', 'smartfon komórkowy android iphone'],
+    ['mapa', 'mapy map 3d'],
+    ['kopia', 'backup zapasow przywróć przywroc pendrive'],
+    ['pogod', 'deszcz śnieg snieg temperatur wiatr'],
+    ['licznik', 'kilometr przebieg km'],
+    ['sytuac', 'taborow'],
+    ['czcionk', 'litery napis większe wieksze mniejsze powiększ powieksz zoom'],
+    ['prąd', 'prad zasilan awari internet offline wyłącz wylacz'],
+    ['dodaj', 'nowy nowa nowe wstaw utworz utwórz załóż zaloz dopisz'],
+    ['skrót', 'skrot klawisz klawiatur'],
+    ['mysz', 'klik kliknięc przeciąg przeciag'],
+    ['kopiuj', 'wklej wytnij schowek'],
+  ],
+  N: s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9+]+/g, ' ').trim(),
+};
+AGU.synN = AGU.syn.map(([a, b]) => [AGU.N(a), ...AGU.N(b).split(' ')]);
+function aguStem(w) { return w.length <= 4 ? w : w.slice(0, Math.max(4, Math.min(6, w.length - 2))); }
+function aguLev1(a, b) { // odległość ≤ 1 (literówka)
+  if (a === b) return true; const la = a.length, lb = b.length; if (Math.abs(la - lb) > 1) return false;
+  let i = 0, j = 0, d = 0; while (i < la && j < lb) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (la > lb) i++; else if (lb > la) j++; else { i++; j++; } }
+  return d + (la - i) + (lb - j) <= 1;
+}
+function aguTerms(q) {
+  const ws = AGU.N(q).split(' ').filter(w => w && !AGU.stop.has(w) && (w.length > 1 || /\d/.test(w)));
+  return ws.map(w => { const alt = new Map([[w, 1], [aguStem(w), 1]]);
+    for (const g of AGU.synN) if (g.some(x => x && x.length >= 3 && (w.startsWith(aguStem(x)) || x.startsWith(aguStem(w))))) g.forEach(x => { x = aguStem(x); if (x && x.length >= 3 && !alt.has(x)) alt.set(x, 0.55); });
+    return [...alt]; });
+}
+function aguIndex() {
+  if (AGU.ix && AGU.ixN === TUT.length) return AGU.ix;
+  AGU.ixN = TUT.length;
+  AGU.ix = TUT.map(c => { const t = AGU.N(c.t), k = AGU.N(c.kw), b = AGU.N((c.s || []).join(' ') + ' ' + (c.tip || '')); return { t, k, b, tw: t.split(' '), kw: k.split(' ') }; });
+  return AGU.ix;
+}
+function aguSearch(q) {
+  const T = aguTerms(q); if (!T.length) return [];
+  const ix = aguIndex(), res = [];
+  ix.forEach((d, i) => {
+    let sc = 0, hit = 0, own = 0;
+    for (const alts of T) {
+      let best = 0;
+      for (const [a, wt] of alts) {
+        let v = 0;
+        if (d.tw.includes(a)) v = 10; else if (d.tw.some(w => w.startsWith(a))) v = 8;
+        else if (d.kw.some(w => w.startsWith(a))) v = 5;
+        else if (d.b.includes(a)) v = 2;
+        else if (wt === 1 && a.length >= 5 && d.tw.concat(d.kw).some(w => w.length >= 4 && aguLev1(a, w.slice(0, a.length)))) v = 3;
+        v *= wt; if (v > best) best = v;
+      }
+      if (best) { hit++; if (best >= 5) own++; } sc += best;
+    }
+    if (!hit) return;
+    sc *= hit / T.length; if (hit === T.length) sc += 6; if (own === T.length) sc += 4;
+    if (TUT[i].g === 'Nowości') sc -= 1.5; sc -= d.tw.length * 0.12; // krótszy, trafny tytuł wyżej
+    res.push([i, sc]);
+  });
+  return res.sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(x => x[0]);
+}
+if (typeof tutOpen === 'function') tutOpen = (o => function () {
+  const r = o.apply(this, arguments);
+  try {
+    const dl = document.querySelector('.tutdlg'); if (!dl || dl._agu) return r; dl._agu = 1;
+    const q = dl.querySelector('.tutq'), list = dl.querySelector('.tutlist');
+    q.placeholder = 'Wpisz pytanie własnymi słowami, np. jak wydrukować sytuację, dodać pojazd, cofnąć pomyłkę…';
+    const run = () => {
+      if (!q.value.trim()) return false;
+      const ids = aguSearch(q.value);
+      const item = i => `<button class="tutit" data-i="${i}"><span class="tutic">${TUT[i].ic}</span><span>${i + 1}. ${esc(TUT[i].t)}</span></button>`;
+      if (!ids.length) {
+        list.innerHTML = `<div class="tutnone">Nic nie znaleziono dla „${esc(q.value)}”.<br><br>Spróbuj prościej, jednym–dwoma słowami, np.:<br><b>pojazd</b>, <b>drukuj</b>, <b>paliwo</b>, <b>cofnij</b>, <b>maszynista</b>, <b>miesiąc</b>, <b>kopia</b>, <b>podgląd</b>.</div>`;
+        return true;
+      }
+      list.innerHTML = `<div class="tutg">✅ Najlepsza odpowiedź</div>${item(ids[0])}` + (ids.length > 1 ? `<div class="tutg">Inne pasujące (${ids.length - 1})</div>` + ids.slice(1, 40).map(item).join('') : '');
+      const b = list.querySelector('.tutit'); if (b) b.click(); // otwórz najlepszą odpowiedź od razu
+      return true;
+    };
+    let tm = 0;
+    dl.addEventListener('input', e => { if (e.target !== q) return; if (q.value.trim()) { e.stopImmediatePropagation(); clearTimeout(tm); tm = setTimeout(run, 120); } }, true);
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tm); run(); } });
+  } catch (e) { console.warn('agU', e); }
+  return r;
+})(tutOpen);
+try {
+  const i = TUT.findIndex(t => t.g === 'Nowości');
+  TUT.splice(i < 0 ? TUT.length : i, 0,
+    { g: 'Nowości', t: 'Samouczek od A do Z – pytaj własnymi słowami', ic: '📖', kw: 'samouczek pomoc pytanie szukaj własnymi słowami nowe rozdziały słowniczek',
+      s: ['Samouczek opisuje teraz cały program od A do Z: każdy ekran, przycisk i skrót, prostymi słowami.',
+        'W polu <b>„Czego szukasz?”</b> wpisz pytanie tak, jak mówisz, np. <b>jak wydrukować sytuację</b> albo <b>nie wiem jak dodać pojazd</b>.',
+        'Program od razu otworzy <b>najlepszą odpowiedź</b> krok po kroku. Niżej są inne pasujące rozdziały.',
+        'Działa też bez polskich liter i z literówkami (np. „drukowac sytuacje”).',
+        'Nowe działy: <b>Klawiatura i mysz</b>, <b>Słowniczek od A do Z</b>, więcej rozdziałów o Pracy, Sytuacji, Ustawieniach i o tym, co robić, gdy coś pójdzie nie tak.'],
+      show: { view: 'grid', sel: 'body', text: 'Samouczek' } });
+} catch (e) { console.warn('agU TUT', e); }

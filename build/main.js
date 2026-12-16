@@ -1031,7 +1031,9 @@ function tutShow(c, i) {
     try { if (sh.tab) tutTab(sh.tab); } catch (e) { }
     setTimeout(() => {
       document.querySelectorAll('.tutring, .tutbub').forEach(x => x.remove());
-      const el = tutFind(sh);
+      let el = tutFind(sh);
+      if (!el && !(c._try > 0)) { c._try = 1; setTimeout(() => tutShow(c, i), 900); return; } /* ekran jeszcze się otwiera – spróbuj ponownie */
+      c._try = 0;
       if (!el) { toast(c.t + ' – patrz kroki w samouczku', 'ok'); return; }
       try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { }
       const b = el.getBoundingClientRect(); const big = b.width > innerWidth * .6 || b.height > innerHeight * .5;

@@ -337,6 +337,7 @@ async function durBoot() {
     try { if (rec.sync && rec.sync.k) localStorage.setItem(rec.sync.k, rec.sync.v); } catch (e) { }
     const g = 'pracaSA.durReload'; if (sessionStorage.getItem(g) === String(rec.t)) return; sessionStorage.setItem(g, String(rec.t));
     try { clearTimeout(saveT); saveT = null; localStorage.setItem(LS_KEY, rec.j); } catch (e) { try { const x = JSON.parse(rec.j); if (x && x.v === 1) { BOOT_LS_T = rec.t; applyLoadedState(x); DUR_PEND = rec; toast('Pamięć przeglądarki pełna – dane wczytane z zapasowej bazy na dysku. Zrób kopię do pliku.', 'warn'); } } catch (e2) { } return; }
+    save = function () { }; clearTimeout(saveT); saveT = null; // do przeładowania nic nie może nadpisać właśnie przywróconego (nowszego) zapisu starszym stanem
     location.reload();
     await new Promise(() => { });
   }

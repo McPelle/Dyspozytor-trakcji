@@ -146,7 +146,9 @@ function netInit() {
   try {
     const okHost = location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     if ('serviceWorker' in navigator && okHost && window.top === window && !/claude(usercontent)?\.(ai|com)$/.test(location.hostname))
-      navigator.serviceWorker.register('sw.js').catch(() => { });
+      // program już działa z zapamiętanej kopii → sprawdzenie nowej wersji dopiero po 30 s i tylko z internetem (mniej zapisów rejestracji w chwili startu – odporniej na nagłe wyłączenie)
+      if (navigator.serviceWorker.controller) setTimeout(() => { if (navigator.onLine !== false) navigator.serviceWorker.register('sw.js').catch(() => { }); }, 30e3);
+      else navigator.serviceWorker.register('sw.js').catch(() => { });
   } catch (e) { }
   if (!$('#offBadge')) document.body.append(h('div', { id: 'offBadge' }, '● BEZ INTERNETU – zapis na tym komputerze'));
   const off = () => {

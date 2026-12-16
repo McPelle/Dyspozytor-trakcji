@@ -1,0 +1,8 @@
+const L = require('./lib');
+(async () => { const P = __dirname + '/prof_dbg8'; require('fs').rmSync(P, { recursive: true, force: true }); let I = await L.launch(P); const U = 'http://127.0.0.1:8808/index.html'; await L.open(I, U);
+  const k = await L.tabOf(I.pg, 'f:'); await I.pg.evaluate(k => openTab(k), k); await L.sleep(500); const c = await L.findCell(I.pg, 6); await I.pg.evaluate(([r, c]) => { XA.select(r, c); gridFocus(); }, c);
+  await I.pg.keyboard.type('NIEZQ'); await L.sleep(200); await L.kill(I); I = await L.launch(P);
+  I.pg.on('console', m => console.log('C:', m.text().slice(0, 300)));
+  await I.pg.addInitScript(() => { const iv = setInterval(() => { if (typeof agpDraftX2 === 'function' && !window.__w) { window.__w = 1; const o = agpDraftX2; agpDraftX2 = async function () { console.log('X2 start ' + localStorage.getItem(X2_DRAFT) + ' tab=' + curTabKey()); try { return await o.apply(this, arguments); } finally { const sh = SimpleSheet.active; console.log('X2 end ed=' + !!(sh && sh.ed) + ' dr=' + localStorage.getItem(X2_DRAFT) + ' dlg=' + !!$('.uiov,.modal-bg')); } }; clearInterval(iv); const oR = renderSheet; renderSheet = function () { console.log('RS ' + (performance.now()|0) + ' tab=' + curTabKey() + ' ' + new Error().stack.split('\n').slice(2, 14).map(x => x.trim().split(' ')[1] + (x.match(/:(\d+):/) || [''])[0]).join('<')); return oR.apply(this, arguments); }; const oo = openTab; openTab = function (k) { console.log('OT ' + k + ' ' + new Error().stack.split('\n').slice(2, 5).map(x => x.trim().split(' ')[1]).join('<')); return oo.apply(this, arguments); }; } }, 1); });
+  await L.open(I, U, { settle: 3000 }); console.log(await L.state(I.pg));
+  await L.kill(I); process.exit(0); })();

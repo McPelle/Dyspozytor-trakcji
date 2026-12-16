@@ -1,0 +1,7 @@
+cd /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad
+S=/tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP timeout 900 node /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agJ/agJ_test.js > /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP/pwr/reg_agJ.out 2>&1
+S=/tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP timeout 900 node /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agH/agH_view_test.js > /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP/pwr/reg_agH.out 2>&1
+S=/tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP timeout 900 node /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/dbgcp.js > /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP/pwr/reg_cp.out 2>&1
+S=/tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP timeout 900 node /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/dbgsyw5.js > /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP/pwr/reg_syw5.out 2>&1
+cd /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP/build && timeout 900 node tutcov_test.js /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP/build/Dyspozytor_Trakcji_PRS_Gdynia.html > /tmp/claude-0/-home-user/b1e11463-6058-54be-b163-a09a8adbf319/scratchpad/agP/pwr/reg_tut.out 2>&1
+echo REGDONE

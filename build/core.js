@@ -372,23 +372,27 @@ function load(raw, strict) {
 /* znacznik ostatniej zmiany użytkownika (nie startu programu) – decyduje, czy wczytać dane z konta */
 let userActed = false;
 ['keydown', 'pointerdown', 'input', 'drop', 'paste'].forEach(ev => window.addEventListener(ev, () => { userActed = true; }, { capture: true, passive: true }));
-let saveT = null, lastSaved = null;
+let saveT = null, lastSaved = null, saveRunT = 0;
 let DATA_REV = 0, _viewSave = false;
 function save(now) {
   if (!_viewSave) DATA_REV++;
   if (typeof _rv2C !== 'undefined') _rv2C = null; _roC = null;
   clearTimeout(saveT);
   const go = () => { saveT = null;
+    // przy starcie: dopóki nie wiadomo, czy zapis na dysku (IndexedDB) nie jest nowszy niż localStorage – nie zapisuj (stary stan dostałby nowy czas i wygrałby)
+    if (typeof DUR_BOOTED !== 'undefined' && !DUR_BOOTED && typeof DUR_READY !== 'undefined') { saveT = -2; DUR_READY.then(() => { if (saveT === -2) { saveT = null; save(); } }); return; }
     if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return; // podgląd na żywo – nic nie zapisuj lokalnie
-    S._t = Date.now(); if (userActed) { S._e = S._t; delete S._fresh; }
-    let ok = false, js = null; try { js = JSON.stringify(S); try { localStorage.setItem(LS_KEY, js); } catch (q) { for (const k of ['prs_wx', 'prs_mapext']) try { localStorage.removeItem(k); } catch (e3) { } localStorage.setItem(LS_KEY, js); } ok = true; } catch (e) { if (js && typeof durSave === 'function') { durSave(S._t, js); js = null; ok = true; if (!window._lsFullWarn) { window._lsFullWarn = 1; toast('Pamięć przeglądarki pełna – dane zapisuję w zapasowej bazie na dysku. Zrób kopię do pliku.', 'warn'); } } else if (!(typeof CLOUD !== 'undefined' && CLOUD.db)) toast('Nie udało się zapisać w pamięci przeglądarki: ' + e.message, 'err'); }
+    if (typeof mwBeforeSave === 'function') mwBeforeSave(); // drugie okno programu zapisało coś nowszego – najpierw scal
+    S._t = Math.max(Date.now(), (S._t || 0) + 1); /* rośnie zawsze – także gdy zegar komputera cofnięto (bateria BIOS, zmiana czasu) */ if (userActed) { S._e = S._t; delete S._fresh; }
+    let ok = false, js = null; try { js = JSON.stringify(S); try { localStorage.setItem(LS_KEY, js); } catch (q) { for (const k of ['prs_wx', 'prs_mapext']) try { localStorage.removeItem(k); } catch (e3) { } localStorage.setItem(LS_KEY, js); } ok = true; if (typeof mwAfterSave === 'function') mwAfterSave(js); } catch (e) { if (js && typeof durSave === 'function') { durSave(S._t, js); js = null; ok = true; if (!window._lsFullWarn) { window._lsFullWarn = 1; toast('Pamięć przeglądarki pełna – dane zapisuję w zapasowej bazie na dysku. Zrób kopię do pliku.', 'warn'); } } else if (!(typeof CLOUD !== 'undefined' && CLOUD.db)) toast('Nie udało się zapisać w pamięci przeglądarki: ' + e.message, 'err'); }
     if (js && typeof durSave === 'function') durSave(S._t, js);
     if (ok) { lastSaved = new Date(); updateSaveInd(); }
     if (typeof cloudSave === 'function') cloudSave();
     if (typeof safeAfterSave === 'function') safeAfterSave();
     if (typeof liveSave === 'function' && !(typeof LIVE !== 'undefined' && LIVE.applying)) liveSave();
   };
-  if (now) go(); else saveT = setTimeout(go, 40);
+  // pojedyncza zmiana – zapis zaraz po zakończeniu bieżącej operacji (najkrótsze okno przy zaniku prądu); seria zmian – zbiorczo co 40 ms
+  if (now) go(); else if (userActed && Date.now() - saveRunT > 250) { saveRunT = Date.now(); saveT = -1; queueMicrotask(() => { if (saveT === -1) go(); }); } else saveT = setTimeout(go, 40);
 }
 addEventListener('pagehide', () => { if (saveT) save(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) save(true); });
@@ -521,12 +525,13 @@ function repairImport1(s, today) {
   s.log = s.log || []; s.log.unshift({ t: new Date().toISOString(), who: 'auto', txt: 'Naprawa po wczytaniu planu obiegów – ' + info.join('; ') });
   return info.join('; ');
 }
-function ensureMonths(s, today, force) {
+function ensureMonths(s, today, force, target) {
   if (!s || !s.prace || !s.prace.length || (!force && s.settings && s.settings.autoMonth === false)) return [];
   today = today || isoToday();
   const made = [];
   // miesiące, w których są już inne arkusze (PALIWO, PK+PH, SYTUACJA, LICZNIKI) – Praca dla nich zakłada się od razu
   const want = new Set(); try { for (const f of s.fuel || []) if (f && f.date) want.add(f.date.slice(0, 7)); for (const d of Object.keys(s.sytu || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.sytu[d] && s.sytu[d]._auto)) want.add(d.slice(0, 7)); for (const d of Object.keys(s.lk || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.lk[d] && s.lk[d]._auto)) want.add(d.slice(0, 7)); for (const [m, o] of Object.entries(s.pkph || {})) if (/^\d{4}-\d\d$/.test(m) && o && Object.keys(o).length) want.add(m); } catch (e) { }
+  if (target) want.add(target); // agR: wybrany w panelu Rok → Miesiąc – założyć po kolei aż do niego
   for (let guard = 0; guard < 24; guard++) {
     let any = false;
     const cals = [...new Set(s.prace.map(p => p.cal))];
@@ -554,7 +559,7 @@ function ensureMonths(s, today, force) {
   }
   if (made.length) s.prace.sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0); // stabilnie: kolejność kalendarzy jak dotąd
   // propozycje pojazdów w automatycznych miesiącach, dopóki nic w nich nie wpisano – stan z końca poprzedniego miesiąca
-  for (const p of s.prace) if (p.auto && !Object.values(p.cells || {}).some(c => Object.keys(c).length)) {
+  for (const p of s.prace) if (p.auto && (!target || made.includes(p.name)) && !Object.values(p.cells || {}).some(c => Object.keys(c).length)) {
     const prev = s.prace.filter(x => x.cal === p.cal && x.to < p.from).sort((a, b) => a.to < b.to ? 1 : -1)[0]; if (!prev) continue;
     const d0 = calDates(p.cal, p.from, p.to)[0];
     for (const ob of p.obiegi) { const po = prev.obiegi.find(o => o.id === ob.id); const lv = po && lastVehOf(prev, po); if (lv && d0) setProp(ob, lv.v, `${plDate(lv.d)} (${DOW[dow(lv.d)].toLowerCase()})`, d0); }

@@ -198,7 +198,7 @@ function agjDiffOb(add, pl, tab, oid, a, b) {
   for (const r of R0) if (!m1.has(r.uid)) ad('usunięto ' + rl(r), { tab });
   for (const r of R1) { const o = m0.get(r.uid); if (!o) continue; for (const f in AGJ_ROWF) { const x = o[f] ?? '', y = r[f] ?? ''; if (String(x) === String(y)) continue;
     const pr = (r.nr || o.nr) ? `pociąg ${o.nr || r.nr}` : 'wiersz';
-    ad(/^m[12]$/.test(f) ? `${pr} – zmieniono obsadę (${AGJ_ROWF[f]})` : `${pr} – ${AGJ_ROWF[f]}: było ${agjQ(x)}, jest ${agjQ(y)}`, { tab, uid: r.uid, f }); } }
+    ad(/^m[12]$/.test(f) ? `${pr} – zmieniono obsadę (${AGJ_ROWF[f]})` : `${pr} – ${AGJ_ROWF[f]}: było ${agjQ(x)}, jest ${agjQ(y)}`, { tab, uid: r.uid, f, was: /^m[12]$/.test(f) ? '' : String(x), now: /^m[12]$/.test(f) ? '' : String(y), what: /^m[12]$/.test(f) ? `zmieniono obsadę (${AGJ_ROWF[f]})` : '' }); } }
   // komórki dni
   const C0 = a.cells || {}, C1 = b.cells || {}; const order = [...R1, ...R0.filter(r => !m1.has(r.uid))]; const rowOf = u => m1.get(u) || m0.get(u);
   const dates = new Set(); for (const C of [C0, C1]) for (const u in C) for (const d in (C[u] || {})) dates.add(d);
@@ -215,14 +215,14 @@ function agjDiffOb(add, pl, tab, oid, a, b) {
       const tl = !T.length ? 'wiersz' : T.length === 1 ? `pociąg ${T[0].nr}` : T.length === 2 ? `pociągi ${T[0].nr}, ${T[1].nr}` : `pociąg ${T[0].nr} i kolejne (${T.length} kursów)`;
       const ox = p.x ? origin(C0, p.x, R0) : '', oy = p.y ? origin(C1, p.y, R1) : '';
       const vt = p.x && p.y ? `było ${p.x}${ox}, jest ${p.y}${oy}` : p.y ? `wpisano ${p.y}${oy}` : `było ${p.x}${ox}, teraz puste`;
-      const u = (T[0] || rows[0] || {}).uid; lines.push({ d, key: tl + '|' + vt, tl, vt, uid: u && rowOf(u) && m1.has(u) ? u : (rows.find(r => m1.has(r.uid)) || {}).uid });
+      const u = (T[0] || rows[0] || {}).uid; lines.push({ d, key: tl + '|' + vt, tl, vt, uid: u && rowOf(u) && m1.has(u) ? u : (rows.find(r => m1.has(r.uid)) || {}).uid, cells: rows.filter(r => m1.has(r.uid)).map(r => r.uid), x: p.x, y: p.y });
     }
   }
   // ta sama zmiana w wielu dniach → jedna linia z listą dni
   const grp = new Map(); for (const L of lines) { if (!grp.has(L.key)) grp.set(L.key, []); grp.get(L.key).push(L); }
   for (const G of grp.values()) {
     const ds = G.map(x => x.d); let dtx; if (ds.length <= 3) dtx = ds.map(agjDd).join(', '); else dtx = `${agjDd(ds[0])}–${agjDd(ds[ds.length - 1])} (${ds.length} dni)`;
-    ad(`${dtx}: ${G[0].tl} – ${G[0].vt}`, { tab, uid: G[0].uid, date: ds[0] });
+    ad(`${dtx}: ${G[0].tl} – ${G[0].vt}`, { tab, uid: G[0].uid, date: ds[0], cells: G.flatMap(L => (L.cells || []).map(u => [u, L.d])), was: G[0].x, now: G[0].y });
   }
 }
 function agjDiffSytu(add, a, b) {
@@ -238,7 +238,7 @@ function agjDiffSytu(add, a, b) {
       for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) {
         if (f[0] === '_') continue; const vx = x[f] ?? '', vy = y[f] ?? ''; if (agjSame(vx, vy)) continue;
         const au = o => !!(o._s && o._s[f]); if (au(y) && (au(x) || !vx)) continue; // wartość wpisana automatycznie z Pracy – opisuje ją zmiana Pracy
-        ad(`${id} – ${AGJ_SYF[f] || f}: było ${agjQ(vx)}, jest ${agjQ(vy)}`, { tab, id, k: f });
+        ad(`${id} – ${AGJ_SYF[f] || f}: było ${agjQ(vx)}, jest ${agjQ(vy)}`, { tab, id, k: f, was: agjQ(vx), now: agjQ(vy) });
       }
     }
   }
@@ -248,7 +248,7 @@ function agjDiffLk(add, a, b) {
     const A = a[d], B = b[d]; if (agjSame(A, B)) continue; const loc = `w zakładce Liczniki ${agjDd(d)}`, nom = `Liczniki ${agjDd(d)}`, tab = 'l:' + d; const ad = (w, tg) => add(loc, w, tg, nom);
     if (!A) { ad('nowa zakładka', { tab }); continue; } if (!B) { ad('usunięto zakładkę', null); continue; }
     const ra = A.rows || {}, rb = B.rows || {}; let n = 0;
-    for (const id of new Set([...Object.keys(ra), ...Object.keys(rb)])) { const x = ra[id] || {}, y = rb[id] || {}; for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) { if (f[0] === '_' || agjSame(x[f] ?? '', y[f] ?? '')) continue; ad(`${id} – ${AGJ_LKF[f] || f}: było ${agjQ(x[f])}, jest ${agjQ(y[f])}`, { tab, id, k: f }); n++; } }
+    for (const id of new Set([...Object.keys(ra), ...Object.keys(rb)])) { const x = ra[id] || {}, y = rb[id] || {}; for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) { if (f[0] === '_' || agjSame(x[f] ?? '', y[f] ?? '')) continue; ad(`${id} – ${AGJ_LKF[f] || f}: było ${agjQ(x[f])}, jest ${agjQ(y[f])}`, { tab, id, k: f, was: agjQ(x[f]), now: agjQ(y[f]) }); n++; } }
     if (!n) { const c = agjCnt({ ...A, rows: 0 }, { ...B, rows: 0 }); if (c) ad('zmiana nagłówka', { tab }); }
   }
 }
@@ -260,7 +260,7 @@ function agjDiffPk(add, a, b) {
       if (typeof x !== 'object' || typeof y !== 'object') { ad(`${id} – zmiana`, { tab, id }); continue; }
       for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) {
         if (f[0] === '_' || agjSame(x[f] ?? '', y[f] ?? '')) continue;
-        if (/^\d{1,2}$/.test(f)) { const d = `${m}-${String(f).padStart(2, '0')}`; ad(`${id}, ${agjDd(d)} – było ${agjQ(x[f])}, jest ${agjQ(y[f])}`, { tab, id, date: d }); }
+        if (/^\d{1,2}$/.test(f)) { const d = `${m}-${String(f).padStart(2, '0')}`; ad(`${id}, ${agjDd(d)} – było ${agjQ(x[f])}, jest ${agjQ(y[f])}`, { tab, id, date: d, was: agjQ(x[f]), now: agjQ(y[f]) }); }
         else ad(`${id} – ${f === 'lic' ? 'licznik' : f}: było ${agjQ(x[f])}, jest ${agjQ(y[f])}`, { tab, id });
       }
     }
