@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="513c79e78c46">
+<head><meta name="app-ver" content="ab9d7ebeb87a">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1684,7 +1684,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 01:29</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 02:14</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -21313,7 +21313,7 @@ try {
   /* ---------- NA POCZĄTEK ---------- */
   add(G0, { t: 'Jak szukać pomocy w samouczku – wpisz pytanie własnymi słowami', ic: '🙋', kw: 'pomoc samouczek szukaj pytanie nie wiem jak zrobić instrukcja',
     s: ['Kliknij u góry <b>📖 Samouczek</b>.',
-      'W polu <b>„Czego szukasz?”</b> wpisz zwykłymi słowami, czego potrzebujesz, np. <b>jak wydrukować sytuację</b>, <b>dodać nowy pojazd</b>, <b>cofnąć pomyłkę</b>.',
+      'W polu wyszukiwania na górze samouczka (z lupką 🔎) wpisz zwykłymi słowami, czego potrzebujesz, np. <b>jak wydrukować sytuację</b>, <b>dodać nowy pojazd</b>, <b>cofnąć pomyłkę</b>.',
       'Program sam otworzy <b>najlepszą odpowiedź</b> – kroki po kolei. Niżej na liście są inne pasujące rozdziały.',
       'Kliknij <b>👉 Pokaż mi w programie</b> – program pokaże miejsce na ekranie (czerwona ramka).',
       'Możesz pisać bez polskich liter i z literówkami – program i tak zrozumie.'],
@@ -21572,6 +21572,59 @@ try {
       'Napis czerwony („brak internetu”)? Sprawdź internet – zmiany przyjdą same po jego powrocie.',
       'Nadal nic? Naciśnij <b>F5</b>.'] });
 
+  /* ---------- DLA POCZĄTKUJĄCYCH: podstawy komputera ---------- */
+  add(G0, { t: 'Jak otworzyć program – ikonka albo link', ic: '🚪', kw: 'otworzyć uruchomić włączyć start program link adres ikonka pulpit chrome edge przeglądarka',
+    s: ['Najprościej: kliknij dwa razy <b>ikonkę programu na pulpicie</b> (jeśli ją zainstalowałeś – rozdział „Ikonka programu na pulpicie”).',
+      'Bez ikonki: otwórz przeglądarkę <b>Chrome</b> albo <b>Edge</b> i w górnym pasku adresu wpisz adres programu, który dostałeś od kolegi, potem <b>Enter</b>.',
+      'Program otwiera się zawsze tam, gdzie skończyłeś – ten sam miesiąc, ta sama zakładka.',
+      'Na górze widać <b>✓ wersja</b>. Gdy ktoś mówi o nowej wersji, a jej nie widzisz – naciśnij <b>Ctrl+F5</b>.'],
+    tip: 'Adres programu dawaj tylko kolegom z pracy.' });
+  add(G0, { t: 'Bezpieczeństwo – link, hasła i dane z pracy', ic: '🔒', kw: 'bezpieczeństwo hasło link udostępnić dane prywatne google klucz plk nikomu',
+    s: ['Link do edycji i link podglądu pokazują dane z pracy – dawaj je <b>tylko kolegom z firmy</b>.',
+      'Program <b>nigdy</b> nie pyta o Twoje hasło do Google ani do poczty. Nikomu go nie podawaj.',
+      'Klucz PKP PLK wpisujesz tylko w <b>Ustawieniach</b> – nie wysyłaj go mailem ani SMS-em.',
+      'Pliki z pracy (Excel, zdjęcia) trzymaj na komputerze w pracy albo na pendrive firmowym.'] });
+  add(GK, { t: 'Komórka, wiersz, kolumna – co to jest', ic: '🔲', kw: 'komórka wiersz kolumna kratka pole tabela co to jest podstawy początkujący',
+    s: ['Tabela składa się z małych prostokątów – to są <b>komórki</b>. W każdą komórkę wpisujesz jedną rzecz (np. numer pojazdu).',
+      '<b>Wiersz</b> to komórki obok siebie, od lewej do prawej – w Pracy jeden wiersz to jeden pociąg.',
+      '<b>Kolumna</b> to komórki jedna pod drugą, od góry do dołu – w Pracy jedna kolumna to jeden dzień.',
+      'Komórka, w której jesteś, ma <b>grubą ramkę</b>. Jej adres (np. A4) widać na górze, po lewej od <b>fx</b>.'],
+    show: { view: 'grid', tab: 'p', sel: '#gridwrap' } });
+  add(GK, { t: 'Przewijanie tabeli – w dół, w bok, powiększenie', ic: '🖱', kw: 'przewijanie przewiń w dół w bok kółko myszy pasek przewijania shift powiększ pomniejsz zoom nie widzę dni',
+    s: ['<b>Kółko myszy</b> – tabela przesuwa się w górę i w dół.',
+      '<b>Shift + kółko myszy</b> (trzymasz Shift i kręcisz) – tabela przesuwa się w bok, do kolejnych dni.',
+      'Możesz też chwycić myszą <b>pasek przewijania</b> po prawej stronie albo na dole i go przeciągnąć.',
+      '<b>Ctrl + kółko myszy</b> – powiększa albo zmniejsza tabelę. To samo robi suwak w prawym dolnym rogu (np. <b>100%</b>).'],
+    tip: 'Pierwsze kolumny (obieg, pociąg, godziny) zostają zawsze na miejscu – przesuwają się tylko dni.',
+    show: { view: 'grid', tab: 'p', sel: '#gridwrap' } });
+  add(GK, { t: 'Polskie litery (ą, ć, ę, ł, ń, ó, ś, ź, ż)', ic: '🇵🇱', kw: 'polskie litery ogonki znaki ą ę ł ó ś ż ź ć ń alt prawy altgr klawiatura wpisać',
+    s: ['Trzymaj <b>prawy Alt</b> (po prawej stronie spacji) i naciśnij literę:',
+      '<b>Alt+A</b> = ą, <b>Alt+C</b> = ć, <b>Alt+E</b> = ę, <b>Alt+L</b> = ł, <b>Alt+N</b> = ń, <b>Alt+O</b> = ó, <b>Alt+S</b> = ś, <b>Alt+X</b> = ź, <b>Alt+Z</b> = ż.',
+      'Wielka litera: dodatkowo trzymaj <b>Shift</b>.',
+      'Uwaga: <b>lewy Alt</b> z literą (np. Alt+P) to w programie skrót (np. dopisek PALIWO) – do polskich liter używaj <b>prawego</b> Alt.'] });
+  add(GK, { t: 'Gdzie są klawisze Ctrl, Shift, Alt, Enter, Esc, Delete, F5', ic: '⌨', kw: 'gdzie jest klawisz ctrl shift alt enter esc delete f5 tab klawiatura początkujący',
+    s: ['<b>Ctrl</b> – w lewym dolnym rogu klawiatury (także w prawym).',
+      '<b>Shift</b> – nad Ctrl, ze strzałką w górę. <b>Alt</b> – obok spacji.',
+      '<b>Enter</b> – duży klawisz po prawej. <b>Esc</b> – w lewym górnym rogu.',
+      '<b>Delete</b> (Del) – po prawej, nad strzałkami. <b>F5</b> – w górnym rzędzie (F1 … F12).',
+      'Skrót „Ctrl+Z” znaczy: trzymaj <b>Ctrl</b>, naciśnij <b>Z</b>, puść oba.'] });
+  add(GN, { t: 'Zniknęły dane albo tabela jest pusta', ic: '🫙', kw: 'zniknęły dane pusta tabela nic nie ma brak wpisów skasowane przywróć kopia',
+    s: ['Spokojnie – dane nie giną. Najpierw sprawdź u góry <b>rok i miesiąc</b> i zakładkę na dole.',
+      'Przed chwilą coś usunąłeś? Naciśnij <b>Ctrl+Z</b>.',
+      'Dalej pusto? Kliknij na dole napis <b>„Zapisano …”</b> – otworzy się lista kopii zapasowych. Wybierz kopię sprzed kłopotu.',
+      'Masz kopię na pendrive? Rozdział „Kopia na pendrive i wczytanie kopii z pliku”.'],
+    show: { view: 'grid', sel: '#saveInd' } });
+  add(GN, { t: 'Za małe albo za duże litery i napisy', ic: '🔎', kw: 'za małe za duże napisy litery literki nie widzę powiększ pomniejsz zoom suwak',
+    s: ['Przesuń <b>suwak</b> w prawym dolnym rogu – w prawo większe, w lewo mniejsze.',
+      'Albo: trzymaj <b>Ctrl</b> i kręć <b>kółkiem myszy</b>.',
+      'Większe napisy tylko w tabeli Pracy: przyciski <b>A−</b> / <b>A+</b> na pasku narzędzi.'],
+    show: { view: 'grid', tab: 'p', sel: 'input[type=range]' } });
+  add(GN, { t: 'Wydruk wychodzi źle (kilka kartek, ucięty)', ic: '🖨', kw: 'wydruk źle ucięty kilka kartek drukarka skala pionowo poziomo a4',
+    s: ['Sytuację drukuj przyciskiem <b>🖨 Drukuj A4</b> – program sam ustawia jedną kartkę.',
+      'W oknie drukowania sprawdź: papier <b>A4</b>, skala <b>Domyślna</b> albo <b>Dopasuj</b>.',
+      'Inne zakładki: w oknie drukowania wybierz układ <b>poziomy</b>, gdy tabela jest szeroka.',
+      'Zamiast drukarki możesz wybrać <b>Zapisz jako PDF</b> i wysłać plik.'] });
+
   /* ---------- SŁOWNICZEK ---------- */
   add(GZ, { t: 'Słowniczek – skróty i nazwy w programie', ic: '🔤', kw: 'słowniczek skróty znaczenie co znaczy obieg służba pk p1 p2 ph roj pwj man gp cis d c nb adblue ezt sa',
     s: ['<b>ADBLUE</b> – uzupełnienie płynu AdBlue w pojeździe spalinowym.',
@@ -21627,6 +21680,7 @@ function aguLev1(a, b) { // odległość ≤ 1 (literówka)
   return d + (la - i) + (lb - j) <= 1;
 }
 function aguTerms(q) {
+  q = String(q).replace(/(^|\s)[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ](?=\s|$)/g, ' ogonki '); /* samo „ą”, „ę” → pytanie o polskie litery */
   const ws = AGU.N(q).split(' ').filter(w => w && !AGU.stop.has(w) && (w.length > 1 || /\d/.test(w)));
   return ws.map(w => { const alt = new Map([[w, 1], [aguStem(w), 1]]);
     for (const g of AGU.synN) if (g.some(x => x && x.length >= 3 && (w.startsWith(aguStem(x)) || x.startsWith(aguStem(w))))) g.forEach(x => { x = aguStem(x); if (x && x.length >= 3 && !alt.has(x)) alt.set(x, 0.55); });
@@ -21691,10 +21745,11 @@ try {
   TUT.splice(i < 0 ? TUT.length : i, 0,
     { g: 'Nowości', t: 'Samouczek od A do Z – pytaj własnymi słowami', ic: '📖', kw: 'samouczek pomoc pytanie szukaj własnymi słowami nowe rozdziały słowniczek',
       s: ['Samouczek opisuje teraz cały program od A do Z: każdy ekran, przycisk i skrót, prostymi słowami.',
-        'W polu <b>„Czego szukasz?”</b> wpisz pytanie tak, jak mówisz, np. <b>jak wydrukować sytuację</b> albo <b>nie wiem jak dodać pojazd</b>.',
+        'W polu wyszukiwania na górze samouczka (z lupką 🔎) wpisz pytanie tak, jak mówisz, np. <b>jak wydrukować sytuację</b> albo <b>nie wiem jak dodać pojazd</b>.',
         'Program od razu otworzy <b>najlepszą odpowiedź</b> krok po kroku. Niżej są inne pasujące rozdziały.',
         'Działa też bez polskich liter i z literówkami (np. „drukowac sytuacje”).',
-        'Nowe działy: <b>Klawiatura i mysz</b>, <b>Słowniczek od A do Z</b>, więcej rozdziałów o Pracy, Sytuacji, Ustawieniach i o tym, co robić, gdy coś pójdzie nie tak.'],
+        'Nowe działy: <b>Klawiatura i mysz</b>, <b>Słowniczek od A do Z</b>, więcej rozdziałów o Pracy, Sytuacji, Ustawieniach i o tym, co robić, gdy coś pójdzie nie tak.',
+        'Dla początkujących: jak otworzyć program, co to jest komórka, przewijanie tabeli, polskie litery, gdzie są klawisze, za małe napisy, zniknięte dane, wydruk.'],
       show: { view: 'grid', sel: 'body', text: 'Samouczek' } });
 } catch (e) { console.warn('agU TUT', e); }
 
