@@ -12,7 +12,7 @@ const Q = [
  ['zaznaczyć cały dzień', /Zaznaczyć/i], ['kopiuj wklej', /Kopiuj/i], ['wypelnic w dol', /Wypełn/i], ['notatka', /Notatka/i],
  ['zmienić godzinę odjazdu', /Edycja rozkładu/i], ['lokomotywa skład dwa pojazdy', /Skład|pojazd/i], ['liczniki km', /Liczniki|licznik/i],
  ['szare podpowiedzi', /szare|podpowied/i], ['nowa wersja', /wersj/i], ['usunąć zakładkę', /zakładk/i], ['dyspozytor kolor', /dyspozytor/i],
- ['kontrola błędów', /Kontrola/i], ['jutro', /Jutro|jutro/i], ['import rozkładu', /rozkład/i], ['znajdź pociąg', /Znaleźć|Przejść/i],
+ ['kontrola błędów', /Kontrola/i], ['jak wpisać ą ę', /Polskie litery/i], ['polskie znaki', /Polskie litery/i], ['przesunąć tabelę w bok', /Przewijanie/i], ['zniknęły dane', /Zniknęły|Kopie/i], ['za małe literki', /za małe|napisy/i], ['jak włączyć program', /otworzyć program|Ikonka/i], ['hasło', /Bezpieczeństwo/i], ['co to jest komórka', /Komórka/i], ['gdzie jest ctrl', /klawisze Ctrl/i], ['wydruk ucięty', /Wydruk wychodzi/i], ['jutro', /Jutro|jutro/i], ['import rozkładu', /rozkład/i], ['znajdź pociąg', /Znaleźć|Przejść/i],
 ];
 (async () => { const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1366, height: 768 } }); const errs = []; pg.on('pageerror', e => errs.push(e.message));
  await pg.route(/open-meteo|firebase/, r => r.abort()); await pg.goto('file://' + process.argv[2]); await pg.waitForTimeout(2500);
