@@ -2155,7 +2155,7 @@ function sytuSnapHtml(key, part) {
   return ssPrintSnapshot(sh, t, syDocBase(kind, d), part || 'one');
 }
 // strona A4 (794×1123 px) → obraz JPEG przez SVG foreignObject (bez internetu, bez bibliotek)
-async function a4PageJpeg(html, scale) {
+async function a4PageJpeg(html, scale, png) {
   const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true');
   fr.style.cssText = 'position:fixed;left:-3000px;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none';
   document.body.append(fr);
@@ -2169,6 +2169,7 @@ async function a4PageJpeg(html, scale) {
     const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
     const c = document.createElement('canvas'); c.width = Math.round(794 * scale); c.height = Math.round(1123 * scale);
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    if (png) return { png: c.toDataURL('image/png'), w: c.width, h: c.height }; /* Excel: ten sam obraz strony co PDF i wydruk */
     // bezstratnie: paleta do 256 kolorów + kompresja deflate (jak PNG) – ostry tekst, mały plik; bez wsparcia → JPEG
     try { const ix = await pdfIndexed(x.getImageData(0, 0, c.width, c.height)); if (ix) return ix; } catch (e) { }
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
@@ -2291,7 +2292,7 @@ async function xlWmAll(wb) {
     const id = cx.getImageData(0, 0, cv.width, cv.height), p = id.data; for (let i = 0; i < p.length; i += 4) { const l = (p[i] + p[i + 1] + p[i + 2]) / 3; p[i + 3] = l > 238 ? 0 : Math.round(p[i + 3] * 0.10); } cx.putImageData(id, 0, 0);
     const img = wb.addImage({ base64: cv.toDataURL('image/png').split(',')[1], extension: 'png' }); let n = 0;
     for (const ws of wb.worksheets) { if (ws.state && ws.state !== 'visible') continue; if (!ws.rowCount || !ws.columnCount) continue; if (ws.getImages && ws.getImages().some(x => x && x.__wm)) continue;
-      const cw = [], rh = []; for (let i = 1; i <= ws.columnCount; i++) { const c = ws.getColumn(i); cw.push(c.hidden ? 0 : (c.width || 9) * 7 + 5); } for (let i = 1; i <= ws.rowCount; i++) { const r = ws.getRow(i); rh.push(r.hidden ? 0 : (r.height || 15) * 4 / 3); }
+      const cw = [], rh = []; for (let i = 1; i <= (ws.__dataCols || ws.columnCount); i++) { const c = ws.getColumn(i); cw.push(c.hidden ? 0 : (c.width || 9) * 7 + 5); } for (let i = 1; i <= (ws.__dataRows || ws.rowCount); i++) { const r = ws.getRow(i); rh.push(r.hidden ? 0 : (r.height || 15) * 4 / 3); }
       const W = cw.reduce((a, b) => a + b, 0), H = rh.reduce((a, b) => a + b, 0); if (!W || !H) continue; let ww = Math.min(W * 0.6, 900), hh = ww * ar; if (hh > H * 0.8) { hh = H * 0.8; ww = hh / ar; }
       const at = (arr, px) => { let s = 0; for (let i = 0; i < arr.length; i++) { if (s + arr[i] > px) return [i, Math.round((px - s) * 9525)]; s += arr[i]; } return [Math.max(0, arr.length - 1), 0]; };
       const [c0, co] = at(cw, (W - ww) / 2), [r0, ro] = at(rh, Math.max(0, H * 0.5 - hh / 2));
@@ -2341,6 +2342,27 @@ function xlSheetFromView(wb, sh, wsName, titleRuns) {
     return ws;
   } finally { for (const [el, cl] of saved) el.classList.add(...cl); }
 }
+/* Łatka 10.7 – BEZBŁĘDNY MECHANIZM: wydruk z Excela wygląda dosłownie tak samo jak wydruk z programu i pobrany PDF.
+   Obok danych (zostają do edycji i ponownego importu) jest ten sam obraz kartki A4, który trafia do PDF,
+   a obszar wydruku to ten obraz (1 kartka; wersja „hala na 2. kartce” – 2 kartki). Każdy dzień, miesiąc, rok. */
+async function xlPrintImg(wb, ws, key, kind, d) {
+  const split = kind === 'y' && (S.sytu[d] || {})._prn === 'split'; const parts = split ? ['veh', 'hala'] : ['one'];
+  const imgs = []; for (const part of parts) { const html = sytuSnapHtml(key, part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2, true); if (pj && pj.png) imgs.push(pj); }
+  if (!imgs.length) return false;
+  ws.__dataCols = ws.columnCount; ws.__dataRows = ws.rowCount; const NC = 10, NR = 40, c0 = ws.__dataCols + 2, top0 = ws.__dataRows + 3; const colL = n => { let t = ''; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
+  /* skala 100% (bez „dopasuj do strony”, które zaokrągla do pełnych procent): obszar 790×1120 px mieści się na A4 (794×1123) */
+  for (let c = c0; c < c0 + NC; c++) ws.getColumn(c).width = (79 - 5) / 7; /* 79 px */
+  if (Array.isArray(ws.rowBreaks)) ws.rowBreaks.length = 0; /* stare podziały stron z obszaru danych nie dzielą obrazu */
+  let last = top0;
+  imgs.forEach((img, i) => { const top = top0 + i * NR; for (let r = top; r < top + NR; r++) ws.getRow(r).height = 21; /* 28 px × 40 = 1120 px */
+    const im = wb.addImage({ base64: img.png.split(',')[1], extension: 'png' }); const hh = 1117, ww = Math.min(790, Math.round(hh * 794 / 1123));
+    ws.addImage(im, { tl: { col: c0 - 1, row: top - 1 }, ext: { width: ww, height: hh }, editAs: 'oneCell' });
+    last = top + NR - 1; if (i < imgs.length - 1) ws.getRow(last).addPageBreak(); });
+  const ps = { ...(ws.pageSetup || {}) }; delete ps.fitToWidth; delete ps.fitToHeight;
+  ws.pageSetup = { ...ps, paperSize: 9, orientation: 'portrait', fitToPage: false, scale: 100, horizontalCentered: true, verticalCentered: true,
+    margins: { left: 0, right: 0, top: 0, bottom: 0, header: 0, footer: 0 }, printArea: `${colL(c0)}$${top0}:${colL(c0 + NC - 1)}$${last}` };
+  return true;
+}
 async function sytuExport(m, only) {
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
   const keys = only ? [only[0] + ':' + only[1]] : sytuMonthKeys(m); if (!keys.length) { toast('Brak zakładek sytuacji / liczników w tym miesiącu', 'warn'); return; }
@@ -2374,6 +2396,7 @@ async function sytuExport(m, only) {
       if (kind === 'y' && (S.sytu[d] || {})._prn !== 'split') try { xlFitA4(ws); } catch (e) { } /* jedna kartka A4 na całą szerokość – pojazdy i hala razem */
       if (kind === 'y' && (S.sytu[d] || {})._prn === 'split') try { for (let rr = 3; rr <= ws.rowCount; rr++) { const txt = (ws.getRow(rr).values || []).map(v => v && v.richText ? v.richText.map(x => x.text).join('') : String(v ?? '')).join(' '); if (/RZUT\s*[–-]\s*HALA/i.test(txt)) { ws.getRow(rr - 1).addPageBreak(); ws.pageSetup.fitToHeight = 2; break; } } } catch (e) { } /* wybrana wersja: hala na 2. kartce */
       
+      try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* Łatka 10.7: wydruk z Excela = 1:1 wydruk z programu i PDF */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
       { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }
