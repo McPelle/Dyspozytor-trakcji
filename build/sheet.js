@@ -1216,10 +1216,12 @@ const SYTU_SEED = {"sy":{"2026-12-13":{"EN57-1185":{"pd":"12.12.2026","pg":"14:3
    Ten sam arkusz co Praca / PALIWO / PK+PH: formatowanie, Excel, Ctrl+Z, kopiuj-wklej. Puste pole = podpowiedź (szara). */
 const SYTU_F = ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'], LK_F = ['pol', 'km', 'ma', 'mb', 'uw'], SY_ID_F = ['lp', 'ser', 'nr'], LK_ID_F = ['lp', 'veh'];
 /* domyślna treść kolumn Lp / Seria / Numer (Sytuacja) i Lp / Pojazd (Liczniki) – wpis ręczny ją zastępuje */
-function syIdDef(r, k) { if (!r || r.lbl) return ''; if (k === 'lp') return String(r.lp ?? ''); if (r.hala) return ''; if (k === 'ser') return sytuSer(r.id); if (k === 'nr') return wagNrFull(r.id) || r.id.replace(/^.*-/, ''); return ''; }
+function syIdDef(r, k) { if (!r || r.lbl) return ''; if (k === 'lp') return String(r.lp ?? ''); if (r.hala) return ''; if (k === 'ser') return wagSerFull(r.id) || sytuSer(r.id); if (k === 'nr') return wagNrFull(r.id) || r.id.replace(/^.*-/, ''); return ''; }
 /* Łatka 10.4: wagon 120A – numer z cyfrą kontrolną (np. 005-3) z numeru inwentarzowego; inne pojazdy bez zmian */
 /* wagon 120A jest w Sytuacji / Licznikach Gdyni tylko, gdy w PK+PH ma na ten dzień wpisaną lokalizację Gdynia; bez wpisu – jak w Chojnicach (nie wyświetla się) */
 function wagGD(id, day) { const o = day && S.avail && S.avail[id] && S.avail[id][day]; return o === 'GD'; }
+/* Łatka 10.6 – wagon rowerowy: w kolumnie Seria pełny numer z tabeli wagonów (np. 50 51 21-18), w Numerze końcówka z cyfrą kontrolną */
+function wagSerFull(id) { if (!isCoachVeh(id)) return ''; const n = String(id).replace(/^.*-/, ''); const d = typeof WAG120A_DATA !== 'undefined' && WAG120A_DATA[n]; const m = d && /^(.*\S)\s+\d{3}-\d\s*$/.exec(d.inw || ''); return m ? m[1] : ''; }
 function wagNrFull(id) { if (!isCoachVeh(id)) return ''; const n = String(id).replace(/^.*-/, ''); const d = typeof WAG120A_DATA !== 'undefined' && WAG120A_DATA[n]; const m = d && /(\d{3}-\d)\s*$/.exec(d.inw || ''); return m && m[1].startsWith(n) ? m[1] : ''; }
 function lkIdDef(r, k) { if (!r || r.lbl) return ''; if (k === 'lp') return r.lp + '.'; if (k === 'veh') return sytuSer(r.id) + ' - ' + r.id.replace(/^.*-/, ''); return ''; }
 const SYTU_HALA = ['I', 'II', 'III'];
