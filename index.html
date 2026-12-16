@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="97799409c68f">
+<head><meta name="app-ver" content="7438b1c65875">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1702,7 +1702,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 13:37</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 14:04</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -7738,6 +7738,15 @@ function runSearch(q) {
   if (nq) G.rows.forEach((row, ri) => G.cols.forEach((col, ci) => { const t = cellText(row, col, p); if (t && t !== 'X' && norm(t).includes(nq)) G.hits.push([ri, ci]); }));
   G.hitIdx = -1; applyHits();
   $('#searchCount').textContent = nq ? `${G.hits.length} wyn.` : '';
+  { const old = $('#searchOther'); if (old) old.remove(); }
+  if (nq) try { // cały miesiąc: trafienia w drugiej Pracy (D / C) tego samego miesiąca
+    const m0 = (pracaDates(p)[0] || '').slice(0, 7); const other = [];
+    for (const q2 of S.prace) { if (q2 === p || !pracaDates(q2).some(d => d.slice(0, 7) === m0)) continue; let n = 0; const ds = pracaDates(q2);
+      for (const ob of q2.obiegi) for (const r of ob.rows) { if ([r.nr, r.od, r.do, r.rodz, ob.id].some(v => v && norm(String(v)).includes(nq))) n++; for (const d of ds) { const v = getCell(q2, r.uid, d); if (v && v !== 'X' && norm(String(v)).includes(nq)) n++; } }
+      if (n) other.push([q2, n]); }
+    if (other.length) { const sp = h('span', { id: 'searchOther', class: 'muted', style: 'margin-left:4px' }, ' też w: ', ...other.map(([q2, n]) => h('a', { href: '#', style: 'font-weight:600', title: 'Przejdź do tej Pracy i szukaj tam', onclick: ev => { ev.preventDefault(); const qq = $('#searchInp').value; S.cur = q2.id; openTab('p:' + q2.id); setTimeout(() => { $('#searchInp').value = qq; runSearch(qq); nextHit(1); }, 50); } }, `${q2.name} (${n}) `)));
+      $('#searchCount').after(sp); }
+  } catch (e) { }
 }
 function applyHits() { $$('#gridwrap td.hit').forEach(td => td.classList.remove('hit')); for (const [r, c] of G.hits) { const td = G.tds[r] && G.tds[r][c]; if (td) td.classList.add('hit'); } }
 function nextHit(dir = 1) {
@@ -13117,7 +13126,7 @@ function showHelp() {
   modal('Skróty klawiszowe i obsługa myszy', body, [h('button', { class: 'btn pri', onclick: closeModal }, 'OK')], { w: 'min(980px,96vw)' });
 }
 /* ---------- wyszukiwanie ---------- */
-function openSearch() { if (S.view !== 'grid') showView('grid'); if (!curTabKey().startsWith('p:')) openTab('p:' + S.cur); const s = $('#search'); s.classList.add('on'); const i = $('#searchInp'); i.focus(); i.select(); }
+function openSearch() { if (S.view !== 'grid') showView('grid'); if (!curTabKey().startsWith('p:')) openTab('p:' + S.cur); const s = $('#search'); s.classList.add('on'); try { const gw = $('#gridwrap'); if (gw && gw.offsetParent === s.offsetParent) s.style.top = (gw.offsetTop + 6) + 'px'; } catch (e) { } const i = $('#searchInp'); i.focus(); i.select(); }
 function closeSearch() { $('#search').classList.remove('on'); $('#searchInp').value = ''; G.hits = []; applyHits(); gridFocus(); }
 
 /* ---------- globalne skróty ---------- */
@@ -15068,7 +15077,10 @@ function uiChoice(msg, buttons) {
     document.body.append(ov); setTimeout(() => { const b = box.querySelector('.btn.pri'); if (b) b.focus(); }, 0);
   });
 }
-const uiConfirm = msg => uiDialog(msg, false);
+/* przyciski nazwane czynnością: „Usunąć…?” → [Nie, zostaw] [Usuń] (jeden mechanizm dla każdego pytania) */
+const UI_ACT = [[/usunąć/i, 'Usuń'], [/przywrócić/i, 'Przywróć'], [/utworzyć/i, 'Utwórz'], [/połączyć/i, 'Połącz'], [/wyłączyć/i, 'Wyłącz'], [/zakończyć/i, 'Zakończ'], [/unieważnić/i, 'Unieważnij'], [/wygenerować/i, 'Wygeneruj'], [/ukryć/i, 'Ukryj'], [/zastąpić/i, 'Zastąp'], [/wczytać/i, 'Wczytaj'], [/nadpisać/i, 'Nadpisz'], [/zapisać/i, 'Zapisz'], [/dodać/i, 'Dodaj'], [/zmienić/i, 'Zmień'], [/wyczyścić/i, 'Wyczyść'], [/przenieść/i, 'Przenieś'], [/skopiować/i, 'Kopiuj'], [/kontynuować/i, 'Kontynuuj'], [/odtworzyć/i, 'Odtwórz'], [/wpisać/i, 'Wpisz'], [/nanieść/i, 'Nanieś']];
+function uiActOpt(msg) { const t = String(msg || ''); const q = t.slice(0, Math.max(t.indexOf('?') + 1, 0) || 160); let best = null, bi = 1e9; for (const [re, w] of UI_ACT) { const m = re.exec(q); if (m && m.index < bi) { bi = m.index; best = w; } } return best ? { okText: best, noText: 'Nie, zostaw' } : undefined; }
+const uiConfirm = msg => uiDialog(msg, false, null, uiActOpt(msg));
 const uiConfirmDel = (msg, okText) => uiDialog(msg, false, null, { danger: true, okText: okText || '🗑 Usuń', noText: 'Nie usuwaj' });
 
 'use strict';
@@ -16028,9 +16040,9 @@ function xaMini() { // mini pasek formatowania nad menu (jak w Excelu)
     B('A<sup>+</sup>', 'Zwiększ czcionkę', () => fmtSize(1)), B('A<sup>−</sup>', 'Zmniejsz czcionkę', () => fmtSize(-1)),
     B('<span class="al al-c"></span>', 'Wyśrodkuj', () => fmtSet('al', 'center', 'środek')));
   const fc = h('button', { class: 'btn sm fb', title: 'Kolor czcionki', html: '<b style="border-bottom:3px solid ' + FMT.lastFc + '">A</b>', onmousedown: e => e.preventDefault(), onclick: () => { const q = fc.getBoundingClientRect(); closeContext(); fmtPalette({ getBoundingClientRect: () => q }, 'fc'); } });
-  const bg = h('button', { class: 'btn sm fb', title: 'Kolor wypełnienia', html: '🪣', onmousedown: e => e.preventDefault(), onclick: () => { const q = bg.getBoundingClientRect(); closeContext(); fmtPalette({ getBoundingClientRect: () => q }, 'bg'); } });
-  const bd = h('button', { class: 'btn sm fb', title: 'Obramowanie – wszystkie krawędzie', html: '▦', onmousedown: e => e.preventDefault(), onclick: () => { closeContext(); fmtBorder('all'); } });
-  const pt = h('button', { class: 'btn sm fb', title: 'Malarz formatów', html: '🖌', onmousedown: e => e.preventDefault(), onclick: () => { closeContext(); fmtPainter(false); } });
+  const bg = h('button', { class: 'btn sm fb', title: 'Kolor wypełnienia', html: '🪣<small> Tło</small>', onmousedown: e => e.preventDefault(), onclick: () => { const q = bg.getBoundingClientRect(); closeContext(); fmtPalette({ getBoundingClientRect: () => q }, 'bg'); } });
+  const bd = h('button', { class: 'btn sm fb', title: 'Obramowanie – wszystkie krawędzie', html: '▦<small> Ramka</small>', onmousedown: e => e.preventDefault(), onclick: () => { closeContext(); fmtBorder('all'); } });
+  const pt = h('button', { class: 'btn sm fb', title: 'Malarz formatów', html: '🖌<small> Malarz</small>', onmousedown: e => e.preventDefault(), onclick: () => { closeContext(); fmtPainter(false); } });
   bar.append(fc, bg, bd, pt); return bar;
 }
 function xaCellItems(x, y) {
@@ -16068,7 +16080,16 @@ function xaCellItems(x, y) {
     if (XA._cell) { XA._cell = false;
       const rest = (items || []).filter(it => !(it.t && XLDUP.test(it.t)));
       const hd = rest[0] && rest[0].hd ? [rest.shift()] : [];
-      orig(x, y, [...hd, ...xaCellItems(x, y), { sep: 1 }, ...rest]);
+      let L = [...hd, ...xaCellItems(x, y), { sep: 1 }, ...rest];
+      { const seen = new Set(); L = L.slice().reverse().map(it => { if (!it || !it.k || it.dis) return it; if (seen.has(it.k)) return Object.assign({}, it, { k: '' }); seen.add(it.k); return it; }).reverse(); } /* ten sam skrót tylko raz – przy poleceniu, które go naprawdę wykonuje (to niżej, właściwe dla zakładki) */
+      if (!XA.sh() && typeof simpleOn === 'function' && simpleOn()) { /* tryb prosty: w Pracy najczęstsze polecenia, reszta pod „⋯ Więcej poleceń” */
+        const RARE = /^(🪣 Kolor wypełnienia|A  Kolor czcionki|Bez wypełnienia|Wyczyść formatowanie|Definiuj nazwę|🔗 Hiperłącze|Usuń hiperłącze|📋 Wklej z transpozycją|Pokaż dzień na wykresie|Karta służby|Zatwierdź propozycje|Zaznacz cały obieg|Wypełnij w prawo)/;
+        const full = L, core = [], more = []; let adn = false;
+        for (const it of L) { if (!it) continue; if (it.hd === 'Adnotacje') { adn = true; more.push(it); continue; } if (it.sep) { adn = false; core.push(it); continue; } if (adn || (it.t && RARE.test(it.t))) more.push(it); else core.push(it); }
+        if (more.filter(x => x.t).length > 3) { const c2 = core.filter((it, k) => !(it.sep && (k === 0 || core[k - 1].sep || k === core.length - 1))); /* bez podwójnych kresek */
+          L = [...c2, { sep: 1 }, { t: '⋯ Więcej poleceń (' + more.filter(x => x.t).length + ')', k: '', f: () => setTimeout(() => { orig(x, y, full); if (ctxEl) { ctxEl.prepend(xaMini()); const r = ctxEl.getBoundingClientRect(); if (r.bottom > innerHeight - 4) ctxEl.style.top = Math.max(4, innerHeight - r.height - 4) + 'px'; } }, 0) }]; }
+      }
+      orig(x, y, L);
       if (ctxEl) { ctxEl.prepend(xaMini()); const r = ctxEl.getBoundingClientRect(); if (r.bottom > innerHeight - 4) ctxEl.style.top = Math.max(4, innerHeight - r.height - 4) + 'px'; }
       return;
     }
@@ -17195,7 +17216,7 @@ function xfSnapFill() {
   if (done) setTimeout(() => { try { xfRecalc(true); } catch (e) { } }, 0);
 }
 // po otwarciu zakładki z odwołaniami do innych zakładek – przelicz (raz, bez pętli)
-let XF_XR = false; function xfXRecalc() { if (XF_XR || XF_SNAP_BUSY || (S.settings && S.settings.xfManual)) return; const { at } = xfPos(); if (![...at.keys()].some(k => (S.xfx[k].f || '').indexOf('!') >= 0)) return; XF_XR = true; setTimeout(() => { try { XFM.busy++; try { xfRecalc(); } finally { XFM.busy--; } } catch (e) { } XF_XR = false; }, 0); }
+let XF_XR = false; function xfXRecalc() { if (XF_XR || XF_SNAP_BUSY || (S.settings && S.settings.xfManual)) return; const { at } = xfPos(); try { if (at.size && !XFM.busy && xfFixRefs(at)) { setTimeout(() => { try { XFM.busy++; try { xfRecalc(); } finally { XFM.busy--; } } catch (e) { } }, 0); return; } } catch (e) { } if (![...at.keys()].some(k => (S.xfx[k].f || '').indexOf('!') >= 0)) return; XF_XR = true; setTimeout(() => { try { XFM.busy++; try { xfRecalc(); } finally { XFM.busy--; } } catch (e) { } XF_XR = false; }, 0); }
 function xfSnapCells(node) {
   const rec = xfSnapAll()[xfNmK(node.sh)];
   if (!rec) { if (!XF_SNAP_TRY.has(xfNmK(node.sh))) setTimeout(xfSnapFill, 0); if (xfCurNames().includes(xfNmK(node.sh))) { node = { ...node, sh: null }; return xfCells(node, { pos: new Map(), memo: new Map(), stack: new Set() }); } throw new XfErr('#ADR!'); }
@@ -17272,6 +17293,7 @@ function xfRecalc(force) {
   if (!xfOn() || xfOff()) return 0;
   if (S.settings.xfManual && !force) return 0;
   const { pos, at } = xfPos(); if (!at.size) return 0;
+  try { if (xfFixRefs(at)) { const q = xfPos(); pos.clear(); at.clear(); q.pos.forEach((v, k) => pos.set(k, v)); q.at.forEach((v, k) => at.set(k, v)); } } catch (e) { }
   // komórka zmieniona ręcznie (inna wartość niż ostatni wynik formuły) – formuła znika jak w Excelu
   for (const [k, [r, c]] of at) if (S.xfx[k] && S.xfx[k].v != null && XA.txt(r, c) !== S.xfx[k].v) { delete S.xfx[k]; pos.delete(r + ',' + c); at.delete(k); }
   const ctx = { pos, memo: new Map(), stack: new Set() }; let n = 0;
@@ -17284,6 +17306,42 @@ function xfRecalc(force) {
     }
   } finally { XFM.busy--; }
   return n;
+}
+
+/* ---------- wstawione / usunięte wiersze: odwołania idą za wierszem (jak w Excelu) ----------
+   Każda formuła pamięta, na którą komórkę (klucz wiersza+kolumny) wskazuje każdy adres.
+   Gdy wiersze się przesuną (wstawienie, usunięcie, sortowanie) – adres w formule zmienia się sam;
+   gdy wskazanego wiersza nie widać (filtr) albo go usunięto – adres zostaje bez zmian. Jeden mechanizm dla każdej zakładki. */
+function xfMapRefs(f, fn) {
+  let out = '', i = 0; const s = String(f);
+  while (i < s.length) {
+    if (s[i] === '"') { const j = s.indexOf('"', i + 1); const e = j < 0 ? s.length : j + 1; out += s.slice(i, e); i = e; continue; }
+    if (s[i] === "'") { let j = i + 1; while (j < s.length && !(s[j] === "'" && s[j + 1] !== "'")) j += s[j] === "'" ? 2 : 1; const e = Math.min(s.length, j + 1); out += s.slice(i, e); i = e; continue; }
+    const prev = i ? s[i - 1] : '';
+    const m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d{1,6})(?![A-Za-z0-9_.(!])/.exec(s.slice(i));
+    if (m && prev !== '!' && !/[A-Za-z0-9_.ĄĆĘŁŃÓŚŹŻąćęłńóśźż]/.test(prev)) { out += fn(m); i += m[0].length; continue; }
+    const w = /^[A-Za-z0-9_.ĄĆĘŁŃÓŚŹŻąćęłńóśźż!]+/.exec(s.slice(i)); if (w) { out += w[0]; i += w[0].length; continue; }
+    out += s[i++];
+  }
+  return out;
+}
+const xfRefRC = m => [+m[4] - xfRowOff(), xfColIdx(m[2].toUpperCase())];
+function xfFixRefs(at) {
+  let where = null, changed = 0; const nR = XA.nR(), nC = XA.nC();
+  const keyAt = (r, c) => (r >= 0 && c >= 0 && r < nR && c < nC) ? XA.fkey(r, c) : null;
+  const find = fk => { if (!where) { where = new Map(); for (let r = 0; r < nR; r++) for (let c = 0; c < nC; c++) { const k = XA.fkey(r, c); if (k) where.set(k, [r, c]); } } return where.get(fk); };
+  for (const [k] of at) {
+    const o = S.xfx[k]; if (!o || !o.f) continue;
+    if (!o.rk || o.rkf !== o.f) { const rk = {}; xfMapRefs(o.f, m => { const [r, c] = xfRefRC(m); const fk = keyAt(r, c); if (fk) rk[m[2].toUpperCase() + m[4]] = fk; return m[0]; }); o.rk = rk; o.rkf = o.f; continue; }
+    let dirty = false; const rk2 = {};
+    const nf = xfMapRefs(o.f, m => { const id = m[2].toUpperCase() + m[4], fk = o.rk[id]; if (!fk) return m[0]; const [r, c] = xfRefRC(m);
+      if (keyAt(r, c) === fk) { rk2[id] = fk; return m[0]; }
+      const p = find(fk); if (!p) { rk2[id] = fk; return m[0]; } /* wiersz niewidoczny (filtr) albo usunięty – zostaw adres bez zmian */ dirty = true;
+      const nid = colName(p[1]) + (p[0] + xfRowOff()); rk2[nid] = fk; return m[1] + colName(p[1]) + m[3] + (p[0] + xfRowOff()); });
+    if (dirty) { o.f = nf; o.rk = rk2; o.rkf = nf; o.c = null; changed++; }
+  }
+  if (changed) try { toast(`Formuły: poprawiono adresy po przesunięciu wierszy (${changed})`, 'ok'); } catch (e) { }
+  return changed;
 }
 /* ---------- grupowanie w jedno Ctrl+Z ---------- */
 function xfRunOp(op, redo) {
@@ -21171,7 +21229,12 @@ function ymInfo(m) {
 /* rozwijana lista: lata jeden pod drugim, kliknięty rok rozwija swoje 12 miesięcy */
 function ymClose() { YM.open = false; const p = $('#ymPanel'); if (p) p.remove(); document.removeEventListener('mousedown', ymOut, true); document.removeEventListener('keydown', ymKey, true); }
 function ymOut(e) { const p = $('#ymPanel'); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('#monSel'))) ymClose(); }
-function ymKey(e) { if (YM.open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ymClose(); } }
+function ymKey(e) { if (!YM.open) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ymClose(); const b = $('#monSel .ymmb'); if (b) b.focus(); return; }
+  const a = document.activeElement, p = $('#ymPanel'); if (!p || !p.contains(a)) return; /* strzałki: poruszanie po miesiącach i latach, Enter wybiera */
+  const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key]; if (!d) return;
+  const L = [...p.querySelectorAll('.ymy, .ymm:not([disabled])')]; let i = L.indexOf(a); if (i < 0) return;
+  if (a.classList.contains('ymm') && Math.abs(d) === 3) { const g = [...a.parentElement.querySelectorAll('.ymm:not([disabled])')], j = g.indexOf(a) + d; if (j >= 0 && j < g.length) { e.preventDefault(); e.stopPropagation(); g[j].focus(); return; } }
+  i = Math.max(0, Math.min(L.length - 1, i + Math.sign(d))); e.preventDefault(); e.stopPropagation(); L[i].focus(); L[i].scrollIntoView({ block: 'nearest' }); }
 function ymPanel() {
   const old = $('#ymPanel'), keepScroll = old ? old.querySelector('.ymyl').scrollTop : 0; if (old) old.remove();
   const anchor = $('#monSel'); if (!anchor) return;
@@ -21200,6 +21263,7 @@ function ymPanel() {
     h('div', { class: 'ymhd' }, h('span', { class: 'ymt' }, 'Kliknij rok, potem miesiąc'), h('button', { class: 'ymx', title: 'Zamknij (Esc)', onclick: ymClose }, '✕')), list);
   const r = anchor.getBoundingClientRect(); p.style.top = Math.round(r.bottom + 6) + 'px'; p.style.left = Math.max(8, Math.min(Math.round(r.left), innerWidth - 490)) + 'px';
   document.body.append(p); list.scrollTop = keepScroll;
+  setTimeout(() => { const f = p.querySelector('.ymm.on') || p.querySelector('.ymgrid .ymm:not([disabled])') || p.querySelector('.ymy.on') || p.querySelector('.ymy'); if (f && p.isConnected) f.focus({ preventScroll: true }); }, 0);
   const on = list.querySelector('.ymy.on'); if (on) { const g = on.nextElementSibling; const top = on.offsetTop - list.offsetTop, bot = (g && g.classList.contains('ymgrid') ? g.offsetTop + g.offsetHeight : on.offsetTop + on.offsetHeight) - list.offsetTop;
     if (top < list.scrollTop) list.scrollTop = top - 4; else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = Math.min(top - 4, bot - list.clientHeight + 4); }
 }
@@ -21267,6 +21331,8 @@ try {
 .ympanel .ymy.on .ymarrow{color:#fff}
 .ympanel .ymy.now:not(.on){border-color:#3ddc84;border-width:2px}
 .ympanel .ymnext{font-size:15px;background:#fff;border-style:dashed;color:#666;justify-content:center}
+.ympanel button:focus-visible{outline:3px solid #1a73e8;outline-offset:2px}
+.top .monsel .mbtn.ymyb,.top .monsel .mbtn.ymmb{font-size:14px;min-height:32px;padding:5px 14px}
 .ympanel .ymgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 4px 22px}
 .ympanel .ymm{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid #8bc79a;background:#eef8f0;border-radius:10px;padding:8px 10px;cursor:pointer;color:#222;min-height:54px}
 .ympanel .ymm b{font:800 15px "Segoe UI",Arial;letter-spacing:.2px}
@@ -22002,6 +22068,12 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.3 – 5 ułatwień (Szukaj, formuły, pytania, menu, miesiąc)', ic: '✨', kw: 'szukaj ctrl+f cały miesiąc druga praca formuły adresy wstaw wiersz usuń wiersz przesunięcie okna pytań przyciski usuń nie zostaw menu prawy przycisk więcej poleceń rok miesiąc klawiatura strzałki',
+      s: ['<b>Szukaj (Ctrl+F):</b> okienko stoi pod paskiem – nie zasłania „Aa Formatowanie”. Gdy to samo jest w drugiej Pracy tego miesiąca (D albo C), obok liczby wyników pojawia się np. „też w: GRUDZIEŃ w (C) (3)” – kliknij, a program tam przejdzie i pokaże pierwszy wynik.',
+        '<b>Formuły:</b> gdy wstawisz albo usuniesz wiersze, adresy w formułach <b>same się przesuwają</b> (jak w Excelu), np. =A5+A6 po wstawieniu wiersza nad nimi zmieni się na =A6+A7. Działa w każdej zakładce.',
+        '<b>Okna pytań:</b> przyciski mówią, co zrobią – np. <b>Usuń</b> / <b>Nie, zostaw</b>, <b>Przywróć</b>, <b>Utwórz</b> – zamiast samego „OK / Anuluj”.',
+        '<b>Prawy przycisk w Pracy:</b> w trybie prostym menu jest krótkie – najczęstsze polecenia, reszta pod <b>⋯ Więcej poleceń</b>. Ten sam skrót klawiszowy nie powtarza się. Ikony na górnym pasku menu mają podpisy (Tło, Ramka, Malarz).',
+        '<b>Rok i miesiąc u góry:</b> przyciski są większe. Po kliknięciu lista od razu reaguje na klawiaturę: <b>strzałki</b> – wybór miesiąca, <b>Enter</b> – otwórz, <b>Esc</b> – zamknij.'] },
     { g: 'Nowości', t: 'Łatka 10.2 – 10 ułatwień', ic: '✨', kw: 'kontrola liczba błędów brak pojazdu liczniki mniejszy większy ostrzeżenie kopie zapasowe paliwo usuń tankowanie tabor klawiatura tab mapa teraz godzina alt+= autosumowanie rodzaj pociągu roj rom pwj pwm',
       s: ['<b>Kontrola:</b> przy przycisku i w panelu jest teraz <b>ta sama liczba</b> (błędy + ostrzeżenia). „Brak przydzielonego pojazdu” pokazuje się <b>raz na obieg</b>, z liczbą dni (np. „– 5 dni”).',
         '<b>Kontrola – rodzaj pociągu:</b> gdy przy <b>ROJ / PWJ</b> (EZT) stoi szynobus SA albo przy <b>ROM / PWM</b> (szynobus) stoi EZT – pojawia się informacja „sprawdź”. Hybryda pasuje do obu. Nic się samo nie zmienia.',
