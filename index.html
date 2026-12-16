@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="a99256b9c6e6">
+<head><meta name="app-ver" content="05c0093259f6">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1683,6 +1683,9 @@ td.sydf{box-shadow:none!important}
 .toast{font-size:14px!important;line-height:1.35}
 #print table tr.dyspchg td{border-top:2.5px solid #000!important}
 #print table tr.first td{border-top-width:1.5px}
+/* Łatka 10.1: większe pola do klikania (starsze osoby) + telefon: całe górne menu dostępne (przewijane palcem w bok) */
+.zoomsl button{min-width:30px;min-height:28px;font-size:16px}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d4001a"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="application-name" content="Dyspozytor Trakcji PRS Gdynia"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Dyspozytor PRS"><meta name="format-detection" content="telephone=no">
 </head>
@@ -1697,7 +1700,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 11:41</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 12:28</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8763,8 +8766,8 @@ function renderPkphSheet(m) {
     name: 'PK+PH ' + monName(m), fmtName: 'PK+PH ' + m,
     title: () => { const t0 = todayIso(), t2 = addDays(t0, 2); let tolB = '';
       if (pkCyOn()) { const tol = []; for (const f of S.fleet) { if (MECH.avail(f.id, t0) !== 'GD' || (isCoachVeh(f) && pk120Coll())) continue; let L = null; try { L = pkCycLine({ id: f.id }, t0, kmpkVeh(f) && t0.slice(0, 7) === m ? (kser(f.id)[t0] || {}).used : null); } catch (e) { } if (L && L.lv === 'err') tol.push(f.id); }
-        tolB = tol.length ? ` <button class="btn sm cykbtn pktolb err" data-act="pktol" data-ids="${esc(tol.join(','))}" title="Dziś na tolerancji albo po tolerancji: ${esc(tol.join(', '))} – kliknij, przejdzie do pojazdu (kolejne kliknięcie = następny)">⚠ ${tol.length} na tolerancji</button>` : ` <span class="pktolb ok" title="Dziś żaden pojazd nie jedzie na tolerancji">✓ 0 na tolerancji</span>`; } const near = []; for (const f of S.fleet) { if (!pkAuto(f.id)) continue; const F = MECH.forecast(f.id); for (const t of ['P1', 'P2', 'PH']) { const d = F.next[t]; if (d && d <= t2) near.push({ id: f.id, t, d, late: (F.by[d] || []).some(x => x.k === 'late' && x.typ === t) }); } } near.sort((a, b) => a.d.localeCompare(b.d));
-      return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> <button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory, skróty i cykle przeglądów – prosto, krok po kroku">📘 LEGENDA i CYKLE</button> <button class="btn sm cykbtn" data-act="pkcyc" title="Nowy licznik przeglądów w kalendarzu: dni x/y i km x/y w każdym dniu, kolory zielony / żółty / czerwony, P1? – opis w Samouczku „CYKL PRZEGLĄDÓW krok po kroku”">${pkCyOn() ? '🚦 Licznik przeglądów: WŁ.' : '🚦 Licznik przeglądów: WYŁ.'}</button>${tolB} <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn" data-act="pk-addveh" title="Dodaj pojazd do taboru (np. jednostka z innego zakładu) – pojawi się też w Sytuacji, Licznikach, Paliwie, Taborze i w Pracy (Ctrl+Shift++)">＋ Dodaj pojazd</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + `<div class="pklegs"><b>LEGENDA:</b> <span class="lg ok">🟢 dobrze</span> <span class="lg warn">🟡 zbliża się termin</span> <span class="lg err">🔴 jedzie na tolerancji – granica krytyczna</span> <span class="lg err">🔴 ! zaległy (ponad tolerancję)</span> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>P1?</b> = prognoza (jeszcze nie zrobiony)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span> <span class="lg">„4/6 dni” = dni od przeglądu / granica · „2 100/3 600” = km / granica</span></div>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t === 'P1' && isCoachVeh(x.id) ? 'PM' : x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
+        tolB = tol.length ? ` <button class="btn sm cykbtn pktolb err" data-act="pktol" data-ids="${esc(tol.join(','))}" title="Dziś na tolerancji albo po tolerancji: ${esc(tol.join(', '))} – kliknij, przejdzie do pojazdu (kolejne kliknięcie = następny)">⚠ ${tol.length} na tolerancji</button>` : ` <span class="pktolb ok" title="Dziś żaden pojazd nie jedzie na tolerancji">✓ 0 na tolerancji</span>`; } const near = []; for (const f of S.fleet) { if (!pkAuto(f.id)) continue; const F = MECH.forecast(f.id); for (const t of ['P1', 'P2', 'PH']) { const d = F.next[t]; if (d && d <= t2) near.push({ id: f.id, t, d, late: d < t0 || (F.by[d] || []).some(x => x.k === 'late' && x.typ === t) }); } } near.sort((a, b) => a.d.localeCompare(b.d)); { const NG = near.filter(x => MECH.avail(x.id, t0) === 'GD'); near.length = 0; near.push(...NG); } /* tylko pojazdy w Gdyni (bez Chojnic, wyłączonych, napraw) */
+      return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> <button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory, skróty i cykle przeglądów – prosto, krok po kroku">📘 LEGENDA i CYKLE</button> <button class="btn sm cykbtn" data-act="pkcyc" title="Nowy licznik przeglądów w kalendarzu: dni x/y i km x/y w każdym dniu, kolory zielony / żółty / czerwony, P1? – opis w Samouczku „CYKL PRZEGLĄDÓW krok po kroku”">${pkCyOn() ? '🚦 Licznik przeglądów: WŁ.' : '🚦 Licznik przeglądów: WYŁ.'}</button>${tolB} <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn" data-act="pk-addveh" title="Dodaj pojazd do taboru (np. jednostka z innego zakładu) – pojawi się też w Sytuacji, Licznikach, Paliwie, Taborze i w Pracy (Ctrl+Shift++)">＋ Dodaj pojazd</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + `<div class="pklegs"><b>LEGENDA:</b> <span class="lg ok">🟢 dobrze</span> <span class="lg warn">🟡 zbliża się termin</span> <span class="lg err">🔴 jedzie na tolerancji – granica krytyczna</span> <span class="lg err">🔴 ! zaległy (ponad tolerancję)</span> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>P1?</b> = prognoza (jeszcze nie zrobiony)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span> <span class="lg">„4/6 dni” = dni od przeglądu / granica · „2 100/3 600” = km / granica</span></div>` + (near.length ? `<div class="fcnear">${near.some(x => x.late) ? `<b style="color:#c00">⚠ ZALEGŁE:</b> ${near.filter(x => x.late).map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t === 'P1' && isCoachVeh(x.id) ? 'PM' : x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}` : ''}${near.some(x => !x.late) ? `${near.some(x => x.late) ? ' &nbsp;·&nbsp; ' : ''}🔧 Najbliższe (dziś–${plDate(t2).slice(0, 5)}): ${near.filter(x => !x.late).map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t === 'P1' && isCoachVeh(x.id) ? 'PM' : x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}` : ''}</div>` : ''); },
     rows: () => pkRows(), cols: () => COLS, delRow: r => r && r.id && fleetDelVeh(r.id),
     rowCls: (r, ri) => { if (r.lbl) return 'pkr pk120l first'; const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (MECH.avail(r.id, at) === 'CH' ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + ' obA'; },
     readonly: (r, c) => c.k === 'id' || !!c.cy || !!r.lbl,
@@ -10718,7 +10721,7 @@ function recOrder(L, dOf, tOf) {
 const XT_EZT_SEED = [['EN57', 1112], ['EN57', 1128], ['EN57', 1184], ['EN57AL', 1324], ['EN57AP', 1435], ['EN57AL', 1464], ['EN57AP', 1507], ['EN57AL', 1531], ['EN57AL', 1550], ['EN57AP', 1603], ['EN57AP', 1618], ['EN57AL', 1786],
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ['EN90', n]), ...[17, 18, 19, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37].map(n => ['31Webb', n]), ...[5, 6, 7, 8].map(n => ['36WEhb', n])];
 const XT = {
-  e: { st: 'parEzt', tab: 'PARAMETRY EZT', ttl: 'ZMIANA PARAMETRÓW NA EZT', fmt: 'PEZT', doc: 'Parametry EZT', land: 0,
+  e: { st: 'parEzt', tab: 'ZMIANY PARAMETRÓW EZT', ttl: 'ZMIANA PARAMETRÓW NA EZT', fmt: 'PEZT', doc: 'Parametry EZT', land: 0,
     tip: 'Zmiana parametrów na EZT (data, pociąg, pojazd pierwotny i po zmianie, przyczyna, dyspozytorzy) – ta sama tabela w każdym miesiącu',
     cols: [{ k: 'data', t: 'DATA', w: 150, cls: 'c' }, { k: 'poc', t: 'NR POCIĄGU', w: 150, cls: 'c' }, { k: 'pp', t: 'POJAZD<br>PIERWOTNY', w: 150, cls: 'c' }, { k: 'pz', t: 'POJAZD<br>PO ZMIANIE', w: 150, cls: 'c' },
       { k: 'prz', t: 'PRZYCZYNA', w: 276, cls: 'c sywr' }, { k: 'dprdt', t: 'NAZWISKO<br>DYSPOZYTORA PRDT', w: 240, cls: 'c' }, { k: 'dprd', t: 'NAZWISKO<br>DYSPOZYTORA PRD', w: 240, cls: 'c' }],
@@ -13327,7 +13330,7 @@ function simpleHelp() {
   dl.append(h('button', { class: 'btn', style: 'margin-right:8px', onclick: () => { ov.remove(); tutOpen(); } }, '📖 Pełny samouczek krok po kroku'));
   const cl = h('button', { class: 'btn pri', onclick: () => ov.remove() }, 'Zamknij');
   dl.append(cl); ov.append(dl); document.body.append(ov);
-  ov.addEventListener('keydown', e => { if (e.key === 'Escape') ov.remove(); }); cl.focus();
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape') ov.remove(); }); { const f1 = dl.querySelector('summary'); (f1 || cl).focus({ preventScroll: true }); dl.scrollTop = 0; } /* otwiera się od góry – tytuł i pierwsze pytania widać */
 }
 
 
@@ -13624,7 +13627,7 @@ const TUT = [
   { g: 'Nowości', t: 'Wagony rowerowe 120A w PK+PH', ic: '🚲', kw: 'wagon rowerowy rowery 120a pm przegląd 5 dni b kreska 115b dane wagonów miejsca wieszaki kable fotele',
     s: ['W zakładce <b>PK+PH</b>, pod autobusami SA, jest pasek <b>WAGONY ROWEROWE 120A</b>. Kliknij <b>▸</b> – rozwiną się wagony (005, 045, 115, 136, 244, 367, 372, 385). <b>▾</b> zwija. Program pamięta, czy pasek jest zwinięty.', 'Przegląd wagonu to <b>PM co 5 dni</b>. Wpisz <b>PM</b> w dniu wykonania – program sam pokaże następny PM (za 5 dni). P2 wpisuj jak zwykle.', 'W <b>Pracy</b> wagon wpisuj między autobusami: <b>18+115b+19</b> albo <b>18+115-+19</b>. Kilometry liczą się dla obu autobusów i dla wagonu.', 'Przycisk <b>📋 Dane wagonów</b> na pasku pokazuje: kable, miejsca siedzące, wieszaki na rowery i fotele. To samo jest w karcie wagonu.'] },
   { g: 'Nowości', t: 'Nowa zakładka: PARAMETRY EZT (zmiana parametrów na EZT)', ic: '🚆', kw: 'parametry ezt zmiana pojazd pierwotny po zmianie przyczyna dyspozytor prdt prd en57 en90 31webb 36wehb',
-    s: ['W każdym miesiącu, obok <b>PARAMETRY TABORU</b>, jest zakładka <b>PARAMETRY EZT</b>.', 'To ta sama tabela co w Excelu „Zmiana parametrów na EZT”: data, nr pociągu, pojazd pierwotny, pojazd po zmianie, przyczyna i nazwiska dyspozytorów.', 'Wpisujesz jak w Excelu. Wpis w ostatnim wierszu (＋) dodaje nowy wiersz, <b>Ctrl+Del</b> usuwa, <b>Ctrl+Z</b> cofa.', '<b>🖨 Drukuj A4</b> – jedna kartka pionowo. <b>⬇ Pobierz PDF / Excel</b> – plik na komputer.'] },
+    s: ['W każdym miesiącu, obok <b>PARAMETRY TABORU</b>, jest zakładka <b>ZMIANY PARAMETRÓW EZT</b>.', 'To ta sama tabela co w Excelu „Zmiana parametrów na EZT”: data, nr pociągu, pojazd pierwotny, pojazd po zmianie, przyczyna i nazwiska dyspozytorów.', 'Wpisujesz jak w Excelu. Wpis w ostatnim wierszu (＋) dodaje nowy wiersz, <b>Ctrl+Del</b> usuwa, <b>Ctrl+Z</b> cofa.', '<b>🖨 Drukuj A4</b> – jedna kartka pionowo. <b>⬇ Pobierz PDF / Excel</b> – plik na komputer.'] },
   { g: 'Nowości', t: 'Nowa zakładka: PRZEKROCZENIE GODZIN (druk poziomo)', ic: '⏱', kw: 'przekroczenie godzin czas pracy maszynista polecenie podpis stacja poziomo',
     s: ['W każdym miesiącu jest zakładka <b>PRZEKROCZENIE GODZIN</b> – taka sama tabela jak w Excelu.', 'Kolumny: data, godzina, nr polecenia, imię i nazwisko maszynisty, numer pociągu, czas przekroczenia, nazwa stacji, przyczyna, podpis.', 'Nazwiska wpisujesz sam – program ich nie podpowiada.', '<b>🖨 Drukuj A4 poziomo</b> drukuje kartkę <b>poziomo</b>. PDF i Excel też są poziomo.'] },
   { g: 'Nowości', t: 'Nowa zakładka: TAŚMY PRĘDKOŚCIOMIERZY (4 albo 6 na kartce)', ic: '🎞', kw: 'taśmy taśma prędkościomierz prędkościomierza owijanie karta pracy archiwum formularz 4 6 na kartce',
@@ -18585,8 +18588,8 @@ if (typeof tutOpen === 'function') (function () { const o = tutOpen; tutOpen = f
 
 /* aktualne opisy (po ostatnich łatkach) – prosty język, kroki „kliknij…” */
 function aghTutFix(t, f) { const c = TUT.find(x => x && x.t === t); if (c) try { f(c); } catch (e) { } }
-aghTutFix('Jak wygląda program – co gdzie jest', c => { c.s = c.s.map(x => /^Na dole ekranu są zakładki/.test(x) ? 'Na dole ekranu są zakładki – tak jak arkusze w Excelu: prace <b>(D)</b> i <b>(C)</b>, <b>PALIWO</b>, <b>PK+PH</b>, <b>SYTUACJA TABOROWA</b>, <b>OZNACZENIA SA</b>, <b>PARAMETRY TABORU</b>, <b>PARAMETRY EZT</b>, <b>PRZEKROCZENIE GODZIN</b> i <b>TAŚMY PRĘDKOŚCIOMIERZY</b>. Gdy nie mieszczą się na ekranie – przewiń pasek w bok.' : x); });
-aghTutFix('Zakładki na dole (D, C, PALIWO, PK+PH, SYTUACJA)', c => { c.s = [...c.s, 'Są też zakładki: <b>OZNACZENIA SA</b>, <b>PARAMETRY TABORU</b>, <b>PARAMETRY EZT</b>, <b>PRZEKROCZENIE GODZIN</b> i <b>TAŚMY PRĘDKOŚCIOMIERZY</b> – w każdym miesiącu.', 'Nazwę każdej zakładki możesz zmienić: kliknij ją <b>dwa razy</b> (albo prawy przycisk → <b>Zmień nazwę</b>), wpisz nową nazwę i naciśnij Enter.']; c.kw += ' oznaczenia parametry ezt przekroczenie godzin taśmy prędkościomierzy zmień nazwę'; });
+aghTutFix('Jak wygląda program – co gdzie jest', c => { c.s = c.s.map(x => /^Na dole ekranu są zakładki/.test(x) ? 'Na dole ekranu są zakładki – tak jak arkusze w Excelu: prace <b>(D)</b> i <b>(C)</b>, <b>PALIWO</b>, <b>PK+PH</b>, <b>SYTUACJA TABOROWA</b>, <b>OZNACZENIA SA</b>, <b>PARAMETRY TABORU</b>, <b>ZMIANY PARAMETRÓW EZT</b>, <b>PRZEKROCZENIE GODZIN</b> i <b>TAŚMY PRĘDKOŚCIOMIERZY</b>. Gdy nie mieszczą się na ekranie – przewiń pasek w bok.' : x); });
+aghTutFix('Zakładki na dole (D, C, PALIWO, PK+PH, SYTUACJA)', c => { c.s = [...c.s, 'Są też zakładki: <b>OZNACZENIA SA</b>, <b>PARAMETRY TABORU</b>, <b>ZMIANY PARAMETRÓW EZT</b>, <b>PRZEKROCZENIE GODZIN</b> i <b>TAŚMY PRĘDKOŚCIOMIERZY</b> – w każdym miesiącu.', 'Nazwę każdej zakładki możesz zmienić: kliknij ją <b>dwa razy</b> (albo prawy przycisk → <b>Zmień nazwę</b>), wpisz nową nazwę i naciśnij Enter.']; c.kw += ' oznaczenia parametry ezt przekroczenie godzin taśmy prędkościomierzy zmień nazwę'; });
 aghTutFix('Sytuacja taborowa na nowy dzień', c => { c.s = ['Na dole kliknij zakładkę <b>SYTUACJA TABOROWA</b>.',
   'Otwórz dzień, z którego robisz kopię (np. <b>13/14</b> na dole), i kliknij <b>＋ Nowy dzień</b> – program zrobi <b>14/15</b> i od razu go otworzy. Działa tak samo przez koniec miesiąca i roku (31/01 → 01/02).',
   'Nowy dzień to <b>dokładna kopia 1:1</b> poprzedniego: praca, położenie, uwagi, terminy, kolory.',
@@ -21653,7 +21656,7 @@ try {
   add(GA, { t: 'Zakładki stałe w każdym miesiącu', ic: '📑', kw: 'zakładki oznaczenia sa parametry taboru ezt przekroczenie godzin taśmy prędkościomierzy stałe',
     s: ['Oprócz Prac, PALIWA, PK+PH i SYTUACJI każdy miesiąc ma zakładki stałe:',
       '<b>OZNACZENIA SA</b> – numery z tablicy pojazdów spalinowych.',
-      '<b>PARAMETRY TABORU</b> i <b>PARAMETRY EZT</b> – miejsca, masy, długości, prędkości.',
+      '<b>PARAMETRY TABORU</b> i <b>ZMIANY PARAMETRÓW EZT</b> – miejsca, masy, długości, prędkości.',
       '<b>PRZEKROCZENIE GODZIN</b> (druk poziomo) i <b>TAŚMY PRĘDKOŚCIOMIERZY</b> (4 albo 6 na kartce).',
       'Wpisujesz w nich tak samo jak w Excelu.'] });
   add(GA, { t: 'Przełączanie, przesuwanie i odkrywanie zakładek', ic: '↔', kw: 'zakładka przełącz następna poprzednia przesuń kolejność ukryj odkryj kolor nazwa',
@@ -21812,13 +21815,17 @@ try {
       'Zamiast drukarki możesz wybrać <b>Zapisz jako PDF</b> i wysłać plik.'] });
 
   /* ---------- SŁOWNICZEK ---------- */
-  add(GZ, { t: 'Słowniczek – skróty i nazwy w programie', ic: '🔤', kw: 'słowniczek skróty znaczenie co znaczy obieg służba pk p1 p2 ph roj pwj man gp cis d c nb adblue ezt sa',
+  add(GZ, { t: 'Słowniczek – skróty i nazwy w programie', ic: '🔤', kw: 'słowniczek skróty znaczenie co znaczy obieg służba pk p1 p2 ph roj rom pwj pwm man gp cis d c nb adblue ezt sa pk+pm puc4 byd x',
     s: ['<b>ADBLUE</b> – uzupełnienie płynu AdBlue w pojeździe spalinowym.',
       '<b>CH</b> – Chojnice (pojazd przebywa w Chojnicach).',
       '<b>D</b> – kursuje w dni robocze pn–pt. <b>C</b> – w soboty, niedziele i święta.',
       '<b>EZT</b> – elektryczny zespół trakcyjny. <b>SA</b> – szynobus / autobus szynowy.',
       '<b>GP</b> – Gdynia Postojowa. <b>CIS</b> – Gdynia Cisowa.',
-      '<b>MAN</b> – jazda manewrowa. <b>PWJ</b> – przejazd bez pasażerów (np. zjazd na GP / Cisową). <b>ROJ</b> – pociąg pasażerski.',
+      '<b>MAN</b> – jazda manewrowa. <b>PWJ</b> – przejazd bez pasażerów zespołem elektrycznym (EZT), np. zjazd na GP / Cisową. <b>PWM</b> – to samo szynobusem (SA).',
+      '<b>ROJ</b> – pociąg pasażerski prowadzony zespołem elektrycznym (EZT). <b>ROM</b> – pociąg pasażerski szynobusem (SA).',
+      '<b>PK+PH</b> – zakładka przeglądów i lokalizacji pojazdów. <b>PK+PM</b> – to coś innego: dopisek w Pracy „przegląd kontrolny + mycie”.',
+      '<b>PUC4</b> – mycie okresowe (kolumna „Mycie PUC4” w Sytuacji).',
+      '<b>BYD, TOR…</b> – skróty innych miejscowości (Bydgoszcz, Toruń…) w kalendarzu PK+PH. <b>X</b> – pojazd wyłączony.',
       '<b>NB</b> – nieobsadzony / do decyzji. <b>ŁĄCZ.</b> – łączenie składów.',
       '<b>Obieg</b> – kolejne kursy jednego składu. <b>Służba</b> – praca jednego maszynisty.',
       '<b>PK+PM</b> – przegląd kontrolny + mycie. <b>P1, P2</b> – przeglądy okresowe. <b>PH</b> – próba hamulca.',
@@ -21906,9 +21913,12 @@ function aguSearch(q) {
 const AGU_PHR = [
   [/\b(naprawe do|na naprawe|jedzie na napraw|toczeni|emilian|bydgoszcz|torun)/, ['Pojazd jedzie na naprawę (Bydgoszcz, Toruń, Emilianowo…) – Sytuacja i PK+PH same się zgadzają']],
   [/\b(z innego zakladu|przyszedl|przyszla|nowa jednostk|nowy pojazd)/, ['Nowy pojazd z innego zakładu (np. EN57-1990) – dodaj raz, jest wszędzie', 'Tabor: dodać nowy pojazd']],
+  [/\b(zawies|nie reaguj)/, ['Program się zawiesił, nie reaguje albo okno się nie zamyka']],
+  [/\bnock/, ['Nocki – zasady, których pilnuje program', 'Nocki: pewniejsze pytanie o drugą nockę']],
   [/\b(nie dziala|nie dzia|zawies|nie wiem|pomoc|ratunk|co robic|zepsul)/, ['Coś poszło nie tak – co robić?']],
   [/\b(ctrl z|wstecz|cofn|pomyl)/, ['Cofnąć pomyłkę']],
-  [/\b(zaloguj|logow|wyloguj|login|haslo)/, ['Czy trzeba się logować? – Nie', 'Bezpieczeństwo – link, hasła i dane z pracy']],
+  [/\bhasl/, ['Bezpieczeństwo – link, hasła i dane z pracy', 'Czy trzeba się logować? – Nie']],
+  [/\b(zaloguj|logow|wyloguj|login)/, ['Czy trzeba się logować? – Nie', 'Bezpieczeństwo – link, hasła i dane z pracy']],
   [/\b(naczelnik|link dla|podglad dla)/, ['Praca na żywo – udostępnij innym / link podglądu', 'Podgląd na żywo – co widzi osoba z linkiem podglądu']],
   [/\bmaszynist/, ['Maszynista i numer służby']],
   [/\b(zmien\w* miesiac|inny miesiac|wybor miesiac|zmien\w* rok|inny rok)/, ['Wybór roku i miesiąca', 'Wybór miesiąca']],
@@ -21922,7 +21932,6 @@ aguSearch = function (q) {
   const n = AGU.N(q); let r = [];
   try { r = aguSearch0(q); } catch (e) { r = []; }
   const top = []; for (const [re, titles] of AGU_PHR) if (re.test(n)) for (const t of titles) { const i = TUT.findIndex(x => x.t === t); if (i >= 0 && !top.includes(i)) top.push(i); }
-  if (!r.length && !top.length && n) { const i = TUT.findIndex(x => x.t === 'Coś poszło nie tak – co robić?'); if (i >= 0) top.push(i); }
   return [...top, ...r.filter(i => !top.includes(i))];
 };
 if (typeof tutOpen === 'function') tutOpen = (o => function () {
@@ -21952,6 +21961,14 @@ if (typeof tutOpen === 'function') tutOpen = (o => function () {
 try {
   const i = TUT.findIndex(t => t.g === 'Nowości');
   TUT.splice(i < 0 ? TUT.length : i, 0,
+    { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
+      s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
+        'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Drobne ułatwienia (Łatka 10.1)', ic: '✨', kw: 'zmiany parametrów ezt nazwa zakładki pomoc słowniczek przyciski powiększenie',
+      s: ['Zakładka <b>PARAMETRY EZT</b> nazywa się teraz <b>ZMIANY PARAMETRÓW EZT</b> – żeby nie myliła się z PARAMETRY TABORU. Dane bez zmian.',
+        '<b>❓ Pomoc</b> otwiera się od góry – od razu widać pierwsze pytania.',
+        'Przyciski powiększenia (− / +) na dole są większe.',
+        '<b>Słowniczek</b> ma nowe hasła: PWM, ROM, PK+PM (to nie PK+PH!), PUC4, skróty miejscowości (BYD, TOR), X.'] },
     { g: 'Nowości', t: 'Pojazd jedzie na naprawę (Bydgoszcz, Toruń, Emilianowo…) – Sytuacja i PK+PH same się zgadzają', ic: '📍', kw: 'naprawa bydgoszcz emilianowo toruń toczenie zestawów lokalizacja położenie wyjazd inna miejscowość pk+ph sytuacja ezt hybryda autobus wraca',
       s: ['Dotyczy <b>każdego pojazdu</b>: EZT, hybrydy i autobusu szynowego. Pojazd na naprawie <b>nie znika</b> z Sytuacji – zostaje, tylko zmienia się jego położenie.',
         '<b>Sposób 1 – w PK+PH:</b> kliknij kolumnę <b>Lokalizacja</b> przy pojeździe → <b>Inna…</b> → wpisz miejscowość (np. Bydgoszcz) → wybierz dni <b>od</b> i <b>do</b> → <b>Zapisz</b>.',
@@ -22011,7 +22028,7 @@ try {
         'Nic nie musisz robić – wystarczy wpisywać swoje nazwisko w kolumnie <b>DYSPOZYTOR</b>. Puste pole nie przerywa ciągu.',
         'Kreska jest też na wydruku i w pliku Excel.'],
       show: { view: 'grid', tab: 'f', sel: '#sheethost' } },
-    { g: 'Nowości', t: 'Bezpieczniejsze usuwanie i czyszczenie w Pracy', ic: '🛡️', kw: 'usuwanie wiersza kolumny pytanie potwierdzenie ctrl minus delete czyszczenie przypadkiem skasowane',
+    { g: 'Nowości', t: 'Bezpieczniejsze usuwanie i czyszczenie w Pracy', show: { view: 'grid', tab: 'p', sel: '#gridwrap' }, ic: '🛡️', kw: 'usuwanie wiersza kolumny pytanie potwierdzenie ctrl minus delete czyszczenie przypadkiem skasowane',
       s: ['Program <b>zawsze pyta</b>, zanim usunie wiersz z obiegu (Ctrl + minus albo menu prawego przycisku) – także gdy to tylko jeden wiersz.',
         'Tak samo pyta przed usunięciem <b>kolumny z dniem</b>.',
         'Gdy zaznaczysz bardzo dużo wypełnionych komórek (ponad 200) i naciśniesz <b>Delete</b>, program zapyta, czy na pewno wyczyścić.',
@@ -22030,7 +22047,7 @@ try {
       s: ['Pytanie o drugą nockę <b>czeka na Twoją odpowiedź</b> tak długo, jak trzeba (wcześniej znikało po 30 sekundach).',
         'Zasada nocek działa też przy wpisie przez <b>Ctrl + Enter</b> (wpis do wielu komórek naraz).',
         'Przeciąganie maszynisty uchwytem w dół nie przepisuje go już do <b>drugiej części nocki</b> tej samej służby – program to wyjaśni na dole ekranu.'] },
-    { g: 'Nowości', t: 'Szybsze i pewniejsze wpisywanie w Pracy', ic: '⚡', kw: 'szybkość wpisywanie przycisk kliknięcie w trakcie wpisu zgubiony wpis km liczba suma',
+    { g: 'Nowości', t: 'Szybsze i pewniejsze wpisywanie w Pracy', show: { view: 'grid', tab: 'p', sel: '#gridwrap' }, ic: '⚡', kw: 'szybkość wpisywanie przycisk kliknięcie w trakcie wpisu zgubiony wpis km liczba suma',
       s: ['Wpis w komórce zapisuje się szybciej, także w pełnym miesiącu.',
         'Gdy w trakcie pisania klikniesz przycisk na górze (np. inną zakładkę), program <b>najpierw zapisze</b> to, co wpisałeś – nic nie ginie.',
         'W kolumnie <b>km</b> przy poprawianiu widać pełną liczbę (np. 123,5). Jeśli wpiszesz tam coś, co nie jest liczbą, program ostrzeże i nic nie zapisze (wcześniej po cichu wpisywał 0).',
