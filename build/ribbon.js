@@ -62,17 +62,24 @@ function xaShift(dir) { // przesuwa zawartość (jak Excel), z pominięciem wier
   const lines = []; // listy komórek, w których przesuwamy
   if (dir === 'down' || dir === 'up') for (let c = R.c0; c <= R.c1; c++) { const L = []; for (let r = R.r0; r < NR; r++) if (ed(r, c)) L.push([r, c]); lines.push(L); }
   else for (let r = R.r0; r <= R.r1; r++) { const L = []; for (let c = R.c0; c < NC; c++) if (ed(r, c)) L.push([r, c]); lines.push(L); }
-  const fwd = dir === 'down' || dir === 'right'; const ch = []; let lost = 0;
+  const fwd = dir === 'down' || dir === 'right'; const ch = []; let lost = 0; const grow = [];
   for (const L of lines) { const n = L.filter(([r, c]) => r <= R.r1 && c <= R.c1).length; if (!n) continue; const v = L.map(([r, c]) => XA.txt(r, c)); const nv = fwd ? [...Array(n).fill(''), ...v].slice(0, v.length) : [...v.slice(n), ...Array(n).fill('')];
-    if (fwd) lost += v.slice(Math.max(0, v.length - n)).filter(Boolean).length;
+    /* Łatka 10.5 – jak Excel: nic nie wypada. Arkusz z dopisywaniem wierszy rośnie w dół (nowe wiersze), gdzie indziej – odmowa bez zmian */
+    const tail = fwd ? v.slice(Math.max(0, v.length - n)) : [];
+    if (fwd && dir === 'down' && sh && sh.cfg.newRow && tail.some(Boolean)) { tail.forEach((t, k) => { if (t) grow.push({ k, c: L[0][1], v: t }); }); }
+    else if (fwd) lost += tail.filter(Boolean).length;
     L.forEach(([r, c], i) => { if (nv[i] !== v[i]) ch.push({ r, c, v: nv[i] }); }); }
+  if (lost) { toast(`Nie można wstawić komórek – ${lost} wpis(ów) z końca wypadłoby poza arkusz. Najpierw dodaj wiersz (Ctrl+Shift++) albo przesuń w dół.`, 'warn'); return; }
   if (!ch.length) { toast('Nic do przesunięcia', 'ok'); return; }
   const lbl = { down: 'Wstaw – przesuń komórki w dół', right: 'Wstaw – przesuń komórki w prawo', up: 'Usuń – przesuń komórki do góry', left: 'Usuń – przesuń komórki w lewo' }[dir];
-  if (sh) sh.set(ch.map(x => ({ row: sh.rows[x.r], col: sh.cols[x.c], v: x.v })), sh.cfg.name + ': ' + lbl);
+  if (sh) sh.set(ch.map(x => ({ row: sh.rows[x.r], col: sh.cols[x.c], v: x.v })).concat(grow.map(x => ({ row: { _new: true, _k: x.k }, col: sh.cols[x.c], v: x.v }))), sh.cfg.name + ': ' + lbl);
   else { applyChanges(ch.map(x => ({ u: G.rows[x.r].r.uid, f: fieldOf(G.cols[x.c]), v: xlNorm(G.cols[x.c], x.v) })), lbl); renderGrid(true); }
-  toast(lost ? `${lbl} – ${lost} wpis(ów) z końca wypadło poza arkusz (Ctrl+Z cofa)` : lbl + ' (Ctrl+Z cofa)', lost ? 'warn' : 'ok');
+  toast(grow.length ? `${lbl} – arkusz wydłużono o nowe wiersze (Ctrl+Z cofa)` : lbl + ' (Ctrl+Z cofa)', 'ok');
 }
-function xaInsRow() { if (xaRo()) return; const sh = XA.sh(); if (!sh) return insertRow(false);
+/* Łatka 10.5 – jak Excel: zaznaczone N wierszy → wstawia N wierszy (bez limitu); okno (np. nowy pojazd) – raz */
+function xaInsRow() { if (xaRo()) return; const R = XA.rect(); const N = Math.max(1, (R.r1 - R.r0 + 1) || 1);
+  for (let i = 0; i < N; i++) { if (i && document.querySelector('.uiov')) break; xaInsRow1(); } }
+function xaInsRow1() { const sh = XA.sh(); if (!sh) return insertRow(false);
   if (sh.cfg.addRow) return sh.cfg.addRow(sh.sel.r); const it = sh.cfg.ctxExtra && sh.cfg.ctxExtra(sh).find(x => /^(＋ )?Wstaw/.test(x.t || '')); if (it) return it.f();
   if (sh.cfg.newRow) { toast('Nowy wiersz: wpisz w ostatnim wierszu (＋)', 'ok'); sh.setSel(sh.rows.length - 1, 0); return; } toast('W tym arkuszu wiersze są stałe – można wyczyścić zawartość', 'warn'); }
 function xaDelRow() { if (xaRo()) return; const sh = XA.sh(); if (!sh) return deleteRows();
