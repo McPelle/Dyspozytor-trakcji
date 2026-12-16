@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="30ea80502b22">
+<head><meta name="app-ver" content="513c79e78c46">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1684,7 +1684,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 15.12.2026 21:43</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 01:29</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6220,23 +6220,27 @@ function load(raw, strict) {
 /* znacznik ostatniej zmiany użytkownika (nie startu programu) – decyduje, czy wczytać dane z konta */
 let userActed = false;
 ['keydown', 'pointerdown', 'input', 'drop', 'paste'].forEach(ev => window.addEventListener(ev, () => { userActed = true; }, { capture: true, passive: true }));
-let saveT = null, lastSaved = null;
+let saveT = null, lastSaved = null, saveRunT = 0;
 let DATA_REV = 0, _viewSave = false;
 function save(now) {
   if (!_viewSave) DATA_REV++;
   if (typeof _rv2C !== 'undefined') _rv2C = null; _roC = null;
   clearTimeout(saveT);
   const go = () => { saveT = null;
+    // przy starcie: dopóki nie wiadomo, czy zapis na dysku (IndexedDB) nie jest nowszy niż localStorage – nie zapisuj (stary stan dostałby nowy czas i wygrałby)
+    if (typeof DUR_BOOTED !== 'undefined' && !DUR_BOOTED && typeof DUR_READY !== 'undefined') { saveT = -2; DUR_READY.then(() => { if (saveT === -2) { saveT = null; save(); } }); return; }
     if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return; // podgląd na żywo – nic nie zapisuj lokalnie
-    S._t = Date.now(); if (userActed) { S._e = S._t; delete S._fresh; }
-    let ok = false, js = null; try { js = JSON.stringify(S); try { localStorage.setItem(LS_KEY, js); } catch (q) { for (const k of ['prs_wx', 'prs_mapext']) try { localStorage.removeItem(k); } catch (e3) { } localStorage.setItem(LS_KEY, js); } ok = true; } catch (e) { if (js && typeof durSave === 'function') { durSave(S._t, js); js = null; ok = true; if (!window._lsFullWarn) { window._lsFullWarn = 1; toast('Pamięć przeglądarki pełna – dane zapisuję w zapasowej bazie na dysku. Zrób kopię do pliku.', 'warn'); } } else if (!(typeof CLOUD !== 'undefined' && CLOUD.db)) toast('Nie udało się zapisać w pamięci przeglądarki: ' + e.message, 'err'); }
+    if (typeof mwBeforeSave === 'function') mwBeforeSave(); // drugie okno programu zapisało coś nowszego – najpierw scal
+    S._t = Math.max(Date.now(), (S._t || 0) + 1); /* rośnie zawsze – także gdy zegar komputera cofnięto (bateria BIOS, zmiana czasu) */ if (userActed) { S._e = S._t; delete S._fresh; }
+    let ok = false, js = null; try { js = JSON.stringify(S); try { localStorage.setItem(LS_KEY, js); } catch (q) { for (const k of ['prs_wx', 'prs_mapext']) try { localStorage.removeItem(k); } catch (e3) { } localStorage.setItem(LS_KEY, js); } ok = true; if (typeof mwAfterSave === 'function') mwAfterSave(js); } catch (e) { if (js && typeof durSave === 'function') { durSave(S._t, js); js = null; ok = true; if (!window._lsFullWarn) { window._lsFullWarn = 1; toast('Pamięć przeglądarki pełna – dane zapisuję w zapasowej bazie na dysku. Zrób kopię do pliku.', 'warn'); } } else if (!(typeof CLOUD !== 'undefined' && CLOUD.db)) toast('Nie udało się zapisać w pamięci przeglądarki: ' + e.message, 'err'); }
     if (js && typeof durSave === 'function') durSave(S._t, js);
     if (ok) { lastSaved = new Date(); updateSaveInd(); }
     if (typeof cloudSave === 'function') cloudSave();
     if (typeof safeAfterSave === 'function') safeAfterSave();
     if (typeof liveSave === 'function' && !(typeof LIVE !== 'undefined' && LIVE.applying)) liveSave();
   };
-  if (now) go(); else saveT = setTimeout(go, 40);
+  // pojedyncza zmiana – zapis zaraz po zakończeniu bieżącej operacji (najkrótsze okno przy zaniku prądu); seria zmian – zbiorczo co 40 ms
+  if (now) go(); else if (userActed && Date.now() - saveRunT > 250) { saveRunT = Date.now(); saveT = -1; queueMicrotask(() => { if (saveT === -1) go(); }); } else saveT = setTimeout(go, 40);
 }
 addEventListener('pagehide', () => { if (saveT) save(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) save(true); });
@@ -6369,12 +6373,13 @@ function repairImport1(s, today) {
   s.log = s.log || []; s.log.unshift({ t: new Date().toISOString(), who: 'auto', txt: 'Naprawa po wczytaniu planu obiegów – ' + info.join('; ') });
   return info.join('; ');
 }
-function ensureMonths(s, today, force) {
+function ensureMonths(s, today, force, target) {
   if (!s || !s.prace || !s.prace.length || (!force && s.settings && s.settings.autoMonth === false)) return [];
   today = today || isoToday();
   const made = [];
   // miesiące, w których są już inne arkusze (PALIWO, PK+PH, SYTUACJA, LICZNIKI) – Praca dla nich zakłada się od razu
   const want = new Set(); try { for (const f of s.fuel || []) if (f && f.date) want.add(f.date.slice(0, 7)); for (const d of Object.keys(s.sytu || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.sytu[d] && s.sytu[d]._auto)) want.add(d.slice(0, 7)); for (const d of Object.keys(s.lk || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.lk[d] && s.lk[d]._auto)) want.add(d.slice(0, 7)); for (const [m, o] of Object.entries(s.pkph || {})) if (/^\d{4}-\d\d$/.test(m) && o && Object.keys(o).length) want.add(m); } catch (e) { }
+  if (target) want.add(target); // agR: wybrany w panelu Rok → Miesiąc – założyć po kolei aż do niego
   for (let guard = 0; guard < 24; guard++) {
     let any = false;
     const cals = [...new Set(s.prace.map(p => p.cal))];
@@ -6402,7 +6407,7 @@ function ensureMonths(s, today, force) {
   }
   if (made.length) s.prace.sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0); // stabilnie: kolejność kalendarzy jak dotąd
   // propozycje pojazdów w automatycznych miesiącach, dopóki nic w nich nie wpisano – stan z końca poprzedniego miesiąca
-  for (const p of s.prace) if (p.auto && !Object.values(p.cells || {}).some(c => Object.keys(c).length)) {
+  for (const p of s.prace) if (p.auto && (!target || made.includes(p.name)) && !Object.values(p.cells || {}).some(c => Object.keys(c).length)) {
     const prev = s.prace.filter(x => x.cal === p.cal && x.to < p.from).sort((a, b) => a.to < b.to ? 1 : -1)[0]; if (!prev) continue;
     const d0 = calDates(p.cal, p.from, p.to)[0];
     for (const ob of p.obiegi) { const po = prev.obiegi.find(o => o.id === ob.id); const lv = po && lastVehOf(prev, po); if (lv && d0) setProp(ob, lv.v, `${plDate(lv.d)} (${DOW[dow(lv.d)].toLowerCase()})`, d0); }
@@ -13791,7 +13796,9 @@ function tutShow(c, i) {
     try { if (sh.tab) tutTab(sh.tab); } catch (e) { }
     setTimeout(() => {
       document.querySelectorAll('.tutring, .tutbub').forEach(x => x.remove());
-      const el = tutFind(sh);
+      let el = tutFind(sh);
+      if (!el && !(c._try > 0)) { c._try = 1; setTimeout(() => tutShow(c, i), 900); return; } /* ekran jeszcze się otwiera – spróbuj ponownie */
+      c._try = 0;
       if (!el) { toast(c.t + ' – patrz kroki w samouczku', 'ok'); return; }
       try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { }
       const b = el.getBoundingClientRect(); const big = b.width > innerWidth * .6 || b.height > innerHeight * .5;
@@ -15023,7 +15030,9 @@ function netInit() {
   try {
     const okHost = location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     if ('serviceWorker' in navigator && okHost && window.top === window && !/claude(usercontent)?\.(ai|com)$/.test(location.hostname))
-      navigator.serviceWorker.register('sw.js').catch(() => { });
+      // program już działa z zapamiętanej kopii → sprawdzenie nowej wersji dopiero po 30 s i tylko z internetem (mniej zapisów rejestracji w chwili startu – odporniej na nagłe wyłączenie)
+      if (navigator.serviceWorker.controller) setTimeout(() => { if (navigator.onLine !== false) navigator.serviceWorker.register('sw.js').catch(() => { }); }, 30e3);
+      else navigator.serviceWorker.register('sw.js').catch(() => { });
   } catch (e) { }
   if (!$('#offBadge')) document.body.append(h('div', { id: 'offBadge' }, '● BEZ INTERNETU – zapis na tym komputerze'));
   const off = () => {
@@ -16782,6 +16791,7 @@ async function durBoot() {
     try { if (rec.sync && rec.sync.k) localStorage.setItem(rec.sync.k, rec.sync.v); } catch (e) { }
     const g = 'pracaSA.durReload'; if (sessionStorage.getItem(g) === String(rec.t)) return; sessionStorage.setItem(g, String(rec.t));
     try { clearTimeout(saveT); saveT = null; localStorage.setItem(LS_KEY, rec.j); } catch (e) { try { const x = JSON.parse(rec.j); if (x && x.v === 1) { BOOT_LS_T = rec.t; applyLoadedState(x); DUR_PEND = rec; toast('Pamięć przeglądarki pełna – dane wczytane z zapasowej bazy na dysku. Zrób kopię do pliku.', 'warn'); } } catch (e2) { } return; }
+    save = function () { }; clearTimeout(saveT); saveT = null; // do przeładowania nic nie może nadpisać właśnie przywróconego (nowszego) zapisu starszym stanem
     location.reload();
     await new Promise(() => { });
   }
@@ -19307,7 +19317,7 @@ function agjDiffOb(add, pl, tab, oid, a, b) {
   for (const r of R0) if (!m1.has(r.uid)) ad('usunięto ' + rl(r), { tab });
   for (const r of R1) { const o = m0.get(r.uid); if (!o) continue; for (const f in AGJ_ROWF) { const x = o[f] ?? '', y = r[f] ?? ''; if (String(x) === String(y)) continue;
     const pr = (r.nr || o.nr) ? `pociąg ${o.nr || r.nr}` : 'wiersz';
-    ad(/^m[12]$/.test(f) ? `${pr} – zmieniono obsadę (${AGJ_ROWF[f]})` : `${pr} – ${AGJ_ROWF[f]}: było ${agjQ(x)}, jest ${agjQ(y)}`, { tab, uid: r.uid, f }); } }
+    ad(/^m[12]$/.test(f) ? `${pr} – zmieniono obsadę (${AGJ_ROWF[f]})` : `${pr} – ${AGJ_ROWF[f]}: było ${agjQ(x)}, jest ${agjQ(y)}`, { tab, uid: r.uid, f, was: /^m[12]$/.test(f) ? '' : String(x), now: /^m[12]$/.test(f) ? '' : String(y), what: /^m[12]$/.test(f) ? `zmieniono obsadę (${AGJ_ROWF[f]})` : '' }); } }
   // komórki dni
   const C0 = a.cells || {}, C1 = b.cells || {}; const order = [...R1, ...R0.filter(r => !m1.has(r.uid))]; const rowOf = u => m1.get(u) || m0.get(u);
   const dates = new Set(); for (const C of [C0, C1]) for (const u in C) for (const d in (C[u] || {})) dates.add(d);
@@ -19324,14 +19334,14 @@ function agjDiffOb(add, pl, tab, oid, a, b) {
       const tl = !T.length ? 'wiersz' : T.length === 1 ? `pociąg ${T[0].nr}` : T.length === 2 ? `pociągi ${T[0].nr}, ${T[1].nr}` : `pociąg ${T[0].nr} i kolejne (${T.length} kursów)`;
       const ox = p.x ? origin(C0, p.x, R0) : '', oy = p.y ? origin(C1, p.y, R1) : '';
       const vt = p.x && p.y ? `było ${p.x}${ox}, jest ${p.y}${oy}` : p.y ? `wpisano ${p.y}${oy}` : `było ${p.x}${ox}, teraz puste`;
-      const u = (T[0] || rows[0] || {}).uid; lines.push({ d, key: tl + '|' + vt, tl, vt, uid: u && rowOf(u) && m1.has(u) ? u : (rows.find(r => m1.has(r.uid)) || {}).uid });
+      const u = (T[0] || rows[0] || {}).uid; lines.push({ d, key: tl + '|' + vt, tl, vt, uid: u && rowOf(u) && m1.has(u) ? u : (rows.find(r => m1.has(r.uid)) || {}).uid, cells: rows.filter(r => m1.has(r.uid)).map(r => r.uid), x: p.x, y: p.y });
     }
   }
   // ta sama zmiana w wielu dniach → jedna linia z listą dni
   const grp = new Map(); for (const L of lines) { if (!grp.has(L.key)) grp.set(L.key, []); grp.get(L.key).push(L); }
   for (const G of grp.values()) {
     const ds = G.map(x => x.d); let dtx; if (ds.length <= 3) dtx = ds.map(agjDd).join(', '); else dtx = `${agjDd(ds[0])}–${agjDd(ds[ds.length - 1])} (${ds.length} dni)`;
-    ad(`${dtx}: ${G[0].tl} – ${G[0].vt}`, { tab, uid: G[0].uid, date: ds[0] });
+    ad(`${dtx}: ${G[0].tl} – ${G[0].vt}`, { tab, uid: G[0].uid, date: ds[0], cells: G.flatMap(L => (L.cells || []).map(u => [u, L.d])), was: G[0].x, now: G[0].y });
   }
 }
 function agjDiffSytu(add, a, b) {
@@ -19347,7 +19357,7 @@ function agjDiffSytu(add, a, b) {
       for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) {
         if (f[0] === '_') continue; const vx = x[f] ?? '', vy = y[f] ?? ''; if (agjSame(vx, vy)) continue;
         const au = o => !!(o._s && o._s[f]); if (au(y) && (au(x) || !vx)) continue; // wartość wpisana automatycznie z Pracy – opisuje ją zmiana Pracy
-        ad(`${id} – ${AGJ_SYF[f] || f}: było ${agjQ(vx)}, jest ${agjQ(vy)}`, { tab, id, k: f });
+        ad(`${id} – ${AGJ_SYF[f] || f}: było ${agjQ(vx)}, jest ${agjQ(vy)}`, { tab, id, k: f, was: agjQ(vx), now: agjQ(vy) });
       }
     }
   }
@@ -19357,7 +19367,7 @@ function agjDiffLk(add, a, b) {
     const A = a[d], B = b[d]; if (agjSame(A, B)) continue; const loc = `w zakładce Liczniki ${agjDd(d)}`, nom = `Liczniki ${agjDd(d)}`, tab = 'l:' + d; const ad = (w, tg) => add(loc, w, tg, nom);
     if (!A) { ad('nowa zakładka', { tab }); continue; } if (!B) { ad('usunięto zakładkę', null); continue; }
     const ra = A.rows || {}, rb = B.rows || {}; let n = 0;
-    for (const id of new Set([...Object.keys(ra), ...Object.keys(rb)])) { const x = ra[id] || {}, y = rb[id] || {}; for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) { if (f[0] === '_' || agjSame(x[f] ?? '', y[f] ?? '')) continue; ad(`${id} – ${AGJ_LKF[f] || f}: było ${agjQ(x[f])}, jest ${agjQ(y[f])}`, { tab, id, k: f }); n++; } }
+    for (const id of new Set([...Object.keys(ra), ...Object.keys(rb)])) { const x = ra[id] || {}, y = rb[id] || {}; for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) { if (f[0] === '_' || agjSame(x[f] ?? '', y[f] ?? '')) continue; ad(`${id} – ${AGJ_LKF[f] || f}: było ${agjQ(x[f])}, jest ${agjQ(y[f])}`, { tab, id, k: f, was: agjQ(x[f]), now: agjQ(y[f]) }); n++; } }
     if (!n) { const c = agjCnt({ ...A, rows: 0 }, { ...B, rows: 0 }); if (c) ad('zmiana nagłówka', { tab }); }
   }
 }
@@ -19369,7 +19379,7 @@ function agjDiffPk(add, a, b) {
       if (typeof x !== 'object' || typeof y !== 'object') { ad(`${id} – zmiana`, { tab, id }); continue; }
       for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) {
         if (f[0] === '_' || agjSame(x[f] ?? '', y[f] ?? '')) continue;
-        if (/^\d{1,2}$/.test(f)) { const d = `${m}-${String(f).padStart(2, '0')}`; ad(`${id}, ${agjDd(d)} – było ${agjQ(x[f])}, jest ${agjQ(y[f])}`, { tab, id, date: d }); }
+        if (/^\d{1,2}$/.test(f)) { const d = `${m}-${String(f).padStart(2, '0')}`; ad(`${id}, ${agjDd(d)} – było ${agjQ(x[f])}, jest ${agjQ(y[f])}`, { tab, id, date: d, was: agjQ(x[f]), now: agjQ(y[f]) }); }
         else ad(`${id} – ${f === 'lic' ? 'licznik' : f}: było ${agjQ(x[f])}, jest ${agjQ(y[f])}`, { tab, id });
       }
     }
@@ -20653,6 +20663,1040 @@ try {
         'Gdy pogoda z internetu podaje śnieg (opady albo pokrywę śnieżną), mapa pokaże śnieg także poza zimą. Bez internetu działa sam kalendarz.',
         'Słońce wschodzi i zachodzi o prawdziwych godzinach dla Gdyni w wybranym dniu.'] });
 } catch (e) { console.warn('agQ TUT', e); }
+
+/* agP: po awarii (brak prądu, zabity program, wyłączony komputer) program wraca DOKŁADNIE tam, gdzie był:
+   ta sama zakładka, ta sama aktywna komórka i zaznaczenie, to samo przewinięcie (osobno dla każdej zakładki – jak arkusze w Excelu),
+   niezatwierdzony wpis wraca otwarty w komórce. Stan widoku: localStorage + kopia w IndexedDB (zapis wymuszony na dysk). */
+const VST_KEY = 'pracaSA.viewst', VST_MAX = 80;
+const vstOff = () => (typeof X2RO !== 'undefined' && X2RO);
+const vstLsKey = () => VST_KEY + ((typeof LIVE !== 'undefined' && LIVE.mode === 'view') || /#podglad=/.test(location.hash) ? '.view' : '');
+let VST = (() => { try { const o = JSON.parse(localStorage.getItem(vstLsKey()) || 'null'); if (o && o.m && typeof o.m === 'object') return o; } catch (e) { } return { t: 0, m: {} }; })();
+let VST_BUSY = 0, VST_READY = false, VST_SHOWN = null, VST_Q = 0, VST_DT = 0, VST_DLAST = 0, VST_USER = 0, VST_JS = '';
+const vstRid = x => x == null ? null : (x.r && x.r.uid != null ? x.r.uid : (x.id ?? x.uid ?? null));
+/* odczyt stanu widocznego arkusza (key = zakładka, do której należy widoczna siatka) */
+function vstRead(key) {
+  if (!key || typeof S === 'undefined' || !S || S.view !== 'grid') return null;
+  if (key.startsWith('p:')) {
+    const w = $('#gridwrap'); if (!w || w.style.display === 'none' || !w.isConnected || typeof G === 'undefined' || !G.rows || !G.rows.length || G._pid !== key.slice(2)) return null;
+    const s = G.sel, cl = G.cols[s.c] || {}, ca = G.cols[s.ac] || {};
+    return { r: s.r, c: s.c, ar: s.ar, ac: s.ac, u: vstRid(G.rows[s.r]), ua: vstRid(G.rows[s.ar]), ck: cl.date || cl.k || null, cka: ca.date || ca.k || null, st: w.scrollTop, sl: w.scrollLeft };
+  }
+  const sh = typeof XA !== 'undefined' && XA.sh(); if (!sh || !sh.wrap || !sh.wrap.isConnected || !sh.sel) return null;
+  const s = sh.sel, rows = sh.rows, cols = sh.cols;
+  return { r: s.r, c: s.c, ar: s.ar, ac: s.ac, u: vstRid(rows[s.r]), ua: vstRid(rows[s.ar]), ck: (cols[s.c] || {}).k || null, cka: (cols[s.ac] || {}).k || null, st: sh.wrap.scrollTop, sl: sh.wrap.scrollLeft };
+}
+function vstCap() {
+  VST_Q = 0; if (VST_BUSY || vstOff() || !VST_READY) return; // przed odczytem kopii z IndexedDB nie nadpisuj zapamiętanego widoku
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view' && !LIVE.got) return; // podgląd przed pierwszymi danymi – arkusz jeszcze pusty, zakładka domyślna
+  try { const A = { tab: curTabKey(), cur: S.cur, view: S.view }, P = VST.act || {}; if (A.tab !== P.tab || A.cur !== P.cur || A.view !== P.view) { VST.act = A; VST.t = Math.max(Date.now(), (VST.t || 0) + 1); vstPersist(); } } catch (e) { } // otwarta zakładka/ekran (podgląd nie zapisuje danych – tylko to)
+  const key = VST_SHOWN; if (!key) return; let o; try { o = vstRead(key); } catch (e) { return; } if (!o) return;
+  const p = VST.m[key]; if (p && ['r', 'c', 'ar', 'ac', 'st', 'sl', 'u'].every(k => p[k] === o[k])) return;
+  o.t = Date.now(); VST.m[key] = o; VST.t = o.t; vstPersist();
+}
+function vstSoon() { if (!VST_Q && !VST_BUSY) VST_Q = setTimeout(vstCap, 30); }
+function vstPersist(now) {
+  const ks = Object.keys(VST.m); if (ks.length > VST_MAX) ks.sort((a, b) => (VST.m[a].t || 0) - (VST.m[b].t || 0)).slice(0, ks.length - VST_MAX).forEach(k => delete VST.m[k]);
+  const js = JSON.stringify(VST); if (js === VST_JS && !now) return; VST_JS = js;
+  try { localStorage.setItem(vstLsKey(), js); } catch (e) { }
+  // kopia odporna na nagłe wyłączenie (IndexedDB, zapis wymuszony) – nie częściej niż co 150 ms
+  const go = () => { VST_DT = 0; VST_DLAST = Date.now(); if (typeof durKV === 'function') durKV(vstLsKey() === VST_KEY ? 'VIEWST' : 'VIEWST.view', VST_JS); };
+  if (now) { clearTimeout(VST_DT); go(); } else if (!VST_DT) VST_DT = setTimeout(go, Math.max(0, 150 - (Date.now() - VST_DLAST)));
+}
+function vstFind(list, id, i, f) { if (id != null && list[i] && f(list[i]) === id) return i; if (id != null) { const j = list.findIndex(x => f(x) === id); if (j >= 0) return j; } return i; }
+/* przywrócenie zapamiętanego widoku zakładki (po starcie i przy każdym przejściu na zakładkę) */
+function vstApply(key, scrollOnly) {
+  const o = VST.m[key]; if (!o || typeof S === 'undefined' || S.view !== 'grid') return false;
+  if ((typeof G !== 'undefined' && G.ed) || (SimpleSheet.active && SimpleSheet.active.ed)) return true; // trwa wpis – nie ruszaj
+  VST_BUSY++;
+  try {
+    let w;
+    if (key.startsWith('p:')) {
+      if (!XA.grid() || G._pid !== key.slice(2)) return false; w = $('#gridwrap');
+      if (!scrollOnly) { const cf = c => c.date || c.k || null;
+        const r = vstFind(G.rows, o.u, o.r, vstRid), ar = vstFind(G.rows, o.ua, o.ar, vstRid), c = vstFind(G.cols, o.ck, o.c, cf), ac = vstFind(G.cols, o.cka, o.ac, cf);
+        Object.assign(G.sel, { r, c, ar, ac }); clampSel(); paintSel(); }
+      w.scrollLeft = o.sl || 0; w.scrollTop = o.st || 0; G._sx = w.scrollLeft; G._sy = w.scrollTop;
+    } else {
+      const sh = XA.sh(); if (!sh || !sh.wrap || !sh.wrap.isConnected) return false; w = sh.wrap;
+      if (!scrollOnly) { const cf = c => c.k || null, rows = sh.rows, cols = sh.cols;
+        Object.assign(sh.sel, { r: vstFind(rows, o.u, o.r, vstRid), ar: vstFind(rows, o.ua, o.ar, vstRid), c: vstFind(cols, o.ck, o.c, cf), ac: vstFind(cols, o.cka, o.ac, cf) }); sh.clamp(); sh.paint(); }
+      w.scrollLeft = o.sl || 0; w.scrollTop = o.st || 0;
+    }
+    return Math.abs(w.scrollTop - (o.st || 0)) < 2 && Math.abs(w.scrollLeft - (o.sl || 0)) < 2;
+  } catch (e) { console.warn('vst', e); return false; } finally { VST_BUSY--; }
+}
+/* przewinięcie po dopasowaniu szerokości kolumn (arkusze dopasowują się chwilę po narysowaniu) – dopóki użytkownik sam nic nie ruszył */
+function vstApplyLate(key) {
+  const u0 = VST_USER; let n = 0;
+  const again = () => { if (VST_USER !== u0 || VST_SHOWN !== key || curTabKey() !== key) return; const ok = vstApply(key, true); if (!ok && ++n < 12) setTimeout(again, 120); };
+  requestAnimationFrame(() => setTimeout(again, 0));
+}
+['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { VST_USER++; }, { capture: true, passive: true }));
+document.addEventListener('scroll', e => { if (!VST_BUSY && e.target && e.target.nodeType === 1 && (e.target.id === 'gridwrap' || e.target.classList.contains('ss'))) vstSoon(); }, { capture: true, passive: true });
+(() => {
+  const oR = renderSheet; renderSheet = function () {
+    if (VST_SHOWN && !VST_BUSY) { clearTimeout(VST_Q); vstCap(); } // stan zakładki, którą właśnie opuszczamy / przerysowujemy
+    // przerysowanie w tle (np. dane z drugiego okna / przykłady po starcie) nie może zgubić tekstu, który ktoś właśnie wpisuje w komórce
+    let ke = null; try { const s0 = SimpleSheet.active, e0 = s0 && s0.ed; if (e0 && e0.inp && s0.wrap && s0.wrap.isConnected && VST_SHOWN === curTabKey()) ke = { k: VST_SHOWN, v: e0.inp.value, a: e0.inp.selectionStart, b: e0.inp.selectionEnd, u: vstRid(e0.row), c: e0.col && e0.col.k, q: e0.quick }; } catch (e) { }
+    let r; VST_BUSY++; try { r = oR.apply(this, arguments); } finally { VST_BUSY--; }
+    try { const k = curTabKey(); if (S.view === 'grid') { VST_SHOWN = k; if (VST.m[k] && !vstApply(k)) vstApplyLate(k); vstSoon(); } } catch (e) { console.warn('vst', e); }
+    if (ke && ke.k === curTabKey()) try { const sh = XA.sh(); if (sh && !sh.ed) { const ri = sh.rows.findIndex(x => vstRid(x) === ke.u), ci = sh.cols.findIndex(c => c.k === ke.c);
+      if (ri >= 0 && ci >= 0) { VST_BUSY++; try { sh.setSel(ri, ci); sh.edit(ke.v); } finally { VST_BUSY--; } if (sh.ed && sh.ed.inp) { sh.ed.quick = ke.q; try { sh.ed.inp.setSelectionRange(ke.a, ke.b); } catch (e) { } } } } } catch (e) { console.warn('vst ed', e); }
+    return r; };
+  const oP = paintSel; paintSel = function () { const r = oP.apply(this, arguments); vstSoon(); return r; };
+  const P = SimpleSheet.prototype, oSP = P.paint; P.paint = function () { const r = oSP.apply(this, arguments); if (this === SimpleSheet.active) vstSoon(); return r; };
+  const oV = showView; showView = function (v) { if (VST_SHOWN && S.view === 'grid' && !VST_BUSY) { clearTimeout(VST_Q); vstCap(); } return oV.apply(this, arguments); };
+})();
+addEventListener('pagehide', () => { try { clearTimeout(VST_Q); vstCap(); vstPersist(true); } catch (e) { } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) try { clearTimeout(VST_Q); vstCap(); vstPersist(true); } catch (e) { } });
+/* przy starcie: kopia z IndexedDB, gdy nowsza niż localStorage (localStorage trafia na dysk z opóźnieniem) */
+Promise.resolve(typeof DUR_READY !== 'undefined' ? DUR_READY : null).catch(() => { }).then(async () => {
+  try {
+    if (vstOff() || typeof durGet !== 'function') return;
+    const u0 = VST_USER; let d = null; try { d = JSON.parse((await durGet(vstLsKey() === VST_KEY ? 'VIEWST' : 'VIEWST.view')) || 'null'); } catch (e) { }
+    if (!d || !d.m || typeof d.m !== 'object') return;
+    let ch = false; for (const k in d.m) { const a = VST.m[k], b = d.m[k]; if (b && (!a || (b.t || 0) > (a.t || 0))) { VST.m[k] = b; ch = true; } } // każda zakładka osobno – nowszy wpis wygrywa
+    if (d.act && (!VST.act || (d.t || 0) > (VST.t || 0))) { VST.act = d.act; ch = true;
+      // podgląd: dane z sieci przyszły, zanim odczytano zapis z dysku – przejdź na zakładkę sprzed zamknięcia (o ile użytkownik niczego nie kliknął)
+      try { if (VST_USER === u0 && typeof LIVE !== 'undefined' && LIVE.mode === 'view' && LIVE.got && d.act.tab && d.act.tab !== curTabKey() && sheetTabsAll().some(x => (x.key || x.k) === d.act.tab)) openTab(d.act.tab); } catch (e) { } }
+    if (!ch) return; VST.t = Math.max(VST.t || 0, d.t || 0); try { localStorage.setItem(vstLsKey(), JSON.stringify(VST)); } catch (e) { }
+    if (VST_USER === u0 && VST_SHOWN && VST.m[VST_SHOWN] && VST_SHOWN === curTabKey()) { if (!vstApply(VST_SHOWN)) vstApplyLate(VST_SHOWN); }
+  } finally { VST_READY = true; vstSoon(); }
+});
+
+/* ---------- niezatwierdzony wpis: po starcie komórka znów jest w trakcie edycji, z tym samym tekstem (Enter – zatwierdź, Esc – anuluj) ---------- */
+async function agpDraftPraca() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { }
+  if (!d) return; if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return; if (vstOff()) return;
+  const p = S.prace.find(x => x.id === d.p); if (!p) { draftClear(); return; }
+  let v = String(d.v || '').trim(); if (d.date) v = v.toUpperCase().replace(/\s*\+\s*/g, '+'); if (d.k === 'm1' || d.k === 'm2') v = v.toUpperCase();
+  const cur = d.date ? getCell(p, d.u, d.date) : ((findRow(p, d.u) || {}).r || {})[d.k];
+  if (String(cur ?? '') === v) { draftClear(); return; }
+  if (S.view !== 'grid' || curTabKey() !== 'p:' + p.id) { openTab('p:' + p.id); await new Promise(r => setTimeout(r, 300)); }
+  if (!G.ed && !$('.uiov,.modal-bg') && G._pid === p.id) {
+    const ri = G.rows.findIndex(x => x && x.r && x.r.uid === d.u && !x.sum), ci = G.cols.findIndex(c => d.date ? c.date === d.date : (!c.date && c.k === d.k));
+    if (ri >= 0 && ci >= 0) { Object.assign(G.sel, { r: ri, c: ci, ar: ri, ac: ci }); paintSel(); try { ensureVisible(ri, ci); } catch (e) { }
+      startEdit(String(d.v)); if (G.ed) { toast('Przywrócono niezatwierdzony wpis „' + d.v + '” – Enter zatwierdza, Esc anuluje', 'ok'); return; } }
+  }
+  // komórki nie da się otworzyć (np. ukryta filtrem) – jak dawniej: zapytaj i wpisz
+  const gdzie = `${p.name}, obieg ${d.ob}${d.nr ? ', poc. ' + d.nr : ''}${d.date ? ', ' + plDate(d.date) : ', kolumna ' + d.k}`;
+  const ok = await uiConfirm(`Przy ostatnim zamknięciu programu (${fmtWhen(d.t)}) wpisywałeś i nie zatwierdziłeś:\n„${d.v}”\n(${gdzie})\n\nWpisać to teraz?`);
+  draftClear(); if (!ok) return;
+  applyChanges([{ u: d.u, f: d.f, v: d.k === 'km' ? (parseFloat(v.replace(',', '.')) || 0) : v }], 'przywrócony niezatwierdzony wpis');
+  if (typeof gotoRowUid === 'function') try { gotoRowUid(d.u); } catch (e) { }
+  toast('Wpisano: ' + v, 'ok');
+}
+async function agpDraftX2() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(X2_DRAFT) || 'null'); } catch (e) { }
+  if (!d || !d.tab) return; if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return; if (vstOff()) return;
+  if (!sheetTabsAll().map(x => x.k || x.key || x).includes(d.tab)) { x2DraftClear(); return; }
+  if (S.view !== 'grid' || curTabKey() !== d.tab) { openTab(d.tab); await new Promise(r => setTimeout(r, 400)); }
+  const find = sh => { let row = null, col = null; if (d.fk) for (const rw of sh.rows) { for (const cl of sh.cols) { let k = null; try { k = sh.fmtKey(rw, cl); } catch (e) { } if (k === d.fk) { row = rw; col = cl; break; } } if (row) break; } if (!row) { row = sh.rows[d.r]; col = sh.cols[d.c]; } return [row, col]; };
+  let sh = SimpleSheet.active; if (!sh || !sh.rows || !sh.wrap || !sh.wrap.isConnected) return;
+  let [row, col] = find(sh);
+  if (!row || !col || !sh.canEdit(row, col)) { x2DraftClear(); return; }
+  const now = String(sh.val(row, col) ?? '').trim(), v = String(d.v || '').trim();
+  if (now === v || now !== String(d.orig || '').trim()) { x2DraftClear(); return; } // już wpisane albo komórka zmieniona w międzyczasie
+  if (!sh.ed && !$('.uiov,.modal-bg')) { const ri = sh.rows.indexOf(row), ci = sh.cols.indexOf(col);
+    try { sh.setSel(ri, ci); sh.edit(String(d.v)); } catch (e) { console.warn(e); }
+    if (sh.ed && sh.ed.inp) { toast('Przywrócono niezatwierdzony wpis „' + d.v + '” – Enter zatwierdza, Esc anuluje', 'ok'); return; } }
+  const ok = await uiConfirm(`Przy ostatnim zamknięciu programu (${fmtWhen(d.t)}) wpisywałeś i nie zatwierdziłeś:\n„${d.v}”\n(${d.nm || 'arkusz'})\n\nWpisać to teraz?`);
+  x2DraftClear(); if (!ok) return;
+  if (curTabKey() !== d.tab) { openTab(d.tab); await new Promise(r => setTimeout(r, 300)); }
+  sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) return; [row, col] = find(sh);
+  if (!row || !col || !sh.canEdit(row, col)) { toast('Nie udało się wpisać – komórka zmieniła się', 'warn'); return; }
+  sh.set([{ row, col, v }], (d.nm || 'Arkusz') + ': przywrócony niezatwierdzony wpis');
+  toast('Wpisano: ' + v, 'ok');
+}
+draftBootCheck = async function () { try { await DUR_READY; } catch (e) { } await agpDraftPraca().catch(e => console.warn(e)); await agpDraftX2().catch(e => console.warn(e)); };
+
+/* ---------- zapis na dysk (IndexedDB): wszystko, co czeka (dane + niezatwierdzony wpis + widok), w JEDNEJ transakcji z wymuszonym zapisem –
+   krótsze okno, w którym nagłe wyłączenie mogłoby zgubić ostatnią zmianę ---------- */
+let DURP_KV = new Map();
+function durPutAll(rec, kv) {
+  if (typeof X2RO !== 'undefined' && X2RO) return Promise.resolve();
+  return durOpen().then(db => new Promise(res => { let tx; try { tx = db.transaction('kv', 'readwrite', { durability: 'strict' }); } catch (e) { tx = db.transaction('kv', 'readwrite'); }
+    const st = tx.objectStore('kv'); for (const [k, v] of kv) v == null ? st.delete(k) : st.put(v, k); if (rec) st.put(rec, 'S');
+    try { if (tx.commit) tx.commit(); } catch (e) { } // zatwierdź od razu – nie czekaj, aż program skończy rysowanie
+    tx.oncomplete = tx.onerror = tx.onabort = () => res(); })).catch(() => { });
+}
+durKV = function (k, v) { DURP_KV.set(k, v); durFlush(); };
+// bez czekania na poprzedni zapis: IndexedDB i tak wykonuje transakcje zapisu w kolejności utworzenia, a nowy stan trafia na dysk o kilkadziesiąt ms wcześniej
+durFlush = function () {
+  if (!DUR_BOOTED || !(DUR_PEND || DURP_KV.size)) return; const r = DUR_PEND, kv = DURP_KV; DUR_PEND = null; DURP_KV = new Map(); DUR_RUN = true;
+  durPutAll(r, kv).then(() => { DUR_RUN = false; });
+};
+
+/* ---------- dwa okna programu naraz (aplikacja z ikonki + karta w przeglądarce): okna widzą nawzajem swoje zmiany,
+   żadne nie nadpisuje danych drugiego starszym stanem (scalanie jak w pracy na żywo: moje zmiany + cudze zmiany) ---------- */
+let MW_BASE = null, MW_T = 0, MW_DEF = 0;
+const mwOff = () => vstOff() || (typeof LIVE !== 'undefined' && LIVE.mode === 'view') || /#podglad=/.test(location.hash);
+function mwParts(st) { const keep = S; S = st; try { return liveParts(); } finally { S = keep; } }
+function mwMerge(base, mine, theirs) {
+  const B = mwParts(base), M = mwParts(mine), T = mwParts(theirs), out = {};
+  const ARR = new Set(['c~fuel', 'c~praceIds', 'c~fleet', 'c~drivers']);
+  for (const k of new Set([...Object.keys(B), ...Object.keys(M), ...Object.keys(T)])) {
+    const b = B[k], m = M[k], t = T[k]; let v;
+    if (m === b) v = t; else if (t === b || t === m) v = m; else if (m === undefined || t === undefined) v = m !== undefined ? m : t;
+    else v = k.startsWith('o~') ? liveMergeOb(b || '{"ob":null,"cells":{}}', m, t) : ARR.has(k) ? liveMergeArr(b || '[]', m, t) : (k.startsWith('c~') || k.startsWith('p~')) ? liveMergeObj(b || '{}', m, t) : m;
+    if (v !== undefined) out[k] = v;
+  }
+  const ns = liveBuild(out); if (!ns) return null;
+  const js = x => JSON.stringify(x === undefined ? null : x);
+  ns.rawPlans = js(mine.rawPlans) === js(base.rawPlans) ? theirs.rawPlans : mine.rawPlans;
+  const lk = e => (e && e.t) + '|' + (e && e.txt); const seen = new Set();
+  ns.log = [...(theirs.log || []), ...(mine.log || [])].filter(e => { const k = lk(e); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => String(b.t).localeCompare(String(a.t))).slice(0, 300);
+  for (const k of LIVE_KEEP) if (mine[k] !== undefined) ns[k] = mine[k]; else delete ns[k];
+  ns.settings = { ...(ns.settings || {}) }; for (const k of LIVE_KEEP_SET) { if (mine.settings && mine.settings[k] !== undefined) ns.settings[k] = mine.settings[k]; else delete ns.settings[k]; }
+  for (const k in mine) if (k[0] === '_' && !(k in ns)) ns[k] = mine[k];
+  for (const k in theirs) if (!(k in ns) && !(k in mine)) ns[k] = theirs[k];
+  return ns;
+}
+const MW_H = new Map(); // ostatnie znane stany (moje zapisy i przejęte z drugiego okna) – wspólny przodek do scalania
+function mwHist(t, js) { if (!js) return; MW_H.delete(t); MW_H.set(t, js); while (MW_H.size > 8) MW_H.delete(MW_H.keys().next().value); }
+function mwBaseFor(th) { const b = th && th._mwb != null ? MW_H.get(th._mwb) : null; return JSON.parse(b || MW_BASE); }
+function mwTheirs() { let raw = null; try { raw = localStorage.getItem(LS_KEY); } catch (e) { } if (!raw || raw === MW_BASE) return null; let th = null; try { th = JSON.parse(raw); } catch (e) { return null; } return th && th.v === 1 && (th._t || 0) > MW_T && Array.isArray(th.prace) ? [raw, th] : null; }
+function mwSame(a, b) { try { return JSON.stringify(mwParts(a)) === JSON.stringify(mwParts(b)); } catch (e) { return false; } }
+/* przed zapisem: jeśli drugie okno zapisało coś nowszego – najpierw scal (moje zmiany wygrywają tylko tam, gdzie je zrobiłem) */
+function mwBeforeSave() {
+  if (mwOff() || !MW_BASE) return; const x = mwTheirs();
+  if (x) try { const ns = mwMerge(mwBaseFor(x[1]), S, x[1]); if (ns) { ns._t = Math.max(S._t || 0, x[1]._t || 0); mwHist(x[1]._t, x[0]); MW_BASE = x[0]; MW_T = x[1]._t || 0; S = prepState(ns); if (typeof DATA_REV !== 'undefined') DATA_REV++; try { MECH.invalidate(); } catch (e) { } setTimeout(mwRender, 0); } } catch (e) { console.warn('mw', e); }
+  S._mwb = MW_T; // z jakiego stanu powstał ten zapis (drugie okno wie, co scalić)
+}
+function mwAfterSave(js) { MW_BASE = js; MW_T = S._t || 0; mwHist(MW_T, js); }
+function mwRender() { try { const ae = document.activeElement; renderAll(); if (S.view !== 'grid') showView(S.view); if (ae && ae.isConnected && ae !== document.activeElement) ae.focus({ preventScroll: true }); } catch (e) { console.warn('mw', e); } }
+/* drugie okno zapisało – weź jego zmiany (gdy tu nic nie czeka na zapis i nikt nie pisze w komórce) */
+function mwAdopt() {
+  clearTimeout(MW_DEF); if (mwOff() || !MW_BASE || typeof S === 'undefined' || !S) return;
+  if (saveT || (typeof G !== 'undefined' && G.ed) || (SimpleSheet.active && SimpleSheet.active.ed) || $('.uiov,.modal-bg,.ctx') || (typeof LIVE !== 'undefined' && LIVE.applying)) { MW_DEF = setTimeout(mwAdopt, 300); return; }
+  const x = mwTheirs(); if (!x) return;
+  try { const ns = mwMerge(mwBaseFor(x[1]), S, x[1]); if (!ns) return; ns._t = x[1]._t; ns._e = x[1]._e; ns._mwb = x[1]._mwb;
+    const need = !mwSame(ns, x[1]); // drugie okno nie znało moich ostatnich zmian – zapisz wynik scalenia
+    S = prepState(ns); mwHist(x[1]._t, x[0]); MW_BASE = x[0]; MW_T = x[1]._t || 0; if (typeof DATA_REV !== 'undefined') DATA_REV++;
+    try { MECH.invalidate(); } catch (e) { } try { const f = o => !o.snap; undoStack.splice(0, undoStack.length, ...undoStack.filter(f)); redoStack.splice(0, redoStack.length, ...redoStack.filter(f)); } catch (e) { }
+    mwRender(); if (need) save(); else if (typeof liveSave === 'function') liveSave();
+  } catch (e) { console.warn('mw', e); }
+}
+addEventListener('storage', e => { if (e.key === LS_KEY && e.newValue) mwAdopt(); });
+addEventListener('DOMContentLoaded', () => setTimeout(() => { try { if (!MW_BASE) { MW_BASE = localStorage.getItem(LS_KEY); MW_T = (S && S._t) || 0; if (MW_BASE) { const t = JSON.parse(MW_BASE)._t || 0; if (t !== MW_T) MW_T = t; mwHist(MW_T, MW_BASE); } } } catch (e) { } }, 0));
+
+/* ---------- podgląd na żywo bez internetu: po ponownym uruchomieniu ostatnio odebrane dane (zamiast „łączę…” bez końca) ---------- */
+let VWC_T = 0, VWC_ACT = false, VWC_CACHED = false;
+const vwcKey = () => 'VIEW~' + LIVE.room;
+(() => {
+  if (typeof liveApply !== 'function') return; const o = liveApply;
+  liveApply = function () {
+    if (LIVE.mode === 'view' && !LIVE.got && !VWC_ACT) { VWC_ACT = true; try { const a = VST.act; if (a && a.tab) { S.tab = a.tab; if (a.cur) S.cur = a.cur; if (a.view) S.view = a.view; } } catch (e) { } } // ta sama zakładka co przed zamknięciem
+    const r = o.apply(this, arguments);
+    if (LIVE.mode === 'view' && LIVE.got && !VWC_CACHED && LIVE.remote && LIVE.remote['c~praceIds']) { clearTimeout(VWC_T); VWC_T = setTimeout(() => { try { durKV(vwcKey(), JSON.stringify({ t: Date.now(), R: LIVE.remote, lr: LIVE.lastRemoteT || 0, by: LIVE.lastBy || '' })); } catch (e) { } }, 1500); }
+    return r;
+  };
+  const oi = liveInit; liveInit = function () {
+    const r = oi.apply(this, arguments);
+    Promise.resolve(r).then(async () => {
+      if (LIVE.mode !== 'view' || !LIVE.room) return;
+      let c = null; try { c = JSON.parse((await durGet(vwcKey())) || 'null'); } catch (e) { } if (!c || !c.R || !c.R['c~praceIds']) return;
+      for (let i = 0; i < 25 && !LIVE.got && navigator.onLine !== false; i++) await new Promise(x => setTimeout(x, 100)); // dane z sieci przychodzą zwykle od razu
+      if (LIVE.got || (LIVE.remote && LIVE.remote['c~praceIds'])) return;
+      for (let i = 0; i < 30 && !VST_READY; i++) await new Promise(x => setTimeout(x, 100)); // najpierw zapamiętana zakładka (z dysku)
+      if (LIVE.got) return;
+      VWC_CACHED = true; LIVE.remote = c.R; try { liveApply(); } finally { VWC_CACHED = false; }
+      if (LIVE.got && !(LIVE.es && LIVE.es.readyState === 1)) { const w = new Date(c.lr || c.t).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); liveInd('● PODGLĄD · brak internetu – ostatnie dane z ' + w, 'warn', 'Pokazuję dane odebrane ostatnio. Po powrocie internetu odświeżą się same.'); }
+    }).catch(e => console.warn('podgląd', e));
+    return r;
+  };
+})();
+
+/* kopia automatyczna co godzinę także po cofnięciu zegara komputera (ostatnia kopia „z przyszłości” nie blokuje nowych) */
+(() => { if (typeof safeAfterSave !== 'function') return; const o = safeAfterSave; safeAfterSave = function () { try { if (!SAFE.lastSnap) SAFE.lastSnap = +(localStorage.getItem(SNAPT_KEY) || 0); if (SAFE.lastSnap > Date.now() + 60e3) SAFE.lastSnap = 0; } catch (e) { } return o.apply(this, arguments); }; })();
+
+/* Samouczek */
+try {
+  if (typeof TUT !== 'undefined') { const i = TUT.findIndex(t => t.g === 'Nowości');
+    TUT.splice(i < 0 ? TUT.length : i, 0, { g: 'Nowości', t: 'Brak prądu? Program wraca dokładnie tam, gdzie skończyłeś – także bez internetu', ic: '🔌',
+      kw: 'prąd awaria zasilania wyłączenie komputera zamknięcie przywrócenie stan zaznaczenie przewinięcie zakładka niezatwierdzony wpis bez internetu offline dwa okna podgląd kopia',
+      s: ['Pracuj normalnie – program zapisuje każdą zmianę od razu na dysku tego komputera, także bez internetu.',
+        'Gdy zabraknie prądu albo komputer się wyłączy: włącz komputer i kliknij ikonkę programu – jak zawsze.',
+        'Program otworzy się na <b>tej samej zakładce</b>, z tą samą zaznaczoną komórką i w tym samym miejscu arkusza. Każda zakładka pamięta swoje miejsce osobno – jak arkusze w Excelu.',
+        'Jeśli pisałeś coś w komórce i nie nacisnąłeś Enter – ten tekst czeka w tej samej komórce. Naciśnij <b>Enter</b>, żeby go wpisać, albo <b>Esc</b>, żeby zrezygnować.',
+        'Program otwarty w dwóch oknach naraz (ikonka i przeglądarka) – oba okna widzą swoje zmiany, nic się nie nadpisuje.'],
+      tip: 'Bez internetu program działa normalnie. Podgląd na żywo pokazuje ostatnio odebrane dane, a zmiany zrobione bez internetu wyślą się same, gdy sieć wróci. W razie kłopotu: ⋯ Więcej → Kopie zapasowe.' });
+  }
+} catch (e) { }
+
+/* agR: prace posegregowane ROK → MIESIĄC.
+   Górny pasek: tylko dwa przyciski [2027 ▾] [STYCZEŃ ▾]. Klik → rozwijana lista lat; kliknięty rok rozwija swoje 12 miesięcy (2026: sam grudzień). „＋ następny rok” – bez końca.
+   Miesiąc z danymi → od razu wszystkie jego zakładki (ten sam mechanizm co dotąd: selectMonth).
+   Miesiąc pusty (w przyszłości) → pytanie i założenie go jako kopii poprzedniego (ensureMonths) – istniejących miesięcy NIE zmienia.
+   Panel tylko pokazuje – niczego nie usuwa i nie edytuje. */
+const YM = { y: null, open: false, foc: null };
+function ymYears() {
+  const ms = months(), nowY = +todayIso().slice(0, 4);
+  const lo = Math.min(ms.length ? +ms[0].slice(0, 4) : nowY, nowY), hi = Math.max(ms.length ? +ms[ms.length - 1].slice(0, 4) : nowY, nowY + 1, YM.y || 0, YM.extra || 0);
+  const ys = []; for (let y = lo; y <= hi; y++) ys.push(y); return ys;
+}
+function ymInfo(m) {
+  const ms = months();
+  if (ms.includes(m)) {
+    return { st: 'ok', txt: '✓ otwórz' };
+  }
+  if (!ms.length || m < ms[0]) return { st: 'past', txt: 'brak – przed pierwszą pracą w programie' };
+  if (m < ms[ms.length - 1]) return { st: 'past', txt: 'brak danych' };
+  return { st: 'new', txt: '＋ utwórz' };
+}
+/* rozwijana lista: lata jeden pod drugim, kliknięty rok rozwija swoje 12 miesięcy */
+function ymClose() { YM.open = false; const p = $('#ymPanel'); if (p) p.remove(); document.removeEventListener('mousedown', ymOut, true); document.removeEventListener('keydown', ymKey, true); }
+function ymOut(e) { const p = $('#ymPanel'); if (p && !p.contains(e.target) && !(e.target.closest && e.target.closest('#monSel'))) ymClose(); }
+function ymKey(e) { if (YM.open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ymClose(); } }
+function ymPanel() {
+  const old = $('#ymPanel'), keepScroll = old ? old.querySelector('.ymyl').scrollTop : 0; if (old) old.remove();
+  const anchor = $('#monSel'); if (!anchor) return;
+  const cur = curMonth(), now = todayIso().slice(0, 7), first = months()[0] || now, nowY = +now.slice(0, 4), years = ymYears();
+  const ro = typeof LIVE !== 'undefined' && LIVE.mode === 'view';
+  const list = h('div', { class: 'ymyl' });
+  for (const yy of years) {
+    const openY = yy === YM.y;
+    list.append(h('button', { class: 'ymy' + (openY ? ' on' : '') + (yy === nowY ? ' now' : ''), 'data-y': String(yy), 'aria-expanded': openY ? 'true' : 'false', title: openY ? `Zwiń rok ${yy}` : `Rozwiń 12 miesięcy roku ${yy}`, onclick: () => { YM.y = openY ? null : yy; ymPanel(); } },
+      h('span', { class: 'ymarrow' }, openY ? '▼' : '▶'), ` ${yy}`));
+    if (!openY) continue;
+    const grid = h('div', { class: 'ymgrid' });
+    for (let i = 1; i <= 12; i++) {
+      const m = `${yy}-${pad(i)}`; if (m < first) continue; // 2026: program zaczyna się od grudnia
+      const I = ymInfo(m); if (I.st === 'past') continue;
+      const dis = I.st === 'new' && ro;
+      grid.append(h('button', { class: `ymm ${I.st}` + (m === cur ? ' on' : '') + (m === now ? ' now' : ''), 'data-m': m, disabled: dis ? '' : null,
+        title: `${MONTHS[i - 1]} ${yy}` + (I.st === 'new' ? (ro ? ' – jeszcze nie ma' : ' – jeszcze nie ma, kliknij, aby utworzyć') : ' – na dole wszystkie zakładki tego miesiąca'), onclick: () => { ymClose(); ymPick(m); } },
+        h('b', {}, MONTHS[i - 1]), h('small', {}, I.st === 'new' ? (ro ? 'jeszcze nie ma' : '＋ utwórz') : '✓ otwórz')));
+    }
+    list.append(grid);
+  }
+  const nx = years[years.length - 1] + 1;
+  list.append(h('button', { class: 'ymy ymnext', title: 'Dodaj następny rok', onclick: () => { YM.y = nx; YM.extra = Math.max(YM.extra || 0, nx); ymPanel(); } }, `＋ ${nx}`));
+  const p = h('div', { id: 'ymPanel', class: 'ympanel', role: 'dialog', 'aria-label': 'Wybór roku i miesiąca' },
+    h('div', { class: 'ymhd' }, h('span', { class: 'ymt' }, 'Kliknij rok, potem miesiąc'), h('button', { class: 'ymx', title: 'Zamknij (Esc)', onclick: ymClose }, '✕')), list);
+  const r = anchor.getBoundingClientRect(); p.style.top = Math.round(r.bottom + 6) + 'px'; p.style.left = Math.max(8, Math.min(Math.round(r.left), innerWidth - 490)) + 'px';
+  document.body.append(p); list.scrollTop = keepScroll;
+  const on = list.querySelector('.ymy.on'); if (on) { const g = on.nextElementSibling; const top = on.offsetTop - list.offsetTop, bot = (g && g.classList.contains('ymgrid') ? g.offsetTop + g.offsetHeight : on.offsetTop + on.offsetHeight) - list.offsetTop;
+    if (top < list.scrollTop) list.scrollTop = top - 4; else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = Math.min(top - 4, bot - list.clientHeight + 4); }
+}
+function ymToggle(y) {
+  if (YM.open) { ymClose(); return; }
+  YM.open = true; YM.y = y || +curMonth().slice(0, 4); ymPanel();
+  document.addEventListener('mousedown', ymOut, true); document.addEventListener('keydown', ymKey, true);
+}
+async function ymPick(m) {
+  const I = ymInfo(m);
+  if (I.st === 'ok') { if (S.view !== 'grid' && typeof showView === 'function') showView('grid'); selectMonth(m); renderMonthSel(); return; }
+  if (I.st !== 'new') return;
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
+  const ms = months(), chain = []; for (let x = monNext(ms[ms.length - 1]); x <= m && chain.length < 25; x = monNext(x)) chain.push(x);
+  if (chain.length > 24) { toast('Najwyżej 24 miesiące naprzód naraz – wybierz bliższy miesiąc', 'warn'); return; }
+  ymClose();
+  const nm = x => `${monName(x).toLowerCase()} ${x.slice(0, 4)}`;
+  const ok = await uiConfirm(`Utworzyć ${nm(m)}?\nProgram założy Pracę (D) i (C), PALIWO i PK+PH jako kopię poprzedniego miesiąca${chain.length > 1 ? `.\nPo kolei powstaną też: ${chain.slice(0, -1).map(nm).join(', ')}` : ''}.\nIstniejące miesiące (np. ${nm(ms[ms.length - 1])}) zostają bez żadnej zmiany. Ctrl+Z cofa.`);
+  if (!ok) return;
+  const before = JSON.stringify({ prace: S.prace, fmt: S.fmt || {} }), cur0 = S.cur, tab0 = S.tab;
+  const made = ensureMonths(S, null, true, m);
+  if (!months().includes(m)) { toast('Nie udało się utworzyć ' + nm(m) + ' (brak pełnego poprzedniego miesiąca do skopiowania)', 'warn'); if (made.length) { MECH.invalidate(); save(); renderAll(); } return; }
+  const after = JSON.stringify({ prace: S.prace, fmt: S.fmt || {} });
+  const put = (js, c, t) => { const o = JSON.parse(js); S.prace = o.prace; S.fmt = o.fmt; S.cur = S.prace.some(p => p.id === c) ? c : S.prace[0].id; S.tab = t && monthOfKey(t) ? t : 'p:' + S.cur; save(); MECH.invalidate(); renderAll(); if (S.view === 'grid') openTab(S.tab); };
+  MECH.invalidate(); save();
+  selectMonth(m); const tab1 = S.tab, cur1 = S.cur;
+  undoStack.push({ label: 'Utworzenie miesiąca: ' + made.join(', '), custom: true, snap: true, undo: () => put(before, cur0, tab0), redo: () => put(after, cur1, tab1) }); redoStack.length = 0;
+  renderMonthSel();
+  toast('Utworzono: ' + made.join(', ') + ' (+ PALIWO i PK+PH) – Ctrl+Z cofa', 'ok');
+}
+renderMonthSel = function () {
+  const el = $('#monSel'); if (!el) return; const cur = curMonth(), now = todayIso().slice(0, 7);
+  el.innerHTML = '';
+  // tylko DWA przyciski: rok i miesiąc (w całości, nic nie ucięte)
+  el.append(h('button', { class: 'mbtn ymyb' + (cur.slice(0, 4) === now.slice(0, 4) ? ' now' : ''), title: `Rok ${cur.slice(0, 4)} – kliknij: lista lat, każdy rok rozwija 12 miesięcy`, onclick: () => ymToggle() }, `${cur.slice(0, 4)} ▾`),
+    h('button', { class: 'mbtn on ymmb' + (cur === now ? ' now' : ''), title: `${monName(cur)} ${cur.slice(0, 4)} – na dole wszystkie zakładki tego miesiąca. Kliknij, aby wybrać inny miesiąc`, onclick: () => ymToggle() }, `${monName(cur)} ▾`));
+  el._m = cur; el.scrollLeft = 0;
+  if (YM.open) ymPanel();
+  const pi = $('#pracaInfo'); if (pi) pi.style.visibility = curTabKey().startsWith('p:') ? '' : 'hidden';
+};
+try {
+  const st = document.createElement('style'); st.textContent = `
+.top .monsel{flex:none;overflow:visible;gap:6px}
+.top{box-sizing:border-box;max-width:100vw;min-width:0}
+.top>*{min-width:0}
+.top #pracaInfo{flex:0 100 auto;min-width:0}
+.top .logo{flex:0 1 auto;overflow:hidden}
+.top .logo>div{min-width:0;overflow:hidden}
+.top .logo>div,.top .logo small{text-overflow:ellipsis}
+.top .liveind{flex:none !important;min-width:max-content !important;max-width:none !important;overflow:visible !important;text-overflow:clip !important}
+.top #clock{flex:none !important;min-width:max-content !important;overflow:visible !important}
+@media (max-width:760px){.top .liveind{min-width:0 !important;max-width:calc(100vw - 24px) !important;white-space:normal !important}}
+.top .monsel .ymyb{font-size:13px;padding:4px 12px;background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.7)}
+.ympanel{position:fixed;z-index:9000;width:480px;max-width:calc(100vw - 16px);background:#fff;color:#222;border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.32);border:1px solid #d6d6d6;font:14px "Segoe UI",Arial;padding:10px 12px}
+.ympanel .ymhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.ympanel .ymt{font-weight:800;color:#b3001b;font-size:16px}
+.ympanel .ymx{border:0;background:none;font-size:22px;cursor:pointer;color:#666}
+.ympanel .ymyl{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 140px);overflow-y:scroll;overflow-x:hidden;padding-right:6px;scrollbar-width:auto;scrollbar-color:#b3001b #eee}
+.ympanel .ymyl::-webkit-scrollbar{width:14px}
+.ympanel .ymyl::-webkit-scrollbar-track{background:#eee;border-radius:7px}
+.ympanel .ymyl::-webkit-scrollbar-thumb{background:#b3001b;border-radius:7px;border:3px solid #eee}
+.ympanel .ymy{display:flex;align-items:center;gap:6px;border:1px solid #c9c9c9;background:#f6f6f6;border-radius:10px;padding:8px 14px;font:800 18px "Segoe UI",Arial;cursor:pointer;color:#333;text-align:left}
+.ympanel .ymy .ymarrow{font-size:13px;width:16px;color:#b3001b}
+.ympanel .ymy.on{background:#b3001b;border-color:#b3001b;color:#fff}
+.ympanel .ymy.on .ymarrow{color:#fff}
+.ympanel .ymy.now:not(.on){border-color:#3ddc84;border-width:2px}
+.ympanel .ymnext{font-size:15px;background:#fff;border-style:dashed;color:#666;justify-content:center}
+.ympanel .ymgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 4px 22px}
+.ympanel .ymm{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid #8bc79a;background:#eef8f0;border-radius:10px;padding:8px 10px;cursor:pointer;color:#222;min-height:54px}
+.ympanel .ymm b{font:800 15px "Segoe UI",Arial;letter-spacing:.2px}
+.ympanel .ymm small{font-size:13px;color:#1b7a3a;font-weight:700}
+.ympanel .ymm.new{background:#fff;border:1px dashed #aaa}
+.ympanel .ymm.new small{color:#666}
+.ympanel .ymm.on{background:#b3001b;border-color:#b3001b;color:#fff}
+.ympanel .ymm.on small{color:#ffe0e4}
+.ympanel .ymm.now b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc84;margin-left:6px;vertical-align:middle}
+.ympanel .ymm[disabled]{opacity:.5;cursor:default}
+.ympanel .ymy:hover,.ympanel .ymm:not([disabled]):hover{filter:brightness(.95)}`;
+  document.head.append(st);
+} catch (e) { }
+try {
+  const i = TUT.findIndex(t => t.g === 'Nowości');
+  TUT.splice(i < 0 ? TUT.length : i, 0,
+    { g: 'Nowości', t: 'Rok i miesiąc: rozwijana lista lat, każdy rok ma swoje 12 miesięcy', ic: '📅', kw: 'rok miesiąc wybór grudzień styczeń 2026 2027 zakładki prace segregowanie kalendarz nowy miesiąc',
+      s: ['Na górnym czerwonym pasku są tylko dwa przyciski: <b>rok</b> (np. <b>2026 ▾</b>) i <b>miesiąc</b> (np. <b>GRUDZIEŃ ▾</b>).',
+        'Kliknij którykolwiek – rozwinie się lista lat: <b>▶ 2026</b>, <b>▶ 2027</b>…',
+        'Kliknij rok (np. <b>2027</b>) – pod nim rozwiną się jego <b>12 miesięcy</b>. Kliknij rok jeszcze raz – zwinie się.',
+        'Kliknij miesiąc – na dole od razu pojawią się wszystkie zakładki tego miesiąca: Praca (D), (C), PALIWO, PK+PH, Sytuacja, Liczniki, Oznaczenia, Parametry.',
+        'Rok <b>2026</b> ma tylko <b>Grudzień</b> (od niego zaczyna się program). Od <b>2027</b> każdy rok ma 12 miesięcy. „＋ 2029” na dole listy dodaje kolejny rok – lat jest bez końca.',
+        'Miesiąc z napisem <b>＋ utwórz</b> jeszcze nie istnieje – po kliknięciu program zapyta i założy go jako kopię poprzedniego. <b>Istniejące miesiące (np. grudzień) zostają bez żadnej zmiany.</b> Ctrl+Z cofa. Esc zamyka listę.'] },
+    { g: 'Nowości', t: 'Górny pasek: zielony napis „PODGLĄD” i zegar zawsze w całości', ic: '🟢', kw: 'pasek górny podgląd zielony napis na żywo odświeżono zegar ucięty',
+      s: ['Zielony napis na górnym pasku (np. <b>„● PODGLĄD · odświeżono 23:21:34”</b>) jest zawsze widoczny <b>w całości</b> – nic nie jest ucięte.',
+        'Tak samo zegar i godzina wersji. Gdy ekran jest węższy, zmniejsza się tylko podtytuł programu.'] });
+} catch (e) { console.warn('agR TUT', e); }
+
+/* agS: służba NOCNA rozdzielona w tabeli na dwie części (np. 205):
+   GÓRA = koniec nocki rano (np. do 07:00, nocka z wczoraj na dziś),
+   DÓŁ  = początek kolejnej nocki wieczorem (np. od 19:00 do północy / po północy, nocka z dziś na jutro).
+   To DWIE RÓŻNE nocki. Wpisanie maszynisty w jedną część NIE przechodzi samo na drugą:
+   program pyta „Czy maszynista X robi drugą nockę z rzędu?”
+     TAK → ten sam maszynista także w drugiej części (cała służba, razem ze zjazdami na GP / Cisową),
+     NIE → druga część bez maszynisty („—”) do końca, razem ze zjazdami.
+   Jeden mechanizm w każdej Pracy (D, C, H), w każdym miesiącu: wpisywanie, wklejanie, Ctrl+D/R, Ctrl+Enter, wypełnianie
+   – wszystko idzie przez crewChanges + applyChanges. Druga część z INNYM maszynistą (już obsadzona) zostaje nietknięta. */
+const AGS = { pend: [], running: false, busy: false, t: 0 };
+const AGS_GAP = 300; // przerwa ≥ 5 h między częściami = dwie osobne zmiany
+function agsSplit(p, sl) {
+  // części służby wg godzin (te same zasady co przy nockach: kurs przed 02:00 należy do wieczora)
+  const L = [];
+  for (const ob of p.obiegi || []) for (const r of ob.rows) {
+    if (r.strike) continue; const ids = slParts(r.sl); if (ids.length !== 1 || ids[0] !== sl) continue;
+    const sp = rowSpan(r); if (!sp) continue; L.push({ r, a: sp[0], b: sp[1] });
+  }
+  if (L.length < 2) return null;
+  L.sort((x, y) => x.a - y.a || x.b - y.b);
+  let gi = -1, gap = 0, end = L[0].b;
+  for (let i = 1; i < L.length; i++) { const g = L[i].a - end; if (g > gap) { gap = g; gi = i; } end = Math.max(end, L[i].b); }
+  if (gi < 0 || gap < AGS_GAP) return null;
+  const st = S.settings || {}, pr = +st.przyg || 0, zd = +st.zdanie || 0;
+  const top = L.slice(0, gi), bot = L.slice(gi);
+  const topA = Math.min(...top.map(x => x.a)) - pr, topB = Math.max(...top.map(x => x.b)) + zd, botA = Math.min(...bot.map(x => x.a)) - pr, botB = Math.max(...bot.map(x => x.b)) + zd;
+  // góra = koniec nocki (praca przed 05:01), dół = początek nocki (praca po 22:59)
+  if (!(topA < AGE_NIGHT_A && botB > AGE_NIGHT_B)) return null;
+  return { top: new Set(top.map(x => x.r.uid)), bot: new Set(bot.map(x => x.r.uid)), topA, topB, botA, botB };
+}
+const agsHM = m => ageHM(m);
+crewChanges = (orig => function (row, k, v) {
+  const out = orig.apply(this, arguments);
+  try {
+    if (AGS.busy || !(k === 'm1' || k === 'm2') || !row || row.mx) return out;
+    const ids = slParts(row.sl); if (ids.length !== 1) return out;
+    const p = curPraca(); if (!p) return out;
+    const sp = agsSplit(p, ids[0]); if (!sp) return out;
+    const mine = sp.top.has(row.uid) ? 'top' : sp.bot.has(row.uid) ? 'bot' : null; if (!mine) return out;
+    const other = mine === 'top' ? sp.bot : sp.top;
+    const kept = out.filter(c => !(c.f === k && other.has(c.u)));
+    const X = ageNm(v);
+    if (!ageIsName(X)) return kept; // usunięcie maszynisty – tylko w tej części
+    // druga część: pytamy tylko, gdy jest PUSTA („—”); gdy jest tam już ktoś – zostaje nietknięta, bez pytania
+    const byU = new Map(); for (const ob of p.obiegi) for (const r of ob.rows) byU.set(r.uid, r);
+    const oRows = [...other].map(u => byU.get(u)).filter(r => r && !r.mx);
+    if (!oRows.length || !oRows.every(r => !ageIsName(ageNm(r[k])))) return kept;
+    AGS.pend = AGS.pend.filter(x => !(x.pid === p.id && x.sl === ids[0] && x.k === k));
+    AGS.pend.push({ pid: p.id, sl: ids[0], k, X, v, side: mine, uids: oRows.map(r => r.uid), sp, t: Date.now() });
+    return kept;
+  } catch (e) { console.warn('agS', e); return out; }
+})(crewChanges);
+applyChanges = (orig => function (changes, label) {
+  const n = orig.apply(this, arguments);
+  if (AGS.pend.length && !AGS.busy) setTimeout(agsRun, 0);
+  return n;
+})(applyChanges);
+async function agsRun() {
+  if (AGS.running) return; AGS.running = true;
+  try {
+    while (AGS.pend.length) {
+      while (typeof AGE_N !== 'undefined' && AGE_N.running) await new Promise(r => setTimeout(r, 200)); // najpierw pytanie o trzecią nockę / start wcześniej
+      const it = AGS.pend.shift(); if (Date.now() - it.t > 30000) continue;
+      const p = S.prace.find(x => x.id === it.pid); if (!p) continue;
+      // wpis musiał się naprawdę zapisać w części, w którą wpisano
+      const mineU = [...(it.side === 'top' ? it.sp.top : it.sp.bot)];
+      const byU = new Map(); for (const ob of p.obiegi) for (const r of ob.rows) byU.set(r.uid, r);
+      if (!mineU.some(u => byU.get(u) && ageNm(byU.get(u)[it.k]) === it.X)) continue;
+      if (!it.uids.every(u => byU.get(u) && !ageIsName(ageNm(byU.get(u)[it.k])))) continue; // druga część już obsadzona (np. wklejono w obie) – nie pytaj
+      const S2 = it.sp, top = `${agsHM(S2.topA)}–${agsHM(S2.topB)}`, bot = `${agsHM(S2.botA)}–${agsHM(S2.botB)}`;
+      const msg = it.side === 'top'
+        ? `Czy maszynista ${it.X} robi DRUGĄ NOCKĘ Z RZĘDU?\n\nSłużba ${it.sl}: wpisano go u góry – kończy nockę rano (${top}).\nNa dole ta sama służba zaczyna kolejną nockę wieczorem (${bot}).\n\nTAK – wpisz go też na dole (druga nocka z rzędu).\nNIE – dół służby ${it.sl} bez maszynisty („—”) do końca, razem ze zjazdami; wpiszesz tam kogoś innego.`
+        : `Czy maszynista ${it.X} robi DRUGĄ NOCKĘ Z RZĘDU?\n\nSłużba ${it.sl}: wpisano go na dole – zaczyna nockę wieczorem (${bot}).\nU góry ta sama służba kończy poprzednią nockę rano (${top}).\n\nTAK – wpisz go też u góry (druga nocka z rzędu).\nNIE – góra służby ${it.sl} bez maszynisty („—”); wpiszesz tam kogoś innego.`;
+      const ans = await uiChoice(msg, [{ t: 'NIE', v: 'no' }, { t: 'TAK', v: 'yes', pri: true }]);
+      const ch = [];
+      for (const u of it.uids) { const r = byU.get(u); if (!r || r.mx) continue; const nv = ans === 'yes' ? it.v : ''; if (String(r[it.k] || '') !== nv) ch.push({ u, f: it.k, v: nv }); }
+      if (!ch.length) continue;
+      const cur = S.cur, tab = S.tab, sw = S.cur !== p.id; if (sw) S.cur = p.id;
+      const part = it.side === 'top' ? 'dół' : 'góra';
+      AGS.busy = true; let n = 0;
+      try { n = applyChanges(ch, ans === 'yes' ? `Druga nocka z rzędu – ${it.X}: służba ${it.sl} (${part})` : `Służba ${it.sl} (${part}) bez maszynisty – ${it.X} bez drugiej nocki`); }
+      finally { AGS.busy = false; if (sw) { S.cur = cur; S.tab = tab; renderAll(); } }
+      if (n) toast(ans === 'yes' ? `${it.X} – druga nocka z rzędu: wpisano też ${part === 'dół' ? 'na dole' : 'u góry'} służby ${it.sl}. Ctrl+Z cofa.` : `Służba ${it.sl} – ${part === 'dół' ? 'dół' : 'góra'} bez maszynisty („—”). Wpisz tam innego maszynistę. Ctrl+Z cofa.`, ans === 'yes' ? 'ok' : 'warn');
+    }
+  } finally { AGS.running = false; }
+}
+try {
+  const i = TUT.findIndex(t => t.g === 'Nowości');
+  TUT.splice(i < 0 ? TUT.length : i, 0,
+    { g: 'Nowości', t: 'Nocka u góry i na dole tej samej służby (np. 205) – pytanie o drugą nockę', ic: '🌙', kw: 'nocka druga nocka z rzędu służba 205 góra dół koniec nocki rano początek nocki wieczorem myślnik zjazd gp cisowa maszynista',
+      s: ['Służba nocna (np. <b>205</b>) ma w tabeli dwie części: <b>u góry</b> – koniec nocki rano (np. do 7:00), <b>na dole</b> – początek kolejnej nocki wieczorem (np. od 19:00 do północy). To <b>dwie różne nocki</b>: z 15 na 16 i z 16 na 17.',
+        'Wpisz maszynistę u góry 205 (kończy nockę rano). Program wpisze go tylko u góry – na dół sam nie przechodzi.',
+        'Od razu zapyta: <b>„Czy maszynista … robi drugą nockę z rzędu?”</b>',
+        '<b>TAK</b> – ten sam maszynista także na dole 205 (druga nocka z rzędu).',
+        '<b>NIE</b> – dół 205 dostaje myślniki („—”) do końca, razem ze zjazdami na GP / Cisową. Wpisz tam innego maszynistę.',
+        'Tak samo w drugą stronę (wpis na dole → pytanie o górę), w każdej Pracy (D, C), w każdym miesiącu, przy wpisywaniu i wklejaniu. Program pyta tylko, gdy druga część jest pusta – jeśli jest tam już ktoś, nie rusza go i nie pyta. Ctrl+Z cofa.'] });
+} catch (e) { console.warn('agS TUT', e); }
+
+/* agT: PODGLĄD – zmiana od dyspozytora jest nie tylko w powiadomieniu, ale też PODKREŚLONA w tabeli:
+   pomarańczowa ramka + żółte tło + mała etykieta „było: …” w rogu komórki; po najechaniu: pełny opis „było → jest”.
+   Podkreślenie zostaje (także po zamknięciu i ponownym otwarciu programu), dopóki w powiadomieniu nie kliknie się OK (albo ✕)
+   – wtedy znika i powiadomienie, i podkreślenie. Jeden mechanizm: TYLKO Prace z obiegami (D, C… – każda Praca, każdy miesiąc i rok).
+   Sytuacja taborowa, PK+PH, Liczniki – samo powiadomienie, bez podkreślenia. Tylko w podglądzie (u dyspozytora, który zmienia – nic się nie podkreśla). */
+const AGT_KEY = 'pracaSA.agtMarks';
+const AGT = { m: null, t: 0 };
+function agtLoad() { if (AGT.m) return AGT.m; try { const o = JSON.parse(localStorage.getItem(AGT_KEY) || '[]'); AGT.m = Array.isArray(o) ? o : []; } catch (e) { AGT.m = []; } return AGT.m; }
+function agtSave() { try { AGT.m = AGT.m.slice(-400); localStorage.setItem(AGT_KEY, JSON.stringify(AGT.m)); } catch (e) { } }
+const agtOn = () => typeof LIVE !== 'undefined' && LIVE.mode === 'view';
+const agtCellKey = x => [x.room || '', x.tab, x.uid || x.id || '', x.date || '', x.f || x.k || ''].join('|');
+/* nowa paczka zmian → znaczniki dla każdej komórki */
+function agtAdd(n) {
+  if (!n || !n.items) return; const L = agtLoad(); const by = new Map(L.map(x => [agtCellKey(x), x]));
+  const put = o => { const k = agtCellKey(o), old = by.get(k);
+    if (old) { old.now = o.now; old.txt = o.txt; old.t = o.t; if (!old.nids.includes(n.id)) old.nids.push(n.id); } // „było” zostaje z pierwszej (nieprzeczytanej) zmiany
+    else { o.nids = [n.id]; L.push(o); by.set(k, o); } };
+  for (const it of n.items) {
+    const tg = it.tg; if (!tg || !tg.tab || !String(tg.tab).startsWith('p:')) continue; // tylko Prace z obiegami
+    const base = { room: n.room || '', tab: tg.tab, t: n.t, txt: it.txt };
+    if (tg.cells && tg.cells.length) { for (const [u, d] of tg.cells) put({ ...base, uid: u, date: d, was: tg.was ?? '', now: tg.now ?? '' }); continue; }
+    if (tg.uid || tg.id) put({ ...base, uid: tg.uid, id: tg.id, date: tg.date, f: tg.f, k: tg.k, was: tg.was ?? '', now: tg.now ?? '', what: tg.what || '' });
+  }
+  agtSave(); agtPaint(true);
+}
+/* OK / ✕ w powiadomieniu → usuń znaczniki tej paczki */
+function agtDone(nid) {
+  const L = agtLoad(); for (const x of L) x.nids = x.nids.filter(i => i !== nid);
+  AGT.m = L.filter(x => x.nids.length); agtSave(); agtPaint(true);
+}
+function agtClearAll() { AGT.m = []; agtSave(); agtPaint(true); }
+/* malowanie: tylko widoczna zakładka; komórki przemalowane przez program dostają znacznik z powrotem */
+function agtPaint(force) {
+  const now = performance.now(); if (!force && now - AGT.t < 250) return; AGT.t = now;
+  const want = new Map();
+  if (agtOn() && typeof S !== 'undefined' && S.view === 'grid') {
+    const tab = typeof curTabKey === 'function' ? curTabKey() : ''; const room = LIVE.room || '';
+    const L = tab.startsWith('p:') ? agtLoad().filter(x => x.tab === tab && (x.room || '') === room) : [];
+    if (L.length) {
+      if (tab.startsWith('p:')) {
+        if (typeof G !== 'undefined' && G.rows && G.tds && G._pid === tab.slice(2)) {
+          const ri = new Map(); G.rows.forEach((r, i) => { if (r && r.r && !r.sum) ri.set(r.r.uid, i); });
+          for (const x of L) { const r = ri.get(x.uid); if (r == null) continue; let c = x.date ? G.cols.findIndex(cc => cc.date === x.date) : x.f ? G.cols.findIndex(cc => cc.k === x.f) : G.cols.findIndex(cc => cc.k === 'nr'); if (c < 0) continue; const td = G.tds[r] && G.tds[r][c]; if (td) want.set(td, x); }
+        }
+      } else {
+        const s = typeof SimpleSheet !== 'undefined' && SimpleSheet.active;
+        if (s && s.rows && s.tds) for (const x of L) {
+          const r = s.rows.findIndex(o => o && (o.id === x.id || o.veh === x.id)); if (r < 0) continue;
+          let c = x.date ? s.cols.findIndex(cc => cc.date === x.date) : x.k ? s.cols.findIndex(cc => cc.k === x.k) : -1;
+          if (c < 0) c = Math.max(0, s.cols.findIndex(cc => cc.k === 'nr' || cc.k === 'veh'));
+          const td = s.tds[r] && s.tds[r][c]; if (td) want.set(td, x);
+        }
+      }
+    }
+  }
+  for (const td of document.querySelectorAll('td.agtmark')) if (!want.has(td)) { td.classList.remove('agtmark'); td.removeAttribute('data-agtwas'); if (td.dataset.agttitle) { td.title = td.dataset.agtt0 || ''; delete td.dataset.agttitle; delete td.dataset.agtt0; } }
+  for (const [td, x] of want) {
+    const was = String(x.was ?? '').trim(), tag = x.what ? 'zmiana' : 'było: ' + (was ? was.replace(/^„|”$/g, '') : 'puste');
+    const tip = `ZMIANA OD DYSPOZYTORA (${new Date(x.t).toLocaleTimeString('pl-PL', { timeZone: 'Europe/Warsaw' })})\n${x.txt}\n\nPodkreślenie zniknie po kliknięciu OK w powiadomieniu.`;
+    if (!td.classList.contains('agtmark')) td.classList.add('agtmark');
+    if (td.getAttribute('data-agtwas') !== tag) td.setAttribute('data-agtwas', tag);
+    if (td.dataset.agttitle !== tip) { if (!td.dataset.agttitle) td.dataset.agtt0 = td.title || ''; td.dataset.agttitle = tip; td.title = tip; }
+  }
+}
+/* podłączenie do powiadomień (agJ) */
+if (typeof agjNotify === 'function') agjNotify = (o => function (items) {
+  const r = o.apply(this, arguments);
+  try { if (agtOn()) { const st = agjStore(); const n = st.list[0]; if (n) agtAdd({ ...n, items }); } } catch (e) { console.warn('agT', e); }
+  return r;
+})(agjNotify);
+if (typeof agjCard === 'function') agjCard = (o => function (n) {
+  const r = o.apply(this, arguments);
+  try {
+    const c = document.querySelector(`.agjcard[data-id="${n.id}"]`);
+    if (c && !c._agt) { c._agt = 1; c.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && (b.classList.contains('agjx') || b.textContent === 'OK')) agtDone(n.id); }, true); }
+  } catch (e) { console.warn('agT', e); }
+  return r;
+})(agjCard);
+if (typeof agjHist === 'function') agjHist = (o => function () {
+  const r = o.apply(this, arguments);
+  try { const pn = document.querySelector('.agjhist .agjopt'); const n = agtLoad().filter(x => (x.room || '') === (LIVE.room || '')).length;
+    if (pn && n) pn.append(h('button', { class: 'btn sm', title: 'Usuń żółte podkreślenia zmian z tabel', onclick: () => { agtClearAll(); document.querySelector('.agjhist').remove(); } }, `Usuń podkreślenia (${n})`)); } catch (e) { }
+  return r;
+})(agjHist);
+/* po każdym przerysowaniu tabeli – znaczniki z powrotem (lekko: najwyżej co 250 ms, tylko gdy są znaczniki) */
+setInterval(() => { try { if (agtLoad().length || document.querySelector('td.agtmark')) agtPaint(); } catch (e) { } }, 300);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) try { agtPaint(true); } catch (e) { } });
+try {
+  document.head.append(h('style', {}, `
+td.agtmark{position:relative;background:#fff3b0 !important;box-shadow:inset 0 0 0 3px #ff8f00 !important}
+td.agtmark::before{content:attr(data-agtwas);position:absolute;left:2px;top:1px;max-width:calc(100% - 4px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:700 9px/11px "Segoe UI",Arial;color:#8a4b00;background:rgba(255,236,179,.95);border-radius:3px;padding:0 3px;pointer-events:none;z-index:2;text-decoration:line-through;text-decoration-thickness:1px}
+@media print{td.agtmark{background:none !important;box-shadow:none !important}td.agtmark::before{display:none}}`));
+} catch (e) { }
+try {
+  const i = TUT.findIndex(t => t.g === 'Nowości');
+  TUT.splice(i < 0 ? TUT.length : i, 0,
+    { g: 'Nowości', t: 'Podgląd: zmiana od dyspozytora podkreślona w tabeli (było → jest)', ic: '🟧', kw: 'podgląd powiadomienie zmiana podkreślenie było jest żółte pomarańczowe ok dyspozytor zakładowy obieg komórka',
+      s: ['Dotyczy <b>podglądu</b> (np. dyspozytor zakładowy ogląda Twoją pracę na żywo).',
+        'Gdy dyspozytor coś zmieni, w podglądzie pojawia się powiadomienie z opisem (np. „obieg PKM 1, 16.12: pociąg 50512 – było SA133-018 z GP, jest SA138-005 z Cisowej”).',
+        'Dodatkowo zmieniona komórka w tabeli jest <b>podkreślona</b>: pomarańczowa ramka, żółte tło, a w rogu mały przekreślony napis <b>„było: …”</b> – w komórce widać, co jest teraz. Najedź myszą – pełny opis zmiany.',
+        'Działa w każdej <b>Pracy z obiegami</b> (D, C) – w grudniu i w każdym kolejnym miesiącu i roku. Podkreślenie zostaje nawet po zamknięciu i otwarciu programu.',
+        'W Sytuacji taborowej, PK+PH i Licznikach jest tylko powiadomienie (bez podkreślania w tabeli).',
+        'Kliknij <b>OK</b> (albo ✕) w powiadomieniu – znika powiadomienie <b>i</b> podkreślenie w tabeli. Wszystkie naraz: 🔔 → „Usuń podkreślenia”.',
+        'Na wydruku podkreśleń nie ma.'] });
+} catch (e) { console.warn('agT TUT', e); }
+
+/* agU: SAMOUCZEK OD A DO Z
+   1) Wyszukiwarka rozumie zwykłe pytanie („jak wydrukować sytuację”, „nie wiem jak dodać pojazd”):
+      pomija słowa typu „jak, gdzie, chcę, nie wiem”, rozumie odmianę (drukować / wydruk / drukuj), literówki,
+      pisanie bez polskich liter i słowa bliskoznaczne (lokomotywa / jednostka / skład → pojazd).
+      Od razu otwiera NAJLEPSZĄ odpowiedź krok po kroku (z „👉 Pokaż mi w programie”), niżej inne pasujące rozdziały.
+   2) Rozdziały uzupełnione o wszystko, co jest w programie – prostym językiem, krok po kroku, wg ekranów.
+   Jeden mechanizm: dopisuje rozdziały do TUT (te same grupy), nic nie usuwa. */
+(function () {
+  if (typeof TUT === 'undefined') return;
+  const NOW = 'Nowości';
+  const add = (g, e) => {
+    if (TUT.some(t => t.t === e.t)) return;
+    let at = -1; TUT.forEach((t, i) => { if (t.g === g) at = i; });
+    if (at < 0) { at = TUT.findIndex(t => t.g === NOW); at = at < 0 ? TUT.length : at; TUT.splice(at, 0, { g, ...e }); }
+    else TUT.splice(at + 1, 0, { g, ...e });
+  };
+  const fix = (title, patch) => { const c = TUT.find(t => t.t === title); if (c) Object.assign(c, patch); };
+  const G0 = 'Na początek', GP = 'Praca – codzienne wpisy', GS = 'Szukanie i sprawdzanie', GY = 'Sytuacja taborowa i liczniki', GA = 'Arkusze',
+    GF = 'Paliwo i przeglądy', GW = 'Wygląd i wygoda', GE = 'Excel, kopie, udostępnianie', GO = 'Pozostałe ekrany', GN = 'Gdy coś pójdzie nie tak',
+    GK = 'Klawiatura i mysz', GZ = 'Słowniczek od A do Z';
+
+  /* ---------- aktualizacja rozdziałów, które opisywały stary wygląd ---------- */
+  fix('Zapisać pracę do Excela', { show: { view: 'grid', tab: 'p', sel: '#gridTools button[onclick^="x2TbExport"], #gridTools button[onclick^="exportExcel"]' } });
+  fix('Nowy rozkład jazdy z pliku Excel – jak wczytać i jak cofnąć', { show: { view: 'rozklad', sel: '.gdrop' } });
+  fix('Mapa – nazwy stacji i przystanków', { show: { view: 'mapa', sel: '#mapa, #view-mapa, canvas, body' } });
+  fix('Wybór miesiąca', {
+    t: 'Wybór roku i miesiąca', kw: 'miesiąc rok styczeń luty marzec kwiecień maj czerwiec lipiec sierpień wrzesień październik listopad grudzień zmiana miesiąca kalendarz przejść',
+    s: ['Na górnym czerwonym pasku są dwa przyciski: <b>rok</b> (np. <b>2026 ▾</b>) i <b>miesiąc</b> (np. <b>GRUDZIEŃ ▾</b>).',
+      'Kliknij którykolwiek – rozwinie się lista lat.',
+      'Kliknij rok (np. <b>2027</b>) – pod nim pokaże się jego 12 miesięcy.',
+      'Kliknij miesiąc z napisem <b>✓ otwórz</b> – na dole pojawią się zakładki tego miesiąca.',
+      'Miesiąc z napisem <b>＋ utwórz</b> jeszcze nie istnieje – program zapyta i założy go. Wcześniejsze miesiące zostają bez zmian.'],
+    tip: 'Rok 2026 ma tylko Grudzień – od niego zaczyna się program. Esc zamyka listę.',
+    show: { view: 'grid', sel: '#monSel' } });
+
+  /* ---------- NA POCZĄTEK ---------- */
+  add(G0, { t: 'Jak szukać pomocy w samouczku – wpisz pytanie własnymi słowami', ic: '🙋', kw: 'pomoc samouczek szukaj pytanie nie wiem jak zrobić instrukcja',
+    s: ['Kliknij u góry <b>📖 Samouczek</b>.',
+      'W polu <b>„Czego szukasz?”</b> wpisz zwykłymi słowami, czego potrzebujesz, np. <b>jak wydrukować sytuację</b>, <b>dodać nowy pojazd</b>, <b>cofnąć pomyłkę</b>.',
+      'Program sam otworzy <b>najlepszą odpowiedź</b> – kroki po kolei. Niżej na liście są inne pasujące rozdziały.',
+      'Kliknij <b>👉 Pokaż mi w programie</b> – program pokaże miejsce na ekranie (czerwona ramka).',
+      'Możesz pisać bez polskich liter i z literówkami – program i tak zrozumie.'],
+    tip: 'Przyciski <b>◀ Poprzedni</b> i <b>Następny ▶</b> prowadzą po kolei przez cały samouczek.', show: { view: 'grid', sel: 'body', text: 'Samouczek' } });
+  add(G0, { t: 'Górny czerwony pasek – co oznaczają napisy', ic: '🟥', kw: 'pasek górny napisy zegar wersja dzwonek zielony na żywo podgląd logo',
+    s: ['Po lewej: nazwa programu, a obok przyciski <b>roku</b> i <b>miesiąca</b>.',
+      '<b>Zielony napis</b> („● NA ŻYWO” albo „● PODGLĄD”) – praca na żywo działa, zmiany idą do innych.',
+      '<b>🔔 Dzwonek</b> (w podglądzie) – lista zmian od dyspozytora.',
+      '<b>✓ wersja …</b> – data i godzina wersji programu.',
+      'Po prawej <b>zegar</b> – czas polski.'],
+    show: { view: 'grid', sel: '.top' } });
+  add(G0, { t: 'Nowa wersja programu – „✓ wersja” i Ctrl+F5', ic: '🔄', kw: 'nowa wersja aktualizacja odświeżyć ctrl+f5 f5 łatka update',
+    s: ['Po wydaniu nowej wersji program pobiera ją sam, zwykle w ciągu ~10 minut.',
+      'Żeby mieć ją od razu: naciśnij <b>Ctrl+F5</b> (albo zamknij i otwórz program).',
+      'Sprawdź napis <b>✓ wersja …</b> na górze – data i godzina muszą być nowe.',
+      'Twoje dane zostają – aktualizacja niczego nie kasuje.'] });
+  add(G0, { t: 'Pomoc ❓ i szukanie poleceń (Ctrl+K)', ic: '❓', kw: 'pomoc help f1 skróty polecenia paleta ctrl+k szukaj poleceń',
+    s: ['<b>❓ Pomoc</b> (u góry po prawej) – najczęstsze pytania „jak to zrobić?”.',
+      '<b>F1</b> – lista wszystkich skrótów klawiszowych i obsługi myszy.',
+      '<b>Ctrl+K</b> – okienko „szukaj poleceń”: wpisz np. <b>drukuj</b> albo <b>paliwo</b> i naciśnij Enter – polecenie wykona się od razu.'],
+    show: { view: 'grid', sel: 'body', text: 'Pomoc' } });
+  add(G0, { t: 'Tryb prosty i tryb pełny – mniej albo więcej przycisków', ic: '🎚', kw: 'tryb prosty pełny przyciski więcej menu ukryte',
+    s: ['W <b>trybie prostym</b> (domyślnie) na ekranie są tylko najważniejsze przyciski.',
+      'Pozostałe polecenia są w menu <b>⋯ Więcej</b>.',
+      'Chcesz wszystkie przyciski na wierzchu? <b>⋯ Więcej → Tryb pełny</b>. Powrót tak samo: <b>Tryb prosty</b>.'],
+    show: { view: 'grid', sel: 'body', text: 'Więcej' } });
+
+  add(G0, { t: 'Dzień pracy dyspozytora – krok po kroku', ic: '☀', kw: 'dzień pracy plan kolejność od czego zacząć codziennie rano zmiana dyżur krok po kroku',
+    s: ['Otwórz program (ikonka na pulpicie albo link). Sprawdź u góry <b>rok i miesiąc</b>.',
+      'Zakładka <b>Praca (D)</b> albo <b>(C)</b> – wpisz pojazdy na dziś i jutro. Szare podpowiedzi przyjmiesz Enterem.',
+      'Wpisz <b>maszynistów</b> przy służbach – program zapyta przy nockach.',
+      'Kliknij <b>Kontrola</b> (F8) – popraw czerwone i pomarańczowe pola.',
+      'Kliknij <b>✔ Jutro</b> (F9) – czy tabor i drużyny są gotowe na jutro.',
+      'Zakładka <b>SYTUACJA TABOROWA</b> → <b>＋ Nowy dzień</b> → <b>⤵ Wpisz szare podpowiedzi</b> → <b>🖨 Drukuj A4</b>.',
+      'PALIWO i PK+PH uzupełniaj na bieżąco. Zapisywać nie trzeba – program robi to sam.'] });
+  add(G0, { t: 'Okna z pytaniem – TAK / NIE, OK / Anuluj', ic: '💬', kw: 'okno pytanie tak nie ok anuluj potwierdź komunikat dialog enter esc',
+    s: ['Czasem program zadaje pytanie w okienku na środku ekranu.',
+      'Przeczytaj pytanie i kliknij odpowiedź: <b>TAK</b> / <b>NIE</b> albo <b>OK</b> / <b>Anuluj</b>.',
+      '<b>Enter</b> wybiera wyróżniony (kolorowy) przycisk. <b>Esc</b> = rezygnacja – nic się nie zmieni.',
+      'Pomyłka? Każdą odpowiedź cofniesz <b>Ctrl+Z</b>.'] });
+  add(G0, { t: 'Dolny pasek – „Zapisano”, suma i powiększenie', ic: '▁', kw: 'pasek dolny stan zapisano suma powiększenie suwak procent zoom',
+    s: ['Na samym dole widać, co jest zaznaczone (pociąg, relacja, godziny).',
+      'Napis <b>„Zapisano …”</b> – dane są zapisane. Kliknij go – lista kopii zapasowych.',
+      'Po zaznaczeniu kilku komórek – <b>suma</b> liczb i km.',
+      'Po prawej <b>suwak</b> i <b>−</b> / <b>+</b> – powiększenie tabeli (np. 100%).'],
+    show: { view: 'grid', sel: '#saveInd' } });
+
+  /* ---------- KLAWIATURA I MYSZ ---------- */
+  add(GK, { t: 'Mysz – podstawy (klik, dwuklik, prawy przycisk, przeciąganie)', ic: '🖱', kw: 'mysz klik kliknięcie dwuklik prawy przycisk przeciągnij kółko zaznacz',
+    s: ['<b>Klik</b> – wybierasz komórkę.',
+      '<b>Dwuklik</b> – wchodzisz do komórki i poprawiasz tekst.',
+      '<b>Przeciągnij</b> z wciśniętym przyciskiem – zaznaczasz kilka komórek.',
+      '<b>Prawy przycisk</b> – menu: kopiuj, wklej, wstaw, usuń, kolory, notatka…',
+      '<b>Kółko myszy</b> – przewijanie. <b>Ctrl + kółko</b> – powiększenie tabeli.'] });
+  add(GK, { t: 'Klawiatura – podstawy (Enter, Esc, strzałki, Delete)', ic: '⌨', kw: 'klawiatura enter esc escape strzałki delete backspace tab f2 klawisze',
+    s: ['<b>Strzałki</b> – przejście o jedną komórkę.',
+      'Zacznij pisać – wpis trafia do zaznaczonej komórki. <b>Enter</b> zatwierdza i schodzi w dół.',
+      '<b>F2</b> – poprawianie wpisu bez kasowania. <b>Esc</b> – rezygnacja z wpisu albo zamknięcie okna.',
+      '<b>Delete</b> – czyści zaznaczone komórki. <b>Tab</b> – następna kolumna.',
+      '<b>Ctrl+Z</b> – cofnij, <b>Ctrl+Y</b> – ponów.'] });
+  add(GK, { t: 'Najważniejsze skróty – ściągawka', ic: '📋', kw: 'skróty klawiszowe ściągawka ctrl lista klawisze',
+    s: ['<b>Ctrl+Z / Ctrl+Y</b> – cofnij / ponów. <b>Ctrl+C / Ctrl+X / Ctrl+V</b> – kopiuj / wytnij / wklej.',
+      '<b>Ctrl+F</b> – szukaj. <b>Ctrl+G</b> – przejdź do pociągu. <b>Ctrl+H</b> – znajdź i zamień.',
+      '<b>Ctrl+S</b> – zapisz do Excela. <b>Ctrl+P</b> – drukuj.',
+      '<b>Ctrl+Enter</b> – wypełnij cały obieg. <b>Ctrl+D / Ctrl+R</b> – wypełnij w dół / w prawo. <b>Ctrl+Shift+D</b> – obsada z dnia poprzedniego.',
+      '<b>F8</b> – Kontrola. <b>F9</b> – Gotowość na jutro. <b>F1</b> – wszystkie skróty.',
+      '<b>Alt+PgUp / Alt+PgDn</b> – poprzednia / następna zakładka.'] });
+  add(GK, { t: 'Zaznaczyć kilka komórek, cały dzień albo cały wiersz', ic: '▦', kw: 'zaznacz zaznaczenie kilka komórek shift ctrl dzień wiersz kolumna wszystko suma',
+    s: ['<b>Shift + strzałki</b> albo przeciągnięcie myszą – zaznacza obszar.',
+      '<b>Ctrl + klik</b> – dodaje kolejne, osobne komórki.',
+      'Klik w <b>nagłówek dnia</b> (np. 16) – zaznacza cały dzień. <b>Shift+Spacja</b> – cały wiersz, <b>Ctrl+Spacja</b> – cała kolumna.',
+      '<b>Ctrl+A</b> – wszystko.',
+      'Na dole ekranu widać <b>sumę</b> zaznaczonych liczb i km – jak w Excelu.'] });
+
+  /* ---------- PRACA ---------- */
+  add(GP, { t: 'Tabela Praca – co jest w kolumnach', ic: '🗂', kw: 'kolumny tabela praca obieg służba maszynista rodzaj numer pociągu kursuje km seria relacja odjazd przyjazd uwagi dni',
+    s: ['<b>OBIEG</b> – numer obiegu (pionowo po lewej). <b>NR SŁUŻBY</b> i <b>MASZYNISTA 1</b> – kto jedzie.',
+      '<b>RODZAJ POC.</b> (ROJ, PWJ, MAN…) i <b>NR POC.</b> – numer pociągu. <b>KURSUJE</b> – D, C…',
+      '<b>KM</b> – długość kursu. <b>SERIA TABORU</b> – jakim taborem.',
+      '<b>RELACJA OD / ODJ.</b> i <b>RELACJA DO / PRZYJ.</b> – skąd, o której, dokąd, o której.',
+      '<b>UWAGI PRZEJŚCIA</b>, a dalej <b>kolumny dni</b> (14, 15, 16…) – tu wpisujesz pojazdy.',
+      'Żółty wiersz <b>„stan na koniec dnia”</b> pod obiegiem – km pojazdu od przeglądu (Σ km od P1).'],
+    show: { view: 'grid', tab: 'p', sel: '#gridwrap' } });
+  add(GP, { t: 'Skład z kilku pojazdów (np. 1450+1250, 63+66)', ic: '🔗', kw: 'skład kilka pojazdów plus łączenie dwa trzy jednostki ezt sa szynobus hybryda numer',
+    s: ['W komórkę dnia wpisz pojazdy połączone znakiem <b>+</b>.',
+      'EZT: np. <b>1450+1250</b>. SA (szynobusy): skróty, np. <b>63+66+67</b>, albo pełne numery.',
+      'Można łączyć każdy z każdym, np. <b>22+1450</b> – najwyżej 3 jednostki.',
+      'Zatwierdź <b>Enter</b>. Sytuacja taborowa sama dostanie pociąg i położenie każdej jednostki.'] });
+  add(GP, { t: 'Kolory i ramki w Pracy – co oznaczają', ic: '🎨', kw: 'kolory ramka czerwona pomarańczowa kreskowane szare znaczenie konflikt ostrzeżenie nie kursuje',
+    s: ['<b>Czerwona ramka</b> – konflikt, np. ten sam pojazd w dwóch miejscach naraz.',
+      '<b>Pomarańczowa ramka</b> – ostrzeżenie, sprawdź wpis.',
+      '<b>Kreskowane pole</b> – pociąg tego dnia nie kursuje.',
+      '<b>Szary numer</b> – podpowiedź programu (jeszcze niewpisana).',
+      'Każda <b>służba</b> i każdy <b>dyspozytor</b> ma swój stały kolor (Ustawienia).',
+      'Listę wszystkich błędów pokazuje przycisk <b>Kontrola</b> (F8).'] });
+  add(GP, { t: 'Szare podpowiedzi – jak je przyjąć', ic: '💭', kw: 'szare podpowiedź propozycja przyjąć zatwierdzić obsada poprzednia praca',
+    s: ['Szary numer w komórce to <b>podpowiedź</b> – np. ten sam pojazd co w poprzedniej Pracy.',
+      'Jedna komórka: kliknij ją i naciśnij <b>Enter</b> – podpowiedź się wpisze.',
+      'Wszystkie naraz: <b>⋯ Więcej → Zatwierdź propozycje</b>.',
+      'Podpowiedź nie pasuje? Po prostu wpisz inny pojazd.'] });
+  add(GP, { t: 'Dopiski w komórce: PALIWO, PK+PM, ADBLUE, NAPRAWA, NB, ŁĄCZ.', ic: '🏷', kw: 'dopisek adnotacja paliwo pk+pm adblue naprawa nb łączenie składów oznaczenie komórka',
+    s: ['Kliknij komórkę z pojazdem w danym dniu.',
+      'Dopisek wstawisz przyciskiem na pasku (⛽ PALIWO, NAPRAWA) albo skrótem: <b>Alt+P</b> paliwo, <b>Alt+K</b> PK+PM, <b>Alt+A</b> AdBlue, <b>Alt+N</b> naprawa, <b>Alt+B</b> NB, <b>Alt+L</b> łączenie.',
+      'Ten sam przycisk / skrót drugi raz – zdejmuje dopisek.',
+      'PK+PM jest też w menu <b>⋯ Więcej → Wpisz PK+PM w komórce</b>.'] });
+  add(GP, { t: 'Nocki – zasady, których pilnuje program', ic: '🌙', kw: 'nocka noc nocna druga trzecia z rzędu maszynista służba 205 odpoczynek przejście służb',
+    s: ['Maszynista wpisany przy służbie pojawia się we <b>wszystkich wierszach tej służby</b>.',
+      'Służba nocna (np. <b>205</b>) ma część <b>u góry</b> (koniec nocki rano) i <b>na dole</b> (początek kolejnej nocki wieczorem). Wpis nie przechodzi sam z góry na dół.',
+      'Program zapyta: <b>„Czy maszynista … robi drugą nockę z rzędu?”</b> – <b>TAK</b> wpisze go też w drugiej części, <b>NIE</b> zostawi tam myślniki („—”).',
+      'Przy <b>trzeciej nocce z rzędu</b> program ostrzeże i zapyta.',
+      'Program pilnuje też, żeby następnego dnia służba nie zaczynała się wcześniej niż dziś (przejście służb do przodu).',
+      'Każdą odpowiedź cofniesz <b>Ctrl+Z</b>.'] });
+  add(GP, { t: 'Kopiuj, wytnij, wklej (Ctrl+C, Ctrl+X, Ctrl+V)', ic: '📋', kw: 'kopiuj wklej wytnij schowek ctrl+c ctrl+v ctrl+x przenieś excel',
+    s: ['Zaznacz komórki i naciśnij <b>Ctrl+C</b> (kopiuj) albo <b>Ctrl+X</b> (wytnij).',
+      'Kliknij miejsce docelowe i naciśnij <b>Ctrl+V</b>.',
+      'Działa między zakładkami, miesiącami i z Excelem – razem z kolorami.',
+      'To samo jest pod prawym przyciskiem myszy.'] });
+  add(GP, { t: 'Wypełnianie: Ctrl+D, Ctrl+R, kwadracik w rogu, F4', ic: '⬇', kw: 'wypełnij wypełnianie ctrl+d ctrl+r uchwyt kwadracik róg f4 powtórz seria w dół w prawo',
+    s: ['<b>Ctrl+D</b> – kopiuje górną komórkę w dół zaznaczenia. <b>Ctrl+R</b> – lewą w prawo.',
+      'Mały <b>kwadracik w prawym dolnym rogu</b> zaznaczenia – złap i przeciągnij, żeby wypełnić. Dwuklik na nim – wypełnia do końca.',
+      '<b>F4</b> – powtarza ostatni wpis w zaznaczonych komórkach.',
+      '<b>Ctrl+Enter</b> – ten sam pojazd na cały obieg.'] });
+  add(GP, { t: 'Edycja rozkładu – poprawić godzinę, relację albo numer pociągu', ic: '✎', kw: 'edycja rozkładu godzina odjazd przyjazd relacja numer pociągu poprawić zmienić kolumny ctrl+e',
+    s: ['Kliknij <b>✎ Edycja rozkładu</b> (albo <b>Ctrl+E</b>).',
+      'Kolumny rozkładu (numer, relacja, godziny, km) można wtedy poprawiać jak zwykłe komórki.',
+      'Kliknij przycisk jeszcze raz – edycja rozkładu się wyłączy.',
+      'Pomyłkę cofniesz <b>Ctrl+Z</b>.'],
+    show: { view: 'grid', tab: 'p', sel: 'body', text: 'Edycja rozkładu' } });
+  add(GP, { t: 'Notatka w komórce (Shift+F2)', ic: '🗒', kw: 'notatka komentarz uwaga komórka shift+f2 dopisać informację',
+    s: ['Kliknij komórkę i naciśnij <b>Shift+F2</b> (albo prawy przycisk → notatka).',
+      'Wpisz tekst i zatwierdź.',
+      'Komórka z notatką ma znaczek w rogu – najedź myszą, żeby przeczytać.'] });
+
+  /* ---------- SZUKANIE ---------- */
+  add(GS, { t: 'Przejść do pociągu, obiegu albo dnia (Ctrl+G)', ic: '🎯', kw: 'przejdź idź do pociągu obiegu dnia ctrl+g skocz',
+    s: ['Naciśnij <b>Ctrl+G</b>.', 'Wpisz numer pociągu, obieg albo dzień.', 'Naciśnij <b>Enter</b> – program przeskoczy we właściwe miejsce.'] });
+  add(GS, { t: 'Znajdź i zamień (Ctrl+H)', ic: '🔁', kw: 'znajdź zamień zamiana ctrl+h podmień wszystkie',
+    s: ['Naciśnij <b>Ctrl+H</b>.', 'W górnym polu wpisz, co szukasz, w dolnym – na co zamienić.', 'Zamień jedno albo wszystkie. Ctrl+Z cofa całość.'] });
+
+  /* ---------- SYTUACJA / LICZNIKI ---------- */
+  add(GY, { t: 'Sytuacja: wpisać szare podpowiedzi (⤵)', ic: '⤵', kw: 'sytuacja szare podpowiedzi wpisz alt+p położenie pociąg automatycznie',
+    s: ['Szare napisy w Sytuacji to podpowiedzi programu (z Pracy: pociąg, położenie).',
+      'Kliknij <b>⤵ Wpisz szare podpowiedzi</b> – wpiszą się do pustych pól.',
+      'Tylko część? Zaznacz pola i naciśnij <b>Alt+P</b>.',
+      'Twoje ręczne wpisy zostają – podpowiedzi ich nie nadpisują.'],
+    show: { view: 'grid', tab: 'y', sel: '#sheethost', text: 'Wpisz szare' } });
+  add(GY, { t: 'Sytuacja: wczytać z pliku Excel (📥)', ic: '📥', kw: 'wczytaj excel plik sytuacja import xlsx',
+    s: ['Otwórz zakładkę SYTUACJA danego dnia.', 'Kliknij <b>📥 Wczytaj z Excela</b> i wybierz plik „Sytuacja taborowa”.',
+      'Program wczyta tylko nasze jednostki i pokaże listę pominiętych.', 'Ctrl+Z cofa wczytanie.'],
+    show: { view: 'grid', tab: 'y', sel: '#sheethost', text: 'Wczytaj z Excela' } });
+  add(GY, { t: 'Liczniki: przepisać km do programu (⇢)', ic: '⇢', kw: 'liczniki km przepisz kilometry licznik pk+ph stan',
+    s: ['Otwórz zakładkę LICZNIKI.', 'Wpisz stany liczników.', 'Kliknij <b>⇢ Przepisz km do programu</b> – km trafią do PK+PH.'] });
+
+  /* ---------- ARKUSZE ---------- */
+  add(GA, { t: 'Zakładki stałe w każdym miesiącu', ic: '📑', kw: 'zakładki oznaczenia sa parametry taboru ezt przekroczenie godzin taśmy prędkościomierzy stałe',
+    s: ['Oprócz Prac, PALIWA, PK+PH i SYTUACJI każdy miesiąc ma zakładki stałe:',
+      '<b>OZNACZENIA SA</b> – numery z tablicy pojazdów spalinowych.',
+      '<b>PARAMETRY TABORU</b> i <b>PARAMETRY EZT</b> – miejsca, masy, długości, prędkości.',
+      '<b>PRZEKROCZENIE GODZIN</b> (druk poziomo) i <b>TAŚMY PRĘDKOŚCIOMIERZY</b> (4 albo 6 na kartce).',
+      'Wpisujesz w nich tak samo jak w Excelu.'] });
+  add(GA, { t: 'Przełączanie, przesuwanie i odkrywanie zakładek', ic: '↔', kw: 'zakładka przełącz następna poprzednia przesuń kolejność ukryj odkryj kolor nazwa',
+    s: ['Kliknij zakładkę na dole – otworzy się. <b>Alt+PgUp / Alt+PgDn</b> – poprzednia / następna.',
+      'Zakładkę można <b>przeciągnąć myszą</b> w inne miejsce.',
+      'Prawy przycisk na zakładce: zmień nazwę, kolor karty, ukryj, <b>Odkryj zakładkę</b>.',
+      'Usuniętą zakładkę przywrócisz <b>Ctrl+Z</b>.'] });
+
+  /* ---------- PALIWO / PRZEGLĄDY ---------- */
+  add(GF, { t: 'PALIWO: nowe tankowanie i usuwanie wiersza', ic: '⛽', kw: 'paliwo tankowanie nowy wiersz usuń wiersz ctrl+del litry',
+    s: ['Otwórz zakładkę <b>PALIWO</b>.', 'Nowe tankowanie wpisz w <b>ostatnim, pustym wierszu</b>.',
+      'Usunięcie wiersza: kliknij go i naciśnij <b>Ctrl+Delete</b> (albo prawy przycisk → Usuń).', 'Ctrl+Z cofa.'],
+    show: { view: 'grid', tab: 'f', sel: '#sheethost' } });
+  add(GF, { t: 'PK+PH: szybkie wpisy (Alt+1, Alt+2, Alt+H, Alt+X)', ic: '🛠', kw: 'pk+ph przegląd p1 p2 ph wpis alt+1 alt+2 alt+h alt+x wyłączony prognoza alt+p',
+    s: ['Otwórz zakładkę <b>PK+PH</b> i kliknij dzień przy pojeździe.',
+      '<b>Alt+1</b> – P1, <b>Alt+2</b> – P2, <b>Alt+H</b> – PH (próba hamulca).',
+      '<b>Alt+X</b> – pojazd wyłączony. <b>Alt+P</b> – przyjmij prognozę przeglądu.',
+      'Kolory i znaczenie wpisów są w LEGENDZIE pod tabelą.'],
+    show: { view: 'grid', tab: 'k', sel: '#sheethost' } });
+
+  /* ---------- WYGLĄD ---------- */
+  add(GW, { t: 'Pasek formatowania (Aa) i Ctrl+1', ic: 'Aa', kw: 'formatowanie pasek kolor czcionka pogrubienie kursywa podkreślenie ctrl+b ctrl+i ctrl+u ctrl+1 ctrl+f1',
+    s: ['Kliknij <b>Aa Formatowanie</b> (albo <b>Ctrl+F1</b>) – pokaże się pasek: kolor, tło, czcionka, rozmiar.',
+      '<b>Ctrl+B</b> pogrubienie, <b>Ctrl+I</b> kursywa, <b>Ctrl+U</b> podkreślenie.',
+      '<b>Ctrl+1</b> – okno „Formatowanie komórek”.',
+      'Twoje ręczne formatowanie ma pierwszeństwo – program go nie zmienia.'],
+    show: { view: 'grid', sel: 'body', text: 'Formatowanie' } });
+
+  /* ---------- EXCEL / KOPIE / UDOSTĘPNIANIE ---------- */
+  add(GE, { t: 'Kopia na pendrive i wczytanie kopii z pliku', ic: '💽', kw: 'kopia plik pendrive zapisz kopię wczytaj kopię backup przenieść inny komputer',
+    s: ['Wejdź w <b>Ustawienia → Dane</b>.',
+      '<b>💾 Zapisz kopię do pliku</b> – zapisze wszystko do jednego pliku (np. na pendrive).',
+      '<b>📂 Wczytaj kopię z pliku</b> – przywróci dane z takiego pliku (np. na innym komputerze).',
+      'Program raz na dobę sam przypomni o kopii do pliku.'],
+    show: { view: 'ust', sel: 'body', text: 'Zapisz kopię do pliku' } });
+  add(GE, { t: 'Drukowanie (Ctrl+P)', ic: '🖨', kw: 'drukuj wydruk drukarka kartka a4 ctrl+p papier',
+    s: ['Otwórz zakładkę, którą chcesz wydrukować.',
+      'Naciśnij <b>Ctrl+P</b> (w Sytuacji: <b>🖨 Drukuj A4</b>).',
+      'Wybierz drukarkę i kliknij <b>Drukuj</b>. Sytuacja mieści się na jednej kartce A4.',
+      'Zamiast drukować możesz zapisać PDF: w Sytuacji <b>⬇ Pobierz PDF / Excel</b>.'] });
+  add(GE, { t: 'Podgląd na żywo – co widzi osoba z linkiem podglądu', ic: '👀', kw: 'podgląd naczelnik link widzi powiadomienia dzwonek podkreślenie tylko do odczytu',
+    s: ['Z linkiem <b>podglądu</b> widać całą pracę na żywo, ale <b>nic nie da się zmienić</b> (napis „PODGLĄD – tylko do odczytu”).',
+      'Zmiana od dyspozytora przychodzi w 1–2 sekundy i pojawia się <b>powiadomienie</b> „było → jest”.',
+      'W Pracy (D, C) zmieniona komórka jest <b>podkreślona</b> (żółte tło, „było: …”). Kliknij <b>OK</b> w powiadomieniu – podkreślenie znika.',
+      '<b>🔔 Dzwonek</b> – lista ostatnich zmian.',
+      'Linki wysyłaj tylko osobom z firmy.'] });
+
+  /* ---------- POZOSTAŁE EKRANY ---------- */
+  add(GO, { t: 'Tabor: dodać nowy pojazd', ic: '🚆', kw: 'nowy pojazd dodaj tabor jednostka lokomotywa szynobus ezt karta',
+    s: ['Kliknij u góry <b>Tabor</b>.', 'Kliknij <b>＋ Nowy pojazd</b>.', 'Wpisz numer i serię, zatwierdź.',
+      'Pojazd od razu jest wszędzie: w Pracy, Sytuacji, Licznikach i PK+PH.'],
+    show: { view: 'tabor', sel: 'body', text: 'Nowy pojazd' } });
+  add(GO, { t: 'Rozkład / import – co robią przyciski', ic: '🧰', kw: 'rozkład import generator dodatków sprawdź popraw mapa rozbuduj odśwież cofnij rozbudowę',
+    s: ['<b>⚙ Generator dodatków i nowych obiegów</b> – dokłada nowe kursy i obiegi z pliku.',
+      '<b>🔍 Sprawdź i popraw bieżącą Pracę</b> – szuka błędów w obecnej Pracy.',
+      '<b>🗺 Generator mapy</b>, <b>🌐 Rozbuduj mapę automatycznie</b> – nowe linie i stacje na mapie; <b>🗑 Cofnij rozbudowę</b> – wraca do poprzedniej mapy.',
+      '<b>↻ Odśwież mapę 3D</b> – przerysowuje mapę.',
+      'Nowy rozkład z pliku – rozdział „Nowy rozkład jazdy (import z pliku)”.'],
+    show: { view: 'rozklad', sel: 'body', text: 'Generator dodatków' } });
+  add(GO, { t: 'Mapa 3D – sterowanie', ic: '🕹', kw: 'mapa 3d sterowanie kamera obrót powiększ śledź pociąg wasd strzałki dzień',
+    s: ['<b>Mysz</b>: przeciągnij – przesuwasz mapę, kółko – przybliżasz.',
+      '<b>W A S D</b> – ruch kamery, <b>Q / E</b> – obrót, <b>R</b> – widok od nowa, <b>F</b> – śledź pociąg.',
+      '<b>+ / − / 0</b> – powiększ / pomniejsz / reset.',
+      '<b>← / →</b> – dzień wstecz / dalej, <b>↑ / ↓</b> – poprzedni / następny kurs, <b>Enter</b> – pokaż kurs w tabeli.'],
+    show: { view: 'mapa', sel: 'body' } });
+  add(GO, { t: 'Pogoda na mapie', ic: '🌦', kw: 'pogoda temperatura deszcz śnieg wiatr prognoza miejscowość',
+    s: ['Na mapie widać aktualną pogodę w miejscowościach.', 'Kliknij nazwę miejscowości – pokaże się prognoza na 6 godzin.', 'Pogoda odświeża się sama.'] });
+  add(GO, { t: 'Ustawienia: dyspozytorzy i kolory', ic: '🧑‍💼', kw: 'ustawienia dyspozytor dodaj dyspozytora kolor dyspozytorów nazwisko',
+    s: ['Kliknij <b>Ustawienia</b>.', 'W części <b>Dyspozytorzy – kolory</b> każdy dyspozytor ma swój kolor.',
+      'Kliknij nazwisko, żeby zmienić kolor. <b>Dodaj dyspozytora</b> – nowa osoba.',
+      'W części <b>Ogólne</b>, w polu <b>Dyspozytor</b>, wpisujesz nazwę pokazywaną na górnym pasku.'],
+    show: { view: 'ust', sel: 'body', text: 'Dodaj dyspozytora' } });
+  add(GO, { t: 'Ustawienia: kolory służb', ic: '🌈', kw: 'kolor służby służba barwa generuj kolory ustawienia',
+    s: ['<b>Ustawienia → Służby – kolory</b>.', 'Kliknij numer służby (np. 51), żeby zmienić jej kolor.',
+      '<b>🎨 Generuj kolory od nowa</b> – program dobierze wszystkie kolory od nowa.'],
+    show: { view: 'ust', sel: 'body', text: 'Generuj kolory' } });
+  add(GO, { t: 'Ustawienia: cykle przeglądowe', ic: '🔧', kw: 'cykle przeglądowe p1 p2 ph km dni tabela ustawienia przegląd',
+    s: ['<b>Ustawienia → Cykle przeglądowe</b> – tabela: co ile km / dni jest P1, P2, PH dla każdej serii.',
+      'Według tych cykli PK+PH liczy terminy przeglądów.',
+      'Szczegóły – rozdział „CYKL PRZEGLĄDÓW krok po kroku”.'] });
+
+  /* ---------- GDY COŚ POJDZIE NIE TAK ---------- */
+  add(GN, { t: 'Wpisałem coś w złe miejsce', ic: '↶', kw: 'pomyłka złe miejsce błąd cofnij źle wpisałem skasowałem usunąłem przez przypadek',
+    s: ['Naciśnij <b>Ctrl+Z</b> (albo <b>↶ Cofnij</b> u góry) – ostatnia zmiana zniknie.',
+      'Naciskaj dalej, żeby cofać kolejne zmiany.',
+      'Cofnąłeś za dużo? <b>Ctrl+Y</b> (albo <b>↷ Ponów</b>).'] });
+  add(GN, { t: 'Nie widzę zakładki albo danych', ic: '🔍', kw: 'zniknęła zakładka nie widzę danych brak miesiąc rok ukryta',
+    s: ['Sprawdź u góry <b>rok i miesiąc</b> – zakładki pokazują się tylko dla wybranego miesiąca.',
+      'Zakładka mogła zostać ukryta: prawy przycisk na dowolnej zakładce → <b>Odkryj zakładkę</b>.',
+      'Usunąłeś ją przed chwilą? <b>Ctrl+Z</b>.',
+      'Starszy stan: kliknij na dole „Zapisano …” – lista kopii zapasowych.'] });
+  add(GN, { t: 'Program się zawiesił, nie reaguje albo okno się nie zamyka', ic: '🧊', kw: 'zawiesił nie reaguje okno nie zamyka zacięło esc f5 odśwież',
+    s: ['Naciśnij <b>Esc</b> – zamyka okna i przerywa wpisywanie.',
+      'Dalej nic? Naciśnij <b>F5</b> – program uruchomi się ponownie.',
+      'Dane są bezpieczne – program zapisuje każdą zmianę od razu i wraca w to samo miejsce.'] });
+  add(GN, { t: 'Nie widzę zmian kolegi (praca na żywo)', ic: '📡', kw: 'nie widzę zmian kolega na żywo internet podgląd nie odświeża połączenie',
+    s: ['Spójrz na górny pasek: <b>zielony napis</b> = połączenie działa.',
+      'Napis czerwony („brak internetu”)? Sprawdź internet – zmiany przyjdą same po jego powrocie.',
+      'Nadal nic? Naciśnij <b>F5</b>.'] });
+
+  /* ---------- SŁOWNICZEK ---------- */
+  add(GZ, { t: 'Słowniczek – skróty i nazwy w programie', ic: '🔤', kw: 'słowniczek skróty znaczenie co znaczy obieg służba pk p1 p2 ph roj pwj man gp cis d c nb adblue ezt sa',
+    s: ['<b>ADBLUE</b> – uzupełnienie płynu AdBlue w pojeździe spalinowym.',
+      '<b>CH</b> – Chojnice (pojazd przebywa w Chojnicach).',
+      '<b>D</b> – kursuje w dni robocze pn–pt. <b>C</b> – w soboty, niedziele i święta.',
+      '<b>EZT</b> – elektryczny zespół trakcyjny. <b>SA</b> – szynobus / autobus szynowy.',
+      '<b>GP</b> – Gdynia Postojowa. <b>CIS</b> – Gdynia Cisowa.',
+      '<b>MAN</b> – jazda manewrowa. <b>PWJ</b> – przejazd bez pasażerów (np. zjazd na GP / Cisową). <b>ROJ</b> – pociąg pasażerski.',
+      '<b>NB</b> – nieobsadzony / do decyzji. <b>ŁĄCZ.</b> – łączenie składów.',
+      '<b>Obieg</b> – kolejne kursy jednego składu. <b>Służba</b> – praca jednego maszynisty.',
+      '<b>PK+PM</b> – przegląd kontrolny + mycie. <b>P1, P2</b> – przeglądy okresowe. <b>PH</b> – próba hamulca.',
+      '<b>Σ km od P1</b> – ile km pojazd przejechał od ostatniego przeglądu P1.'] });
+})();
+
+/* ================= WYSZUKIWARKA: pytanie własnymi słowami ================= */
+const AGU = {
+  stop: new Set('a albo aby ale bo by byc chce chcialbym chcialabym chciałbym co czy dla do gdzie i ja jak jaki jaka jakie jest jestem juz kiedy ktory ktora ktore mam mi mnie moge mozna moj na nie niby nic o od on ona po pod pomoz pomocy prosze przez sie so ta tak te tego tej ten to tu tutaj w we wiem z za ze zeby zrobic robic zrobie mi program programie programu trzeba musze potrzebuje zmienic zmiana zmienia przejsc wejsc otworzyc ustawic'.split(' ')),
+  syn: [
+    ['pojazd', 'pojazdy pojazdu lokomotyw jednostk sklad skład ezt szynobus wagon tabor maszyna numer'],
+    ['druk', 'drukow drukuj wydruk drukark kartk papier a4 pdf'],
+    ['usun', 'usuń usunąć kasow skasow wymaz delete wyczysc wyczyść'],
+    ['cofn', 'cofnij cofać cofnąć wróć wroc pomyłk pomylk'],
+    ['zapis', 'zapisz zapisać zachow save'],
+    ['excel', 'xls xlsx arkusz plik'],
+    ['paliw', 'tankow ropa olej diesel'],
+    ['przegl', 'pk p1 p2 ph serwis cykl'],
+    ['maszyn', 'maszynist drużyn druzyn służb sluzb obsad kierow'],
+    ['nock', 'noc nocna nocny'],
+    ['szuk', 'znajdz znajdź wyszuk szukac'],
+    ['kolor', 'barw pomaluj tło tlo'],
+    ['miesi', 'styczen styczeń luty marzec kwiecien kwiecień maj czerwiec lipiec sierpien sierpień wrzesien wrzesień pazdziernik październik listopad grudzien grudzień rok'],
+    ['podgl', 'żywo zywo link udostęp udostep naczelnik powiadom dzwon'],
+    ['telefon', 'smartfon komórkowy android iphone'],
+    ['mapa', 'mapy map 3d'],
+    ['kopia', 'backup zapasow przywróć przywroc pendrive'],
+    ['pogod', 'deszcz śnieg snieg temperatur wiatr'],
+    ['licznik', 'kilometr przebieg km'],
+    ['sytuac', 'taborow'],
+    ['czcionk', 'litery napis większe wieksze mniejsze powiększ powieksz zoom'],
+    ['prąd', 'prad zasilan awari internet offline wyłącz wylacz'],
+    ['dodaj', 'nowy nowa nowe wstaw utworz utwórz załóż zaloz dopisz'],
+    ['skrót', 'skrot klawisz klawiatur'],
+    ['mysz', 'klik kliknięc przeciąg przeciag'],
+    ['kopiuj', 'wklej wytnij schowek'],
+  ],
+  N: s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ł/g, 'l').replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9+]+/g, ' ').trim(),
+};
+AGU.synN = AGU.syn.map(([a, b]) => [AGU.N(a), ...AGU.N(b).split(' ')]);
+function aguStem(w) { return w.length <= 4 ? w : w.slice(0, Math.max(4, Math.min(6, w.length - 2))); }
+function aguLev1(a, b) { // odległość ≤ 1 (literówka)
+  if (a === b) return true; const la = a.length, lb = b.length; if (Math.abs(la - lb) > 1) return false;
+  let i = 0, j = 0, d = 0; while (i < la && j < lb) { if (a[i] === b[j]) { i++; j++; continue; } if (++d > 1) return false; if (la > lb) i++; else if (lb > la) j++; else { i++; j++; } }
+  return d + (la - i) + (lb - j) <= 1;
+}
+function aguTerms(q) {
+  const ws = AGU.N(q).split(' ').filter(w => w && !AGU.stop.has(w) && (w.length > 1 || /\d/.test(w)));
+  return ws.map(w => { const alt = new Map([[w, 1], [aguStem(w), 1]]);
+    for (const g of AGU.synN) if (g.some(x => x && x.length >= 3 && (w.startsWith(aguStem(x)) || x.startsWith(aguStem(w))))) g.forEach(x => { x = aguStem(x); if (x && x.length >= 3 && !alt.has(x)) alt.set(x, 0.55); });
+    return [...alt]; });
+}
+function aguIndex() {
+  if (AGU.ix && AGU.ixN === TUT.length) return AGU.ix;
+  AGU.ixN = TUT.length;
+  AGU.ix = TUT.map(c => { const t = AGU.N(c.t), k = AGU.N(c.kw), b = AGU.N((c.s || []).join(' ') + ' ' + (c.tip || '')); return { t, k, b, tw: t.split(' '), kw: k.split(' ') }; });
+  return AGU.ix;
+}
+function aguSearch(q) {
+  const T = aguTerms(q); if (!T.length) return [];
+  const ix = aguIndex(), res = [];
+  ix.forEach((d, i) => {
+    let sc = 0, hit = 0, own = 0;
+    for (const alts of T) {
+      let best = 0;
+      for (const [a, wt] of alts) {
+        let v = 0;
+        if (d.tw.includes(a)) v = 10; else if (d.tw.some(w => w.startsWith(a))) v = 8;
+        else if (d.kw.some(w => w.startsWith(a))) v = 5;
+        else if (d.b.includes(a)) v = 2;
+        else if (wt === 1 && a.length >= 5 && d.tw.concat(d.kw).some(w => w.length >= 4 && aguLev1(a, w.slice(0, a.length)))) v = 3;
+        v *= wt; if (v > best) best = v;
+      }
+      if (best) { hit++; if (best >= 5) own++; } sc += best;
+    }
+    if (!hit) return;
+    sc *= hit / T.length; if (hit === T.length) sc += 6; if (own === T.length) sc += 4;
+    if (TUT[i].g === 'Nowości') sc -= 1.5; sc -= d.tw.length * 0.12; // krótszy, trafny tytuł wyżej
+    res.push([i, sc]);
+  });
+  return res.sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(x => x[0]);
+}
+if (typeof tutOpen === 'function') tutOpen = (o => function () {
+  const r = o.apply(this, arguments);
+  try {
+    const dl = document.querySelector('.tutdlg'); if (!dl || dl._agu) return r; dl._agu = 1;
+    const q = dl.querySelector('.tutq'), list = dl.querySelector('.tutlist');
+    q.placeholder = 'Wpisz pytanie własnymi słowami, np. jak wydrukować sytuację, dodać pojazd, cofnąć pomyłkę…';
+    const run = () => {
+      if (!q.value.trim()) return false;
+      const ids = aguSearch(q.value);
+      const item = i => `<button class="tutit" data-i="${i}"><span class="tutic">${TUT[i].ic}</span><span>${i + 1}. ${esc(TUT[i].t)}</span></button>`;
+      if (!ids.length) {
+        list.innerHTML = `<div class="tutnone">Nic nie znaleziono dla „${esc(q.value)}”.<br><br>Spróbuj prościej, jednym–dwoma słowami, np.:<br><b>pojazd</b>, <b>drukuj</b>, <b>paliwo</b>, <b>cofnij</b>, <b>maszynista</b>, <b>miesiąc</b>, <b>kopia</b>, <b>podgląd</b>.</div>`;
+        return true;
+      }
+      list.innerHTML = `<div class="tutg">✅ Najlepsza odpowiedź</div>${item(ids[0])}` + (ids.length > 1 ? `<div class="tutg">Inne pasujące (${ids.length - 1})</div>` + ids.slice(1, 40).map(item).join('') : '');
+      const b = list.querySelector('.tutit'); if (b) b.click(); // otwórz najlepszą odpowiedź od razu
+      return true;
+    };
+    let tm = 0;
+    dl.addEventListener('input', e => { if (e.target !== q) return; if (q.value.trim()) { e.stopImmediatePropagation(); clearTimeout(tm); tm = setTimeout(run, 120); } }, true);
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(tm); run(); } });
+  } catch (e) { console.warn('agU', e); }
+  return r;
+})(tutOpen);
+try {
+  const i = TUT.findIndex(t => t.g === 'Nowości');
+  TUT.splice(i < 0 ? TUT.length : i, 0,
+    { g: 'Nowości', t: 'Samouczek od A do Z – pytaj własnymi słowami', ic: '📖', kw: 'samouczek pomoc pytanie szukaj własnymi słowami nowe rozdziały słowniczek',
+      s: ['Samouczek opisuje teraz cały program od A do Z: każdy ekran, przycisk i skrót, prostymi słowami.',
+        'W polu <b>„Czego szukasz?”</b> wpisz pytanie tak, jak mówisz, np. <b>jak wydrukować sytuację</b> albo <b>nie wiem jak dodać pojazd</b>.',
+        'Program od razu otworzy <b>najlepszą odpowiedź</b> krok po kroku. Niżej są inne pasujące rozdziały.',
+        'Działa też bez polskich liter i z literówkami (np. „drukowac sytuacje”).',
+        'Nowe działy: <b>Klawiatura i mysz</b>, <b>Słowniczek od A do Z</b>, więcej rozdziałów o Pracy, Sytuacji, Ustawieniach i o tym, co robić, gdy coś pójdzie nie tak.'],
+      show: { view: 'grid', sel: 'body', text: 'Samouczek' } });
+} catch (e) { console.warn('agU TUT', e); }
 
 </script>
 </body>

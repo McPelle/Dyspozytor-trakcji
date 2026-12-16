@@ -4,8 +4,10 @@
 const CACHE = 'dyspozytor-v3', IMG = 'dyspozytor-img-v2', IMG_MAX = 300;
 const PAGE = './index.html';
 
+// zapamiętaj tylko PRAWDZIWY program (nie stronę logowania Wi-Fi, nie urwany plik, nie stronę błędu)
+const appOk = buf => { const n = buf.byteLength; if (n < 100000) return false; const d = new TextDecoder(); const head = d.decode(new Uint8Array(buf, 0, Math.min(n, 4096))), tail = d.decode(new Uint8Array(buf, Math.max(0, n - 2048))); return /name="app-ver"/.test(head) && /<\/html>\s*$/i.test(tail); };
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.add(PAGE)).catch(() => { }));
+  e.waitUntil(pageFromNetwork(new Request(PAGE)).catch(() => { }));
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
@@ -14,8 +16,10 @@ self.addEventListener('activate', e => {
 
 function pageFromNetwork(req) {
   return fetch(req, { cache: 'no-cache' }).then(res => {
-    if (res && res.ok && !res.redirected && /text\/html/.test(res.headers.get('content-type') || '')) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(PAGE, cp)).catch(() => { }); }
-    return res;
+    if (!(res && res.ok && !res.redirected && /text\/html/.test(res.headers.get('content-type') || ''))) return { res, good: false };
+    // całość pobrana i sprawdzona, zanim zastąpi zapamiętaną kopię (urwane pobieranie → błąd → zapamiętana kopia)
+    return res.arrayBuffer().then(buf => { const good = appOk(buf); const mk = () => new Response(buf.slice(0), { status: 200, headers: { 'content-type': res.headers.get('content-type') || 'text/html; charset=utf-8' } });
+      if (good) caches.open(CACHE).then(c => c.put(PAGE, mk())).catch(() => { }); return { res: mk(), good }; });
   });
 }
 
@@ -31,7 +35,7 @@ self.addEventListener('fetch', e => {
       const fallback = () => caches.match(PAGE).then(c => { if (!done && c) { done = true; resolve(c); } });
       // słaba sieć: po 8 s pokaż zapamiętaną kopię (pobieranie leci dalej i odświeży kopię na następny raz)
       const t = setTimeout(fallback, 8000);
-      pageFromNetwork(req).then(res => { clearTimeout(t); if (done) return; if (res && res.ok && !res.redirected) { done = true; resolve(res); return; } caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || res); } }); }) // błąd serwera / strona logowania Wi-Fi → zapamiętana kopia
+      pageFromNetwork(req).then(({ res, good }) => { clearTimeout(t); if (done) return; if (good) { done = true; resolve(res); return; } caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || res); } }); }) // błąd serwera / strona logowania Wi-Fi / nie program → zapamiętana kopia
         .catch(() => { clearTimeout(t); caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || Response.error()); } }); });
     }));
     return;
