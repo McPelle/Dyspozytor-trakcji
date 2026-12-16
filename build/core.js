@@ -531,6 +531,7 @@ function ensureMonths(s, today, force, target) {
   const made = [];
   // miesiące, w których są już inne arkusze (PALIWO, PK+PH, SYTUACJA, LICZNIKI) – Praca dla nich zakłada się od razu
   const want = new Set(); try { for (const f of s.fuel || []) if (f && f.date) want.add(f.date.slice(0, 7)); for (const d of Object.keys(s.sytu || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.sytu[d] && s.sytu[d]._auto)) want.add(d.slice(0, 7)); for (const d of Object.keys(s.lk || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.lk[d] && s.lk[d]._auto)) want.add(d.slice(0, 7)); for (const [m, o] of Object.entries(s.pkph || {})) if (/^\d{4}-\d\d$/.test(m) && o && Object.keys(o).length) want.add(m); } catch (e) { }
+  { const lim = monNext(today.slice(0, 7)); for (const w of [...want]) if (w > lim) want.delete(w); } // literówka w dacie (np. 2028 zamiast 2026) nie może sama założyć dziesiątek miesięcy – dalej tylko ręcznie (Rok → Miesiąc → ＋ utwórz)
   if (target) want.add(target); // agR: wybrany w panelu Rok → Miesiąc – założyć po kolei aż do niego
   for (let guard = 0; guard < 24; guard++) {
     let any = false;
@@ -599,14 +600,18 @@ function applyChanges(changes, label) {
   return batch.length;
 }
 function undoRedo(redo) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { if (typeof liveRoWarn === 'function') liveRoWarn(); return; } /* podgląd – tylko do odczytu */
   const st = redo ? redoStack : undoStack, other = redo ? undoStack : redoStack;
   const op = st.pop(); if (!op) { toast(redo ? 'Nie ma czego ponowić' : 'Nie ma czego cofnąć'); return; }
   const p = op.custom ? null : S.prace.find(x => x.id === op.batch[0].p); if (!p && !op.custom) { toast('Ten arkusz już nie istnieje – pominięto cofnięcie', 'warn'); return; }
   if (op.custom) { const tk = op.tab; const go = tk && S.view === 'grid' && tk !== curTabKey() && typeof sheetTabsAll === 'function' && sheetTabsAll().some(t => t.key === tk); (redo ? op.redo : op.undo)(); other.push(op); if (go && curTabKey() !== tk) openTab(tk); toast((redo ? 'Ponowiono: ' : 'Cofnięto: ') + op.label + (go ? ' – zakładka przełączona' : '')); return; }
   const _onSheet = S.view === 'grid' && !curTabKey().startsWith('p:');
   if (p.id !== S.cur) { S.cur = p.id; S.tab = 'p:' + p.id; renderAll(); }
+  const _live = typeof LIVE !== 'undefined' && LIVE.mode === 'edit'; let _skip = 0;
   for (const b of (redo ? op.batch : [...op.batch].reverse())) {
     const val = redo ? b.v : b.old;
+    /* praca na żywo: komórkę zmienił w międzyczasie inny dyspozytor → nie nadpisujemy jego nowszego wpisu */
+    if (_live) { const want = String((redo ? b.old : b.v) ?? ''); let now; if (b.f.startsWith('d:')) now = getCell(p, b.u, b.f.slice(2)); else { const fr0 = findRow(p, b.u); now = fr0 ? fr0.r[b.f] : undefined; } if (now !== undefined && String(now ?? '') !== want) { _skip++; continue; } }
     if (b.f.startsWith('d:')) setCellRaw(p, b.u, b.f.slice(2), val); else { const fr = findRow(p, b.u); if (fr) { fr.r[b.f] = val; const fl = redo ? b.fl2 : b.fl; if (fl) { if (fl.c === undefined) delete fr.r.carry; else fr.r.carry = fl.c; if (fl.e === undefined) delete fr.r.edited; else fr.r.edited = { ...fl.e }; } } }
   }
   other.push(op);
@@ -614,7 +619,7 @@ function undoRedo(redo) {
   afterChange(op.batch);
   if (op.fmt && typeof renderGrid === 'function' && S.view === 'grid' && !_onSheet) renderGrid(true);
   if (_onSheet && typeof renderSheet === 'function') { try { MECH.invalidate(); } catch (e) { } renderSheet(); }
-  toast((redo ? 'Ponowiono: ' : 'Cofnięto: ') + (op.label || 'zmiana'));
+  toast((redo ? 'Ponowiono: ' : 'Cofnięto: ') + (op.label || 'zmiana') + (_skip ? ` · ${_skip} kom. zmienił w międzyczasie inny dyspozytor – zostawiono jego wpis` : ''), _skip ? 'warn' : undefined);
 }
 let afterChangeHooks = [];
 function afterChange(batch) { save(); for (const f of afterChangeHooks) f(batch); }

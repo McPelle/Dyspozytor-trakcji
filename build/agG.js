@@ -33,10 +33,19 @@ function vehCykFor(ser, typ) {
   return k || VEH_TYP_CYK[typ] || ser;
 }
 /* dopisanie pojazdu do taboru (bez cofania – wywoływać w vehUndoable) */
+/* nowy pojazd na swoim miejscu: w swojej serii wg numeru (EN57-1990 → na końcu EN57, przed EN57AP); nowa seria → na końcu swojej grupy (EZT / hybrydy / SA); kolejność ta sama w PK+PH, Sytuacji, Licznikach, Taborze */
+function vehInsertSorted(nf) {
+  const F = S.fleet, num = id => { const m = String(id).match(/-(\d+)$/); return m ? +m[1] : 0; }, sr = id => String(id).replace(/-\d+$/, '').toUpperCase(), grp = id => typeof pkGrpN === 'function' ? pkGrpN({ id, ser: '' }) : 0, coach = f => typeof isCoachVeh === 'function' && isCoachVeh(f);
+  const s0 = sr(nf.id), n0 = num(nf.id); let at = -1;
+  const same = F.map((f, i) => [f, i]).filter(([f]) => sr(f.id) === s0);
+  if (same.length) { const nx = same.find(([f]) => num(f.id) > n0); at = nx ? nx[1] : same[same.length - 1][1] + 1; }
+  else if (!coach(nf)) { const g = grp(nf.id); let last = -1; F.forEach((f, i) => { if (!coach(f) && grp(f.id) === g) last = i; }); at = last >= 0 ? last + 1 : -1; }
+  if (at < 0 || at > F.length) F.push(nf); else F.splice(at, 0, nf);
+}
 function vehFleetAdd(id, typ, od) {
   if (S.fleet.some(f => f.id.toLowerCase() === id.toLowerCase())) return false;
   const ser = vSeries(id) || sytuSer(id); typ = typ || vehTypGuess(ser) || null;
-  S.fleet.push({ id, cyk: vehCykFor(ser, typ), ser, ...(typ ? { typ } : {}), owner: 'POLREGIO', p1: [], ph: [], uw: '', alias: '', baza: 'GD', stan: 'OK', added: 1, ...(od ? { od } : {}) });
+  vehInsertSorted({ id, cyk: vehCykFor(ser, typ), ser, ...(typ ? { typ } : {}), owner: 'POLREGIO', p1: [], ph: [], uw: '', alias: '', baza: 'GD', stan: 'OK', added: 1, ...(od ? { od } : {}) });
   S.fleetDel = (S.fleetDel || []).filter(x => x !== id);
   try { _vtC.clear(); } catch (e) { }
   return true;

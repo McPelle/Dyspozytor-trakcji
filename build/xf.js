@@ -310,8 +310,8 @@ function xfDecor() {
   for (const [k, [r, c]] of at) { const td = xfTd(r, c); if (!td) continue; td.classList.add('xf-cell'); td.title = 'Formuła: ' + S.xfx[k].f; if (show) { td.dataset.xfOld = td.innerHTML; td.classList.add('xf-show'); td.textContent = S.xfx[k].f; } }
 }
 function xfShowToggle() { S.settings.xfShow = !S.settings.xfShow; save(); XA.refresh(); xfDecor(); toast(S.settings.xfShow ? 'Pokazuję formuły w komórkach (Ctrl+` – wyłącz)' : 'Pokazuję wyniki formuł'); }
-function xfRecalcForceIn() { const n0 = undoStack.length; const x0 = JSON.stringify(S.xfx || {}); XFM.busy++; let n = 0; try { n = xfRecalc(true); } finally { XFM.busy--; } const ops = undoStack.splice(n0); if (ops.length) { const x1 = JSON.stringify(S.xfx || {}); undoStack.push({ label: 'Przelicz teraz (F9)', custom: true, view: S.view, tab: curTabKey(), undo: () => { for (const op of [...ops].reverse()) xfRunOp(op, false); S.xfx = JSON.parse(x0); save(); XA.refresh(); }, redo: () => { for (const op of ops) xfRunOp(op, true); S.xfx = JSON.parse(x1); save(); XA.refresh(); } }); redoStack.length = 0; } save(); xfDecor(); toast(n ? `Przeliczono – zmieniono ${n} kom.` : 'Przeliczono – wszystkie formuły aktualne', 'ok'); }
-function xfManual(on) { S.settings.xfManual = !!on; save(); toast(on ? 'Obliczanie RĘCZNE – formuły przeliczysz klawiszem F9' : 'Obliczanie AUTOMATYCZNE', 'ok'); if (!on) xfRecalcForceIn(); }
+function xfRecalcForceIn() { const n0 = undoStack.length; const x0 = JSON.stringify(S.xfx || {}); XFM.busy++; let n = 0; try { n = xfRecalc(true); } finally { XFM.busy--; } const ops = undoStack.splice(n0); if (ops.length) { const x1 = JSON.stringify(S.xfx || {}); undoStack.push({ label: 'Przelicz teraz (Shift+F9)', custom: true, view: S.view, tab: curTabKey(), undo: () => { for (const op of [...ops].reverse()) xfRunOp(op, false); S.xfx = JSON.parse(x0); save(); XA.refresh(); }, redo: () => { for (const op of ops) xfRunOp(op, true); S.xfx = JSON.parse(x1); save(); XA.refresh(); } }); redoStack.length = 0; } save(); xfDecor(); toast(n ? `Przeliczono – zmieniono ${n} kom.` : 'Przeliczono – wszystkie formuły aktualne', 'ok'); }
+function xfManual(on) { S.settings.xfManual = !!on; save(); toast(on ? 'Obliczanie RĘCZNE – formuły przeliczysz klawiszami Shift+F9' : 'Obliczanie AUTOMATYCZNE', 'ok'); if (!on) xfRecalcForceIn(); }
 
 /* ---------- Śledź poprzedniki / zależności ---------- */
 function xfRefsOf(f) { const out = []; try { (function walk(n) { if (!n) return; if (n.sh != null) return; if (n.k === 'ref') out.push([n.a.r, n.a.c, n.a.r, n.a.c]); else if (n.k === 'rng') out.push([n.a.r, n.a.c, n.b.r, n.b.c]); ['a', 'b'].forEach(x => n[x] && typeof n[x] === 'object' && n[x].k && walk(n[x])); (n.args || []).forEach(walk); })(xfParse(f.slice(1))); } catch (e) { } const o = xfRowOff(); return out.map(([r0, c0, r1, c1]) => ({ r0: Math.min(r0, r1) - o, r1: Math.max(r0, r1) - o, c0: Math.min(c0, c1), c1: Math.max(c0, c1) })); }
@@ -345,7 +345,7 @@ function xfListAll() {
 document.addEventListener('keydown', e => {
   if (S.view !== 'grid' || xfOff()) return; const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
   if ((e.ctrlKey || e.metaKey) && (e.code === 'Backquote' || e.key === '`')) { e.preventDefault(); e.stopPropagation(); xfShowToggle(); return; }
-  if (e.key === 'F9' && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); xfRecalcForceIn(); return; }
+  if (e.key === 'F9' && (e.shiftKey || (e.ctrlKey && e.altKey))) { /* Shift+F9 = przelicz (jak w Excelu); samo F9 = ✔ Jutro */ e.preventDefault(); e.stopPropagation(); xfRecalcForceIn(); return; }
   if (e.key === 'Escape' && XFM.hl.length) xfClearHl();
 }, true);
 addEventListener('scroll', () => XFM.hl.length && xfClearHl(), true);

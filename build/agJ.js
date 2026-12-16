@@ -135,7 +135,7 @@ const AGJ_GEN = { ozn: ['Oznaczenia SA', 'o:'], par: ['Parametry taboru', 'q:'],
 /* zmiany techniczne / wyglądu / porządkowe – bez powiadomień */
 const AGJ_SKIP = new Set(['settings', 'log', 'fmt', 'fmtInh', 'track', 'xfx', 'prot', 'names', 'hidTabs', 'locNames', 'planFile', 'planFileCal', 'noAuto', 'sytuInit', 'v', 'view', 'tab', 'cur', 'ssW', 'lastveh', 'mapping', 'rawPlans']);
 function agjMonthName(m) { try { return monName(m).toLowerCase(); } catch (e) { return m; } }
-function agjPracaLbl(id, head) { try { const t = sheetTabsAll().find(x => x.key === 'p:' + id); if (t && t.t) return t.t; } catch (e) { } return head && head.name ? String(head.name).replace(/ \d{4}/, '') : 'Praca'; }
+function agjPracaLbl(id, head) { try { const t = sheetTabsAll().find(x => x.key === 'p:' + id); if (t && t.t) return t.t; } catch (e) { } return head && head.name ? String(head.name) : 'Praca'; }
 function agjCurMonth() { try { return curMonth(); } catch (e) { return todayIso().slice(0, 7); } }
 function agjCnt(a, b) { // liczba różniących się liści
   if (agjSame(a, b)) return 0; const isO = x => x && typeof x === 'object';

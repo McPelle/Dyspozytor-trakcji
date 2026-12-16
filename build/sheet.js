@@ -11,7 +11,7 @@ function defaultRules() {
     { id: uid(), match: 'SA133', typ: 'PK', dni: null, tolH: 0, km: 15000, kmTolPct: 10, opis: 'PK co 15 000 km (+10% → 16 500 km)' },
     { id: uid(), match: 'SA136-007..009', typ: 'PK', dni: 7, tolH: 0, km: null, kmTolPct: 0, opis: 'SA136-007…009: co 7 dni (szczegóły – tabela przeglądów)' },
     { id: uid(), match: '36WEhb', typ: 'PK', dni: null, tolH: 0, km: 5000, kmTolPct: 0, opis: 'Hybrydy: PK wyłącznie co 5 000 km' },
-    { id: uid(), match: 'EN57', typ: 'PK', dni: 7, tolH: 0, km: 1700, kmTolPct: 0, opis: 'EN57: 7 dni lub 1 700 km' },
+    { id: uid(), match: 'EN57', typ: 'PK', dni: 7, tolH: 0, km: 1700, kmTolPct: 0, opis: 'EN57: 8 dni licząc dzień przeglądu (P1 16-go → najpóźniej 23-go) lub 1 700 km' },
     { id: uid(), match: 'EN57AP', typ: 'PK', dni: 5, tolH: 12, km: 2500, kmTolPct: 0, opis: 'EN57AP: 5 dni ±12 h lub 2 500 km' },
     { id: uid(), match: 'EN57ALd', typ: 'PK', dni: null, tolH: 0, km: 2500, kmTolPct: 0, twardy: true, opis: 'EN57ALd: wyłącznie 2 500 km – ani km więcej' },
     { id: uid(), match: 'SA133-029..031', typ: 'PH', dni: 7, tolH: 0, km: null, kmTolPct: 0, opis: 'Przegląd hamulca co 7 dni' },
@@ -141,8 +141,8 @@ function acFit(ac, inp, wrap) {
 }
 /* Wspólny komponent z obsługą klawiatury i myszy jak w arkuszu Praca EZT + SA. */
 /* Ctrl+Z dla zmian dostępności i bazy pojazdów */
-const pkSnap = () => JSON.stringify({ a: S.avail || {}, b: Object.fromEntries((S.fleet || []).map(f => [f.id, [f.baza, f.bazaHist || null]])) });
-function pkPut(js) { const o = JSON.parse(js); S.avail = o.a; (S.fleet || []).forEach((f, i) => { const x = Array.isArray(o.b) ? o.b[i] : o.b[f.id]; if (x) { f.baza = x[0]; if (x[1]) f.bazaHist = x[1]; else delete f.bazaHist; } }); MECH.invalidate(); }
+const pkSnap = () => JSON.stringify({ a: S.avail || {}, lm: S.locMan || {}, b: Object.fromEntries((S.fleet || []).map(f => [f.id, [f.baza, f.bazaHist || null]])) });
+function pkPut(js) { const o = JSON.parse(js); S.avail = o.a; if (o.lm) S.locMan = o.lm; (S.fleet || []).forEach((f, i) => { const x = Array.isArray(o.b) ? o.b[i] : o.b[f.id]; if (x) { f.baza = x[0]; if (x[1]) f.bazaHist = x[1]; else delete f.bazaHist; } }); MECH.invalidate(); }
 /* lokalizacja pojazdu: Gdynia / Chojnice / wyłączony – od dnia (domyślnie dziś) do dnia albo na stałe */
 function pkBaseAt(id, d) { const f = MECH.veh(id); if (!f) return 'GD'; let b = f.baza || 'GD'; for (const x of f.bazaHist || []) if (x.od <= d) b = x.baza; return f.stan === 'UTK' && b === 'GD' ? 'UTK' : b; }
 function pkLocDlg(id, pre, s, at) {
@@ -158,8 +158,14 @@ function pkLocDlg(id, pre, s, at) {
   const odl = h('datalist', { id: 'locnames' }, ...Object.values(S.locNames || {}).map(n => h('option', { value: n })));
   if (pre && !opts.some(o => o[0] === pre) && locFind(pre)) { sel = 'O'; oinp.value = S.locNames[locFind(pre)]; }
   const btns = opts.map(([v, t]) => h('button', { class: 'btn locb', 'data-v': v, onclick: () => { sel = v; paint(); if (v === 'O') setTimeout(() => oinp.focus(), 0); } }, t));
-  const orow = h('label', { class: 'ufield' }, h('span', {}, 'inna lokalizacja (miejscowość)'), oinp, odl);
-  const paint = () => { btns.forEach(b => b.classList.toggle('pri', b.dataset.v === sel)); orow.style.display = sel === 'O' ? '' : 'none'; };
+  const sinp = h('input', { class: 'inp', type: 'text', maxlength: 5, style: 'width:80px;text-transform:uppercase', title: 'Skrót miejscowości – widać go w kalendarzu PK+PH (jak CH = Chojnice). Program podpowiada sam, możesz zmienić.', placeholder: 'skrót' });
+  const sAuto = () => { const nm = oinp.value.replace(/\s+/g, ' ').trim(); const k = nm ? locFind(nm) : null; sinp.disabled = !!k; if (k) sinp.value = k; else if (!sinp.dataset.man) sinp.value = nm ? locCode(nm, '', true) : ''; };
+  oinp.addEventListener('input', sAuto); sinp.addEventListener('input', () => { sinp.dataset.man = sinp.value ? 1 : ''; }); setTimeout(sAuto, 0);
+  const orow = h('label', { class: 'ufield' }, h('span', {}, 'inna lokalizacja (miejscowość) i skrót'), h('div', { class: 'row', style: 'gap:6px' }, oinp, sinp), odl);
+  const bus = !el && sytuGrp(f) === 2; let chN = curO && /CHOJNICE/i.test((S.locNames || {})[curO] || ''); if (chN) sel = 'CH'; /* autobus do Chojnic: oddanie (znika z Sytuacji Gdyni) albo tylko naprawa (zostaje w Sytuacji) */
+  const chA = h('button', { class: 'btn locc', 'data-c': 'odd', onclick: () => { chN = false; paint(); } }, h('span', { style: 'white-space:normal;text-align:left' }, '🔄 Oddanie do PRS Chojnice', h('br'), h('small', {}, 'jeździ u nich – znika z naszej Sytuacji'))), chB = h('button', { class: 'btn locc', 'data-c': 'napr', onclick: () => { chN = true; paint(); } }, h('span', { style: 'white-space:normal;text-align:left' }, '🔧 Naprawa w PRS Chojnice', h('br'), h('small', {}, 'wróci do nas – zostaje w Sytuacji')));
+  const chrow = h('div', { class: 'ufield' }, h('span', {}, 'Chojnice – oddanie czy naprawa?'), h('div', { style: 'display:flex;flex-direction:column;gap:6px;min-width:0' }, chA, chB));
+  const paint = () => { btns.forEach(b => b.classList.toggle('pri', b.dataset.v === sel)); orow.style.display = sel === 'O' ? '' : 'none'; chrow.style.display = sel === 'CH' && bus ? '' : 'none'; chA.classList.toggle('pri', !chN); chB.classList.toggle('pri', !!chN); };
   const od = h('input', { class: 'inp', type: 'date', value: t0 });
   const doD = h('input', { class: 'inp', type: 'date', value: '' });
   const stal = h('input', { type: 'checkbox' });
@@ -168,7 +174,8 @@ function pkLocDlg(id, pre, s, at) {
   const info = h('div', { class: 'small muted' }, `Teraz: ${MECH.availLabel[curA] || curA}. Bez daty „do” = tylko dzień „od”. „Na stałe” zmienia lokalizację pojazdu od dnia „od”.`);
   const close = () => { ov.remove(); try { prevFocus && prevFocus.focus({ preventScroll: true }); } catch (e) { } };
   const ok = h('button', { class: 'btn pri', onclick: () => {
-    if (sel === 'O') { const nm = oinp.value.replace(/\s+/g, ' ').trim(); if (!nm) { toast('Wpisz miejscowość, np. Bydgoszcz', 'warn'); oinp.focus(); return; } sel = locCode(nm); }
+    if (sel === 'CH' && bus && chN) sel = locCode('Naprawa w PRS Chojnice');
+    if (sel === 'O') { const nm = oinp.value.replace(/\s+/g, ' ').trim(); if (!nm) { toast('Wpisz miejscowość, np. Bydgoszcz', 'warn'); oinp.focus(); return; } sel = locCode(locNice(nm), sinp.value); }
     const a = od.value; let b = stal.checked ? '' : (doD.value || a);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a)) { toast('Wybierz dzień „od”', 'warn'); return; }
     if (b && b < a) { toast('Dzień „do” jest przed dniem „od”', 'warn'); return; }
@@ -176,6 +183,7 @@ function pkLocDlg(id, pre, s, at) {
     const lab = MECH.availLabel[sel] || sel;
     const n = pkUndo(`${id}: ${lab} od ${plDate(a)}${b ? ' do ' + plDate(b) : ' na stałe'}`, () => {
       S.avail = S.avail || {}; const A = S.avail[id] = S.avail[id] || {};
+      { const LM = S.locMan = S.locMan || {}; const q = (LM[id] || []).filter(x => !(x.a === a && x.b === (b || ''))); q.push({ a, b: b || '' }); LM[id] = q.slice(-60); } /* ręczna zmiana w PK+PH ma pierwszeństwo przed położeniem z Sytuacji (w tym zakresie dni) */
       if (!b) { const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < a); MECH.setBase(id, sel, a); for (const d of Object.keys(A)) if (d >= a && A[d] === sel) delete A[d]; }
       else {
         /* zakres „od–do” poza Gdynią: poza zakresem pojazd jest w Gdyni (w tym miesiącu i dalej), np. CH 11–27 → 1–10 Gdynia, 11–27 Chojnice, od 28 Gdynia */
@@ -194,7 +202,7 @@ function pkLocDlg(id, pre, s, at) {
   const box = h('div', { class: 'uidlg', tabindex: '-1' },
     h('div', { class: 'uimsg' }, `Lokalizacja pojazdu ${id}`),
     h('div', { class: 'uibtn', style: 'justify-content:flex-start' }, ...btns),
-    orow,
+    orow, chrow,
     h('label', { class: 'ufield' }, h('span', {}, 'od dnia'), od),
     h('label', { class: 'ufield' }, h('span', {}, 'do dnia (włącznie)'), doD),
     h('label', { class: 'ufield' }, stal, h('span', {}, ' na stałe (zmiana lokalizacji)')),
@@ -491,7 +499,7 @@ function tabDelete(key) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
   const name = tabTitle(key), k0 = key[0], id = key.slice(2);
   if (k0 === 'p' && S.prace.length <= 1) { toast('To jedyna zakładka Pracy – najpierw wczytaj albo utwórz inną (Rozkład / import)', 'warn'); return; }
-  uiConfirm(k0 === 'o' ? `Ukryć zakładkę „${name}” w tym miesiącu?\nLista zostaje (w innych miesiącach dalej jest). Przywrócisz: prawy przycisk na zakładce → ↺ Przywróć albo Ctrl+Z.` : `Usunąć zakładkę „${name}” razem z jej danymi?\nCtrl+Z przywraca.`).then(ok => { if (!ok) return;
+  (k0 === 'o' ? uiConfirm : uiConfirmDel)(k0 === 'o' ? `Ukryć zakładkę „${name}” w tym miesiącu?\nLista zostaje (w innych miesiącach dalej jest). Przywrócisz: prawy przycisk na zakładce → ↺ Przywróć albo Ctrl+Z.` : `Usunąć zakładkę „${name}” razem z jej danymi?\nCtrl+Z przywraca.`).then(ok => { if (!ok) return; if (k0 === 'p' && typeof snapPut === 'function') { try { snapPut('m', 'przed usunięciem zakładki ' + name, JSON.parse(JSON.stringify(S))).catch(() => { }); } catch (e) { } } /* kopia zapasowa – także po odświeżeniu strony */
     if (k0 === 'y' || k0 === 'l') { sytuDelTab(key); return; }
     const all = sheetTabs(); const i = all.findIndex(x => x.key === key); const nx = all[i - 1] || all[i + 1];
     tabUndoable('Usunięcie zakładki ' + name, () => {
@@ -658,6 +666,46 @@ function fuelCmp(a, b) { const d = String(a.date || '').localeCompare(String(b.d
 // w obrębie doby: wiersze z godziną ułożone wg godziny (00:00→23:59), wiersze bez godziny stoją na swoim miejscu (kolejność wpisywania)
 // Paliwo: dni po kolei; w dniu kolejność wpisywania, ale wiersze z godziną ustawiają się wg godziny (wcześniejsza wyżej) – wiersze bez godziny stoją na swoim miejscu
 function fuelDayOrder(L) { const tm = f => { const x = String(f.time || '').match(/^(\d{1,2})[:.]?(\d{2})$/); return x ? (+x[1]) * 60 + (+x[2]) : null; }; const out = []; let i = 0; while (i < L.length) { let j = i; while (j < L.length && L[j].date === L[i].date) j++; const day = L.slice(i, j); const timed = day.filter(f => tm(f) != null).sort((a, b) => tm(a) - tm(b) || (a.o || 0) - (b.o || 0)); let k = 0; for (const f of day) out.push(tm(f) != null ? timed[k++] : f); i = j; } return out; }
+/* PALIWO: zmiana dyspozytora → gruba kreska nad pierwszym tankowaniem nowej osoby.
+   Porównuje z OSTATNIM wpisanym dyspozytorem powyżej (puste pola pomija) – 24 h tej samej osoby = jeden ciąg bez kreski. */
+function fuelDyspChg(L, i) {
+  const n = x => String(x && x.dysp || '').trim().toUpperCase().replace(/Ł/g, 'L').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' '); /* „Górski” = „GORSKI ” */
+  const cur = n(L[i]); if (!cur) return false;
+  for (let j = i - 1; j >= 0; j--) { const p = n(L[j]); if (p) return p !== cur; }
+  return false;
+}
+/* PALIWO – jedno liczenie na całe rysowanie tabeli (szybko także przy setkach tankowań):
+   kreska zmiany dyspozytora, kreska nowego dnia i Σ DZIEŃ liczone w kolejności, którą WIDAĆ na ekranie (także po filtrze).
+   Gdy włączone sortowanie po innej kolumnie (kolejność nie wg czasu) – kresek i Σ DZIEŃ nie ma, żeby nie myliły. */
+let FUEL_C = null;
+const fuelDn = x => String(x && x.dysp || '').trim().toUpperCase().replace(/Ł/g, 'L').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+function fuelView(L, m) {
+  if (FUEL_C && FUEL_C.L === L) return FUEL_C;
+  let V = L; try { V = ssVis(L); } catch (e) { }
+  const pos = new Map(L.map((x, i) => [x, i])); let last = -1, chrono = true;
+  for (const x of V) { const k = pos.get(x); if (k == null) continue; if (k < last) { chrono = false; break; } last = k; }
+  const chg = new Set(), first = new Set(), dsum = new Map(), dayIx = new Map();
+  const days = [...new Set(L.map(x => x.date))]; days.forEach((d, i) => dayIx.set(d, i));
+  const tot = {}; for (const x of L) tot[x.date] = (tot[x.date] || 0) + (+x.l || 0);
+  if (chrono) {
+    // poprzedni dyspozytor: ostatni wpisany w poprzednim miesiącu (1. rano po nocce innej osoby też dostaje kreskę)
+    let prev = '';
+    if (m && V.length && V[0] === L[0]) { const pm = S.fuel.filter(f => f && String(f.date || '') < m + '-01' && fuelDn(f)).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))); if (pm.length && pm[pm.length - 1].date >= addDays(m + '-01', -2)) prev = fuelDn(pm[pm.length - 1]); }
+    V.forEach((x, i) => { const p = V[i - 1]; if (!p || p.date !== x.date) { first.add(x); dsum.set(x, tot[x.date] || 0); } const n = fuelDn(x); if (n) { if (prev && prev !== n) chg.add(x); prev = n; } });
+  }
+  FUEL_C = { L, chg, first, dsum, dayIx, chrono }; queueMicrotask(() => { FUEL_C = null; });
+  return FUEL_C;
+}
+function fuelDyspChgV(L, r) { return fuelView(L).chg.has(r); }
+function fuelTime(v) { // „630”, „6.30”, „6”, „7:5” → „06:30”, „06:00”, „07:05”; zła godzina → null
+  let t = String(v).trim().replace(/[.,;\s]/, ':'); if (!t) return '';
+  if (/^\d{3,4}$/.test(t)) t = t.slice(0, -2) + ':' + t.slice(-2);
+  if (/^\d{1,2}$/.test(t)) t += ':00';
+  const x = t.match(/^(\d{1,2}):(\d{1,2})$/); if (!x) return null;
+  const hh = +x[1], mm = +x[2]; if (hh > 23 || mm > 59) return null;
+  return pad(hh) + ':' + pad(mm);
+}
+const FUEL_DMAN = new WeakSet(); // dzień wpisany ręcznie w tym wierszu → zasada 24 h go nie zmienia
 function fuelNextO() { let mx = 0; for (const f of S.fuel) if (f.o > mx) mx = f.o; return Math.max(mx + 1, Date.now() % 1e12 / 1e3 | 0); }
 function fuelOrdFix() { const L = S.fuel.filter(f => f && f.o == null); if (!L.length) return; L.sort((a, b) => (String(a.date) + String(a.time || '')).localeCompare(String(b.date) + String(b.time || ''))); L.forEach((f, i) => { f.o = i + 1; }); }
 function renderFuelSheet(m) {
@@ -665,7 +713,7 @@ function renderFuelSheet(m) {
   const host = $('#sheethost'); host.innerHTML = '';
   const left = h('div', { style: 'flex:1;display:flex;flex-direction:column;min-width:0' }); const side = h('div', { class: 'sumside' });
   host.append(left, side);
-  const recs = () => fuelDayOrder(S.fuel.filter(f => String(f.date || '').startsWith(m)).sort(fuelCmp));
+  let RC = null, RCk = null; const recs = () => { const k = S.fuel.length + '|' + (S._e || 0); if (RC && RCk === k && RC._src === S.fuel) return RC; RC = fuelDayOrder(S.fuel.filter(f => String(f.date || '').startsWith(m)).sort(fuelCmp)); RC._src = S.fuel; RCk = k; queueMicrotask(() => { RC = null; }); return RC; }; const inv = () => { RC = null; FUEL_C = null; };
   const NEW = { _new: true };
   const [fy, fmo] = m.split('-').map(Number); const fnd = new Date(Date.UTC(fy, fmo, 0)).getUTCDate();
   const dayAc = () => Array.from({ length: fnd }, (_, i) => { const d = `${m}-${pad(i + 1)}`; return { v: pad(i + 1), n: `${DOW[dow(d)].toLowerCase()}${holName(d) ? ' · ' + holName(d) : ''}`, hl: d === todayIso() }; });
@@ -682,49 +730,50 @@ function renderFuelSheet(m) {
     name: 'Paliwo ' + monName(m),
     title: () => `EWIDENCJA PALIWA ${monName(m)} ${m.slice(0, 4)}r. <span class="fuhint" style="font:400 12px Segoe UI;color:#555">· ${esc(S.settings.jednostka)} · wpis w ostatnim wierszu dodaje tankowanie · Ctrl+Del usuwa wiersz</span><span class="fuhint2">👉 Nowe tankowanie: kliknij wiersz z <b>＋</b> i wpisz dzień, godzinę, miejsce, pojazd, litry</span> <button class="btn sm cykbtn" onmousedown="event.preventDefault()" onclick="fuelDelSel()" title="Usuń tankowanie z zaznaczonego wiersza (Ctrl+Del) – można cofnąć Ctrl+Z">🗑 Usuń tankowanie</button> ${fmtBtnHtml()}`,
     rows: () => [...recs(), NEW], cols: () => COLS,
-    rowCls: (r, ri) => { if (r._new) return 'newrow'; const L = recs(); const i = L.indexOf(r); const prev = L[i - 1]; const di = [...new Set(L.map(x => x.date))].indexOf(r.date); return (!prev || prev.date !== r.date ? 'first ' : '') + (di % 2 ? 'obB' : 'obA') + ` fd dw${dow(r.date)}${isHol(r.date) ? ' hd' : ''}`; },
+    rowCls: (r, ri) => { if (r._new) return 'newrow'; const FV = fuelView(recs(), m); const di = FV.dayIx.get(r.date) || 0; return (FV.first.has(r) ? 'first ' : '') + (FV.chg.has(r) ? 'dyspchg ' : '') + (di % 2 ? 'obB' : 'obA') + ` fd dw${dow(r.date)}${isHol(r.date) ? ' hd' : ''}`; },
     readonly: (r, c) => c.k === 'ob' || c.k === 'jm' || c.k === 'sl' || c.k === 'dsum',
     cell: (r, c) => {
       if (r._new) return { text: c.k === 'day' ? '+' : '', cls: 'muted' };
       const auto = fuelCrew(r);
       if (c.k === 'day') return { html: `<b>${esc(r.date.slice(8))}</b> <small>${DOW_S[dow(r.date)]}</small>`, raw: r.date.slice(8) };
-      if (c.k === 'dsum') { const L = recs(); const i = L.indexOf(r); if (i > 0 && L[i - 1].date === r.date) return { text: '' }; const t = L.filter(x => x.date === r.date).reduce((a, x) => a + (+x.l || 0), 0); return { text: t ? Math.round(t).toLocaleString('pl-PL') + ' L' : '' }; }
+      if (c.k === 'dsum') { const FV = fuelView(recs(), m); if (!FV.dsum.has(r)) return { text: '' }; const t = FV.dsum.get(r); return { text: t ? Math.round(t).toLocaleString('pl-PL') + ' L' : '', raw: t ? Math.round(t) : '' }; }
       if (c.k === 'masz' && r.masz) return { html: `<span class="nm fmasz">${esc(r.masz.toUpperCase())}</span>`, raw: r.masz };
       if (c.k === 'dysp' && r.dysp) return { html: dyspSpan(r.dysp), raw: r.dysp };
       if (c.k === 'jm') return { text: 'L' };
-      if (c.k === 'l') return r.l > 1500 ? { text: Number(r.l).toLocaleString('pl-PL'), raw: r.l, cls: 'warnc', title: 'Nietypowo duża ilość – sprawdź' } : { text: r.l ? Number(r.l).toLocaleString('pl-PL') : '', raw: r.l || '' };
+      if (c.k === 'l') { const tk = r.veh ? fuelCfg(r.veh).tank : 1500; if (r.l > tk) return { text: Number(r.l).toLocaleString('pl-PL'), raw: r.l, cls: 'warnc', title: `Więcej niż zbiornik ${r.veh || ''} (${tk} L) – sprawdź` }; }
+      if (c.k === 'l') return { text: r.l ? Number(r.l).toLocaleString('pl-PL') : '', raw: r.l || '' };
       if (c.k === 'sl') return auto && auto.sl ? { html: slSpanAll(auto.sl), raw: auto.sl } : { text: '' };
       if (c.k === 'ob') return { text: auto ? `${auto.ob} · ${auto.nr}` : '' };
       return { text: r[c.k] ?? '' };
     },
-    setVal: (r, c, v) => {
-      if (c.k === 'day') { const d = parseInt(v); FUEL_D0.delete(r); if (d >= 1 && d <= fnd) r.date = `${m}-${pad(d)}`; else toast(`${monName(m)} ma ${fnd} dni`, 'warn'); }
+    setVal: (r, c, v) => { inv();
+      if (c.k === 'day') { if (String(v).trim() === '') return; const d = parseInt(v); FUEL_D0.delete(r); if (d >= 1 && d <= fnd) { r.date = `${m}-${pad(d)}`; FUEL_DMAN.add(r); } else toast(`${monName(m)} ma ${fnd} dni`, 'warn'); }
       else if (c.k === 'time') {
-        let t = String(v).trim().replace(/[.,;\s]/, ':'); if (/^\d{3,4}$/.test(t)) t = t.slice(0, -2) + ':' + t.slice(-2);
-        t = /^\d{1,2}$/.test(t) ? pad(+t) + ':00' : /^\d{1,2}:\d{2}$/.test(t) ? t.padStart(5, '0') : t;
+        const t = fuelTime(v); if (t === null) { toast(`Nieprawidłowa godzina „${String(v).trim()}” – wpisz np. 6:30, 630 albo 18 (godziny 0–23, minuty 0–59)`, 'warn'); return; }
         const wasEmpty = !r.time; r.time = t;
         if (!t && FUEL_D0.has(r)) { r.date = FUEL_D0.get(r); FUEL_D0.delete(r); }
         // zasada 24 godzin: nowy wpis po północy (np. 23:00 → 00:20) przechodzi na kolejny dzień
-        if (wasEmpty && /^\d{2}:\d{2}$/.test(t)) {
+        if (wasEmpty && /^\d{2}:\d{2}$/.test(t) && !FUEL_DMAN.has(r)) {
           const L = S.fuel.filter(x => x !== r && x.date.startsWith(m) && x.time).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)); const last = L[L.length - 1];
           const mn = x => +x.slice(0, 2) * 60 + +x.slice(3, 5);
-          if (last && last.date === r.date && mn(t) < 6 * 60 && mn(last.time) >= 18 * 60) { const nd = addDays(r.date, 1); if (nd.startsWith(m)) { FUEL_D0.set(r, r.date); r.date = nd; toast(`Zasada 24 h: tankowanie po północy → ${plDate(nd)}`); } else toast(`Zasada 24 h: tankowanie po północy należy do ${plDate(nd)} – wpisz je w arkuszu PALIWO następnego miesiąca`, 'warn'); }
+          if (last && last.date === r.date && mn(t) < 6 * 60 && mn(last.time) >= 18 * 60) { const nd = addDays(r.date, 1); if (nd.startsWith(m)) { FUEL_D0.set(r, r.date); r.date = nd; toast(`Zasada 24 h: tankowanie po północy → ${plDate(nd)}`); } else { FUEL_D0.set(r, r.date); r.date = nd; toast(`Zasada 24 h: tankowanie po północy należy do ${plDate(nd)} – przeniesione do PALIWA ${monName(nd.slice(0, 7))} (Ctrl+Z cofa)`, 'warn'); } }
         }
       }
-      else if (c.k === 'l') r.l = parseFloat(String(v).replace(/\s/g, '').replace(',', '.')) || 0;
+      else if (c.k === 'l') { if (String(v).trim() === '') { r.l = 0; return; } const z = lkNum(v, true); if (z == null) { toast(`„${String(v).trim()}” to nie jest liczba litrów – wpisz np. 250 albo 250,5`, 'warn'); return; } r.l = +z.replace(',', '.'); }
       else if (c.k === 'veh') { let x = String(v).toUpperCase().replace(/\s+/g, ''); if (/^\d{3}-\d{3}$/.test(x)) x = 'SA' + x; if (isElecVeh(x)) { toast(`${x} to elektryczny zespół trakcyjny – nie tankuje. Paliwo tylko dla szynobusów SA i hybryd 36WEhb.`, 'warn'); return; } r.veh = x.replace('36WEHB', '36WEhb'); }
       else if (c.k === 'masz') r.masz = String(v).toUpperCase();
+      else if (c.k === 'dysp') r.dysp = String(v).trim().toUpperCase();
       else r[c.k] = v;
     },
-    newRow: () => { const L = recs(); const today = todayIso(); let d = today.startsWith(m) ? today : m + '-01'; if (L.length && L[L.length - 1].date > d) d = L[L.length - 1].date; const r = { id: uid(), o: fuelNextO(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }; S.fuel.push(r); return r; },
+    newRow: () => { inv(); const L = recs(); const today = todayIso(); let d = today.startsWith(m) ? today : m + '-01'; if (L.length && L[L.length - 1].date > d) d = L[L.length - 1].date; const r = { id: uid(), o: fuelNextO(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }; S.fuel.push(r); return r; },
     resolve: r => (r && r.id && S.fuel.find(x => x.id === r.id)) || r,
-    dropRow: r => { S.fuel = S.fuel.filter(x => x !== r && x.id !== r.id); },
-    reAddRow: r => { if (!S.fuel.some(x => x === r || x.id === r.id)) S.fuel.push(r); },
+    dropRow: r => { inv(); S.fuel = S.fuel.filter(x => x !== r && x.id !== r.id); },
+    reAddRow: r => { inv(); if (!S.fuel.some(x => x === r || x.id === r.id)) S.fuel.push(r); },
     delRow: async r => { const sh = SimpleSheet.active; const { r0, r1 } = sh && sh.rect ? sh.rect() : { r0: -1, r1: -1 }; let L = sh && r1 > r0 ? sh.rows.slice(r0, r1 + 1).filter(x => x && !x._new && !x._sum) : (r && !r._new ? [r] : []); if (!L.length) return;
       if (!(await uiConfirm(L.length > 1 ? `Usunąć ${L.length} zaznaczonych wierszy tankowania? Ctrl+Z cofa.` : `Usunąć tankowanie ${L[0].veh} ${plDate(L[0].date)} ${L[0].time}? Ctrl+Z cofa.`))) return;
       const ids = new Set(L.map(x => x.id).filter(Boolean)); fuelStruct(L.length > 1 ? `Paliwo: usunięcie ${L.length} wierszy` : 'Paliwo: usunięcie wiersza', () => { S.fuel = S.fuel.filter(x => !L.includes(x) && !ids.has(x.id)); }); },
     addRow: () => { const sh = SimpleSheet.active; const it = sh && sh.cfg.ctxExtra && sh.cfg.ctxExtra(sh).find(x => /^Wstaw/.test(x.t || '')); if (it) it.f(); },
-    after: () => { MECH.invalidate(); sumUpd(); },
+    after: () => { inv(); MECH.invalidate(); sumUpd(); },
     ctxExtra: s => [
       { t: 'Wstaw wiersz (ten sam dzień)', k: 'Ctrl+Shift++', f: () => { const r = s.rows[s.sel.r]; const d = r && r.date ? r.date : (m + '-01'); fuelStruct('Paliwo: wstawienie wiersza', () => { S.fuel.push({ id: uid(), o: fuelNextO(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }); }); } },
       { t: 'Powiel wiersz', k: '', f: () => { const r = s.rows[s.sel.r]; if (!r || r._new) return; fuelStruct('Paliwo: powielenie wiersza', () => { S.fuel.push({ ...r, id: uid(), o: fuelNextO(), l: 0 }); }); } },
@@ -736,7 +785,7 @@ function renderFuelSheet(m) {
     const byV = {}, byD = {}, byDay = {};
     const byDL = {}; for (const r of R) { byV[r.veh] = (byV[r.veh] || 0) + (+r.l || 0); const dk = String(r.dysp || '').toUpperCase(); byD[dk] = (byD[dk] || 0) + 1; byDL[dk] = (byDL[dk] || 0) + (+r.l || 0); byDay[r.date] = (byDay[r.date] || 0) + (+r.l || 0); }
     const mx = Math.max(1, ...Object.values(byV));
-    side.innerHTML = `<div class="card"><div class="k">Razem ${monName(m).toLowerCase()}</div><div class="v">${tot.toLocaleString('pl-PL')} <small>L · ${R.length} tankowań</small></div></div>` + fuelPanelHtml() + `
+    side.innerHTML = `<div class="card"><div class="k">Razem ${monName(m).toLowerCase()}</div><div class="v">${tot.toLocaleString('pl-PL')} <small>L · ${R.filter(r => r.veh || +r.l).length} tankowań</small></div></div>` + fuelPanelHtml() + `
       <h3 class="sec">Litry wg pojazdu</h3>` + Object.entries(byV).sort((a, b) => b[1] - a[1]).map(([v, l]) => `<div class="hbar"><span>${esc(v)}</span><i style="width:${l / mx * 100}%"></i><b>${l.toLocaleString('pl-PL')}</b></div>`).join('') +
       `<h3 class="sec">Tankowania wg dyspozytora</h3>` + (dyspList().forEach(d => { if (!Object.keys(byD).some(k => (k || '').toUpperCase() === d)) byD[d] = 0; }), Object.entries(byD)).sort((a, b) => b[1] - a[1]).map(([d, n]) => `<div class="dyrow">${dyspSpan(d)}<em><s style="width:${Math.round(100 * n / Math.max(1, ...Object.values(byD)))}%;background:${dyspColor(d)}"></s></em><b>${n}×</b><small>${Math.round(byDL[d] || 0)} L</small></div>`).join('');
   }
@@ -808,7 +857,7 @@ function renderPkphSheet(m) {
     title: () => { const t0 = todayIso(), t2 = addDays(t0, 2); let tolB = '';
       if (pkCyOn()) { const tol = []; for (const f of S.fleet) { if (MECH.avail(f.id, t0) !== 'GD' || (isCoachVeh(f) && pk120Coll())) continue; let L = null; try { L = pkCycLine({ id: f.id }, t0, kmpkVeh(f) && t0.slice(0, 7) === m ? (kser(f.id)[t0] || {}).used : null); } catch (e) { } if (L && L.lv === 'err') tol.push(f.id); }
         tolB = tol.length ? ` <button class="btn sm cykbtn pktolb err" data-act="pktol" data-ids="${esc(tol.join(','))}" title="Dziś na tolerancji albo po tolerancji: ${esc(tol.join(', '))} – kliknij, przejdzie do pojazdu (kolejne kliknięcie = następny)">⚠ ${tol.length} na tolerancji</button>` : ` <span class="pktolb ok" title="Dziś żaden pojazd nie jedzie na tolerancji">✓ 0 na tolerancji</span>`; } const near = []; for (const f of S.fleet) { if (!pkAuto(f.id)) continue; const F = MECH.forecast(f.id); for (const t of ['P1', 'P2', 'PH']) { const d = F.next[t]; if (d && d <= t2) near.push({ id: f.id, t, d, late: (F.by[d] || []).some(x => x.k === 'late' && x.typ === t) }); } } near.sort((a, b) => a.d.localeCompare(b.d));
-      return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> <button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory, skróty i cykle przeglądów – prosto, krok po kroku">📘 LEGENDA i CYKLE</button> <button class="btn sm cykbtn" data-act="pkcyc" title="Nowy licznik przeglądów w kalendarzu: dni x/y i km x/y w każdym dniu, kolory zielony / żółty / czerwony, P1? – opis w Samouczku „CYKL PRZEGLĄDÓW krok po kroku”">${pkCyOn() ? '🚦 Licznik przeglądów: WŁ.' : '🚦 Licznik przeglądów: WYŁ.'}</button>${tolB} <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + `<div class="pklegs"><b>LEGENDA:</b> <span class="lg ok">🟢 dobrze</span> <span class="lg warn">🟡 zbliża się termin</span> <span class="lg err">🔴 jedzie na tolerancji – granica krytyczna</span> <span class="lg err">🔴 ! zaległy (ponad tolerancję)</span> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>P1?</b> = prognoza (jeszcze nie zrobiony)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span> <span class="lg">„4/6 dni” = dni od przeglądu / granica · „2 100/3 600” = km / granica</span></div>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t === 'P1' && isCoachVeh(x.id) ? 'PM' : x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
+      return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> <button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory, skróty i cykle przeglądów – prosto, krok po kroku">📘 LEGENDA i CYKLE</button> <button class="btn sm cykbtn" data-act="pkcyc" title="Nowy licznik przeglądów w kalendarzu: dni x/y i km x/y w każdym dniu, kolory zielony / żółty / czerwony, P1? – opis w Samouczku „CYKL PRZEGLĄDÓW krok po kroku”">${pkCyOn() ? '🚦 Licznik przeglądów: WŁ.' : '🚦 Licznik przeglądów: WYŁ.'}</button>${tolB} <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn" data-act="pk-addveh" title="Dodaj pojazd do taboru (np. jednostka z innego zakładu) – pojawi się też w Sytuacji, Licznikach, Paliwie, Taborze i w Pracy (Ctrl+Shift++)">＋ Dodaj pojazd</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + `<div class="pklegs"><b>LEGENDA:</b> <span class="lg ok">🟢 dobrze</span> <span class="lg warn">🟡 zbliża się termin</span> <span class="lg err">🔴 jedzie na tolerancji – granica krytyczna</span> <span class="lg err">🔴 ! zaległy (ponad tolerancję)</span> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>P1?</b> = prognoza (jeszcze nie zrobiony)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span> <span class="lg">„4/6 dni” = dni od przeglądu / granica · „2 100/3 600” = km / granica</span></div>` + (near.length ? `<div class="fcnear">🔧 Najbliższe przeglądy (dziś–${plDate(t2).slice(0, 5)}): ${near.map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t === 'P1' && isCoachVeh(x.id) ? 'PM' : x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}</div>` : ''); },
     rows: () => pkRows(), cols: () => COLS, delRow: r => r && r.id && fleetDelVeh(r.id),
     rowCls: (r, ri) => { if (r.lbl) return 'pkr pk120l first'; const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (MECH.avail(r.id, at) === 'CH' ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + ' obA'; },
     readonly: (r, c) => c.k === 'id' || !!c.cy || !!r.lbl,
@@ -845,7 +894,7 @@ function renderPkphSheet(m) {
         const nxH = !pkCyOn() || clr || pkAuto(r.id) || av !== 'GD' ? '' : pkNxMark(r.id, c.date, v);
         let kmH = '', kmT = '', raw = v; if (kmpkVeh(r) && !clr) { /* Delete czyści też km od PK w dniu */ const x = kser(r.id)[c.date]; if (x && x.used != null && (x.kmD || x.pk || x.corr || (pkCyOn() ? c.date <= at : c.date === at) || c.date === days[0])) { const cy = MECH.cycle(r).P1 || {}; const lv = kmpkLevel(x.used, cy); kmH = `<span class="kmh ${lv}${x.corr ? ' kcorr' : ''}">${pkCyOn() ? kmFrac(x.used, cy) : NF0.format(Math.round(x.used))}${x.corr ? '✎' : ''}</span>`; kmT = pkCyOn() ? `od PK: ${NF0.format(Math.round(x.used))} km${kmTolTxt(cy)}` : `od PK: ${NF0.format(Math.round(x.used))} km${cy.km ? ' z ' + NF0.format(cy.km) : ''}`; kmT += `${x.corr ? ' (korekta ręczna)' : ''}${x.pk ? ' – PK po zjeździe, od jutra 0' : ''}`; if (x.corr && !v) raw = String(Math.round(x.used)); } } else if (pkCyOn() && !clr && av === 'GD' && (use || c.date <= at)) { /* pozostałe pojazdy (np. SA spoza listy km od PK): km od ostatniego P1 / granica z cyklu */ const st = MECH.status(r.id, 'P1', c.date); if (st && st.cyc && st.cyc.km && st.kmLeft != null) { const used = st.cyc.km - st.kmLeft; kmH = `<span class="kmh ${kmpkLevel(used, st.cyc)}">${kmFrac(used, st.cyc)}</span>`; kmT = `od P1: ${NF0.format(Math.round(used))} km${kmTolTxt(st.cyc)}${st.due ? ' · wg dni następny ' + plDate(st.due) : ''}`; } } if (pkCyOn() && !clr && av === 'GD' && (use || c.date <= at)) { /* jedna linijka cyklu: najbliższy przegląd – dni x/y · km x/y; kolor: zielony / żółty (blisko, tolerancja) / czerwony (ponad granicę górną) */ const L = pkCycLine(r, c.date, kmpkVeh(r) ? (kser(r.id)[c.date] || {}).used : null); if (L) { kmH = L.html; kmT = L.title + (kmT ? '\n' + kmT : ''); cls += ' cyl-' + L.lv; } }
         if (av === 'CH') return { html: v ? pkColor(v, av) : `<b class="pkw" style="color:#d4001a">CH</b>`, raw, cls, title: `${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}` }; // pojazd w Chojnicach: tylko CH, bez prognoz i km
-        if (v) kmH = ''; // przy wpisie (P1, P2, PH…) – bez liczby km pod spodem
+        if (v || av !== 'GD') kmH = ''; // poza Gdynią bez km; przy wpisie (P1, P2, PH…) – bez liczby km pod spodem
         return { html: (v ? pkColor(v, av) : '') + fcH + nxH + (hint && (av !== 'GD' || (!v && !clr && !fc.length && !nxH)) ? `${v ? ' ' : ''}<span class="hint">${esc(hint)}</span>` : '') /* poza Gdynią CH / X widać w każdym dniu – także przy wpisie i po Delete */ + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
       }
       if (c.k === 'P1' || c.k === 'P2' || c.k === 'PH') { const s = MECH.status(r.id, c.k, at); return { html: lvChip(s, c.k), title: s ? `${c.k}: ${s.cyc.opis}\nOstatni: ${s.last ? plDate(s.last) : 'brak'}${s.due ? '\nPrognoza terminu: ' + plDate(s.due) : ''}` : 'nie dotyczy' }; }
@@ -860,11 +909,11 @@ function renderPkphSheet(m) {
         if (/^\{"pv"/.test(sv0)) { try { const o = JSON.parse(sv0); if (o.pv) row[dn] = o.pv; else delete row[dn]; pkClr(m, r.id, c.date, !!o.c); } catch (e) { } if (!Object.keys(row).length) delete S.pkph[m][r.id]; MECH.invalidate(); return; }
         if (/^\{"kv"/.test(sv0)) { try { pkClr(m, r.id, c.date, !!JSON.parse(sv0).c); } catch (e) { } } else pkClr(m, r.id, c.date, sv0 === '');
         if (/^\{"kv"/.test(sv0)) { try { const o = JSON.parse(sv0); if (o.kv) row[dn] = o.kv; else delete row[dn]; kmpkSetCorr(r.id, c.date, o.corr); } catch (e) { } if (!Object.keys(row).length) delete S.pkph[m][r.id]; MECH.invalidate(); return; }
-        if (kmpkVeh(r)) { if (sv0 === '') kmpkSetCorr(r.id, c.date, null); else if (/^\d[\d\s]*([.,]\d+)?$/.test(sv0)) { const n = parseFloat(sv0.replace(/\s/g, '').replace(',', '.')); kmpkSetCorr(r.id, c.date, Math.round(n)); MECH.invalidate(); return; } }
+        if (kmpkVeh(r)) { if (sv0 === '') kmpkSetCorr(r.id, c.date, null); else if (/^\d[\d\s]*([.,]\d+)?$/.test(sv0)) { const n = +(lkNum(sv0) ?? parseFloat(sv0.replace(/\s/g, '').replace(',', '.'))); kmpkSetCorr(r.id, c.date, Math.round(n)); MECH.invalidate(); return; } }
         v = String(v).toUpperCase().trim(); if (v === 'PK') v = 'P1'; if (v === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } if (/^(GD|GDY|GDYNIA)$/.test(v)) { MECH.setAvailDay(r.id, c.date, 'GD'); delete row[+c.date.slice(8)]; } /* powrót do Gdyni od ręki */ else if (v === 'CH' || v === 'X') { MECH.setAvailDay(r.id, c.date, v === 'CH' ? 'CH' : 'X'); delete row[+c.date.slice(8)]; } else if (locFind(v)) { MECH.setAvailDay(r.id, c.date, locFind(v)); delete row[+c.date.slice(8)]; } else { if (v) row[+c.date.slice(8)] = v; else if (row[+c.date.slice(8)]) delete row[+c.date.slice(8)]; else { if (S.avail && S.avail[r.id]) delete S.avail[r.id][c.date]; } } MECH.invalidate(); }
       else if (c.k === 'lic') { const sv = String(v); pkClr(m, r.id, '_lic', sv.trim() === '', pkCurV(r.id, 'lic', at)); if (/^\{"lic"/.test(sv)) { try { const o = JSON.parse(sv); pkClr(m, r.id, '_lic', !!o.c, pkCurV(r.id, 'lic', at)); if (o.lic == null) delete r.lic; else r.lic = o.lic; if (o.licData == null) delete r.licData; else r.licData = o.licData; } catch (e) { } MECH.invalidate(); return; }
-        const n = parseFloat(sv.replace(/\s/g, '').replace(',', '.')); if (sv.trim() === '') return; if (!isFinite(n)) { toast(`Licznik ${r.id}: wpisz liczbę km, np. 245532`, 'warn'); return; } r.lic = Math.round(n); r.licData = addDays(todayIso(), -1); MECH.invalidate(); } // stan na rano: dzisiejsze km z obiegów doliczają się
-      else if (c.k === 'baza') { const sb = String(v ?? '').trim(); if (/^\{"bz"/.test(sb)) { try { const o = JSON.parse(sb); MECH.setBase(r.id, o.bz, at); pkClr(m, r.id, '_baza', !!o.c, o.c ? pkCurV(r.id, 'baza', at) : 1); } catch (e) { } return; } pkClr(m, r.id, '_baza', !sb, pkCurV(r.id, 'baza', at)); if (!sb) return; const map = { G: 'GD', GD: 'GD', GDYNIA: 'GD', C: 'CH', CH: 'CH', CHOJNICE: 'CH', X: 'X', W: 'X', UTK: 'UTK' }; const b = map[String(v).toUpperCase()] || 'GD'; if (b === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } MECH.setBase(r.id, b, at); }
+        if (sv.trim() === '') return; const z = lkNum(sv); const n = z == null ? NaN : +z; if (!isFinite(n)) { toast(`Licznik ${r.id}: wpisz liczbę km, np. 245532`, 'warn'); return; } let old = null; try { old = MECH.counter(r.id, at); } catch (e) { } if (old != null && n < old - 5) toast(`Uwaga: nowy licznik ${r.id} (${NF0.format(Math.round(n))}) jest MNIEJSZY niż dotychczasowy (${NF0.format(Math.round(old))}) – sprawdź, czy nie ma literówki. Ctrl+Z cofa.`, 'warn'); r.lic = Math.round(n); r.licData = addDays(todayIso(), -1); MECH.invalidate(); } // stan na rano: dzisiejsze km z obiegów doliczają się
+      else if (c.k === 'baza') { const sb = String(v ?? '').trim(); if (/^\{"bz"/.test(sb)) { try { const o = JSON.parse(sb); MECH.setBase(r.id, o.bz, at); pkClr(m, r.id, '_baza', !!o.c, o.c ? pkCurV(r.id, 'baza', at) : 1); } catch (e) { } return; } pkClr(m, r.id, '_baza', !sb, pkCurV(r.id, 'baza', at)); if (!sb) return; const map = { G: 'GD', GD: 'GD', GDYNIA: 'GD', C: 'CH', CH: 'CH', CHOJNICE: 'CH', X: 'X', W: 'X', UTK: 'UTK' }; const vu = String(v).toUpperCase().trim(); const b = map[vu] || (/^GD|^GDY/.test(vu) ? 'GD' : /^CH/.test(vu) ? 'CH' : /^WY|^X/.test(vu) ? 'X' : /^UTK/.test(vu) ? 'UTK' : null); if (!b) { toast(`Nie rozpoznano lokalizacji „${String(v).trim()}” – wpisz G (Gdynia), C (Chojnice) albo X (wyłączony)`, 'warn'); return; } if (b === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } MECH.setBase(r.id, b, at); }
       else r[c.k] = v;
     },
     hbar: true,
@@ -927,6 +976,7 @@ function pkLegendDlg() {
 <p class="muted">Tolerancja = zapas ponad granicę. Jazda na tolerancji = 🔴. Szczegóły: 📖 Samouczek → „CYKL PRZEGLĄDÓW krok po kroku”.</p>` });
   modal('📘 LEGENDA PK+PH – kolory, wpisy, cykle przeglądów', body, null, { w: 'min(1100px,96vw)' });
 }
+document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-act="pk-addveh"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); fleetAddVeh(); }, true);
 document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-act="pkleg"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); pkLegendDlg(); }, true);
 function cykleDlg() {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
@@ -1204,7 +1254,8 @@ function syFmtInherit(sh) {
   if (ch && typeof save === 'function') save();
 }
 function sytuGrp(f) { return isElecVeh(f.id) ? 0 : /^36WE/i.test(f.id) ? 1 : 2; }
-function sytuFleet(list) { return (list || S.fleet).slice().sort((a, b) => sytuGrp(a) - sytuGrp(b) || (sytuGrp(a) === 2 ? sytuSer(a.id).localeCompare(sytuSer(b.id)) : 0) || sytuNum(a.id) - sytuNum(b.id) || a.id.localeCompare(b.id)); }
+function sytuFleet(list) { const R = new Map(); (S.fleet || []).forEach((f, i) => { const k = sytuSer(f.id).toUpperCase(); if (!R.has(k)) R.set(k, i); }); const rk = f => { const k = sytuSer(f.id).toUpperCase(); return R.has(k) ? R.get(k) : 1e6; }; /* EZT / hybrydy: seria (kolejność jak w taborze), potem numer – nowy EN57-1990 na końcu EN57, przed EN57AP */
+  return (list || S.fleet).slice().sort((a, b) => sytuGrp(a) - sytuGrp(b) || (sytuGrp(a) === 2 ? sytuSer(a.id).localeCompare(sytuSer(b.id)) : rk(a) - rk(b) || sytuSer(a.id).localeCompare(sytuSer(b.id))) || sytuNum(a.id) - sytuNum(b.id) || a.id.localeCompare(b.id)); }
 const SY_GRP_LBL = ['ELEKTRYCZNE ZESPOŁY TRAKCYJNE – EZT', 'HYBRYDOWE ZESPOŁY TRAKCYJNE – 36WEhb', 'SPALINOWE ZESPOŁY TRAKCYJNE – SA'];
 let _syRC = null, _syRK = '';
 function sytuRows(day) {
@@ -1361,7 +1412,7 @@ function sytuSet(day, r, k, v) {
   if (r.lbl) return;
   const D = S.sytu[day] = S.sytu[day] || {}; v = String(v ?? '').replace(/\s+/g, ' ').trim();
   let box, key; if (r.hala) { box = D._hala = D._hala || {}; key = `${r.hala}-${r.n}`; } else { box = D; key = r.id; }
-  delete D._auto; const o = box[key] = box[key] || {}; if (v) o[k] = v; else delete o[k];
+  delete D._auto; const o = box[key] = box[key] || {}; if (v) o[k] = v; else delete o[k]; if (k === 'pol' && !r.hala) MECH.invalidate(); /* położenie z Sytuacji od razu w PK+PH, Licznikach, PALIWIE */
   if (o._s) { delete o._s[k]; if (!Object.keys(o._s).length) delete o._s; }
   if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala;
 }
@@ -1409,12 +1460,15 @@ const PK_OVK = ['k1', 'kpk', 'nx', 'P1', 'P2', 'PH', 'sw'];
 function pkOvG(m, id, k) { const O = ((S.settings.pkOv || {})[m] || {})[id]; return O && k in O ? O[k] : undefined; }
 function pkOvS(m, id, k, v) { const A = S.settings.pkOv = S.settings.pkOv || {}; const M = A[m] = A[m] || {}; if (v == null) { if (M[id]) { delete M[id][k]; if (!Object.keys(M[id]).length) delete M[id]; } } else { M[id] = M[id] || {}; M[id][k] = String(v); } if (!Object.keys(M).length) delete A[m]; }
 /* lokalizacje wpisane ręcznie: nazwa → skrót (Bydgoszcz → BYD), zapamiętane w S.locNames – na zawsze, w całym programie */
+/* „TORUŃ” → „Toruń”, „NOWY SĄCZ” → „Nowy Sącz” */
+function locNice(t) { return String(t || '').toLowerCase().replace(/(^|[\s-])(\S)/g, (m, a, c) => a + c.toUpperCase()); }
 function locFind(v) { const u = String(v || '').trim().toUpperCase(); if (!u) return null; const L = S.locNames || {}; if (L[u]) return u; for (const [k, n] of Object.entries(L)) if (String(n).toUpperCase() === u) return k; return null; }
-function locCode(name) { const f = locFind(name); if (f) return f; const L = S.locNames = S.locNames || {}; const bad = ['GD', 'GDY', 'CH', 'X', 'UTK', 'NAPR', 'PK', 'PH', 'P1', 'P2', 'PU2'];
+function locCode(name, want, dry) { const f = locFind(name); if (f) return f; const L = S.locNames = S.locNames || {}; const bad = ['GD', 'GDY', 'CH', 'X', 'UTK', 'NAPR', 'PK', 'PH', 'P1', 'P2', 'PU2'];
   const w = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/Ł/g, 'L').toUpperCase().replace(/[^A-Z ]/g, ''); const p = w.split(' ').filter(Boolean); const one = p.join('');
   const c = [one.slice(0, 3), p.length > 1 ? p.map(x => x[0]).join('').slice(0, 4) : '', one.slice(0, 4), one[0] + one.slice(2, 4), one.slice(0, 5)].filter(x => x && x.length >= 2);
+  want = String(want || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); if (want.length >= 2 && !bad.includes(want) && !L[want]) c.unshift(want); /* skrót wpisany przez dyspozytora */
   let k = c.find(x => !bad.includes(x) && !L[x]); if (!k) { const b0 = (one.slice(0, 3) || 'LOK'); for (let i = 2; i < 99 && !k; i++) if (!L[b0 + i]) k = b0 + i; }
-  L[k] = name; return k; }
+  if (!dry) L[k] = name; return k; }
 function pkIsClr(m, id, date) { const C = (S.settings.pkClr || {})[m]; return !!(C && C[id] && C[id][date]); }
 function pkCurV(id, k, at) { try { if (k === 'baza') return MECH.avail(id, at); const v = MECH.counter(id, at); return v == null ? '' : String(Math.round(v)); } catch (e) { return ''; } }
 function pkClrV(m, id, key) { const C = (S.settings.pkClr || {})[m]; return C && C[id] ? C[id][key] : undefined; }
@@ -1451,8 +1505,8 @@ function sytuUndoable(label, fn, after) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return false; }
   const fsub = () => { const o = {}; for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|(SYTU|LK) /.test(k)) o[k] = v; return o; };
   const snap = () => JSON.stringify({ s: S.sytu, l: S.lk, tab: S.tab, f: fsub() });
-  const before = snap(); fn(); const afterS = snap(); if (before === afterS) return false;
-  const put = js => { const o = JSON.parse(js); S.sytu = o.s; S.lk = o.l; const st = fmtStore(); for (const k of Object.keys(st)) if (/^s\|(SYTU|LK) /.test(k)) delete st[k]; Object.assign(st, o.f || {}); if (o.tab && (sheetTabsAll().some(t => t.key === o.tab))) S.tab = o.tab; else if (!sheetTabsAll().some(t => t.key === S.tab)) S.tab = null; save(); renderSheet(); };
+  const before = snap(); fn(); const afterS = snap(); if (before === afterS) return false; MECH.invalidate();
+  const put = js => { const o = JSON.parse(js); S.sytu = o.s; S.lk = o.l; const st = fmtStore(); for (const k of Object.keys(st)) if (/^s\|(SYTU|LK) /.test(k)) delete st[k]; Object.assign(st, o.f || {}); MECH.invalidate(); if (o.tab && (sheetTabsAll().some(t => t.key === o.tab))) S.tab = o.tab; else if (!sheetTabsAll().some(t => t.key === S.tab)) S.tab = null; save(); renderSheet(); };
   undoStack.push({ label, custom: true, snap: true, undo: () => put(before), redo: () => put(afterS), view: S.view }); redoStack.length = 0; save(); if (after) after(); else renderSheet(); return true;
 }
 function sytuNew(day) {
@@ -1537,7 +1591,7 @@ function renderSytuSheet(day) {
   const key = 'y:' + day;
   const sheet = new SimpleSheet(host, {
     name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
-    title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(day.slice(0, 7)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>
+    title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(day.slice(0, 7)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>${syIsSample(day) ? '<span class="sysample" title="Przykładowa zakładka do wyboru wyglądu wydruku – zmyślone dane. Usuń ją przyciskiem „Usuń zakładkę”.">PRZYKŁAD – NIE JEST TO STAN TABORU</span>' : ''}
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz szare podpowiedzi</button>
       <button class="btn sm cykbtn" data-act="sy-addrow" title="Dodaj wiersz: nowy pojazd (np. z innego zakładu) albo – gdy zaznaczona jest hala – kolejny wiersz w hali (Ctrl+Shift++ jak w Excelu). Usuwanie: Ctrl+Delete. Nazwę grupy zmienisz dwuklikiem.">＋ Dodaj wiersz</button>
@@ -1712,7 +1766,7 @@ async function sytuParse(buf) {
       const a = String(sytuCellVal(ws.getCell(r, 1))), b = String(sytuCellVal(ws.getCell(r, 2))), c = String(sytuCellVal(ws.getCell(r, 3)));
       const hm = (lblHz[a.trim().toUpperCase()] ? [a, lblHz[a.trim().toUpperCase()]] : null) || a.match(/^(I{1,3})\s*RZUT/i); if (hm) { hz = hm[1].toUpperCase(); hcnt = 0; const fo = xlCellFmt(ws.getCell(r, 1), TH, true); if (fo) (fmt['SYTU ' + day] = fmt['SYTU ' + day] || {})[`H:${hz}-1|ser`] = fo; continue; }
       if (hz && hcnt < 200 && (/^\d{1,3}$/.test(a.trim()) || (hLp[hz] && hLp[hz].has(a.trim())))) { const n = ++hcnt; hmax[hz] = Math.max(hmax[hz] || 0, n); const ho = OV['H:' + hz + '-' + n]; const own = !!(ho || ownFmt); const rec = {}; if (a.trim() !== String(n)) rec.lp = a.trim(); if (own) { if (b) rec.ser = b; if (c) rec.nr = c; } else if (b) rec.pr = b; [['pd', 4], ['pg', 5], ['p2', 6], ['puc', 7], ['pr', 8], ['pol', 9], ['uw', 10]].forEach(([k, i]) => { const v = sytuCellVal(ws.getCell(r, i)); if (v && (own || v !== b)) rec[k] = v; }); if (Object.keys(rec).length) (D._hala = D._hala || {})[`${hz}-${n}`] = rec; continue; }
-      if (!hz && !(b && c) && !SOV[(b + '|' + c).toUpperCase()]) glp = 0;
+      if (!hz && (!(b && c) || (b.trim() === c.trim() && !/^\d+$/.test(c.trim()) && a.trim() === b.trim())) && !SOV[(b + '|' + c).toUpperCase()]) glp = 0; // pasek grupy (scalona komórka w pliku) zeruje numerację Lp
       let sid = SOV[(b + '|' + c).toUpperCase()]; if (sid && used.has(sid)) sid = null; if (!sid && b && c && !(/^\d+$/.test(c) && sytuIdOf(xids, b, c))) { const s2 = SOVn[c.trim().toUpperCase()] || SOVs[b.trim().toUpperCase() + '|' + c.trim()]; if (s2 && !used.has(s2)) sid = s2; }
       if (!sid && (!b || !/^\d+$/.test(c))) continue; hz = null; glp++;
       const id = sid || sytuIdOf(xids, b, c); if (!id || used.has(id)) { skipped.add(b + '-' + c); continue; } used.add(id);
@@ -1734,7 +1788,7 @@ async function sytuImport(file) {
   let res; try { res = await sytuParse(await file.arrayBuffer()); } catch (e) { toast('Nie udało się odczytać pliku: ' + (e.message || e), 'err'); return; }
   const a = Object.keys(res.sy).sort(), b = Object.keys(res.lk).sort(); if (!a.length && !b.length) { toast('W pliku nie ma arkuszy sytuacji taborowej ani liczników', 'warn'); return; }
   const last = a.length ? 'y:' + a[a.length - 1] : 'l:' + b[b.length - 1];
-  sytuUndoable(`Import sytuacji z Excela (${a.length} dni, ${b.length} liczn.)`, () => { sytuInit(); for (const d of a) { const old = S.sytu[d] || {}; const nw = res.sy[d]; for (const k of ['_x', '_hn', '_lbl', '_hid']) if (!(k in nw) && old[k]) nw[k] = old[k]; S.sytu[d] = nw; } for (const d of b) { const ol = S.lk[d]; if (ol) for (const k of ['_lbl', '_x', '_hid']) if (ol[k] && !res.lk[d][k]) res.lk[d][k] = ol[k]; S.lk[d] = res.lk[d]; } const st = fmtStore(); for (const [sh, cells] of Object.entries(res.fmt || {})) { sytuFmtCopy(sh, null, true); for (const [k, v] of Object.entries(cells)) st['s|' + sh + '|' + k] = v; } S.tab = last; }, () => openTab(last));
+  sytuUndoable(`Import sytuacji z Excela (${a.length} dni, ${b.length} liczn.)`, () => { sytuInit(); for (const d of a) { const old = S.sytu[d] || {}; const nw = res.sy[d]; for (const k of ['_x', '_hn', '_lbl', '_hid']) if (!(k in nw) && old[k]) nw[k] = old[k]; S.sytu[d] = nw; } for (const d of b) { const ol = S.lk[d]; if (ol) for (const k of ['_lbl', '_x', '_hid']) if (ol[k] && !res.lk[d][k]) res.lk[d][k] = ol[k]; { const nw = res.lk[d]; if (ol && ol.rows && nw.rows) for (const [id, o] of Object.entries(ol.rows)) if (!(id in nw.rows)) nw.rows[id] = o; /* pojazdy, których nie ma w pliku (np. w Chojnicach) – zostają */ } S.lk[d] = res.lk[d]; } const st = fmtStore(); for (const [sh, cells] of Object.entries(res.fmt || {})) { sytuFmtCopy(sh, null, true); for (const [k, v] of Object.entries(cells)) st['s|' + sh + '|' + k] = v; } S.tab = last; }, () => openTab(last));
   syHalaWhite(); save(); renderSheet();
   logChange(`Import sytuacji taborowej: ${a.length} dni, liczniki: ${b.length}`);
   S.settings = S.settings || {}; S.settings.syImpLast = { t: new Date().toISOString(), f: String(file && file.name || '').slice(0, 120), n: a.length, l: b.length }; save(); try { renderSheet(); } catch (e) { }
@@ -2082,8 +2136,8 @@ function sytuDlDialog(key) {
 /* zakładka do pobrania musi być naprawdę otwarta – czekamy na nią (bez cichego pomijania dni) */
 async function syTabReady(key) { for (let i = 0; i < 40; i++) { if (curTabKey() !== key) openTab(key); const sh = key[0] === 'l' ? VR._lkSheet : VR._sytuSheet; if (sh && sh.wrap && sh.wrap.isConnected && curTabKey() === key) return true; await new Promise(r => setTimeout(r, 50)); } return false; }
 function syDlSummary(kindTxt, doneK, missK) { const lab = k => (k[0] === 'l' ? 'Liczniki ' + lkLabel(k.slice(2)) : sytuLabel(k.slice(2))); toast(`${kindTxt}: ${doneK.length} ${doneK.length === 1 ? 'zakładka' : 'zakładek'} – ${doneK.map(lab).join(', ')}${missK.length ? ' · POMINIĘTO: ' + missK.map(lab).join(', ') : ''}`, missK.length ? 'warn' : 'ok'); }
-function sytuMonthKeys(m) {
-  return [...lkDays().filter(d => d.startsWith(m)).map(d => 'l:' + d), ...sytuDays().filter(d => d.startsWith(m)).map(d => 'y:' + d)]
+function sytuMonthKeys(m) { // przykładowe (zmyślone) sytuacje nie trafiają do pliku / PDF całego miesiąca
+  return [...lkDays().filter(d => d.startsWith(m)).map(d => 'l:' + d), ...sytuDays().filter(d => d.startsWith(m) && !syIsSample(d)).map(d => 'y:' + d)]
     .sort((a, b) => a.slice(2).localeCompare(b.slice(2)) || (a[0] === 'l' ? -1 : 1));
 }
 function sytuSnapHtml(key, part) {
@@ -2237,6 +2291,8 @@ async function xlWmAll(wb) {
       const [c0, co] = at(cw, (W - ww) / 2), [r0, ro] = at(rh, Math.max(0, H * 0.5 - hh / 2));
       ws.addImage(img, { tl: { nativeCol: c0, nativeColOff: co, nativeRow: r0, nativeRowOff: ro }, ext: { width: Math.round(ww), height: Math.round(hh) }, editAs: 'absolute' }); n++; }
     return n; } catch (e) { console.warn('xlWmAll', e); return 0; } }
+/* tytuł arkusza do Excela – tak jak w programie (np. „EWIDENCJA PALIWA GRUDZIEŃ 2026r.”), bez podpowiedzi i przycisków */
+function xlTitleOf(sh) { try { const th = sh.wrap.querySelector('th.title'); if (!th) return ''; const c = th.cloneNode(true); c.querySelectorAll('button,.btn,select,input,.fuhint,.fuhint2,.sshint,.tbtn,small.muted').forEach(e => e.remove()); return c.textContent.replace(/\s+/g, ' ').replace(/[·\s]+$/, '').trim(); } catch (e) { return ''; } }
 function xlSheetFromView(wb, sh, wsName, titleRuns) {
   const tbl = sh.wrap.querySelector('table.grid'); if (!tbl) return null;
   const HL = ['insel', 'cur', 'colhl', 'rowhl', 'colhov', 'rowhov', 'ssfp', 'syau', 'sydf']; const saved = [];
@@ -2254,20 +2310,27 @@ function xlSheetFromView(wb, sh, wsName, titleRuns) {
     // nagłówek kolumn
     const hr = tbl.querySelector('thead tr.h2s'); let r = 2;
     if (hr) { [...hr.cells].forEach((th, i) => { const c = ws.getCell(r, i + 1); c.value = th.innerHTML.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim(); styleCell(c, th, 'FFE4E8EE'); c.font = { ...c.font, bold: true }; c.border = { ...(c.border || {}), top: { style: 'thick', color: { argb: 'FF33435A' } } }; }); ws.getRow(r).height = Math.round(parseFloat(getComputedStyle(hr.cells[0]).height) * 0.75 * sc) || 30; }
+    const SYX = /^(SYTUACJA|LICZNIKI)/.test(String(sh.cfg.name || '')); // Sytuacja i Liczniki – wygląd pliku bez zmian (świętość)
     const trs = [...tbl.querySelectorAll('tbody tr')]; const rowH = Math.max(15, Math.round(parseFloat(getComputedStyle(trs.find(x => !x.classList.contains('sylbl')) || trs[0] || tbl).height) * 0.75 * sc));
     trs.forEach((tr, ri) => {
+      if (tr.classList.contains('newrow')) return; // pusty wiersz „+” (nowy wpis) nie trafia do pliku
       r++; const row = sh.rows[ri]; const xr = ws.getRow(r);
       if (tr.classList.contains('sylbl')) { ws.mergeCells(r, 1, r, N); const c = ws.getCell(r, 1); c.value = (tr.querySelector('.sylt') || tr).textContent.trim(); { const lt = tr.querySelector('.sylt') || tr; const lc = getComputedStyle(lt); const lg = parseFloat(getComputedStyle(tr.querySelector('td') || lt).getPropertyValue('--gfs')) || 1; c.font = { name: String(lc.fontFamily || 'Calibri').split(',')[0].replace(/["']/g, '').trim() || 'Calibri', size: Math.round(parseFloat(lc.fontSize) / lg), bold: true, color: { argb: 'FF1D2B3E' } }; ws.getRow(r).height = Math.max(ws.getRow(r).height || 15, Math.round(parseFloat(lc.fontSize) / lg * 1.6)); } c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDFE6F0' } }; { const td0 = tr.querySelector('td'); if (td0 && /\bfmt\b/.test(td0.className)) { const cs = getComputedStyle(tr.querySelector('.sylt') || td0); c.font = font(cs); const bg = cssArgb(getComputedStyle(td0).backgroundColor); if (bg) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } }; } } c.alignment = { horizontal: 'center', vertical: 'middle' }; { const LB = { style: 'medium', color: { argb: 'FF33435A' } }, TB = { style: 'thin', color: { argb: 'FF7D8796' } }; for (let cc = 1; cc <= N; cc++) { const x = ws.getCell(r, cc); x.border = { top: LB, bottom: LB, left: cc === 1 ? TB : undefined, right: cc === N ? TB : undefined }; if (cc > 1) x.fill = c.fill; } } xr.height = Math.max(Math.round(rowH * 0.7), Math.round(((c.font && c.font.size) || 11) * 1.6)); return; }
       let cx = 0; [...tr.cells].forEach((td) => { const ci = cx; cx += td.colSpan || 1; if ((td.colSpan || 1) > 1) { try { ws.mergeCells(r, ci + 1, r, ci + td.colSpan); } catch (e) { } const TB = { style: 'thin', color: { argb: 'FF7D8796' } }; for (let k = ci + 2; k <= ci + td.colSpan; k++) ws.getCell(r, k).border = { top: TB, bottom: TB, right: k === ci + td.colSpan ? TB : undefined }; } const col = cols[ci]; const c = ws.getCell(r, ci + 1); let v;
         if (td.querySelector('.syhint')) { v = td.querySelector('.syhint').textContent.trim(); if (row && col && XL_HINTS) XL_HINTS.push(row.id + '|' + col.k); } else if (td.querySelector('.syna')) v = '—'; else if (td.classList.contains('sykmv') || td.classList.contains('sykm0')) v = td.textContent.trim(); else { const raw = row && col && !(sh.cfg.readonly && sh.cfg.readonly(row, col)) ? sh.val(row, col) : null; v = raw != null && raw !== '' ? String(raw) : td.textContent.replace(/▾/g, '').trim(); }
-        if (col && /^(km|ma|mb)$/.test(col.k) && /^\d+$/.test(v)) { c.value = +v; c.numFmt = /\d[\s\u00a0\u202f]\d{3}\b/.test(td.textContent) ? '#,##0' : '0'; } else c.value = v;
+        const xn = typeof v === 'string' ? v.trim().match(/^(-?\d{1,3}(?:[\s\u00a0\u202f]\d{3})+|-?\d+)(?:,(\d+))?(\s?L)?$/) : null;
+        if (col && /^(km|ma|mb)$/.test(col.k) && /^\d+$/.test(v)) { c.value = +v; c.numFmt = /\d[\s\u00a0\u202f]\d{3}\b/.test(td.textContent) ? '#,##0' : '0'; }
+        else if (xn && col && !SYX && !/^(day|nr|sl|lp|ob|id|veh|t|tasma|time)$/.test(col.k) && getComputedStyle(td).textAlign === 'right' && !/^0\d/.test(xn[1])) { c.value = +(xn[1].replace(/[\s\u00a0\u202f]/g, '') + (xn[2] ? '.' + xn[2] : '')); c.numFmt = (/[\s\u00a0\u202f]/.test(xn[1]) || Math.abs(c.value) >= 1000 ? '#,##0' : '0') + (xn[2] ? '.' + '0'.repeat(Math.min(3, xn[2].length)) : '') + (xn[3] ? '" L"' : ''); } // liczby jako liczby – SUMA w Excelu działa
+        else c.value = v;
         styleCell(c, td, 'FFFFFFFF'); { const hs = td.querySelector('.syhint'); if (hs) { const q = getComputedStyle(hs); c.font = { ...(c.font || {}), color: { argb: cssArgb(q.color) || 'FF8A8F98' }, italic: q.fontStyle === 'italic' }; } } });
       xr.height = rowH;
     });
     // ramka wokół całej tabeli
     const last = r; for (let rr = 1; rr <= last; rr++) for (const cc of [1, N]) { const c = ws.getCell(rr, cc); c.border = { ...(c.border || {}), [cc === 1 ? 'left' : 'right']: { style: 'thick', color: { argb: 'FF1D2B3E' } } }; }
     for (let cc = 1; cc <= N; cc++) { const a = ws.getCell(1, cc), b = ws.getCell(last, cc); a.border = { ...(a.border || {}), top: { style: 'thick', color: { argb: 'FF1D2B3E' } } }; b.border = { ...(b.border || {}), bottom: { style: 'thick', color: { argb: 'FF1D2B3E' } } }; }
-    ws.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, horizontalCentered: true, verticalCentered: false, margins: { left: 0.2, right: 0.2, top: 0.25, bottom: 0.25, header: 0.1, footer: 0.1 } };
+    const wide = !SYX && N > 16, longT = !SYX && r > 70; // szerokie arkusze (PK+PH) – poziomo; długie (PALIWO) – na szerokość strony, w dół na wiele kartek
+    { const nfz = cols.filter(c => c.fz).length; if (nfz && !SYX) ws.views = [{ state: 'frozen', ySplit: 2, xSplit: nfz, showGridLines: false }]; }
+    ws.pageSetup = { paperSize: 9, orientation: wide ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: wide || longT ? 0 : 1, ...(SYX ? {} : { printTitlesRow: '1:2' }), horizontalCentered: true, verticalCentered: false, margins: { left: 0.2, right: 0.2, top: 0.25, bottom: 0.25, header: 0.1, footer: 0.1 } };
     ws.headerFooter = { oddFooter: '&R&8Dyspozytor Trakcji PRS Gdynia · &D' };
     return ws;
   } finally { for (const [el, cl] of saved) el.classList.add(...cl); }
@@ -2292,7 +2355,7 @@ async function sytuExport(m, only) {
       const kind = key[0], d = key.slice(2); if (curTabKey() !== key) openTab(key);
       await syTabReady(key); const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) { missK.push(key); continue; } doneK.push(key);
       const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
-      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d); name = name.replace(/[\\/*?:\[\]]/g, '.'); while (used.has(name)) name += '_'; used.add(name);
+      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d); name = name.replace(/\//g, '-').replace(/[\\*?:\[\]]/g, '.'); /* „11-12.12”, nie „11.12.12” (wyglądało jak data) */ while (used.has(name)) name += '_'; used.add(name);
       const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(d.slice(0, 7)) || '').toUpperCase() + '   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
       XL_HINTS = []; const ws = xlSheetFromView(wb, sh, name, runs); const hints = XL_HINTS; XL_HINTS = null; if (!ws) continue; n++;
       if (kind === 'y') try { /* rozmiary niezależne od ekranu: Seria (kol. B) wiersza pojazdu = 22, reszta proporcjonalnie (Uwagi 20, nagłówki 19, tytuł 19) */
@@ -2690,6 +2753,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 const PAR_SEED = [['EN57', 188, 468, 138, 123, 64, 110], ['EN57AL', 180, 374, 170, 132, 65, 120], ['EN57ALd', 170, 214, 156, 132, 65, 120], ['EN57AP', 165, 210, 149, 125, 65, 120], ['36WEhb (hybryda)', 144, 158, 138, 122, 59, 160], ['SA133', 120, 140, 103, 82, 42, 120], ['SA136', 150, 200, 136, 108, '54,73', 120], ['SA137', 120, 125, 101, 75, 43, 120], ['SA138', 190, 200, 135, 105, 59, 120]];
 const PAR_K = ['ser', 'msi', 'mst', 'mld', 'msl', 'dl', 'v'];
 function parList() { if (!Array.isArray(S.par)) S.par = PAR_SEED.map(a => { const o = { id: uid() }; PAR_K.forEach((k, i) => o[k] = String(a[i])); return o; }); return S.par; }
+function parInsert(s) { const r0 = s && s.rows[s.sel.r]; const L = parList(); const i = r0 && !r0._new && L.includes(r0) ? L.indexOf(r0) + 1 : L.length; parStruct('Parametry taboru: wstawienie wiersza', () => { const r = { id: uid() }; PAR_K.forEach(k => r[k] = ''); parList().splice(i, 0, r); }); const sh = SimpleSheet.active; if (sh && sh.setSel) try { sh.setSel(i, 0); } catch (e) { } } // jak w Oznaczeniach: nowy wiersz POD zaznaczonym
 function parStruct(label, fn) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return 0; }
   const before = JSON.stringify(parList()); fn(); const after = JSON.stringify(S.par); if (before === after) return;
@@ -2718,7 +2782,8 @@ function renderParSheet(m) {
     dropRow: r => { S.par = parList().filter(x => x !== r && x.id !== r.id); },
     reAddRow: r => { if (!parList().some(x => x === r || x.id === r.id)) S.par.push(r); },
     delRow: async r => { if (!r || r._new) return; if (!(await uiConfirm(`Usunąć wiersz ${r.ser || ''}? Ctrl+Z cofa.`))) return; const id = r.id; parStruct('Parametry taboru: usunięcie wiersza', () => { S.par = parList().filter(x => x.id !== id); }); },
-    ctxExtra: s => [{ sep: 1 }, { t: 'Wstaw wiersz (seria)', k: 'Ctrl+Insert', f: () => host.querySelector('[data-act="par-add"]')?.click() }, { t: 'Usuń wiersz', k: 'Ctrl+Del', f: () => s.cfg.delRow(s.rows[s.sel.r]) }],
+    addRow: () => parInsert(SimpleSheet.active),
+    ctxExtra: s => [{ sep: 1 }, { t: 'Wstaw wiersz pod zaznaczonym (seria)', k: 'Ctrl+Shift++', f: () => parInsert(s) }, { t: 'Usuń wiersz', k: 'Ctrl+Del', f: () => s.cfg.delRow(s.rows[s.sel.r]) }],
   });
   host.querySelector('[data-act="par-add"]')?.addEventListener('click', () => { const t = host.querySelector('tr.newrow td'); if (t) t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); else parStruct('Parametry taboru: nowy wiersz', () => { parList().push({ id: uid(), ser: '', msi: '', mst: '', mld: '', msl: '', dl: '', v: '' }); }); });
   return sheet;
@@ -3062,7 +3127,7 @@ function pkColor(v, av) {
    Oznaczone _sample – nie są źródłem kopii nowego dnia ani podpowiedzi; usuwa się je przyciskiem „Usuń zakładkę”. */
 function syMakeSample() {
   try {
-    S.settings = S.settings || {}; if (S.settings.sySample4) return; sytuInit(); S.fmt = S.fmt || {};
+    S.settings = S.settings || {}; if (S.settings.sySample4) return; if (todayIso() > '2026-12-31') { S.settings.sySample4 = 1; return; } /* nowa instalacja po grudniu 2026 – bez zmyślonych dni */ sytuInit(); S.fmt = S.fmt || {};
     if (sytuDays().some(d => S.sytu[d] && S.sytu[d]._sample)) { S.settings.sySample4 = 1; save(); return; } /* przykłady już są */
     const old = S.settings.sySampleDay; if (old && S.sytu[old]) { delete S.sytu[old]; for (const k of Object.keys(S.fmt)) if (k.startsWith(`s|SYTU ${old}|`)) delete S.fmt[k]; }
     delete S.settings.sySampleDay;

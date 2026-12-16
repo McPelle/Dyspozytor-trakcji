@@ -364,7 +364,7 @@ VR.ust = function () {
       h('button', { class: 'btn', onclick: () => showLive() }, '● Praca na żywo'), ' ',
       h('label', { class: 'btn', title: 'Wczytaj kopię zapasową (JSON) z pliku' }, '📂 Wczytaj kopię z pliku', h('input', { type: 'file', accept: '.json', style: 'display:none', onchange: e => { const r = new FileReader(); r.onload = async () => { let x; try { x = JSON.parse(r.result); } catch (er) { } if (!okBackup(x)) { toast('To nie jest kopia Pracy EZT + SA', 'err'); return; } if (!(await liveReplaceOk())) return; try { await snapPut('r', 'stan sprzed wczytania kopii z pliku'); } catch (e) { } try { applyLoadedState(x); save(true); toast('Wczytano kopię zapasową', 'ok'); } catch (er) { toast('Nie udało się wczytać kopii: ' + (er && er.message || er), 'err'); } }; const fl = e.target.files[0]; e.target.value = ''; if (fl) r.readAsText(fl); } })), ' ',
       h('button', { class: 'btn adv', onclick: async () => { if (await uiConfirm('Przywrócić stan początkowy? Wszystkie wpisy zostaną usunięte.\n(Obecny stan trafi do Kopii zapasowych.)') && await liveReplaceOk()) { try { await snapPut('r', 'stan sprzed resetu danych'); } catch (e) { } applyLoadedState(bootstrapState()); save(true); toast('Przywrócono stan początkowy', 'ok'); } } }, 'Reset danych')),
-    h('div', { class: 'dcard' }, h('h3', {}, 'Cykle przeglądowe'), h('div', { html: `<table class="tbl"><tr><th>cykl</th><th>P1</th><th>P2</th><th>PH</th></tr>${Object.entries(CYKLE).map(([k, c]) => `<tr><td><b>${esc(k)}</b></td>${['P1', 'P2', 'PH'].map(t => `<td>${c[t] ? [c[t].km ? kmI0(c[t].km) + ' km' + (c[t].kmTol ? ' +' + c[t].kmTol + '%' : '') + (c[t].twardy ? ' twardo' : '') : '', c[t].dni ? c[t].dni + ' dni' + (c[t].tolH ? ' ±' + c[t].tolH + 'h' : '') : ''].filter(Boolean).join(' / ') : '—'}</td>`).join('')}</tr>`).join('')}</table>` })));
+    h('div', { class: 'dcard' }, h('h3', {}, 'Cykle przeglądowe'), h('div', { html: `<table class="tbl"><tr><th>cykl</th><th>P1</th><th>P2</th><th>PH</th></tr>${Object.entries(CYKLE).map(([k, c]) => `<tr><td><b>${esc(k)}</b></td>${['P1', 'P2', 'PH'].map(t => `<td>${c[t] ? [c[t].km ? kmI0(c[t].km) + ' km' + (c[t].kmTol ? ' +' + c[t].kmTol + '%' : '') + (c[t].twardy ? ' twardo' : '') : '', c[t].dni ? (c[t].dniTxt || c[t].dni + ' dni') + (c[t].tolH ? ' ±' + c[t].tolH + 'h' : '') : ''].filter(Boolean).join(' / ') : '—'}</td>`).join('')}</tr>`).join('')}</table>` })));
   el.append(box);
 };
 
@@ -450,27 +450,39 @@ function readyPrint(d, box) {
 }
 
 /* ---------- WYDRUK (Ctrl+P): arkusz Pracy / PALIWO / PK+PH jako tabela, inne widoki – kopia widoku ---------- */
+/* tekst komórki do wydruku: bez znaczków ▾, podpowiedzi i przycisków; <br> w nagłówkach = nowa linia (nie „DZIEŃMIESIĄCA”) */
+function prnCellText(c) {
+  const k = c.cloneNode(true); k.querySelectorAll('.ddb,button,select,input,.fuhint,.fuhint2,.sshint,.xlfh,.fillh').forEach(e => e.remove());
+  k.querySelectorAll('br').forEach(b => b.replaceWith('\n'));
+  return (k.textContent || '').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
+}
 function prnTable(t) {
-  const out = document.createElement('table');
+  const out = document.createElement('table'); const sheet = !t.closest('#gridwrap');
+  const HL = ['insel', 'cur', 'colhl', 'rowhl', 'colhov', 'rowhov', 'xlfp', 'srch', 'hit']; const saved = [];
+  if (sheet) for (const el of t.querySelectorAll('td,th,tr')) { const cl = HL.filter(x => el.classList.contains(x)); if (cl.length) { saved.push([el, cl]); el.classList.remove(...cl); } }
+  try {
   for (const tr of t.querySelectorAll('tr')) {
     if (tr.style.display === 'none' || tr.classList.contains('newrow')) continue;
     const o = document.createElement('tr'); if (tr.classList.contains('xpgbr') && out.rows.length > 1) o.style.breakBefore = 'page';
+    for (const cl of ['dyspchg', 'first']) if (tr.classList.contains(cl)) o.classList.add(cl); // kreska zmiany dyspozytora / nowego dnia (PALIWO) – także na kartce
     for (const c of tr.children) {
       if (c.classList.contains('fmtmgc')) continue;
       const n = document.createElement(c.tagName === 'TH' ? 'th' : 'td');
       if (c.colSpan > 1) n.colSpan = c.colSpan; if (c.rowSpan > 1) n.rowSpan = c.rowSpan;
-      { const tx = (c.innerText || c.textContent || '').trim(); if (c._agm && typeof agmRtHtml === 'function' && c._agm.T === tx) n.innerHTML = agmRtHtml(c, tx); else n.textContent = tx; }
+      { const tx = (c.innerText || c.textContent || '').trim(); if (c._agm && typeof agmRtHtml === 'function' && c._agm.T === tx) n.innerHTML = agmRtHtml(c, tx); else { n.textContent = sheet ? prnCellText(c) : tx; if (sheet && /\n/.test(n.textContent)) n.style.whiteSpace = 'pre-line'; } }
+      if (sheet && c.tagName === 'TD') { const cs = getComputedStyle(c); let st = ''; const bg = cs.backgroundColor; if (bg && bg !== 'rgba(0, 0, 0, 0)' && !/^rgb\(255, 255, 255\)$/.test(bg)) st += `background:${bg};`; if (cs.color && cs.color !== 'rgb(0, 0, 0)') st += `color:${cs.color};`; if (+cs.fontWeight >= 600) st += 'font-weight:700;'; if (cs.fontStyle === 'italic') st += 'font-style:italic;'; if (/underline/.test(cs.textDecorationLine)) st += 'text-decoration:underline;'; if (st) n.style.cssText += st + '-webkit-print-color-adjust:exact;print-color-adjust:exact;'; } // ręczne formatowanie (kolory, pogrubienia) – jak na ekranie
       if (/\boz-/.test(tr.className)) { const bg = getComputedStyle(c).backgroundColor; if (bg && bg !== 'rgba(0, 0, 0, 0)') n.style.cssText = `background:${bg};-webkit-print-color-adjust:exact;print-color-adjust:exact;font-weight:700`; } // kolory grup w Oznaczeniach
       o.append(n);
     }
     out.append(o);
   }
+  } finally { for (const [el, cl] of saved) el.classList.add(...cl); }
   return out;
 }
 VIEW_PRINT.grid = pr => {
   const k = curTabKey(), isP = k.startsWith('p:');
   const t = isP ? $('#gridwrap table.gmain') : (SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.querySelector('table.ss'));
-  const title = isP ? (curPraca() || {}).name : (SimpleSheet.active ? SimpleSheet.active.cfg.name : '');
+  const title = isP ? (curPraca() || {}).name : (SimpleSheet.active ? ((typeof xlTitleOf === 'function' && xlTitleOf(SimpleSheet.active)) || SimpleSheet.active.cfg.name) : '');
   const hd = document.createElement('h1'); hd.textContent = (title || '') + ' · wydruk ' + plDate(todayIso());
   pr.append(hd); if (t) pr.append(prnTable(t)); else pr.append(document.createTextNode('Brak danych do wydruku'));
 };

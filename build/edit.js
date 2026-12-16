@@ -39,7 +39,8 @@ function edReSel(sel, pid) { const p = curPraca(); if (!p || p.id !== pid) retur
 function edReOb(pid, obId) { const p = curPraca(); if (!p || p.id !== pid) return edChanged(); const ob = p.obiegi.find(o => o.id === obId); return ob ? { p, ob } : edChanged(); }
 async function deleteRows() {
   let sel = edSelRows(); if (!sel.length) { toast('Zaznacz wiersz (kurs) do usunięcia', 'warn'); return; }
-  if (sel.length > 3) { const pid = curPraca().id; if (!(await uiConfirm(`Usunąć ${sel.length} wierszy (kursów) z obiegów? Ctrl+Z przywraca.`))) return; sel = edReSel(sel, pid); if (!sel) return; }
+  { const pid = curPraca().id; const r0 = sel[0].r; /* zawsze pytamy (jak okno „Usuń” w Excelu) – Ctrl+„-” łatwo pomylić z pomniejszaniem strony */
+    if (!(await uiConfirmDel(sel.length > 1 ? `Usunąć ${sel.length} wierszy (kursów) z obiegów? Ctrl+Z przywraca.` : `Usunąć kurs ${r0.nr || ''} ${r0.od || ''}${r0.do ? ' → ' + r0.do : ''} z obiegu? Ctrl+Z przywraca.`))) return; sel = edReSel(sel, pid); if (!sel) return; }
   structEdit(`Usunięcie ${sel.length} kursów`, p => {
     for (const row of sel) { const L = row.ob.rows; const i = L.indexOf(row.r); if (i >= 0) L.splice(i, 1); delete p.cells[row.r.uid]; }
     p.obiegi = p.obiegi.filter(o => o.rows.length);
@@ -77,7 +78,7 @@ async function newObieg() {
 }
 async function deleteObieg() {
   let row = G.rows[G.sel.r]; if (!row) return; let p = curPraca();
-  if (!(await uiConfirm(`Usunąć cały obieg „${row.ob.id}” (${row.ob.rows.length} kursów)? Ctrl+Z przywraca.`))) return;
+  if (!(await uiConfirmDel(`Usunąć cały obieg „${row.ob.id}” (${row.ob.rows.length} kursów)? Ctrl+Z przywraca.`))) return;
   { const x = edReOb(p.id, row.ob.id); if (!x) return; p = x.p; row = { ...row, ob: x.ob }; }
   structEdit(`Usunięcie obiegu ${row.ob.id}`, () => { for (const r of row.ob.rows) delete p.cells[r.uid]; p.obiegi = p.obiegi.filter(o => o !== row.ob); });
 }
@@ -98,8 +99,8 @@ function editMenuItems(row) {
     { t: 'Wstaw kurs powyżej', k: 'Ctrl+Alt++', f: () => insertRow(false), dis: !row || row.sum },
     { t: 'Powiel zaznaczone kursy', k: '', f: duplicateRows, dis: !row || row.sum },
     { t: 'Wykreśl / przywróć kurs', k: 'Ctrl+Shift+X', f: strikeRows, dis: !row || row.sum },
-    { t: 'Przesuń w górę', k: 'Alt+↑', f: () => moveRows(-1), dis: !row || row.sum },
-    { t: 'Przesuń w dół', k: 'Alt+↓', f: () => moveRows(1), dis: !row || row.sum },
+    { t: 'Przesuń kurs w górę', k: '', f: () => moveRows(-1), dis: !row || row.sum },
+    { t: 'Przesuń kurs w dół', k: '', f: () => moveRows(1), dis: !row || row.sum },
     { t: 'Przenieś do innego obiegu…', k: '', f: moveRowsToObieg, dis: !row || row.sum },
     { t: 'Usuń zaznaczone kursy', k: 'Ctrl+-', f: deleteRows, dis: !row || row.sum },
     { hd: 'Obiegi' },
@@ -121,7 +122,7 @@ document.addEventListener('keydown', ev => {
   else if (C && ev.altKey && (k === '+' || k === '=')) { ev.preventDefault(); ev.stopImmediatePropagation(); insertRow(false); }
   else if (C && !ev.shiftKey && (k === '-' || k === '_') && ev.code !== 'NumpadSubtract') { ev.preventDefault(); ev.stopImmediatePropagation(); deleteRows(); }
   else if (C && ev.shiftKey && (k === 'X' || k === 'x')) { ev.preventDefault(); ev.stopImmediatePropagation(); strikeRows(); }
-  else if (ev.altKey && !C && (k === 'ArrowUp' || k === 'ArrowDown')) { ev.preventDefault(); ev.stopImmediatePropagation(); moveRows(k === 'ArrowUp' ? -1 : 1); }
+  /* Alt+↓ = lista rozwijana (jak w Excelu); przesuwanie kursu tylko z menu – żeby skrót nie zmieniał rozkładu przez pomyłkę */
   else if (k === 'F2' && G.cols[G.sel.c] && G.cols[G.sel.c].k === 'ob') { ev.preventDefault(); ev.stopImmediatePropagation(); renameObieg(); }
 }, true);
 
@@ -182,9 +183,11 @@ function addDayCol(p, d) {
   return true;
 }
 function selDayCols() { const { c0, c1 } = selRect(); const out = []; for (let c = c0; c <= c1; c++) if (G.cols[c] && G.cols[c].date) out.push(G.cols[c].date); return out; }
-function deleteDayCols(dates) {
+async function deleteDayCols(dates) {
   const p = curPraca(); if (!p) return; dates = [...new Set(dates || selDayCols())];
   if (!dates.length) { toast('Zaznacz kolumnę z dniem (kliknij nagłówek dnia), żeby ją usunąć', 'warn'); return; }
+  if (!(await uiConfirmDel(dates.length === 1 ? `Usunąć kolumnę z dniem ${plDate(dates[0])}? Ctrl+Z przywraca.` : `Usunąć ${dates.length} kolumn z dniami? Ctrl+Z przywraca.`))) return;
+  if (curPraca() !== p) return;
   const left = pracaDates(p).filter(d => !dates.includes(d));
   if (!left.length) { toast('To ostatni dzień tego arkusza – żeby usunąć cały arkusz, użyj 🗑 Usuń zakładkę', 'warn'); return; }
   const back = [];

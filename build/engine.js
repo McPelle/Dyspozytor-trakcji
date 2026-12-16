@@ -106,7 +106,7 @@ const MECH = {
   cycle(f) {
     const ck = /^SA133-0*(29|30|31)$/i.test(f.id || '') && (f.cyk || f.ser) === 'SA133' ? 'SA133-PKM' : f.cyk; /* SA133-029…031 (PKM) – przeglądy tylko wg km */ const base = CYKLE[ck] || CYKLE[f.ser] || {}; const ov = S.settings && S.settings.cykle && S.settings.cykle[ck]; if (!ov) return base;
     const o = {}; for (const t of new Set([...Object.keys(base), ...Object.keys(ov)])) { const m = { ...(base[t] || {}), ...(ov[t] || {}) }; for (const k in m) { if (['km', 'dni', 'kmTol', 'tolDni', 'tolH'].includes(k) && m[k] != null && m[k] !== '') m[k] = isFinite(+m[k]) ? +m[k] : null; if (m[k] == null || m[k] === '' || m[k] === false) delete m[k]; }
-      if (m.km || m.dni) { m.opis = [m.km ? NF0.format(m.km) + ' km' + (m.kmTol ? ' ±' + m.kmTol + '%' : '') : '', m.dni ? m.dni + ' dni' + (m.tolH ? ' ±' + m.tolH + ' h' : '') + (m.tolDni ? ' ±' + m.tolDni + ' dni' : '') : ''].filter(Boolean).join(' / ') + (m.twardy ? ' – ani km więcej' : '') + ' (ustawione ręcznie)'; o[t] = m; } }
+      if (m.km || m.dni) { m.opis = [m.km ? NF0.format(m.km) + ' km' + (m.kmTol ? ' ±' + m.kmTol + '%' : '') : '', m.dni ? (m.dniTxt && +m.dni === 7 ? m.dniTxt : m.dni + ' dni') + (m.tolH ? ' ±' + m.tolH + ' h' : '') + (m.tolDni ? ' ±' + m.tolDni + ' dni' : '') : ''].filter(Boolean).join(' / ') + (m.twardy ? ' – ani km więcej' : '') + ' (ustawione ręcznie)'; o[t] = m; } }
     return o;
   },
   /* dostępność: GD (Gdynia), CH (Chojnice), X (wyłączony), UTK; nadpisania dzienne w S.avail */
@@ -117,6 +117,7 @@ const MECH = {
     // baza od daty (zmiana bazy z historią)
     let b = f.baza || 'GD';
     for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza;
+    if (f.stan !== 'UTK' && b === 'GD') { const sl = MECH.sytuLoc(id, date); if (sl) return ok(sl); } // każdy pojazd (EZT, hybryda, autobus): położenie „Bydgoszcz – naprawa” wpisane w Sytuacji przechodzi do PK+PH od następnego dnia
     if (f.stan === 'UTK' && b === 'GD') { const sp = MECH.sytuPol(id, date); return sp ? ok(sp) : 'UTK'; } // wyłączony decyzją UTK – ale stojący w Chojnicach / innej lokalizacji pokazuje tę lokalizację (bez przeglądów)
     return ok(b);
   },
@@ -126,6 +127,29 @@ const MECH = {
     const ck = '_syp' + id; let L = MECH._st && MECH._st[ck];
     if (!L) { L = []; for (const [d, o] of Object.entries(S.sytu || {})) { if (o && o._sample) continue; const p = o && o[id] && o[id].pol; if (!p) continue; const u = String(p).toUpperCase(); const c = /CHOJNIC/.test(u) ? 'CH' : /GDYNIA|GDY\b/.test(u) ? 'GD' : (typeof locFind === 'function' && locFind(p)) || null; if (c) L.push([d, c]); } L.sort((a, b) => a[0].localeCompare(b[0])); if (MECH._st) MECH._st[ck] = L; }
     if (!L.length) return null; let r = L[0][1]; for (const [d, c] of L) if (d <= date) r = c; return r === 'GD' ? null : r;
+  },
+  ezHyb(f) { return !!f && ((typeof isElecVeh === 'function' && isElecVeh(f.id)) || /^36WE/i.test(f.id) || (typeof vehTypX === 'function' && /^(EZT|HYB)$/.test(vehTypX(f.id) || ''))); },
+  /* EZT / hybryda: miejscowość z Sytuacji (dzień D, noc D→D+1) obowiązuje od D+1, aż do innego położenia w Sytuacji; jazda w Pracy = Gdynia */
+  polLoc(p, hyb) {
+    const u = String(p || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!u) return null;
+    if (/CHOJNIC/.test(u)) return /NAPRAW|PRZEK[ŁL]ADNI|SILNIK|AWARI|USTERK|ZESTAW|TOCZ/.test(u) && typeof locCode === 'function' ? locCode('Naprawa w PRS Chojnice') : 'GD'; /* samo „Chojnice” (oddanie) ustawia się tylko w PK+PH; „Chojnice – naprawa” = zostaje w Sytuacji */ if (/^GDYNIA|^GDY\b/.test(u)) return 'GD';
+    const KW = /NAPRAW|TOCZ|ZESTAW|ZNTK|NEWAG|PESA|SERWIS|ZAK[ŁL]AD|PRZEGL[ĄA]D|\bP[345]\b|REWIZJ|EMILIAN|MODERNIZ|LAKIER|MALOWAN|SPAW|SILNIK|AWARI|USTERK|WYPO[ŻZ]YCZ|DELEGAC/;
+    const seg = u.split(/\s+[–—-]\s+|[–—:,;(/]|\s-\s?/)[0].trim();
+    const known = typeof locFind === 'function' ? locFind(seg) || locFind(u) : null;
+    if (KW.test(u)) { if (known) return known; let t = seg.split(' ').filter(w => w && !KW.test(w) && !/^(W|NA|DO|ZE|Z|PO|ODE?|DLA)$/.test(w)).join(' ');
+      if (!t) { const rest = u.split(' ').filter(w => !KW.test(w) && !/^(W|NA|DO|ZE|Z|PO|ODE?|DLA|[–—-])$/.test(w)).join(' ').trim(); t = rest; }
+      if (!t || t.length < 3 || MECH.isStation(t)) return t && MECH.isStation(t) ? 'GD' : 'NAPR'; return typeof locCode === 'function' ? locCode(locNice(t)) : 'NAPR'; }
+    if (MECH.isStation(seg)) return 'GD'; if (known) return known; /* nieznana miejscowość spoza naszych stacji (np. TORUŃ, NOWY SĄCZ) – też lokalizacja */ if (/^[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ .-]{2,30}$/.test(seg) && seg.split(' ').length <= 3 && typeof locCode === 'function') return locCode(locNice(seg)); return 'GD';
+  },
+  isStation(t) { const ck = '_stns'; let S0 = MECH._st && MECH._st[ck]; if (!S0) { S0 = new Set(); for (const p of S.prace || []) for (const o of p.obiegi || []) for (const r of o.rows || o.kursy || []) for (const x of [r.od, r.do]) if (x) S0.add(String(x).toUpperCase().split(/[\s.]/)[0]); for (const n of ['GDYNIA', 'GDAŃSK', 'SOPOT', 'SMĘTOWO', 'MALBORK', 'TCZEW', 'SŁUPSK', 'LĘBORK', 'KOŚCIERZYNA', 'KARTUZY', 'HEL', 'WEJHEROWO', 'CHOJNICE', 'CZERSK', 'ŁEBA', 'BYTÓW', 'REDA', 'RUMIA', 'PRUSZCZ', 'KWIDZYN', 'LASKOWICE', 'WŁADYSŁAWOWO', 'PUCK', 'STARGARD', 'BERENT', 'GRABÓWEK', 'CISOWA', 'POST.', 'CIS.', 'GP', 'CIS', 'ELBLĄG', 'GRUDZIĄDZ', 'IŁAWA', 'SOMONINO', 'ŻUKOWO', 'KOSAKOWO', 'LIPUSZ', 'BRUSY', 'SZYMANKOWO', 'PRABUTY', 'SZTUM']) S0.add(n); try { for (const w of (typeof WX !== 'undefined' && WX.pts) || []) S0.add(String(w.n).toUpperCase().split(/[\s.]/)[0]); } catch (e) { } if (MECH._st) MECH._st[ck] = S0; } return S0.has(String(t).toUpperCase().split(/[\s.]/)[0]); },
+  sytuLoc(id, date) {
+    const ck = '_syl' + id; let L = MECH._st && MECH._st[ck]; const f = MECH.veh(id); const hyb = !(typeof isElecVeh === 'function' && isElecVeh(id));
+    if (!L) { L = []; for (const [d, o] of Object.entries(S.sytu || {})) { if (!/^\d{4}-\d\d-\d\d$/.test(d) || (o && o._sample)) continue; const p = o && o[id] && o[id].pol; if (!p) continue; L.push([addDays(d, 1), MECH.polLoc(p, hyb)]); } L.sort((a, b) => a[0].localeCompare(b[0])); if (MECH._st) MECH._st[ck] = L; }
+    const M = (S.locMan && S.locMan[id]) || []; for (const x of M) if (x.b && x.a <= date && date <= x.b) return null; /* zakres ustawiony ręcznie w PK+PH – decyduje PK+PH */
+    let r = null, rd = ''; for (const [d, c] of L) if (d <= date) { r = c; rd = d; } if (!r || r === 'GD') return null;
+    for (const x of M) { const e = x.b ? addDays(x.b, 1) : x.a; if (e <= date && e >= rd) return null; } /* później zmienione ręcznie w PK+PH (na stałe albo po zakresie) */
+    try { const U = typeof fleetUsage === 'function' && fleetUsage().get(id); if (U) for (const [d, u] of Object.entries(U)) if (d >= rd && d <= date && u && (u.rows || []).some(x => x.r && !x.r.strike)) return null; } catch (e) { } /* po wpisie jeździ już w Pracy – wrócił, jest w Gdyni */
+    return r;
   },
   isCH(id, date) { const o = S.avail && S.avail[id] && S.avail[id][date]; if (o === 'CH') return true; if (o === 'GD') return false; const f = MECH.veh(id); if (!f) return false; let b = f.baza || 'GD'; for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza; return b === 'CH'; },
   availLabel: new Proxy({ GD: 'Gdynia', CH: 'Chojnice', X: 'wyłączony', UTK: 'wyłączony decyzją UTK', NAPR: 'naprawa' }, { get: (t, k) => k in t ? t[k] : (typeof k === 'string' && S.locNames && S.locNames[k]) || undefined }), // + lokalizacje wpisane ręcznie (np. BYD = Bydgoszcz)
@@ -187,7 +211,9 @@ const MECH = {
     const ev = MECH.events(id, typ).filter(e => e.d <= at); const last = ev[ev.length - 1] || null; if (cyc.mies && last) cyc = { ...cyc, dni: MECH.dniFor(cyc, last.d) };
     const res = { typ, cyc, last: last && last.d, lv: 'ok', parts: [], pct: 0, due: null, kmLeft: null, dniLeft: null };
     // kilometry
-    if (cyc.km) {
+    let kmOff = false; try { kmOff = typeof pkAuto === 'function' && !pkAuto(id); } catch (x) { }
+    if (cyc.km && kmOff) res.parts.push('km: nie liczone (włącz „Wyliczanie km” w PK+PH)');
+    else if (cyc.km) {
       let used;
       if (typ === 'P2' && f.p2Nast != null && f.lic != null && !(last && last.d > (f.p2Data || ''))) { const cnow = MECH.counter(id, at); used = cyc.km - (f.p2Nast - cnow); }
       else if (last) { used = (last.km != null && f.lic != null ? (MECH.counter(id, at) - last.km) : MECH.kmBetween(id, last.d, at));
@@ -243,12 +269,12 @@ const MECH = {
         const byDni = cyc.dni && last && daysBetween(last, d) > cyc.dni && !/^(X|UTK)$/.test(MECH.avail(id, d)); // termin wg dni wypada zawsze (także gdy pojazd nie jeździ), ale nie dla pojazdu wyłączonego (X / decyzja UTK)
         if (byKm || byDni) {
           const pd = addDays(d, -1);
-          const why = byKm ? `${NF0.format(Math.round(used))} km od ${typ} + ${NF0.format(Math.round(kmD))} km w dniu ${plDate(d)} > ${NF0.format(cyc.km)} km` : `${daysBetween(last, d)} dni od ${typ} (cykl ${cyc.dni} dni)`;
+          const why = byKm ? `${NF0.format(Math.round(used))} km od ${typ} + ${NF0.format(Math.round(kmD))} km w dniu ${plDate(d)} > ${NF0.format(cyc.km)} km` : `termin ${typ}: ${typ} ${plDate(last)} → najpóźniej ${plDate(addDays(last, cyc.dni))}`;
           if (pd >= t0) add(pd, { k: 'due', run: d, txt: `${typ} najpóźniej po zjeździe ${plDate(pd)} (przed wyjazdem ${plDate(d)}) – ${why}` });
           else { /* termin już minął: zaznacz go w DNIU TERMINU – wcześniejszy z: ostatni przegląd + cykl dni, albo dzień, po którym km z Pracy przekroczyły limit; dalej co cykl od tego dnia */
             let dd = null; if (last) { const c1 = cyc.dni ? addDays(last, cyc.dni) : null; let c2 = null; if (cyc.km) { let sum = 0; for (let x = addDays(last, 1); x <= d; x = addDays(x, 1)) { sum += (U[x] && U[x].km) || 0; if (sum > cyc.km) { c2 = addDays(x, -1); break; } } } dd = [c1, c2].filter(Boolean).sort()[0] || null; if (dd && dd >= t0) dd = null; }
             const isLate = (cyc.km && used != null && used + kmD > limKm) || (cyc.dni && last && daysBetween(last, d) > LD());
-            if (dd) { add(dd, { k: 'late', txt: `${typ} – termin minął ${plDate(dd)} (${typ} ${plDate(last)}${cyc.dni ? ' + ' + cyc.dni + ' dni' : ''}${cyc.km ? ' / ' + NF0.format(cyc.km) + ' km' : ''})${isLate ? '' : ' – jeszcze w tolerancji'}: zrób przegląd jak najszybciej` }); used = cyc.km ? 0 : null; last = dd; if (used != null) for (let x = addDays(dd, 1); x < d; x = addDays(x, 1)) used += (U[x] && U[x].km) || 0; while (cyc.dni && addDays(last, cyc.dni) < t0) { last = addDays(last, cyc.dni); used = cyc.km ? 0 : null; add(last, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(last)} (cykl ${cyc.dni} dni)` }); } if (used != null) used += kmD; if (R.has(d)) { used = cyc.km ? 0 : null; last = d; } /* przegląd wpisany dziś – nowy cykl od dziś */ continue; }
+            if (dd) { add(dd, { k: 'late', txt: `${typ} – termin minął ${plDate(dd)} (${typ} ${plDate(last)}${cyc.dni ? ' → najpóźniej ' + plDate(addDays(last, cyc.dni)) : ''}${cyc.km ? ' / ' + NF0.format(cyc.km) + ' km' : ''})${isLate ? '' : ' – jeszcze w tolerancji'}: zrób przegląd jak najszybciej` }); used = cyc.km ? 0 : null; last = dd; if (used != null) for (let x = addDays(dd, 1); x < d; x = addDays(x, 1)) used += (U[x] && U[x].km) || 0; while (cyc.dni && addDays(last, cyc.dni) < t0) { last = addDays(last, cyc.dni); used = cyc.km ? 0 : null; add(last, { k: 'late', txt: `${typ} PO TERMINIE – termin minął ${plDate(last)} (cykl ${cyc.dni} dni)` }); } if (used != null) used += kmD; if (R.has(d)) { used = cyc.km ? 0 : null; last = d; } /* przegląd wpisany dziś – nowy cykl od dziś */ continue; }
             if (isLate) add(d, { k: 'late', txt: `${typ} PO TERMINIE – pojazd jedzie ${plDate(d)} bez ${typ}: ${why}` });
             else add(d, { k: 'due', run: d, txt: `${typ} w tolerancji – pojazd jedzie ${plDate(d)} bez ${typ}, zrób przegląd jak najszybciej: ${why}` });
           }

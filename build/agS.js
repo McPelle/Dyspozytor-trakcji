@@ -60,7 +60,7 @@ async function agsRun() {
   try {
     while (AGS.pend.length) {
       while (typeof AGE_N !== 'undefined' && AGE_N.running) await new Promise(r => setTimeout(r, 200)); // najpierw pytanie o trzecią nockę / start wcześniej
-      const it = AGS.pend.shift(); if (Date.now() - it.t > 30000) continue;
+      const it = AGS.pend.shift(); if (Date.now() - it.t > 30 * 60000) continue; // czekanie na odpowiedź w poprzednim oknie nie gubi pytania (stan i tak jest sprawdzany niżej)
       const p = S.prace.find(x => x.id === it.pid); if (!p) continue;
       // wpis musiał się naprawdę zapisać w części, w którą wpisano
       const mineU = [...(it.side === 'top' ? it.sp.top : it.sp.bot)];

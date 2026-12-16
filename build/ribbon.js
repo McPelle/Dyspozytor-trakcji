@@ -286,7 +286,7 @@ function xaCellItems(x, y) {
     { t: 'Formatuj komórki…', k: 'Ctrl+1', f: () => fmtDialog() },
     { t: 'Wybierz z listy rozwijanej…', k: 'Alt+↓', f: sub(xaPickList) },
     { t: 'Definiuj nazwę…', k: '', f: xaDefineName },
-    { t: '🔗 Hiperłącze…', k: 'Ctrl+K', f: () => xaLink() },
+    { t: '🔗 Hiperłącze…', k: '', f: () => xaLink() },
     ...(XA.fmt(XA.cur().r, XA.cur().c).ln ? [{ t: 'Usuń hiperłącze', k: '', f: () => xaLink(true) }] : []),
   ];
 }
@@ -306,12 +306,12 @@ function xaCellItems(x, y) {
   const og = gridContextMenu; gridContextMenu = function (x, y) { XA._cell = true; try { return og.apply(this, arguments); } finally { XA._cell = false; } };
   const P = SimpleSheet.prototype, oc = P.ctx; P.ctx = function (x, y) { XA._cell = true; try { return oc.apply(this, arguments); } finally { XA._cell = false; } };
 })();
-// skróty: Ctrl+K hiperłącze (w arkuszu), Alt+↓ lista w Pracy, Ctrl+- / Ctrl+Shift++ w arkuszach z oknem Wstaw/Usuń
+// skróty: Alt+↓ lista w Pracy, Ctrl+- / Ctrl+Shift++ w arkuszach z oknem Wstaw/Usuń
 document.addEventListener('keydown', e => {
   if (S.view !== 'grid' || uiModalOpen() || !XA.ok()) return; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
   if (!(a && a.closest && a.closest('#gridwrap, .gridwrap.ss')) && a !== document.body) return;
   const ctrl = e.ctrlKey || e.metaKey;
-  if (ctrl && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && a && a.closest && a.closest('#gridwrap, .gridwrap.ss')) { e.preventDefault(); e.stopImmediatePropagation(); xaLink(); return; }
+  /* Ctrl+K = zawsze „Szukaj poleceń” (jeden skrót – jedna funkcja); hiperłącze z menu prawego przycisku */
   if (e.altKey && !ctrl && e.key === 'ArrowDown' && XA.grid()) { e.preventDefault(); e.stopImmediatePropagation(); const td = document.querySelector('#gridwrap td.cur'); const b = td ? td.getBoundingClientRect() : { left: 300, bottom: 300 }; xaPickList(b.left, b.bottom); }
 }, true);
 
@@ -435,7 +435,7 @@ document.addEventListener('click', e => { if (XA.allTabs && e.target.closest && 
       { t: '🗑 Usuń', f: () => tabDelete(key) },
       { t: 'Zmień nazwę', f: () => tabRename(key) },
       { t: 'Przenieś lub kopiuj…', f: () => tabMoveCopyDlg(key) },
-      { t: 'Wyświetl kod', f: () => tabCode(key) },
+      ...(simpleOn() ? [] : [{ t: 'Wyświetl kod', f: () => tabCode(key) }]), // tryb prosty – bez surowego kodu zakładki
       { t: prot ? '🔓 Nie chroń arkusza…' : '🔒 Chroń arkusz…', f: () => protDlg(key) },
       { t: 'Kolor karty  ▸', f: () => setTimeout(() => tabColorMenu(key, x, y), 0) },
       { sep: 1 },
@@ -671,7 +671,7 @@ function xrBuild(bar, B) {
   const pane = (p, ...kids) => h('div', { class: 'xrpane', 'data-p': p }, ...kids);
   const ins = pane('ins', grp('Tabele', B('⊞ Tabela przestawna', 'Zaznacz kolumny: wybierz Wiersze, Wartości i funkcję (SUMA, ILE, ŚREDNIA, MIN, MAX); jedna kolumna – ile razy każda wartość', xrPivotFull), B('▦ Tabela', 'Autofiltr + obramowanie zaznaczenia', () => { fmtBorder('all'); if (XA.grid() && !XF.on) xfToggle(true); })), sep(),
     grp('Wykresy', B('📊 Kolumnowy', 'Wykres kolumnowy z zaznaczenia', () => xrChart('col')), B('📈 Liniowy', 'Wykres liniowy', () => xrChart('line')), B('◔ Kołowy', 'Wykres kołowy', () => xrChart('pie')), B('▤ Słupkowy', 'Wykres słupkowy', () => xrChart('bar'))), sep(),
-    grp('Łącza', B('🔗 Hiperłącze', 'Hiperłącze w komórce (Ctrl+K), otwieranie: Ctrl+klik', () => xaLink())), sep(),
+    grp('Łącza', B('🔗 Hiperłącze', 'Hiperłącze w komórce, otwieranie: Ctrl+klik', () => xaLink())), sep(),
     grp('Tekst', B('📝 Pole tekstowe / komentarz', 'Notatka w komórce (Shift+F2)', () => fmtNote()), B('Nagłówek i stopka', 'Tekst na górze i dole wydruku', xrHeadFoot), B('Ω Symbol', 'Wstaw symbol do komórki', xrSymbol), B('π Równanie', 'Wstaw funkcję (suma, średnia…)', xrFxDialog)));
   const lay = pane('lay', grp('Ustawienia strony', dd('Marginesy', 'Marginesy wydruku', () => [['n', 'Normalne (10 mm)'], ['w', 'Szerokie (20 mm)'], ['s', 'Wąskie (5 mm)']].map(([k, t]) => ({ t: ((S.settings.prn || {}).mar || '') === k ? '✓ ' + t : t, f: () => xrPrnSet('mar', k, 'Marginesy: ' + t) }))),
     dd('Orientacja', 'Pionowa / pozioma', () => [{ t: 'Pionowa', f: () => xrPrnSet('or', 'p', 'Orientacja pionowa') }, { t: 'Pozioma', f: () => xrPrnSet('or', 'l', 'Orientacja pozioma') }, { t: 'Domyślna zakładki', f: () => xrPrnSet('or', '', 'Orientacja domyślna') }]),
@@ -686,7 +686,7 @@ function xrBuild(bar, B) {
     dd('Data i godzina', 'Wstaw datę / godzinę', () => [{ t: 'DZIŚ', k: 'Ctrl+;', f: () => xrFunc('DZIŚ') }, { t: 'TERAZ', f: () => xrFunc('TERAZ') }]), dd('Matem. i tryg.', 'Statystyka zaznaczenia', () => ['SUMA', 'ŚREDNIA', 'MIN', 'MAX', 'ILE.NIEPUSTYCH'].map(f => ({ t: f, f: () => xrFunc(f) })))), sep(),
     grp('Nazwy zdefiniowane', B('Menedżer nazw', 'Lista nazw – przejdź / usuń', xaNames), B('Definiuj nazwę', 'Nazwa dla zaznaczenia', xaDefineName)), sep(),
     grp('Inspekcja formuł', B('Śledź poprzedniki', 'Pokaż komórki, z których liczy formuła', () => xfTracePrec()), B('Śledź zależności', 'Pokaż formuły, które korzystają z tej komórki', () => xfTraceDep()), B('Usuń strzałki', 'Schowaj zaznaczenia śledzenia', () => xfClearHl()), B('Pokaż formuły', 'Formuły zamiast wyników w komórkach (Ctrl+`)', () => xfShowToggle()), B('Lista formuł', 'Wszystkie formuły tej zakładki', () => xfListAll()), B('⚠ Sprawdzanie błędów', 'Kontrola – konflikty, braki (F8)', () => toggleSide(true)), B('Pokaż wszystko', 'Statystyka zaznaczenia', xrAutoSum)), sep(),
-    grp('Obliczanie', dd('Opcje obliczania', 'Automatycznie albo ręcznie (F9)', () => [{ t: (S.settings.xfManual ? '' : '✓ ') + 'Automatyczne', f: () => xfManual(false) }, { t: (S.settings.xfManual ? '✓ ' : '') + 'Ręczne (przelicz F9)', f: () => xfManual(true) }]), B('Oblicz teraz', 'Przelicz formuły (F9)', () => xfRecalcForceIn())), sep(),
+    grp('Obliczanie', dd('Opcje obliczania', 'Automatycznie albo ręcznie (Shift+F9)', () => [{ t: (S.settings.xfManual ? '' : '✓ ') + 'Automatyczne', f: () => xfManual(false) }, { t: (S.settings.xfManual ? '✓ ' : '') + 'Ręczne (przelicz F9)', f: () => xfManual(true) }]), B('Oblicz teraz', 'Przelicz formuły (F9)', () => xfRecalcForceIn())), sep(),
     grp('Obliczanie', B('⟳ Oblicz teraz', 'Przelicz km, przeglądy, liczniki', xrRecalc)));
   const dat = pane('dat', grp('Dane zewnętrzne', B('📥 Z pliku (Excel / PDF / tekst)', 'Wczytaj rozkład / obiegi', () => showView('rozklad')), B('⟳ Odśwież wszystko', 'Przelicz i odśwież', xrRecalc)), sep(),
     grp('Sortowanie i filtrowanie', B('A→Z', 'Sortuj rosnąco', () => xaSort(1)), B('Z→A', 'Sortuj malejąco', () => xaSort(-1)), B('Sortuj…', 'Sortowanie niestandardowe', xaSortCustom), B('⏷ Filtruj', 'Autofiltr', () => xfToggle()), B('Wyczyść', 'Wyczyść filtry', () => xaFilterClear(true)), B('Zastosuj ponownie', 'Odśwież filtr', xaReapply), dd('Zaawansowane', 'Filtr wg wartości / koloru', () => [{ t: 'Wg wartości zaznaczonej komórki', f: () => xaFilterBy('val') }, { t: 'Wg koloru komórki', f: () => xaFilterBy('bg') }, { t: 'Wg koloru czcionki', f: () => xaFilterBy('fc') }])), sep(),

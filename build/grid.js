@@ -365,6 +365,9 @@ function syncFz() {
   const A = mainT.rows, B = fzT.rows; const hs = []; for (let i = 0; i < A.length; i++) hs.push(A[i].getBoundingClientRect().height);
   for (let i = 0; i < B.length && i < hs.length; i++) B[i].style.height = hs[i] + 'px';
 }
+/* po wpisie: podpisy obiegów układamy w następnej klatce (raz, nawet przy kilku wpisach) – wpis od razu widoczny, bez czekania */
+let _obLblT = 0;
+function obLabelsSoon() { if (_obLblT) return; const go = () => { _obLblT = 0; try { layoutObLabels(); if (wrapOverflow()) layoutObLabels(); } catch (e) { } }; _obLblT = (window.requestAnimationFrame || setTimeout)(go); }
 function layoutObLabels() {
   const wrap = $('#gridwrap'); if (!wrap) return;
   const tbl = wrap.querySelector('table.gmain'); if (tbl) tbl.style.width = G.cols.reduce((a, c) => a + c.w, 0) + 'px';
@@ -497,7 +500,7 @@ function refreshCells(batch) {
   });
   fitDayText(_fitL);
   for (const k in XH) if (XH[k]) XH[k].n = null;
-  layoutObLabels(); if (wrapOverflow()) layoutObLabels(); paintSel(); applyHits(); if ($('#side').classList.contains('on')) renderIssues();
+  obLabelsSoon(); paintSel(); applyHits(); if ($('#side').classList.contains('on')) renderIssues();
   updateStatus();
 }
 /* ---------- zaznaczenie ---------- */
@@ -564,7 +567,7 @@ function updateStatus() {
   // suma km w zaznaczeniu
   let km = 0, n = 0, filled = 0, kn = 0, ks = 0, kmin = Infinity, kmax = -Infinity, kurs = 0; const obs = new Set();
   for (let i = r0; i <= r1; i++) { const rw = G.rows[i]; if (!rw.sum) { kurs++; obs.add(rw.ob.id); } for (let j = c0; j <= c1; j++) { const c = G.cols[j]; n++;
-    if (c.date && !rw.sum && runsOn(rw.r, c.date) && vehTokens(getCell(p, rw.r.uid, c.date)).length) { filled++; km += (+rw.r.km || 0); }
+    if (c.date && !rw.sum && !rw.r.strike && runsOn(rw.r, c.date) && vehTokens(getCell(p, rw.r.uid, c.date)).length) { filled++; km += (+rw.r.km || 0); }
     if (c.k === 'km' && !rw.sum) { const v = +rw.r.km || 0; kn++; ks += v; kmin = Math.min(kmin, v); kmax = Math.max(kmax, v); } } }
   const f1 = v => NFA.format(Math.round(v * 10) / 10);
   const kmTxt = kn ? `<span class="selsum" title="Kolumna KM w zaznaczeniu (bez wierszy Σ)\nmin ${f1(kmin)} · maks ${f1(kmax)} km">Suma KM: <b>${f1(ks)}</b> · Średnia: <b>${f1(ks / kn)}</b> · Licznik: <b>${kn}</b></span>` : '';
@@ -574,6 +577,7 @@ function colName(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s
 
 /* ---------- edycja ---------- */
 function startEdit(initial, opts = {}) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { if (typeof liveRoWarn === 'function') liveRoWarn(); return; } /* podgląd – tylko do odczytu */
   const row = G.rows[G.sel.r], col = G.cols[G.sel.c]; if (!row || !col) return;
   const p = curPraca();
   if (row.sum && col.date) { sumKmEdit(row, col.date, initial); return; } // żółty „stan na koniec dnia” – ręczny wpis km
@@ -591,6 +595,7 @@ function startEdit(initial, opts = {}) {
   inp.style.width = Math.max(tr.width, 90) + 'px'; inp.style.height = tr.height + 'px';
   if (!col.date) inp.style.font = '600 13px Arial';
   let val = cellText(row, col, p);
+  if (col.k === 'km' && !row.sum && row.r.km) val = String(+row.r.km).replace('.', ','); // pełna wartość km (bez zaokrąglenia)
   if (col.date && !val && propOn(row.ob, row.r.uid, col.date) && opts.acceptProp) val = row.ob.prop.v;
   inp.value = initial != null ? initial : val;
   wrap.append(inp); inp.focus();
@@ -616,7 +621,7 @@ function commitEdit0(move, single) {
   if (e.col.k === 'm1' || e.col.k === 'm2') v = v.toUpperCase();
   e.inp.remove(); acClose();
   const f = e.col.date ? 'd:' + e.col.date : e.col.k;
-  if (e.col.k === 'km') v = v.replace(',', '.');
+  if (e.col.k === 'km') { v = v.replace(/\s/g, '').replace(',', '.'); if (v !== '' && !isFinite(+v)) { toast('Km musi być liczbą (np. 123 albo 123,5) – nic nie zapisano', 'warn'); G.ed = null; refreshCells([]); return; } if (e.orig && v === String(e.orig).replace(',', '.')) v = e.orig; }
   if (v !== e.orig || (e.col.date && e.row.ob.prop && e.row.ob.prop.date === e.col.date)) {
     G.lastEntry = { v, date: !!e.col.date, k: e.col.k };
     const ch = [{ u: e.row.r.uid, f, v: e.col.k === 'km' ? (parseFloat(v) || 0) : v }];
@@ -783,6 +788,7 @@ function clearSel(noProp) {
   if (!G.rows.length) return; if (typeof xaRo === 'function' && xaRo()) return;
   { const all = selectedCells(false); if (typeof sumKmClear === 'function' && all.length && all.every(x => x.row && x.row.sum)) { sumKmClear(all); return; } } // tylko żółte wiersze → usuń ręczne km
   const cells = selectedCells();
+  if (cells.length > 200) { const nz = cells.filter(x => { try { return cellText(x.row, x.col, curPraca()) !== ''; } catch (e) { return true; } }).length; if (nz > 200 && !confirm(`Wyczyścić ${nz} wypełnionych komórek? Ctrl+Z przywraca.`)) return; }
   const ch = cells.map(x => ({ u: x.row.r.uid, f: fieldOf(x.col), v: x.col.k === 'km' ? 0 : '' }));
   // Delete na propozycji = odrzucenie propozycji w tych komórkach (z możliwością Ctrl+Z)
   const p = curPraca();
@@ -877,6 +883,9 @@ function fillObieg(valueOverride) {
       const r = ob.rows[i]; if (r.sl && !r.carry && r.sl !== row.r.sl) break;
       for (const k of ['sl', 'm1', 'm2']) if (r[k] !== row.r[k]) ch.push({ u: r.uid, f: k, v: row.r[k] });
     }
+    // nocka (np. 205 góra/dół): maszynisty nie przepisujemy na drugą część służby – o to program pyta osobno przy wpisie
+    let _nk = 0; try { const ids = slParts(row.r.sl); if (ids.length === 1 && typeof agsSplit === 'function') { const sp = agsSplit(p, ids[0]); const other = sp ? (sp.top.has(row.r.uid) ? sp.bot : sp.bot.has(row.r.uid) ? sp.top : null) : null; if (other) for (let j = ch.length - 1; j >= 0; j--) if ((ch[j].f === 'm1' || ch[j].f === 'm2') && other.has(ch[j].u)) { ch.splice(j, 1); _nk++; } } } catch (e) { }
+    if (_nk) toast(`Druga część nocki służby ${row.r.sl} – maszynisty nie przepisano (wpisz go tam, jeśli robi drugą nockę)`, 'warn');
     const n = applyChanges(ch, 'Drużyna w dół obiegu'); toast(n ? `Służba ${row.r.sl || ''} przepisana na kolejne kursy obiegu` : 'Kolejne kursy mają już tę drużynę'); return;
   }
   const obs = [...new Set(G.rows.slice(r0, r1 + 1).map(x => x.ob))];
@@ -1061,6 +1070,7 @@ function toggleRjCols() { const st = S.settings; const h = new Set(st.ukryte || 
 function togglePlanEdit() { G.planEdit = true; delete S.settings.planLock; toast('Rozkład jest zawsze edytowalny – jak w Excelu (Ctrl+Z cofa)', 'ok'); }
 /* Ctrl+0 – „zerówka”: jednostki z komórki wyjechały po P1 (0 km) */
 function zerowkaHere() {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { if (typeof liveRoWarn === 'function') liveRoWarn(); return; } /* podgląd – tylko do odczytu */
   const row = G.rows[G.sel.r], col = G.cols[G.sel.c]; if (!row || !col || !col.date) { toast('Ustaw kursor w kolumnie dnia, w wierszu z pojazdem lub w wierszu Σ', 'warn'); return; }
   const p = curPraca(); const d = col.date;
   const toks = row.sum ? obiegDayInfo(p, row.ob, d).veh : vehTokens(getCell(p, row.r.uid, d));
@@ -1072,7 +1082,7 @@ function zerowkaHere() {
   const olds = ids.map(id => MECH.zerowka(id, d, on));
   const redraw = () => { MECH.invalidate(); refreshCells([]); };
   undoStack.push({ label: 'zerówka ' + ids.join(', '), custom: true,
-    undo: () => { ids.forEach((id, k) => { const pd = addDays(d, -1); const r = S.pkph[pd.slice(0, 7)][id]; if (olds[k]) r[+pd.slice(8)] = olds[k]; else delete r[+pd.slice(8)]; }); save(); redraw(); },
+    undo: () => { ids.forEach((id, k) => { const pd = addDays(d, -1); S.pkph = S.pkph || {}; const pm = S.pkph[pd.slice(0, 7)] = S.pkph[pd.slice(0, 7)] || {}; const r = pm[id] = pm[id] || {}; if (olds[k]) r[+pd.slice(8)] = olds[k]; else delete r[+pd.slice(8)]; }); save(); redraw(); },
     redo: () => { ids.forEach(id => MECH.zerowka(id, d, on)); redraw(); } });
   redoStack.length = 0; logChange(`Zerówka (P1 przed wyjazdem ${plDate(d)}): ${ids.join(', ')}`);
   redraw(); toast(on ? `Zerówka: ${ids.join(', ')} – licznik od P1 = 0 km od ${plDate(d)}` : `Usunięto zerówkę: ${ids.join(', ')}`, 'ok');
@@ -1121,3 +1131,14 @@ function gridContextMenu(x, y) {
 
 /* zmiana rozmiaru okna → ponowne dopasowanie zamrożonych kolumn */
 window.addEventListener('resize', () => { clearTimeout(window._rsz); window._rsz = setTimeout(() => { if (S && S.view === 'grid' && !G.ed && $('#gridwrap').style.display !== 'none') renderGrid(true); }, 220); });
+/* Klik w przycisk (pasek narzędzi, wstążka, PALIWO…) w trakcie wpisywania: najpierw zatwierdź wpis, potem wykonaj polecenie
+   – inaczej polecenie działa na starej wartości, a zatwierdzenie po chwili je nadpisuje (np. znikał dopisek PALIWO). */
+document.addEventListener('mousedown', e => {
+  try {
+    if (!G.ed || e.button !== 0) return; const t = e.target; if (!t || !t.closest) return;
+    if (t.closest('.editor, .ac') || (G.ed.inp && G.ed.inp.contains(t))) return;
+    if (!t.closest('button, .btn')) return;
+    if (t.closest('#fmtBar, .fmtpal, .ctx, .uiov, .modal-bg, .xfbar, #fbar')) return; // wstążka / formatowanie części tekstu – działa NA edytowanym tekście
+    commitEdit();
+  } catch (err) { }
+}, true);

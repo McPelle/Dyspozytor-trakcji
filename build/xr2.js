@@ -365,7 +365,7 @@ async function x2ExportSheet() {
   const t = (sheetTabsAll().find(x => (x.key || x.k) === k) || {}).title || sh.cfg.name || 'Arkusz';
   const nm = String(t).replace(/<[^>]+>/g, ' ').replace(/[\\/*?:\[\]]/g, '.').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Arkusz';
   const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date();
-  XL_HINTS = []; let ws = null; try { ws = xlSheetFromView(wb, sh, nm, [{ t: String(sh.cfg.name || nm) }]); } finally { XL_HINTS = null; }
+  XL_HINTS = []; let ws = null; try { ws = xlSheetFromView(wb, sh, nm, [{ t: xlTitleOf(sh) || String(sh.cfg.name || nm) }]); } finally { XL_HINTS = null; }
   if (!ws) { toast('Nie udało się utworzyć arkusza', 'err'); return; }
   if (typeof xlWmAll === "function") await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
   const mk = (typeof monthOfKey === 'function' && monthOfKey(k)) || todayIso().slice(0, 7); const tb = sheetTabsAll().find(x => (x.key || x.k) === k) || {};
@@ -393,3 +393,28 @@ function x2SheetMore(ev) {
 
 (() => { if (typeof cloudInit === 'function') { const o = cloudInit; cloudInit = function () { const a = arguments; return Promise.resolve(DUR_READY).catch(() => { }).then(() => o.apply(this, a)); }; }
   if (typeof safeBootCheck === 'function') { const o2 = safeBootCheck; safeBootCheck = function () { const a = arguments; return Promise.resolve(DUR_READY).catch(() => { }).then(() => o2.apply(this, a)); }; } })();
+/* Łatka 10: „⋯ Więcej” – wspólna część na KAŻDEJ zakładce (jeden mechanizm): Znajdź, Drukuj, Excel, Kopie zapasowe, Szukaj poleceń, Skróty, Tryb prosty/pełny.
+   Pozycje, które zakładka już ma, nie powtarzają się. */
+function moreCommon(items) {
+  const isP = curTabKey().startsWith('p:');
+  const have = new Set((items || []).filter(x => x && typeof x.t === 'string').map(x => x.t.replace(/[^\p{L} ]/gu, '').trim().split(' ')[0].toLowerCase()));
+  const C = [
+    { t: 'Znajdź…', k: 'Ctrl+F', f: () => isP ? openSearch() : xrFind('find') },
+    { t: 'Drukuj / podgląd wydruku', k: 'Ctrl+P', f: () => xrPreview() },
+    { t: 'Zapisz do Excela', k: '', f: () => isP ? exportExcel() : x2ExportSheet() },
+    { t: 'Kopie zapasowe…', k: '', f: () => showBackups() },
+    { t: 'Szukaj poleceń', k: 'Ctrl+K', f: () => openPalette() },
+    { t: 'Wszystkie skróty klawiszowe', k: 'F1', f: () => showHelp() },
+    { t: simpleOn() ? 'Tryb pełny (wszystkie przyciski na wierzchu)' : 'Tryb prosty (mniej przycisków)', k: '', f: () => simpleSet(!simpleOn()) }]
+    .filter(x => !have.has(x.t.replace(/[^\p{L} ]/gu, '').trim().split(' ')[0].toLowerCase()));
+  return C.length ? [...items, { sep: 1 }, { hd: 'Na każdej zakładce' }, ...C] : items;
+}
+(() => {
+  const oM = simpleMore;
+  simpleMore = function (ev) {
+    const sc0 = showContext; let done = false;
+    const w = function (x, y, items) { if (!done && Array.isArray(items)) { done = true; try { items = moreCommon(items); } catch (e) { } } return sc0.call(this, x, y, items); };
+    showContext = w;
+    try { return oM.apply(this, arguments); } finally { if (showContext === w) showContext = sc0; }
+  };
+})();

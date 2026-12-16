@@ -5,7 +5,7 @@
    lic = stan licznika w dniu `licData`; p2Nast = licznik, przy którym wypada P2; swiad = termin ważności świadectwa.
    P1 = przegląd kontrolny (PK), P2 = przegląd okresowy, PH = przegląd hamulca. */
 const CYKLE = {
-  EN57:    { P1: { km: 1700, dni: 7, opis: '1 700 km lub 8 dni (licząc dzień przeglądu: P1 11-go → następne 18-go)' }, P2: { km: 10000, dni: 42, opis: '10 000 km / 42 dni' } },
+  EN57:    { P1: { km: 1700, dni: 7, dniTxt: '8 dni z dniem przeglądu', opis: '1 700 km lub 8 dni licząc dzień przeglądu (P1 16-go → następny najpóźniej 23-go)' }, P2: { km: 10000, dni: 42, opis: '10 000 km / 42 dni' } },
   EN57AP:  { P1: { km: 2500, dni: 5, tolH: 12, opis: '2 500 km lub 120 h ±12 h' }, P2: { km: 25000, dni: 45, tolDni: 5, opis: '25 000 km / 45 ±5 dni' } },
   EN57ALd: { P1: { km: 2500, twardy: true, opis: '2 500 km – ani km więcej' }, P2: { dni: 45, opis: '45 dni' } },
   SA133:   { P1: { km: 15000, kmTol: 10, dni: 15, opis: '15 000 km ±10% / 15 dni' }, P2: { km: 30000, kmTol: 10, opis: '30 000 km ±10%' }, PH: { dni: 7, tolDni: 1, opis: 'hamulec co 7 dni – najpóźniej 8. dnia (SA133-025…028)' } },

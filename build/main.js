@@ -15,7 +15,9 @@ const GV = { date: null, sel: null }, DV = { sel: null }, VR = {};
 const icon = (n, s) => (window.GFX && GFX.icon) ? GFX.icon(n, s || 16) : '';
 function toast(msg, kind) {
   const t = h('div', { class: 'toast ' + (kind || '') }, msg); $('#toasts').append(t);
-  setTimeout(() => t.remove(), 2600); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
+  /* czas zależny od długości tekstu – starsza osoba zdąży przeczytać; ostrzeżenia dłużej; komunikat nie przechwytuje myszy (klik trafia w komórkę pod nim) */
+  const len = String(t.textContent || '').length; const ms = Math.min(kind === 'warn' || kind === 'err' ? 12000 : 8000, Math.max(kind === 'warn' || kind === 'err' ? 6000 : 3500, 2000 + len * 55));
+  setTimeout(() => t.remove(), ms); while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
 }
 let ctxEl = null;
 function showContext(x, y, items) {
@@ -169,7 +171,7 @@ function showHelp() {
     ...sec('Jak w Excelu', [['Ctrl+Enter', 'W edycji przy zaznaczeniu wielu komórek: wpis do wszystkich'], ['F4', 'Powtórz ostatni wpis w zaznaczeniu'], ['Ctrl+H', 'Znajdź i zamień'], ['Ctrl+G', 'Przejdź do pociągu / obiegu / dnia'], ['Ctrl+F', 'Znajdź'], ['Ctrl+B / Ctrl+I / Ctrl+U', 'Pogrubienie / kursywa / podkreślenie'], ['Ctrl+kółko', 'Powiększ / pomniejsz arkusz'], ['Shift+F10', 'Menu kontekstowe'], ['kwadracik w rogu', 'Przeciągnij – wypełnij w dół / w prawo'], ['krawędź nagłówka', 'Przeciągnij – szerokość kolumny, 2× klik – automatyczna']]),
     ...sec('Adnotacje (komórki dni)', TAGS.map(t => ['Alt+' + t.alt.toUpperCase(), t.label])),
     ...sec('PK+PH i Paliwo', [['Alt+1 / Alt+2 / Alt+H', 'Wpisz P1 / P2 / PH w dniu'], ['Alt+P', 'Przyjmij prognozę przeglądu'], ['Alt+X', 'Pojazd wyłączony (X)'], ['Ctrl+Del', 'Usuń wiersz (paliwo)'], ['ostatni wiersz', 'Nowe tankowanie']]),
-    ...sec('Inne skróty', [['Ctrl+0', 'Zerówka (wpis zerowy w komórce dnia)'], ['Alt+− / Alt++', 'Mniejsza / większa czcionka arkusza (też Ctrl+kółko)'], ['Shift+F2', 'Notatka w komórce'], ['Ctrl+1', 'Formatowanie komórek'], ['Ctrl+Shift+L', 'Autofiltr (arkusze Pracy)'], ['Alt+K', 'Km od PK (EZT)'], ['Alt+C', 'Pojazd w Chojnicach'], ['F9', 'Gotowość taboru na jutro'], ['Shift+Spacja / Ctrl+Spacja', 'Zaznacz wiersz / kolumnę'], ['Ctrl+; / Ctrl+Shift+;', 'Wpisz dzisiejszą datę / godzinę'], ['Esc', 'Zwiń zaznaczenie / zamknij okno']]),
+    ...sec('Inne skróty', [['Ctrl+0', 'Zerówka (wpis zerowy w komórce dnia)'], ['Alt+− / Alt++', 'Mniejsza / większa czcionka arkusza (też Ctrl+kółko)'], ['Shift+F2', 'Notatka w komórce'], ['Ctrl+1', 'Formatowanie komórek'], ['Ctrl+Shift+L', 'Autofiltr (arkusze Pracy)'], ['Alt+K', 'Dopisek PK+PM (przegląd kontrolny + mycie) w komórce Pracy'], ['Alt+C', 'Pojazd w Chojnicach'], ['F9', 'Gotowość taboru na jutro'], ['Shift+Spacja / Ctrl+Spacja', 'Zaznacz wiersz / kolumnę'], ['Ctrl+; / Ctrl+Shift+;', 'Wpisz dzisiejszą datę / godzinę'], ['Esc', 'Zwiń zaznaczenie / zamknij okno']]),
     ...sec('Skład pociągu (Praca)', [['1450+1250', 'EZT – numery pojazdów, do 3 jednostek (EN57 + ALd/AP też)'], ['63+66+67', 'SA – skróty (np. 24 = SA138-001), także „136-013+016” lub pełne numery; do 3 jednostek'], ['22+1450', 'Dowolne połączenie – każdy z każdym: EZT + SA, SA + hybryda 36WEhb (85–88), EZT + hybryda; do 3 jednostek'], ['Sytuacja', 'Pociąg i położenie każdej jednostki składu wpisują się same']]),
     ...sec('Sytuacja taborowa i Liczniki', [['＋ Sytuacja / ＋ Liczniki', 'Nowa zakładka (kopia ostatniej) – nowy miesiąc tworzy je sam'], ['szare pola', 'Podpowiedź programu – Alt+P wpisuje w zaznaczeniu'], ['⬇ Pobierz PDF / Excel', 'Ta zakładka albo cały miesiąc (sytuacje + liczniki) – okno „Zapisz jako”: pulpit albo dowolny folder'], ['＋ Dodaj wiersz / Ctrl+Shift++', 'Nowy pojazd (np. SA134-012) albo kolejny wiersz w hali; Ctrl+Delete usuwa dodany wiersz; dwuklik na nazwie grupy – zmiana nazwy'], ['🖨 Drukuj A4 / Ctrl+P', 'Wydruk na 1 stronie A4 pionowo, jak w programie'], ['📥 Wczytaj z Excela', 'Plik „Sytuacja taborowa” – tylko nasze jednostki'], ['⇢ Przepisz km do programu', 'Liczniki: przepisz km do licznika (PK+PH)'], ['🗑', 'Usuń zakładkę (Ctrl+Z przywraca)']]),
     ...sec('Mysz', [['klik', 'Wybór komórki'], ['przeciągnij', 'Zaznacz zakres'], ['Shift+klik', 'Rozszerz zaznaczenie'], ['2×klik', 'Edycja'], ['prawy', 'Menu kontekstowe'], ['klik w nagłówek dnia', 'Zaznacz cały dzień'], ['klik w obieg', 'Zaznacz obieg (Alt – cały wiersz)']]),
@@ -201,6 +203,7 @@ document.addEventListener('keydown', ev => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.classList.contains('editor');
   if (ctrl && !typing && k.toLowerCase() === 'z' && !G.ed) { ev.preventDefault(); undoRedo(false); return; }
   if (ctrl && !typing && (k.toLowerCase() === 'y' || (ev.shiftKey && k.toLowerCase() === 'z')) && !G.ed) { ev.preventDefault(); undoRedo(true); return; }
+  if (ev.altKey && /^[1-9]$/.test(k) && !ev.defaultPrevented && S.view === 'grid' && curTabKey().startsWith('k:') && SimpleSheet.active && document.activeElement !== document.body) { ev.preventDefault(); try { document.activeElement && document.activeElement.blur(); } catch (e) { } toast('W PK+PH Alt+1 / Alt+2 wpisują P1 / P2 – kliknij komórkę dnia i naciśnij jeszcze raz', 'warn'); return; } // w PK+PH Alt+cyfra nigdy nie przełącza widoku
   if (ev.altKey && /^[1-9]$/.test(k) && !ev.defaultPrevented && !(S.view === 'grid' && !curTabKey().startsWith('p:') && document.activeElement === document.body && SimpleSheet.active)) { ev.preventDefault(); const v = NAV[+k - 1]; if (v) showView(v.id); return; }
   if (ev.altKey && !ev.shiftKey && (k === 'PageDown' || k === 'PageUp')) { ev.preventDefault(); if (S.view !== 'grid') showView('grid'); cycleTab(k === 'PageDown' ? 1 : -1); return; }
   if (k === 'F1' || (k === '?' && !typing && !G.ed && !ev.defaultPrevented)) { ev.preventDefault(); showHelp(); return; }
@@ -572,7 +575,7 @@ const TUT = [
     s: ['Każdą zakładkę, w każdym miesiącu, usuniesz tak jak w Excelu: <b>prawy przycisk myszy na nazwie zakładki</b> (na dolnym pasku albo na pasku dni sytuacji: 13/14, 14/15…) → <b>🗑 Usuń zakładkę</b>.',
       'Albo otwórz zakładkę i kliknij <b>🗑 Usuń zakładkę</b> w prawym dolnym rogu.',
       'Pomyłka? <b>Ctrl+Z</b> przywraca. Usunięte PALIWO / PK+PH przywrócisz też z menu prawego przycisku (↺ Przywróć).',
-      'Usunięta Praca (D)/(C) nie wraca sama – nową utworzysz: prawy przycisk na zakładce → <b>＋ Utwórz Pracę (D/C) na następny miesiąc</b>.'],
+      'Usuniętą zakładkę przywrócisz od razu klawiszami <b>Ctrl+Z</b>. Później: <b>⋯ Więcej → Kopie zapasowe…</b> – przed usunięciem Pracy program sam robi kopię. Nową Pracę utworzysz: prawy przycisk na zakładce → <b>＋ Utwórz Pracę (D/C) na następny miesiąc</b>.'],
     show: { view: 'grid', sel: '#sheettabs', text: 'Usuń zakładkę' } },
   { g: 'Sytuacja taborowa i liczniki', t: 'Oznaczenia pojazdów spalinowych (numery z tablicy)', ic: '🏷', kw: 'oznaczenia spalinowe numer pojazdu 60 sa136 sa133 sa137 sa138 36wehb pkm chojnice gdynia wykaz tablica karton',
     s: ['Na dolnym pasku, w każdym miesiącu, jest zakładka <b>OZNACZENIA SA</b> – mała tabelka: numer z wykazu i pojazd (np. <b>60 = SA136-007</b>), pojazdy z Gdyni i z Chojnic.',
@@ -591,7 +594,7 @@ const TUT = [
       '<b>Wybierz z listy rozwijanej…</b> (Alt+↓) podpowiada wartości z kolumny. <b>Definiuj nazwę…</b> – nazwa wpisana potem w polu adresu (lewy górny róg) skacze do komórki. <b>Hiperłącze…</b> (Ctrl+K) – Ctrl+klik otwiera.'],
     show: { view: 'grid', tab: 'p', sel: '#gridwrap' } },
   { g: 'Arkusze', t: 'Menu prawego przycisku na zakładce (Zmień nazwę, Kolor karty, Ukryj, Chroń arkusz…)', ic: '📑', kw: 'zakładka karta arkusz zmień nazwę przenieś kopiuj kolor karty ukryj odkryj chroń arkusz ochrona wyświetl kod zaznacz wszystkie arkusze wstaw',
-    s: ['Kliknij <b>prawym przyciskiem na zakładce</b> na dolnym pasku: <b>Wstaw…, Usuń, Zmień nazwę, Przenieś lub kopiuj…, Wyświetl kod, Chroń arkusz…, Kolor karty ▸, Ukryj, Odkryj…, Zaznacz wszystkie arkusze</b>.',
+    s: ['Kliknij <b>prawym przyciskiem na zakładce</b> na dolnym pasku: <b>Wstaw…, Usuń, Zmień nazwę, Przenieś lub kopiuj…, Wyświetl kod (tylko w trybie pełnym), Chroń arkusz…, Kolor karty ▸, Ukryj, Odkryj…, Zaznacz wszystkie arkusze</b>.',
       '<b>Chroń arkusz</b> blokuje wpisy, wklejanie i formatowanie na tej zakładce (🔒 przy nazwie). Odblokujesz tak samo.',
       '<b>Zaznacz wszystkie arkusze</b> + <b>Zapisz do Excela</b> zapisuje cały miesiąc razem z sytuacją taborową.'],
     show: { view: 'grid', sel: '#sheettabs' } },
@@ -618,12 +621,12 @@ const TUT = [
     s: ['Liczniki spisujemy w <b>ostatnim dniu miesiąca</b>. Na dole otwórz ostatnie liczniki (np. <b>30.11-01.12</b>).',
       'Kliknij <b>＋ Nowe liczniki</b> – program zrobi liczniki na koniec następnego miesiąca (<b>31.12-01.01</b>): ta sama tabela pojazdów, a kilometry, motogodziny i położenie są puste.',
       'Przy każdym pojeździe wpisz położenie i stan licznika – <b>same cyfry</b>, np. <b>245532</b>. Pojazdy spalinowe: także motogodziny. Enter.',
-      'Szare liczby to podpowiedź programu (ostatni odczyt + przejechane km).',
+      'Pola bez wpisu są puste – wpisujesz tylko to, co odczytałeś z licznika (bez szarych podpowiedzi).',
       'Gdy wszystko jest wpisane, kliknij <b>⇢ Przepisz km do programu</b> – stany liczników trafią do kolumny <b>Licznik dziś</b> w PK+PH i do kart pojazdów.'],
     show: { view: 'grid', tab: 'l', sel: '#sheethost' } },
   { g: 'Paliwo i przeglądy', t: 'CYKL PRZEGLĄDÓW krok po kroku (PK / P1, P2, PH) – jak to działa', ic: '🚦', kw: 'cykl przeglądów międzyprzeglądowy pk p1 p2 ph hamulec tolerancja granica dni km kolor zielony żółty czerwony jak działa krok po kroku',
     s: [
-      '<b>0. Włączanie:</b> w tytule PK+PH przycisk <b>🚦 Licznik przeglądów: WYŁ. / WŁ.</b> – domyślnie WYŁ. (kalendarz wygląda jak wcześniej). Kliknij, żeby włączyć licznik dni i km, kolory i P1? w kalendarzu; kliknij jeszcze raz – wyłączy.', '<b>1. Co to jest.</b> Każdy pojazd musi mieć przegląd co jakiś czas: <b>P1</b> (to samo co <b>PK</b>), <b>P2</b> (większy) i <b>PH</b> (próba hamulca). Granica to <b>km</b> albo <b>dni</b> – <b>co pierwsze wypadnie, to obowiązuje</b>.',
+      '<b>1. Włączanie:</b> w tytule PK+PH przycisk <b>🚦 Licznik przeglądów: WYŁ. / WŁ.</b> – domyślnie WYŁ. (kalendarz wygląda jak wcześniej). Kliknij, żeby włączyć licznik dni i km, kolory i P1? w kalendarzu; kliknij jeszcze raz – wyłączy.', '<b>1. Co to jest.</b> Każdy pojazd musi mieć przegląd co jakiś czas: <b>P1</b> (to samo co <b>PK</b>), <b>P2</b> (większy) i <b>PH</b> (próba hamulca). Granica to <b>km</b> albo <b>dni</b> – <b>co pierwsze wypadnie, to obowiązuje</b>.',
       '<b>2. Przykład SA138-001:</b> P1 co <b>3 600 km</b> albo co <b>6 dni</b>, tolerancja km +10% = <b>3 960 km</b>, tolerancja dni +12 h. Przegląd zrobiony 11-go → następny najpóźniej 17-go albo po 3 600 km, jeśli przejedzie je wcześniej.',
       '<b>3. Co robisz Ty:</b> wejdź w zakładkę <b>PK+PH</b> danego miesiąca, kliknij dzień przy pojeździe i wpisz <b>P1</b> (albo PK, P2, PH) – w dniu, w którym przegląd był zrobiony. Skróty: Alt+1 = P1, Alt+2 = P2, Alt+H = PH. Nic więcej nie musisz wpisywać.',
       '<b>4. Co robi program:</b> od następnego dnia liczy sam. W każdym dniu (do dziś) w kalendarzu widać 2 linijki: <b>P1 · 4/6 dni</b> = 4 dni od przeglądu, granica 6 dni; pod spodem <b>2 100/3 600</b> = km od przeglądu (z Pracy taborowej) / granica km.',
@@ -634,9 +637,9 @@ const TUT = [
       '<b>9. Km:</b> program bierze km z <b>Pracy taborowej</b> (obiegi, w których jechał pojazd). Gdy chcesz poprawić km dnia, wpisz w dniu np. <b>412 km</b>. Samo <b>412</b> (bez „km”) = korekta <b>km od PK</b>. Przycisk <b>🔢 Wyliczanie km EZT</b>: WŁ. – EZT i hybrydy liczą km jak SA; WYŁ. – tylko dni.',
       '<b>10. Chojnice:</b> w dniach, w których pojazd jest w Chojnicach (CH), kalendarz nie liczy w tym dniu – ale przegląd nadal obowiązuje; wszystko widać w tabeli <b>CYKL PRZEGLĄDÓW</b> na końcu kalendarza (przewiń w prawo).',
       '<b>11. Tabela na końcu kalendarza:</b> dla każdej jednostki P1, P2, PH: <b>cykl</b> (co ile km / dni), <b>ostatni</b> (data), <b>następny</b> (kiedy), <b>zostało</b> (km / dni, kolor).',
+      '<b>12. Granice każdej serii</b> są w menu <b>⋯ Więcej → Cykle przeglądów</b> (w zakładce PK+PH) – tam można je też zmienić. Np.: EN57 P1 1 700 km / 8 dni licząc dzień przeglądu (P1 16-go → najpóźniej 23-go), P2 10 000 km / 42 dni · EN57AP P1 2 500 km / 5 dób +12 h, P2 25 000 km / 45 +5 dni · EN57ALd P1 2 500 km twardo · SA137, SA138 P1 3 600 km +10% / 6 dni +12 h, P2 30 000 km +10% / 60 +6 dni · SA133 P1 15 000 km +10% / 15 dni, P2 30 000 km +10%, PH 7 dni +1 · SA136 P1 15 000 km +10%, PH 7 dni · 36WEhb P1 5 000 km, P2 50 000 km.',
       '<b>13. Przegląd zrobiony później albo wcześniej:</b> program zawsze liczy od <b>ostatniego wpisanego</b> przeglądu. Np. SA133-029 PH w 7. dobie nie zjechał – jutro (8. doba) wpisz PH w jutrzejszym dniu; następne PH policzy od jutra + 7 dób. SA138 zjechał wieczorem w 6. dniu, przegląd zrobiony 7. dnia – wpisz P1 w 7. dniu; następny = 7. dzień + 6 dni. Prognoza przesuwa się sama, stary wpis możesz zostawić albo usunąć. Działa też przez przełom miesiąca.',
-      '<b>14. Godzina przeglądu i tolerancja w godzinach</b> (SA137, SA138: 6 dni +12 h; EN57AP: 5 dób +12 h): wpisz przegląd z godziną, np. <b>PK 9:30</b>. Program pokaże: <b>ważny najpóźniej 16.12 do 21:30 (z tolerancją +12 h)</b> (najedź myszą na dzień albo tabela na końcu). Dziś po 9:30 pojazd jedzie na tolerancji – 🔴. Bez godziny program liczy całe dni.',
-      '<b>12. Granice każdej serii</b> są w przycisku <b>⚙ Cykle przeglądów</b> (w tytule PK+PH) – tam można je też zmienić. Np.: EN57 P1 1 700 km / 7 dni, P2 10 000 km / 42 dni · EN57AP P1 2 500 km / 5 dób +12 h, P2 25 000 km / 45 +5 dni · EN57ALd P1 2 500 km twardo · SA137, SA138 P1 3 600 km +10% / 6 dni +12 h, P2 30 000 km +10% / 60 +6 dni · SA133 P1 15 000 km +10% / 15 dni, P2 30 000 km +10%, PH 7 dni +1 · SA136 P1 15 000 km +10%, PH 7 dni · 36WEhb P1 5 000 km, P2 50 000 km.'
+      '<b>14. Godzina przeglądu i tolerancja w godzinach</b> (SA137, SA138: 6 dni +12 h; EN57AP: 5 dób +12 h): wpisz przegląd z godziną, np. <b>PK 9:30</b>. Program pokaże: <b>ważny najpóźniej 16.12 do 21:30 (z tolerancją +12 h)</b> (najedź myszą na dzień albo tabela na końcu). Dziś po 9:30 pojazd jedzie na tolerancji – 🔴. Bez godziny program liczy całe dni.'
     ] },
   { g: 'Paliwo i przeglądy', t: 'Wpisać tankowanie (PALIWO)', ic: '⛽', kw: 'paliwo tankowanie litry olej napędowy on stacja',
     s: ['Na dole kliknij zakładkę <b>PALIWO</b>.',
@@ -658,7 +661,7 @@ const TUT = [
     show: { view: 'grid', tab: 'p', sel: '#zoomSl' } },
   { g: 'Wygląd i wygoda', t: 'Kolory i pogrubienie (formatowanie)', ic: '🎨', kw: 'formatowanie kolor kolory pogrub pogrubienie tło czcionka zaznacz wyróżnij',
     s: ['Kliknij komórkę (albo zaznacz kilka myszką).',
-      'Kliknij <b>Aa Formatowanie</b> – pojawi się pasek z kolorami.',
+      'Kliknij <b>Aa Formatowanie</b> – u góry pojawi się wstążka jak w Excelu (karta <b>Narzędzia główne</b>: kolory, czcionka, ramki).',
       'Wybierz <b>B</b> (pogrubienie), kolor tła albo kolor liter.',
       'Pasek chowasz tym samym przyciskiem <b>Aa Formatowanie</b>.'],
     tip: 'Działa w każdej zakładce. Ctrl+Z cofa kolor.', show: { view: 'grid', tab: 'p', sel: '#btnFmt' } },
@@ -711,7 +714,7 @@ const TUT = [
     s: ['Kliknij w menu <b>Ustawienia</b>.',
       'Tu wpiszesz dyspozytorów i ich kolory, zrobisz kopię zapasową do pliku, ustawisz cykle przeglądów.',
       'Klucz <b>Opóźnienia PKP PLK</b> wpisuje się tylko tutaj – nigdy nie wysyłaj go nikomu.',
-      '<b>🎨 Generuj kolory od nowa</b> – nadaje służbom nowe kolory. <b>💾 Zapisz kopię do pliku</b> – zapisuje całą pracę do jednego pliku (warto raz w tygodniu). <b>📂 Wczytaj kopię z pliku</b> – przywraca pracę z takiego pliku.',
+      '<b>🎨 Generuj kolory od nowa</b> – nadaje służbom nowe kolory. <b>💾 Zapisz kopię do pliku</b> – zapisuje całą pracę do jednego pliku (program sam przypomina raz na dobę, gdy coś zmieniłeś). <b>📂 Wczytaj kopię z pliku</b> – przywraca pracę z takiego pliku.',
       'Przejście między widokami, logo, czasy pracy i <b>Reset danych</b> są widoczne po wyłączeniu trybu prostego. Reset kasuje wszystko w tym komputerze – używaj tylko, gdy ktoś każe, i najpierw zrób kopię zapasową.'],
     show: { view: 'ust', sel: '#nav' } },
   { g: 'Gdy coś pójdzie nie tak', t: 'Coś poszło nie tak – co robić?', ic: '🆘', kw: 'problem nie działa zawiesił błąd pomoc ratunku zniknęło odśwież',
@@ -771,7 +774,7 @@ const TUT = [
     show: { view: 'grid', sel: '#sheettabs', text: 'SYTUACJA' } },
   { g: 'Nowości', t: 'PK+PH – skąd są liczby i jak je poprawić lub usunąć', ic: '🔧', kw: 'pk ph prognoza przeglądów licznik do p1 km od pk usuń wyczyść edytuj delete wyliczone',
     s: ['<b>Licznik dziś</b> = stan licznika z karty pojazdu (Tabor) + kilometry z zakładki <b>Praca</b> od dnia spisania. Wpisz nową liczbę, gdy spiszesz licznik.',
-      '<b>Prognoza przeglądów</b>, <b>Do P1</b> i <b>Km od PK</b> program liczy sam: ostatni wpisany przegląd (P1, P2, PH) + cykl serii (przycisk ⚙ Cykle przeglądów) + kilometry z Pracy.',
+      '<b>Prognoza przeglądów</b>, <b>Do P1</b> i <b>Km od PK</b> program liczy sam: ostatni wpisany przegląd (P1, P2, PH) + cykl serii (menu ⋯ Więcej → Cykle przeglądów) + kilometry z Pracy.',
       'Każdą z tych komórek możesz zmienić: kliknij, wpisz swój tekst i naciśnij <b>Enter</b>.',
       'Kliknij komórkę i naciśnij <b>Delete</b> – komórka będzie pusta. Naciśnij <b>Delete</b> drugi raz – wróci wartość wyliczona przez program.',
       'Prognozę w dniu (np. P1 16-go) też usuniesz klawiszem <b>Delete</b>. Pomyłka: <b>Ctrl+Z</b>.',
@@ -790,16 +793,16 @@ const TUT = [
       'Ta sama tabelka jest w każdym miesiącu – poprawka w jednym miesiącu jest widoczna wszędzie.'],
     show: { view: 'grid', sel: '#sheettabs', text: 'PARAMETRY TABORU' } },
   { g: 'Nowości', t: 'Nowy rozkład jazdy z pliku Excel – jak wczytać i jak cofnąć', ic: '📅', kw: 'rozkład import wczytaj plik excel xlsx plan obiegi nowy rozkład cofnij przywróć kopia przed wczytaniem',
-    s: ['Kliknij <b>Rozkład</b> i wybierz plik Excel z nowym planem. Poczekaj spokojnie – duży plik czyta się do pół minuty. Nie zamykaj i nie odświeżaj strony.',
+    s: ['Kliknij <b>Rozkład / import</b> u góry i wybierz plik Excel z nowym planem. Poczekaj spokojnie – duży plik czyta się do pół minuty. Nie zamykaj i nie odświeżaj strony.',
       'Program czyta <b>tylko arkusze z rozkładem</b> (np. „PKM D”, „PKM C”, „SA”). Strony tytułowe, zasady, zapotrzebowanie i <b>ukryte stare arkusze</b> pomija sam.',
       'Program <b>tylko poprawia</b> godziny, numery pociągów, relacje i kilometry oraz <b>dokłada</b> nowe pociągi i obiegi. Wpisane służby i maszyniści zostają.',
       'Coś poszło nie tak? Od razu naciśnij <b>Ctrl+Z</b> (Cofnij).',
-      'Jeśli strona była już odświeżona: <b>Plik → Kopie zapasowe</b>, znajdź wpis „<b>Przed wczytaniem rozkładu</b>” i kliknij <b>Przywróć</b>. Program sam robi taką kopię przed każdym wczytaniem.'],
+      'Jeśli strona była już odświeżona: <b>⋯ Więcej → Kopie zapasowe…</b>, znajdź wpis „<b>Przed wczytaniem rozkładu</b>” i kliknij <b>Przywróć</b>. Program sam robi taką kopię przed każdym wczytaniem.'],
     show: { view: 'grid' } },
   { g: 'Nowości', t: 'Zgasł prąd / padł komputer / nie ma internetu – co wtedy?', ic: '🔌', kw: 'prąd awaria wyłączenie komputer internet offline bez internetu zapis dane przepadły odzyskaj niezatwierdzony wpis',
     s: ['<b>Nic nie musisz zapisywać.</b> Każda zmiana zapisuje się na komputerze sama, od razu po Enter.',
       'Po włączeniu komputera kliknij ikonkę programu. Program otworzy się <b>nawet bez internetu</b>, na tej samej zakładce, ze wszystkimi wpisami.',
-      'Jeśli w chwili awarii coś pisałeś i nie nacisnąłeś Enter – pojawi się okienko „<b>…wpisywałeś i nie zatwierdziłeś. Wpisać to teraz?</b>”. Kliknij <b>OK</b>, a wpis wróci na miejsce.',
+      'Jeśli w chwili awarii coś pisałeś i nie nacisnąłeś Enter – ten tekst <b>czeka w tej samej komórce</b>. Naciśnij <b>Enter</b>, żeby go wpisać, albo <b>Esc</b>, żeby zrezygnować.',
       'Gdy internet wróci, program sam wyśle zmiany (praca na żywo). Nie czyść danych przeglądarki – tam są zapisane dane programu.'],
     show: { view: 'grid', sel: '#saveInd' } },
   { g: 'Nowości', t: 'Delete – usuwanie wpisu do końca', ic: '⌫', kw: 'delete usuń wyczyść skasuj szara podpowiedź zniknie p4 położenie',
@@ -836,9 +839,9 @@ const TUT = [
       'W Excelu to przezroczysty obrazek na środku tabeli, więc <b>drukuje się</b>, a linie i tekst są pod nim widoczne.',
       'Działa w <b>każdej zakładce i każdym miesiącu</b>: Praca D i C, PALIWO, PK+PH, Sytuacja taborowa, Liczniki, Oznaczenia SA, Parametry taboru. Zawsze <b>dokładnie na środku</b>.',
       'Gdy wydruk ma kilka kartek (np. hala na 2. kartce), herb jest na środku <b>każdej</b> kartki.'] },
-  { g: 'Nowości', t: 'Sytuacja zawsze na jednej kartce', ic: '📄', kw: 'jedna kartka strona wydruk zmniejsza ściska nowe pojazdy chojnice przepisane',
+  { g: 'Nowości', t: 'Sytuacja: wydruk dopasowuje się do kartki', ic: '📄', kw: 'jedna kartka strona wydruk zmniejsza ściska nowe pojazdy chojnice przepisane',
     s: ['Gdy dopisujesz nowe pojazdy (np. przepisane z Chojnic do Gdyni), wydruk Sytuacji <b>sam się zmniejsza</b>, żeby wszystko zmieściło się na <b>jednej kartce A4</b>.',
-      'Dopiero gdy pojazdów byłoby tak dużo, że tekst stałby się nieczytelny, wydruk przechodzi na drugą kartkę. Excel też drukuje się na jednej stronie.'] },
+      'Dopiero gdy pojazdów byłoby tak dużo, że tekst stałby się nieczytelny, wydruk przechodzi na drugą kartkę. Możesz też wybrać wersję <b>z halą na 2. kartce</b>. Excel drukuje się tak samo.'] },
   { g: 'Nowości', t: 'Długie uwagi i hala na drugiej kartce', ic: '📝', kw: 'uwagi długie usterki wiersz rośnie hala druga kartka wydruk przykład 11/12 12/13',
     s: ['Gdy w <b>Uwagach</b> wpiszesz dużo usterek, wiersz sam robi się <b>wyższy</b> – na ekranie i na wydruku. Gdy skrócisz tekst, wiersz wraca do normalnej wysokości.',
       'Na wydruku pozostałe wiersze trochę się ściskają, żeby wszystko zmieściło się na kartce.',
@@ -860,14 +863,14 @@ const TUT = [
     s: ['Gdy pojazd jest w Chojnicach albo w innym miejscu poza Gdynią (także wyłączony), w PK+PH kolumny <b>Licznik dziś, Do P1, Km od PK i Prognoza przeglądów</b> mają kreskę „—”.', 'Działa samo, każdego dnia i w każdym miesiącu – wystarczy zmienić lokalizację pojazdu.'] },
   { g: 'Nowości', t: 'Próba hamulca (PH) – cykle autobusów', ic: '🛑', kw: 'ph próba hamulca przegląd hamulca sa133 sa136 cykl 7 dni 8 dzień',
     s: ['<b>SA133-025…028</b>: PH co 7 dni – najpóźniej 8. dnia.', '<b>SA133-029…031</b> i <b>SA136-013…019</b>: PH co 7 dni.', '<b>SA136-007, 008, 009</b>: osobny cykl P1/P2 (3 200 km / 7 dni; 25 000 km / 2 m-ce). Każdy pojazd ma swój cykl P1, P2 (i PH, gdzie jest) – także w Chojnicach.'] },
-  { g: 'Nowości', t: 'PK+PH – bez prognozy przeglądów', ic: '🧹', kw: 'prognoza przeglądów p2 usunięta autobusy pk ph',
-    s: ['Kolumna „Prognoza przeglądów” jest na razie pusta. W kalendarzu każdy autobus (także w Chojnicach) ma swój cały cykl: <b>P1 (PK)</b>, <b>P2</b> i – gdzie jest – <b>PH</b> (próba hamulca). Terminy liczą się od Twojego wpisu.'] },
+  { g: 'Nowości', t: 'PK+PH – prognoza przeglądów w kalendarzu', ic: '🧹', kw: 'prognoza przeglądów p2 usunięta autobusy pk ph',
+    s: ['Prognozę przeglądów program liczy sam (gdy wyliczanie km jest włączone). W kalendarzu każdy autobus (także w Chojnicach) ma swój cały cykl: <b>P1 (PK)</b>, <b>P2</b> i – gdzie jest – <b>PH</b> (próba hamulca). Terminy liczą się od Twojego wpisu.'] },
   { g: 'Nowości', t: 'Autobusy – termin PK i PH liczony od wpisu', ic: '📆', kw: 'pk ph przegląd hamulca cykl dni termin autobusy szynowe sa prognoza',
     s: ['Wszystkie autobusy szynowe: kolejny przegląd liczy się od dnia, w którym go wpiszesz. PK 1. dnia przy cyklu 6 dni = PK najpóźniej 7. dnia; PH 1. dnia przy cyklu 7 dni = PH najpóźniej 8. dnia.',
       'Jeśli termin już minął, program zaznacza go na czerwono W DNIU TERMINU (np. 7. lub 8.), a nie dopiero dziś.', 'Kolejne terminy idą dalej co cykl od dnia terminu: PK 1. → 7. → 13. → 19. → 25. → 31. (cykl 6 dni); PH 1. → 8. → 15. → 22. → 29. (cykl 7 dni).',
       'Wpisz wykonany przegląd w dniu wykonania – od niego liczy się następny. Tak w każdym miesiącu, bez końca.', 'Dotyczy też autobusów stojących w Chojnicach, przypisanych do Gdyni.'] },
   { g: 'Nowości', t: 'PK+PH – wyliczanie km wyłączone', ic: '⏸️', kw: 'pk ph licznik dziś do p1 km od pk prognoza przeglądów wyłączone wyliczanie',
-    s: ['W PK+PH program na razie <b>nie wylicza</b> dla jednostek elektrycznych i hybryd: Licznik dziś, Do P1, Km od PK i Prognoza przeglądów – te kolumny są puste, w kalendarzu nie ma prognoz.', '<b>Wszystkie autobusy szynowe (SA133, SA136, SA137, SA138)</b> – Licznik dziś, Do P1, Km od PK, prognoza i rozpiska przeglądów P1/P2/PH w kalendarzu liczą się automatycznie jak dotąd, zawsze.',
+    s: ['Gdy <b>🔢 Wyliczanie km EZT</b> jest wyłączone, program <b>nie wylicza</b> dla jednostek elektrycznych i hybryd: Licznik dziś, Do P1, Km od PK i Prognoza przeglądów – te kolumny są puste, w kalendarzu nie ma prognoz.', '<b>Wszystkie autobusy szynowe (SA133, SA136, SA137, SA138)</b> – Licznik dziś, Do P1, Km od PK, prognoza i rozpiska przeglądów P1/P2/PH w kalendarzu liczą się automatycznie jak dotąd, zawsze.',
       'Twoje wpisy przeglądów (P1, P2, PH, PK) i lokalizacje zostają jak były – wpisujesz je jak dotąd.',
       'Przycisk <b>🔢 Wyliczanie km EZT: WYŁ./WŁ.</b> w tytule PK+PH włącza je z powrotem, kiedy zechcesz.'] },
   { g: 'Nowości', t: 'Liczniki – bez szarych kilometrów', ic: '🔢', kw: 'liczniki kilometry szare podpowiedź usunięta',
@@ -880,8 +883,8 @@ const TUT = [
       'To, co sam wpiszesz, zostaje i przechodzi na następny dzień, gdy tworzysz nową sytuację.'] },
   { g: 'Nowości', t: 'Dopisany pojazd – numer na czarno', ic: '⚫', kw: 'dopisany pojazd czerwony numer czarny chojnice dodaj wiersz',
     s: ['Gdy dopiszesz do Sytuacji pojazd (np. z Chojnic), jego seria i numer są <b>czarne</b> jak wszystkie inne – na ekranie, wydruku i w Excelu.'] },
-  { g: 'Nowości', t: 'Sytuacja: wydruk zawsze na jednej kartce z halą', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
-    s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem.', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
+  { g: 'Nowości', t: 'Sytuacja: wydruk na jednej kartce (albo hala na 2. kartce)', ic: '🖨', kw: 'sytuacja wydruk drukuj jedna kartka hala rzut a4 pdf',
+    s: ['Wydruk Sytuacji taborowej mieści się na <b>jednej kartce A4</b> – pojazdy i hala (I, II, III rzut) razem. Jeśli wolisz, wybierz wersję <b>„hala na 2. kartce”</b> (dwie kartki).', 'Program sam dopasowuje wysokość wierszy i wielkość liter, żeby wszystko było czytelne. Dane i formatowanie w programie się nie zmieniają.', '<b>Excel:</b> Sytuacja pobrana do Excela drukuje się z Excela tak samo – na jednej kartce A4, tabela na całą szerokość, razem z halą. Kolory, ramki i treść 1:1 jak w programie.'] },
   { g: 'Nowości', t: 'Sytuacja i Liczniki: pojazd wraca z Chojnic – sam dostaje kolor swojej grupy', ic: '🎨', kw: 'kolor grupa chojnice powrót sytuacja liczniki formatowanie sa133 sa136 sa137 sa138 automatycznie',
     s: ['Gdy pojazd wróci z Chojnic (w PK+PH ustawisz Gdynię), pojawia się w Sytuacji taborowej i Licznikach <b>w kolorze swojej grupy</b> – takim, jaki mają pozostałe pojazdy z grupy w tym dniu.', 'Grupy: <b>SA133-025…028</b> · <b>SA133-029…031</b> · <b>SA137-001…SA138-005</b> · <b>SA136-007…009</b> · <b>SA136-013…019</b> · pozostałe wg serii (np. EN57, 36WEhb).', '<b>Ręczny kolor ma pierwszeństwo</b> – gdy ktoś pokoloruje pojazd inaczej, zostaje jego kolor. Kolor grupy program daje tylko raz; usunięty ręcznie – nie wraca.'] },
   { g: 'Nowości', t: 'PK+PH: LEGENDA – kolory, wpisy, cykle i tolerancje', ic: '📘', kw: 'legenda kolory cykle tolerancje pk ph objaśnienie co oznacza',

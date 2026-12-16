@@ -145,14 +145,15 @@ function uiDialog(msg, withInput, def, opt) {
     const prevFocus = document.activeElement;
     const inp = withInput ? h('input', { class: 'inp', value: def == null ? '' : String(def) }) : null;
     const close = v => { ov.remove(); res(v); try { prevFocus && prevFocus.focus({ preventScroll: true }); } catch (e) { } };
-    const ok = h('button', { class: 'btn pri', onclick: () => close(withInput ? inp.value : true) }, 'OK');
-    const no = h('button', { class: 'btn', onclick: () => close(withInput ? null : false) }, 'Anuluj');
+    const dg = !!(opt && opt.danger); // usuwanie: przyciski nazwane czynnością, domyślnie „Nie usuwaj” (samo Enter niczego nie kasuje)
+    const ok = h('button', { class: 'btn ' + (dg ? 'danger' : 'pri'), onclick: () => close(withInput ? inp.value : true) }, (opt && opt.okText) || 'OK');
+    const no = h('button', { class: 'btn' + (dg ? ' pri' : ''), onclick: () => close(withInput ? null : false) }, (opt && opt.noText) || 'Anuluj');
     const box = h('div', { class: 'uidlg', tabindex: '-1' }, h('div', { class: 'uimsg' }, msg), inp || '', h('div', { class: 'uibtn' }, no, ok));
     const ov = h('div', { class: 'uiov' }, box);
-    ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(withInput ? null : false); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); ok.click(); } });
+    ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(withInput ? null : false); } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); (dg ? no : ok).click(); } });
     ov.addEventListener('mousedown', e => { if (e.target === ov) close(withInput ? null : false); });
     document.body.append(ov);
-    setTimeout(() => { (inp || ok).focus(); if (inp) { if (opt && opt.caret) { const L = inp.value.length; inp.setSelectionRange(L, L); } else inp.select(); } }, 0);
+    setTimeout(() => { (inp || (dg ? no : ok)).focus(); if (inp) { if (opt && opt.caret) { const L = inp.value.length; inp.setSelectionRange(L, L); } else inp.select(); } }, 0);
   });
 }
 var uiPrompt = (msg, def) => uiDialog(msg, true, def);
@@ -168,3 +169,4 @@ function uiChoice(msg, buttons) {
   });
 }
 const uiConfirm = msg => uiDialog(msg, false);
+const uiConfirmDel = (msg, okText) => uiDialog(msg, false, null, { danger: true, okText: okText || '🗑 Usuń', noText: 'Nie usuwaj' });

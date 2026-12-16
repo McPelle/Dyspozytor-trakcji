@@ -458,3 +458,16 @@ td.sydf{box-shadow:none!important}
 #sheethost .grid.ss tbody tr td.fmtfs *:not(.ddb):not(.sytg):not(.kmbar){font-size:inherit!important}
 #sheethost .grid.ss tbody tr.pkr.syr.sylbl td.fmtfs .sylt{font-size:inherit!important}
 #sheettabs.sheettabs,.sheettabs{flex-wrap:wrap!important;overflow-x:visible!important;row-gap:3px} /* wszystkie zakładki zawsze widoczne – gdy się nie mieszczą, drugi rząd (nic nie ucięte) */
+/* PALIWO: zmiana dyspozytora – gruba czarna kreska nad pierwszym tankowaniem nowej osoby (także na wydruku i w Excelu) */
+#sheethost .grid.ss tbody tr.dyspchg td,#sheethost .grid.ss tbody tr.dyspchg td.fz,.grid tbody tr.dyspchg td{border-top:3px solid #111!important}
+@media print{.grid tbody tr.dyspchg td{border-top:2px solid #000!important}}
+
+/* Łatka 10: przykładowa (zmyślona) sytuacja – wyraźny napis, także na wydruku */
+.sysample{display:inline-block;margin-left:14px;padding:2px 10px;background:#c00;color:#fff!important;font:700 15px Arial;border-radius:4px;letter-spacing:.5px;vertical-align:middle}
+@media print{.sysample{background:#fff;color:#c00!important;border:2px solid #c00}}
+/* komunikaty nad paskiem zakładek (nie zasłaniają zakładek ani „Usuń zakładkę”) */
+.toasts{bottom:84px!important;max-width:min(760px,94vw)}
+.toasts,.toast{pointer-events:none}
+.toast{font-size:14px!important;line-height:1.35}
+#print table tr.dyspchg td{border-top:2.5px solid #000!important}
+#print table tr.first td{border-top-width:1.5px}

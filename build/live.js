@@ -328,7 +328,7 @@ const liveRoBlock = e => {
   const t = e.target; if (t && t.closest && t.closest('.uiov,.palette,.modal-bg,.modal,#search,.liveov')) return;
   if (e.type === 'keydown') {
     const k = e.key; const mod = e.ctrlKey || e.metaKey;
-    const edit = (!mod && !e.altKey && k.length === 1) || ['Delete', 'Backspace', 'Enter', 'F2'].includes(k) || (mod && /^[vxzyhdbiu]$/i.test(k)) || (e.altKey && /^[pkn]$/i.test(k)) || k === 'NumpadSubtract';
+    const edit = (!mod && !e.altKey && k.length === 1) || ['Delete', 'Backspace', 'Enter', 'F2'].includes(k) || (mod && /^[vxzyhdbiu0]$/i.test(k)) || (mod && e.altKey && k.length === 1) || (e.altKey && /^[pkn]$/i.test(k)) || k === 'NumpadSubtract';
     if (!edit) return;
   }
   e.preventDefault(); e.stopImmediatePropagation(); liveRoWarn();
