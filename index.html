@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="641028e045ff">
+<head><meta name="app-ver" content="404f67f1525b">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1702,7 +1702,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 18:28</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 22:55</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -9960,7 +9960,7 @@ td>.x{display:flex;align-items:center;justify-content:center;text-align:center;o
 td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
 .foot{margin-top:1.5mm;font:6.5pt "Segoe UI",Arial,sans-serif;color:#777;text-align:right}
 thead tr:first-child th{border-top:2.2px solid #33435a!important}
-tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:1.4px solid #33435a!important;border-bottom:none!important;box-shadow:inset 0 -1.2px #33435a;background-clip:padding-box} /* Łatka 10.4: kreska zamykająca ostatni pojazd każdej grupy (EZT, hybrydy, SA, hala – także nowe grupy) */
+tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:1.4px solid #33435a!important;border-bottom:none!important;box-shadow:inset 0 1.2px #33435a,inset 0 -1.2px #33435a;background-clip:padding-box} /* Łatka 10.4: kreska zamykająca ostatni pojazd każdej grupy (EZT, hybrydy, SA, hala – także nowe grupy) */
 ${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}h1{background:#e2efda;border:2px solid #a9d08e;border-radius:2mm;padding:.8mm 0;color:#006600}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
 <script>(function(){var MODE=${JSON.stringify(String(prnMode || ''))},SY=${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? 1 : 0},K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
 function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
@@ -22114,8 +22114,8 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
-    { g: 'Nowości', t: 'Łatka 10.6 – wagony rowerowe: pełny numer w Sytuacji', ic: '✨', kw: 'wagon rowerowy 120a seria pełny numer 50 51 21-18 sytuacja taborowa',
-      s: ['<b>Wagony rowerowe w Sytuacji taborowej:</b> w kolumnie <b>Seria</b> jest teraz pełny numer wagonu z tabeli (np. <b>50 51 21-18</b>), a w kolumnie <b>Numer</b> końcówka z cyfrą kontrolną (np. <b>045-7</b>). Tak samo na wydruku.'] },
+    { g: 'Nowości', t: 'Łatka 10.6 – wagony rowerowe: pełny numer w Sytuacji, równe kreski na wydruku', ic: '✨', kw: 'wagon rowerowy 120a seria pełny numer 50 51 21-18 sytuacja taborowa',
+      s: ['<b>Wagony rowerowe w Sytuacji taborowej:</b> w kolumnie <b>Seria</b> jest teraz pełny numer wagonu z tabeli (np. <b>50 51 21-18</b>), a w kolumnie <b>Numer</b> końcówka z cyfrą kontrolną (np. <b>045-7</b>). Tak samo na wydruku.', '<b>Wydruk Sytuacji:</b> kreska nad nagłówkiem każdej grupy (hybrydy, SA, wagony, I/II/III rzut hali) jest tak samo gruba jak kreska pod nim – w każdym dniu, miesiącu i roku.'] },
     { g: 'Nowości', t: 'Łatka 10.5 – wiersze i komórki bez limitu (jak w Excelu)', ic: '✨', kw: 'wiersze komórki bez limitu nieskończenie wstaw wiersz wstaw komórki przesuń w dół paliwo hala sezon',
       s: ['<b>Bez limitu:</b> w każdej zakładce (Praca, PALIWO, Sytuacja z halą, Liczniki, PK+PH, Oznaczenia, Parametry i każdej nowej) można dodać dowolnie dużo wierszy – każdego miesiąca i roku. W sezonie wpisuj paliwo ile trzeba.',
         '<b>Kilka wierszy naraz:</b> zaznacz np. 5 wierszy → prawy przycisk albo Narzędzia główne → Wstaw → <b>Wstaw wiersze arkusza</b> – wstawi się 5 pustych wierszy.',
