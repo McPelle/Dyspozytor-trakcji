@@ -1,0 +1,17 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1536, height: 860 }, permissions: ['clipboard-read', 'clipboard-write'] }); const pg = await ctx.newPage();
+await pg.goto('file://' + __dirname + '/dev.html'); await pg.waitForTimeout(1500);
+await pg.evaluate(() => openTab(sheetTabs().find(t => t.t.includes('(D)')).key)); await pg.waitForTimeout(600);
+const c = await pg.evaluate(() => G.cols.findIndex(c => c.k === 'od'));
+const box = await pg.evaluate(([r, c]) => { const td = G.tds[r][c]; td.scrollIntoView({ block: 'center' }); const b = td.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, txt: td.innerText }; }, [3, c]);
+console.log('box', JSON.stringify(box), 'elementFromPoint:', await pg.evaluate(b => { const e = document.elementFromPoint(b.x, b.y); const td = e.closest('td'); return td ? td.dataset.r + '/' + td.dataset.c + ' ' + td.closest('table').className : e.tagName; }, box));
+await pg.mouse.click(box.x, box.y); await pg.waitForTimeout(200);
+console.log('sel', await pg.evaluate(() => JSON.stringify(G.sel)), 'active', await pg.evaluate(() => document.activeElement.id || document.activeElement.tagName));
+await pg.keyboard.press('Control+c'); await pg.waitForTimeout(200);
+console.log('clip', JSON.stringify(await pg.evaluate(() => navigator.clipboard.readText())), 'G.clip', await pg.evaluate(() => JSON.stringify(G.clip && G.clip.tsv)));
+const d = await pg.evaluate(([r, c]) => { const td = G.tds[r][c]; td.scrollIntoView({ block: 'center' }); const b = td.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, [6, c + 2]);
+console.log('el at d:', await pg.evaluate(b => { const e = document.elementFromPoint(b.x, b.y); return e.tagName + '.' + e.className + ' ' + (e.closest('section') ? e.closest('section').id + ' ' + e.closest('section').className : ''); }, d));
+await pg.mouse.click(d.x, d.y); await pg.waitForTimeout(200); console.log('sel2', await pg.evaluate(() => JSON.stringify(G.sel) + ' ' + G.cols[G.sel.c].k));
+await pg.keyboard.press('Control+v'); await pg.waitForTimeout(300); console.log('do[6]=', await pg.evaluate(() => G.rows[6].r.do));
+console.log('views on:', await pg.evaluate(() => [...document.querySelectorAll('.view.on')].map(v => v.id).join(',')));
+await b.close(); })();

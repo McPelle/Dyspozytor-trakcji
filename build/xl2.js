@@ -1,0 +1,13 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1600, height: 900 } }); const errs=[]; pg.on('pageerror', e => errs.push(e.message));
+await pg.route(/open-meteo/, r => r.abort());
+await pg.goto('file://' + __dirname + '/dev.html'); await pg.waitForTimeout(1500);
+await pg.evaluate(() => openTab(sheetTabs().find(t => t.t.includes('(D)')).key)); await pg.waitForTimeout(600);
+const info = await pg.evaluate(() => { const D='2026-12-14'; const c = G.cols.findIndex(x => x.date === D); const r = G.rows.findIndex(row => !row.sum && runsOn(row.r.kurs, D)); return { c, r }; });
+const p1 = await pg.evaluate(([r, c]) => { const td = G.tds[r][c]; td.scrollIntoView({ block: 'center', inline: 'center' }); const b = td.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, [info.r, info.c]);
+await pg.mouse.click(...p1); await pg.keyboard.down('Shift'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.press('ArrowDown'); await pg.keyboard.up('Shift');
+console.log('sel', JSON.stringify(await pg.evaluate(() => G.sel)));
+await pg.keyboard.type('032'); console.log('ed', await pg.evaluate(() => !!G.ed && G.ed.inp.value), JSON.stringify(await pg.evaluate(() => G.sel)), await pg.evaluate(() => xlSelCount()));
+console.log('ac', await pg.evaluate(() => JSON.stringify({ ac: !!G.ed.ac, n: G.ed.acItems && G.ed.acItems.length, i: G.ed.acIdx, it: G.ed.acItems && G.ed.acItems.slice(0,3) }))); await pg.keyboard.press('Control+Enter'); await pg.waitForTimeout(300); console.log('undo', await pg.evaluate(() => JSON.stringify(undoStack.slice(-1).map(u => [u.label, u.batch]))));
+console.log('vals', await pg.evaluate(([r, c]) => [0,1,2].map(k => getCell(curPraca(), G.rows[r+k].r.uid, G.cols[c].date)).join(','), [info.r, info.c]), 'ed', await pg.evaluate(() => !!G.ed));
+console.log('errors', errs); await b.close(); })();

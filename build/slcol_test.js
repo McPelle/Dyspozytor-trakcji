@@ -1,0 +1,17 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const c = await b.newContext({ viewport: { width: 1600, height: 900 } });
+ const pg = await c.newPage(); await pg.route(/open-meteo/, r => r.abort()); const errs = []; pg.on('pageerror', e => errs.push(e.message));
+ await pg.goto('file://' + __dirname + '/' + (process.env.F || 'dev.html')); await pg.waitForTimeout(1500);
+ const info = await pg.evaluate(() => { const ob = curPraca().obiegi.find(o => o.rows.length > 6); const ci = k => G.cols.findIndex(c => c.k === k); const ri = u => G.rows.findIndex(r => r.r && r.r.uid === u && !r.sum);
+   return { ob: ob.id, a: ri(ob.rows[1].uid), b: ri(ob.rows[3].uid), sl: ci('sl'), m1: ci('m1') }; });
+ const type = async (r, c, v) => { await pg.evaluate(([r, c]) => { setSel(r, c); paintSel(); document.querySelector('#gridwrap').focus(); }, [r, c]); await pg.keyboard.type(v); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250); };
+ await type(info.a, info.sl, '123'); await type(info.a, info.m1, 'TESTX');
+ await type(info.b, info.sl, '125'); await type(info.b, info.m1, 'TESTY');
+ const r = await pg.evaluate(i => { const cell = (row, col) => document.querySelector(`.grid td[data-r="${row}"][data-c="${col}"] .nm`); const col = e => e ? getComputedStyle(e).color : null;
+   const L = allSluzby().filter(x => x !== '123' && x !== '125'); const others = new Set(L.map(slColor));
+   const c123 = slColor('123'), c125 = slColor('125');
+   return { sl123: col(cell(i.a, i.sl)), m123: col(cell(i.a, i.m1)), sl125: col(cell(i.b, i.sl)), m125: col(cell(i.b, i.m1)), c123, c125, unikalne: !others.has(c123) && !others.has(c125) && c123 !== c125, ileSluzb: L.length, idx: [S.settings.slIdx['123'], S.settings.slIdx['125']] }; }, info);
+ console.log(JSON.stringify(r));
+ await pg.reload(); await pg.waitForTimeout(1500);
+ console.log('po odświeżeniu ten sam kolor:', await pg.evaluate(x => slColor('123') === x[0] && slColor('125') === x[1], [r.c123, r.c125]));
+ console.log('errors', JSON.stringify(errs)); await b.close(); })();

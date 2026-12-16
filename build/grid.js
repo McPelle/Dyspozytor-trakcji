@@ -1039,7 +1039,8 @@ function gridKey(ev) {
   if (k === 'End') { ev.preventDefault(); if (ctrl) setSel(G.rows.length - 1, G.cols.length - 1, sh); else setSel(G.sel.r, G.cols.length - 1, sh); return; }
   if (k === 'Tab') { ev.preventDefault(); moveCursor(0, sh ? -1 : 1); return; }
   if (k === '0' && ctrl) { ev.preventDefault(); zerowkaHere(); return; }
-  if (ev.altKey && (k === '-' || k === '_' || k === '=' || k === '+')) { ev.preventDefault(); setGfs(k === '-' || k === '_' ? -1 : 1); return; }
+  if (ev.altKey && !ev.ctrlKey && !ev.metaKey && k === '=' && !ev.shiftKey && ev.code !== 'NumpadAdd' && typeof xrFunc === 'function') { ev.preventDefault(); xrFunc('SUMA'); return; } // Alt+= Autosumowanie (jak Excel)
+  if (ev.altKey && (k === '-' || k === '_' || k === '+' || ev.code === 'NumpadAdd' || ev.code === 'NumpadSubtract')) { ev.preventDefault(); setGfs(k === '-' || k === '_' ? -1 : 1); return; }
   if (k === 'Enter' && ev.altKey) { ev.preventDefault(); const c = G.cols[G.sel.c]; if (c && (c.k === 'm1' || c.k === 'm2')) startEdit(null, { single: true }); else toast('Alt+Enter – maszynista tylko w tym jednym kursie: ustaw kursor w kolumnie MASZYNISTA', 'warn'); return; }
   if (k === 'Enter' && ctrl) { ev.preventDefault(); fillObieg(); return; }
   if (k === 'Enter' || k === 'F2') { ev.preventDefault(); if (k === 'Enter' && sh) { moveCursor(-1, 0); return; } startEdit(null, { acceptProp: true, selAll: k === 'Enter' }); return; }

@@ -56,24 +56,14 @@
   - tryb pełny: `full_1366.png`
   - skróty: `k_f1.png`, `k_ctrlg.png`
 
-# Drobne poprawki z audytu – na później (Łatka 11)
-1. Kontrola: jedna liczba błędów wszędzie; „brak pojazdu” zwinięte do jednej linii na obieg (audyt C9).
-2. Menu prawego przycisku w Pracy: krótsze w trybie prostym, bez powtórzonych skrótów, podpisy przy ikonach (C17).
-3. Telefon: przycisk „☰ Menu”, krótszy zegar (C18 – częściowo: menu się zawija).
-4. Telefon: niższe wiersze Sytuacji (C19 – ostrożnie, wygląd Sytuacji na komputerze bez zmian).
-5. Tabor: kafelki z klawiatury (Tab, Enter), wyraźna obwódka zaznaczenia; fokus w oknie wyboru miesiąca (C20).
-6. Samouczek: rozdział o domyślnych czcionkach Sytuacji jako jedna tabela (C22).
-7. Samouczek: poprawić przykłady PWM/ROJ (rozdz. 70, 185) + reguła Kontroli rodzaj pociągu vs typ pojazdu (C26).
-8. Samouczek: więcej „👉 Pokaż mi” i naprawa dla „Zapisywanie” i „Mapa 3D” (C27).
-9. Ucięte napisy przy 1366×768 (tytuł, PALIWO „Usuń tankowanie”) (C31).
-10. Większe pola: rok/miesiąc, wstążka „Szybki dostęp”, przycisk ⌨ bez podpisu (C32 – częściowo: przyciski powiększenia).
-11. Okna pytań: przyciski nazwane czynnością (C33).
-12. Ta sama stacja dwiema nazwami (Gdynia Cis./Cisowa) – NIE ruszać danych grudnia (C34).
-13. Kopie zapasowe: jedna nazwa wszędzie, opis zmiany w kopii (C36).
-14. Okienko „Szukaj” pod paskiem, nie zasłania „Aa Formatowanie”; szukanie w całym miesiącu (C38).
-15. Mapa 3D: pole czasu = bieżąca godzina przy „● teraz” (C39).
-16. Alt+= w Pracy = Autosumowanie (jak Excel), czcionka tylko Alt++ / Alt+− (C40).
-17. Import z Excela: zachowanie formatowania z pliku (B19).
-18. Formuły przy wstawianiu wierszy – przesunięcie albo ostrzeżenie (B24).
-19. Import PALIWA z pliku (B23).
-20. Liczniki: sprawdzanie, czy licznik nie jest za duży / za mały (B13 – w PK+PH już jest).
+# Drobne poprawki z audytu – na później (zostało 10; zrobione w Łatce 10.2: Kontrola, Tabor z klawiatury, czcionki Sytuacji, Słowniczek/Kontrola rodzaj pociągu, Pokaż mi, ucięte napisy, Kopie zapasowe, Mapa „teraz”, Alt+=, Liczniki)
+1. Menu prawego przycisku w Pracy: krótsze w trybie prostym, bez powtórzonych skrótów, podpisy przy ikonach (C17).
+2. Telefon: przycisk „☰ Menu”, krótszy zegar (C18).
+3. Telefon: niższe wiersze Sytuacji (C19 – ostrożnie, wygląd Sytuacji na komputerze bez zmian).
+4. Większe pola: rok/miesiąc, wstążka „Szybki dostęp”, przycisk ⌨ bez podpisu (C32) + fokus w oknie wyboru miesiąca (C20).
+5. Okna pytań: przyciski nazwane czynnością (C33).
+6. Ta sama stacja dwiema nazwami (Gdynia Cis./Cisowa) – NIE ruszać danych grudnia (C34).
+7. Okienko „Szukaj” pod paskiem, nie zasłania „Aa Formatowanie”; szukanie w całym miesiącu (C38).
+8. Import z Excela: zachowanie formatowania z pliku (B19).
+9. Formuły przy wstawianiu wierszy – przesunięcie albo ostrzeżenie (B24).
+10. Import PALIWA z pliku (B23).

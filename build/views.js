@@ -61,7 +61,7 @@ VR.tabor = function () {
   function card(f, i) {
     const a = MECH.avail(f.id, at), w = MECH.worst(f.id, at); const U = fleetUsage().get(f.id) || {}; const today = U[at];
     const c = MECH.cert(f.id, at); const lic = MECH.counter(f.id, at);
-    const el = h('div', { class: `vcard lv-${w} av-${a}`, 'data-tilt': 1, 'data-i': i, tabindex: '-1', ondblclick: () => vehicleCard(f.id), onclick: () => { TV.i = i; paintCur(); } });
+    const el = h('div', { class: `vcard lv-${w} av-${a}`, 'data-tilt': 1, 'data-i': i, tabindex: '0', 'aria-label': f.id + ' – Enter otwiera kartę pojazdu', onfocus: () => { if (TV.i !== i) { TV.i = i; paintCur(); } }, ondblclick: () => vehicleCard(f.id), onclick: () => { TV.i = i; paintCur(); } });
     el.innerHTML = `<div class="vc-top"><b>${esc(f.id)}</b><span class="base b-${a}" title="Klik / B – zmień lokalizację">${esc(MECH.availLabel[a] || a)}</span></div>
       <div class="vc-pic">${vehPic(f.id, 260)}</div>
       <div class="vc-rings">${ringOf(MECH.status(f.id, 'P1', at), 'P1')}${ringOf(MECH.status(f.id, 'P2', at), 'P2')}${ringOf(MECH.status(f.id, 'PH', at), 'PH')}
@@ -75,7 +75,7 @@ VR.tabor = function () {
     L.forEach((f, i) => grid.append(card(f, i))); FX.stagger(grid.children, { step: 18 }); paintCur();
     grid._list = L;
   }
-  function paintCur() { [...grid.children].forEach((c, j) => c.classList.toggle('cur', j === TV.i)); const c = grid.children[TV.i]; if (c) c.scrollIntoView({ block: 'nearest' }); }
+  function paintCur() { [...grid.children].forEach((c, j) => c.classList.toggle('cur', j === TV.i)); const c = grid.children[TV.i]; if (c) { c.scrollIntoView({ block: 'nearest' }); const a = document.activeElement; if (a && a !== c && a !== grid && grid.contains(a)) c.focus({ preventScroll: true }); } }
   grid.onkeydown = ev => {
     const L = grid._list || []; const cols = Math.max(1, Math.round(grid.clientWidth / (grid.children[0] ? grid.children[0].offsetWidth + 14 : 300)));
     const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[ev.key];
@@ -219,8 +219,8 @@ VR.mapa = function () {
   if (!el.dataset.init) {
     el.dataset.init = 1; el.innerHTML = '';
     const bar = h('div', { class: 'vhead' }, h('h2', { html: icon('cube', 20) + ' Mapa 3D – ruch wg Pracy EZT + SA' }),
-      h('button', { class: 'btn sm', onclick: () => { MECH.goLive(); toast('Czas rzeczywisty'); } }, '● teraz'),
-      h('input', { type: 'date', class: 'inp', id: 'mvd', value: viewDate(GV) }), h('input', { type: 'time', class: 'inp', id: 'mvt', value: '06:00' }),
+      h('button', { class: 'btn sm', onclick: () => { MECH.goLive(); try { const n = new Date(), p2 = x => String(x).padStart(2, '0'); const t = $('#mvt'), dd = $('#mvd'); if (t) t.value = p2(n.getHours()) + ':' + p2(n.getMinutes()); if (dd) dd.value = todayIso(); } catch (e) { } toast('Czas rzeczywisty'); } }, '● teraz'),
+      h('input', { type: 'date', class: 'inp', id: 'mvd', value: viewDate(GV) }), h('input', { type: 'time', class: 'inp', id: 'mvt', value: (() => { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); })() }),
       h('button', { class: 'btn sm pri', onclick: () => { MECH.setSim($('#mvd').value, tmin($('#mvt').value), MV.speed); toast('Odtwarzanie dnia ×' + MV.speed); } }, '▶ odtwórz'),
       h('select', { class: 'inp', onchange: e => { MV.speed = +e.target.value; MECH.clock.speed = MV.speed; }, html: [1, 10, 60, 300, 900].map(x => `<option ${x === 60 ? 'selected' : ''} value="${x}">×${x}</option>`).join('') }),
       h('button', { class: 'btn sm', title: 'Przybliż (też kółko myszy albo klawisz +)', onclick: () => MV.ctl && MV.ctl.zoomBy(0.55) }, '🔍＋ Przybliż'), h('button', { class: 'btn sm', title: 'Oddal (też kółko myszy albo klawisz −)', onclick: () => MV.ctl && MV.ctl.zoomBy(1.8) }, '🔍－ Oddal'),
@@ -359,7 +359,7 @@ VR.ust = function () {
     slColorCard(),
     plkCard(),
     h('div', { class: 'dcard' }, h('h3', {}, 'Dane'),
-      h('button', { class: 'btn', onclick: backupSave, title: 'Kopia zapasowa (JSON) – cała praca w jednym pliku' }, '💾 Zapisz kopię do pliku'), ' ',
+      h('button', { class: 'btn', onclick: backupSave, title: 'Kopie zapasowe – cała praca w jednym pliku' }, '💾 Zapisz kopię do pliku'), ' ',
       h('button', { class: 'btn', onclick: () => showBackups() }, 'Kopie automatyczne / przywróć'), ' ',
       h('button', { class: 'btn', onclick: () => showLive() }, '● Praca na żywo'), ' ',
       h('label', { class: 'btn', title: 'Wczytaj kopię zapasową (JSON) z pliku' }, '📂 Wczytaj kopię z pliku', h('input', { type: 'file', accept: '.json', style: 'display:none', onchange: e => { const r = new FileReader(); r.onload = async () => { let x; try { x = JSON.parse(r.result); } catch (er) { } if (!okBackup(x)) { toast('To nie jest kopia Pracy EZT + SA', 'err'); return; } if (!(await liveReplaceOk())) return; try { await snapPut('r', 'stan sprzed wczytania kopii z pliku'); } catch (e) { } try { applyLoadedState(x); save(true); toast('Wczytano kopię zapasową', 'ok'); } catch (er) { toast('Nie udało się wczytać kopii: ' + (er && er.message || er), 'err'); } }; const fl = e.target.files[0]; e.target.value = ''; if (fl) r.readAsText(fl); } })), ' ',

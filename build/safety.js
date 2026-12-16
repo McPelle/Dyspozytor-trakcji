@@ -28,6 +28,7 @@ async function safeTx(store, mode, fn) {
 const snapAll = () => safeTx('snap', 'readonly', st => st.getAll()).then(a => (a || []).sort((x, y) => y.t - x.t));
 const okBackup = x => !!(x && x.v === 1 && Array.isArray(x.prace) && x.prace.length && x.settings && typeof x.settings === 'object');
 async function liveReplaceOk() { return !(typeof LIVE !== 'undefined' && LIVE.mode === 'edit') || await uiConfirm('UWAGA: praca na żywo jest włączona.\nTa operacja zastąpi dane na serwerze u WSZYSTKICH dyspozytorów i podglądów.\nKontynuować?'); }
+function snapNote() { try { const u = typeof undoStack !== 'undefined' && undoStack[undoStack.length - 1]; return u && u.label ? 'ostatnia zmiana: ' + String(u.label).slice(0, 80) : 'kopia co godzinę'; } catch (e) { return ''; } }
 async function snapPut(kind, note, state) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return;
   const json = JSON.stringify(state || S); const t = Date.now();
@@ -49,7 +50,7 @@ async function snapPrune() {
 function safeAfterSave() {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return;
   if (!SAFE.lastSnap) SAFE.lastSnap = +(localStorage.getItem(SNAPT_KEY) || 0);
-  if (Date.now() - SAFE.lastSnap > SAFE.HOUR) { SAFE.lastSnap = Date.now(); snapPut('h').catch(e => console.warn('kopia', e)); }
+  if (Date.now() - SAFE.lastSnap > SAFE.HOUR) { SAFE.lastSnap = Date.now(); snapPut('h', snapNote()).catch(e => console.warn('kopia', e)); }
   clearTimeout(SAFE.latestT);
   SAFE.latestT = setTimeout(() => { safeTx('kv', 'readwrite', st => st.put({ t: Date.now(), json: JSON.stringify(S) }, 'latest')).catch(e => console.warn('kopia bieżąca', e)); }, 3000);
 }
@@ -170,7 +171,7 @@ function safeInit() {
   safeBootCheck().catch(() => { }).then(() => setTimeout(() => draftBootCheck().catch(e => console.warn(e)), 600));
   setTimeout(fileBkCheck, 60e3); setInterval(fileBkCheck, 30 * 60e3);
   // pierwsza kopia przy starcie, jeśli dawno nie było
-  setTimeout(() => { if (!SAFE.lastSnap) SAFE.lastSnap = +(localStorage.getItem(SNAPT_KEY) || 0); if (!S._fresh && Date.now() - SAFE.lastSnap > SAFE.HOUR) { SAFE.lastSnap = Date.now(); snapPut('h').catch(e => console.warn(e)); } }, 5000);
+  setTimeout(() => { if (!SAFE.lastSnap) SAFE.lastSnap = +(localStorage.getItem(SNAPT_KEY) || 0); if (!S._fresh && Date.now() - SAFE.lastSnap > SAFE.HOUR) { SAFE.lastSnap = Date.now(); snapPut('h', snapNote()).catch(e => console.warn(e)); } }, 5000);
 }
 
 /* ---------- AKTUALIZACJE: ten sam link, nowa wersja programu ----------

@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1536, height: 860 } }); pg.on('pageerror', e => console.log('ERR', e.message));
+await pg.goto('file://' + __dirname + '/' + (process.env.F || 'dev.html')); await pg.waitForTimeout(1500);
+await pg.evaluate(() => openTab(sheetTabs().find(t => t.t.includes('(D)')).key)); await pg.waitForTimeout(600);
+const c = await pg.evaluate(() => G.cols.findIndex(c => c.k === 'km'));
+const bx = await pg.evaluate(c => { const b = G.tds[0][c].getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, c);
+const wr = await pg.evaluate(() => { const b = document.querySelector('#gridwrap').getBoundingClientRect(); return { bottom: b.bottom }; });
+await pg.mouse.move(bx.x, bx.y); await pg.mouse.down(); await pg.mouse.move(bx.x, bx.y + 100, { steps: 5 }); await pg.mouse.move(bx.x, wr.bottom + 30, { steps: 5 });
+await pg.waitForTimeout(1500);
+console.log('po 1,5 s:', await pg.evaluate(() => 'scrollTop ' + document.querySelector('#gridwrap').scrollTop + ' sel ' + JSON.stringify(G.sel)));
+await pg.mouse.up();
+console.log('status:', await pg.evaluate(() => document.querySelector('#stSel').innerText));
+await pg.screenshot({ path: 'shots/drag2.png' });
+// licznik km
+await pg.evaluate(() => { const c14 = G.cols.findIndex(c => c.date && c.date.endsWith('-14')); const r0 = G.rows.findIndex(r => !r.sum); const ob = G.rows[r0].ob; const n = G.rows.filter(r => r.ob === ob && !r.sum).length;
+  G.sel = { r: r0, c: c14, ar: r0 + n - 1, ac: c14 + 3 }; clearSel(); G.sel = { r: r0, c: c14, ar: r0 + 9, ac: c14 }; pasteTSV('032+033'); G.sel = { r: r0 + 2, c: c14, ar: r0 + 2, ac: c14 }; pasteTSV('X'); });
+console.log(await pg.evaluate(() => { const p = curPraca(); const c14 = G.cols.findIndex(c => c.date && c.date.endsWith('-14')); const r0 = G.rows.findIndex(r => !r.sum); const ob = G.rows[r0].ob; const sr = G.rows.findIndex(r => r.sum && r.ob === ob);
+  let e = 0; for (let i = r0; i < r0 + 10; i++) if (i !== r0 + 2) e += Math.round(G.rows[i].r.km || 0);
+  return 'oczekiwane ' + e + ' | dzień14: ' + cellText(G.rows[sr], G.cols[c14], p) + ' | dzień16: ' + G.tds[sr][c14 + 2].innerText + ' | ramki: ' + document.querySelectorAll('td.warnc').length; }));
+await b.close(); })();

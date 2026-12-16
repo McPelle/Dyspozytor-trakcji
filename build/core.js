@@ -759,6 +759,21 @@ function validate(p) {
     if (!runsOn(r, d) || r.strike) continue; const v = getCell(p, r.uid, d); if (!v) continue;
     for (const t of vehTokens(v)) { const vid = resolveVeh2(t); if (!vid) continue; const av = MECH.avail(vid, d); if (av !== 'GD') { flag(r.uid, d, 'err'); if (r === ob.rows.find(x => runsOn(x, d) && !x.strike && vehTokens(getCell(p, x.uid, d)).includes(t))) issues.push({ lv: 'err', cat: 'Pojazd niedostępny', d, u: r.uid, txt: `${ob.id}: ${vid} jest ${av === 'CH' ? 'w Chojnicach' : MECH.availLabel[av]} – nie może jechać w Gdyni` }); } }
   }
+  // 1d. Rodzaj pociągu a typ pojazdu: ROJ/PWJ = EZT, ROM/PWM = szynobus (hybryda pasuje do obu) – informacja, raz na obieg i pociąg
+  try { const seenRT = new Set();
+    for (const d of dates) for (const ob of p.obiegi) for (const r of ob.rows) {
+      const rz = String(r.rodz || '').toUpperCase().trim(); if (!/^(RO|PW)[JM]$/.test(rz) || !runsOn(r, d) || r.strike) continue;
+      const v = getCell(p, r.uid, d); if (!v) continue;
+      for (const t of vehTokens(v)) { const vid = resolveVeh2(t); if (!vid) continue;
+        const hyb = /^36WEhb/i.test(vid) || (typeof vehTypX === 'function' && vehTypX(vid) === 'HYB');
+        if (hyb) continue;
+        const sa = typeof isFuelVeh === 'function' && isFuelVeh(vid), ez = typeof isElecVeh === 'function' && isElecVeh(vid);
+        const bad = (rz.endsWith('J') && sa && !ez) ? 'szynobus (SA), a rodzaj ' + rz + ' jest dla EZT' : (rz.endsWith('M') && ez && !sa) ? 'EZT, a rodzaj ' + rz + ' jest dla szynobusu' : '';
+        const k = ob.id + '|' + r.nr + '|' + vid; if (!bad || seenRT.has(k)) continue; seenRT.add(k);
+        issues.push({ lv: 'info', cat: 'Rodzaj pociągu', d, u: r.uid, txt: `${ob.id}: ${r.nr} – ${vid} to ${bad} (sprawdź)` });
+      }
+    }
+  } catch (e) { }
   // 2. Brak obsady taborowej
   const today = todayIso();
   for (const d of dates) for (const ob of p.obiegi) {
@@ -808,6 +823,12 @@ function validate(p) {
   }
   // 5. Uwagi z planu obiegów (gwiazdki, zmiany godzin)
   for (const ob of p.obiegi) for (const r of ob.rows) if (r.uwagi && /kursuje|\d{1,2}\.\d{2}/i.test(r.uwagi)) issues.push({ lv: 'info', cat: 'Uwaga RJ', u: r.uid, txt: `${ob.id} ${r.nr}: ${r.uwagi}` });
+  { // brak pojazdu: jedna linia na obieg (z liczbą dni)
+    const grp = new Map(), out = [];
+    for (const it of issues) { if (it.cat !== 'Brak taboru') { out.push(it); continue; } const k = it.lv + '|' + it.txt; if (!grp.has(k)) { grp.set(k, Object.assign({}, it, { _n: 1, _last: it.d })); out.push(grp.get(k)); } else { const g = grp.get(k); g._n++; g._last = it.d; } }
+    for (const g of grp.values()) { if (g._n > 1) g.txt += ` – ${g._n} dni (${plDate(g.d)}–${plDate(g._last)})`; delete g._n; delete g._last; }
+    issues.length = 0; issues.push(...out);
+  }
   return { issues, cellFlags };
 }
 /* ====================== SŁUŻBY (drużyny trakcyjne) ====================== */

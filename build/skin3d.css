@@ -474,3 +474,4 @@ td.sydf{box-shadow:none!important}
 /* Łatka 10.1: większe pola do klikania (starsze osoby) + telefon: całe górne menu dostępne (przewijane palcem w bok) */
 .zoomsl button{min-width:30px;min-height:28px;font-size:16px}
 
+.vcard:focus-visible,.vcards:focus-visible .vcard.cur{outline:3px solid #1a73e8;outline-offset:3px}

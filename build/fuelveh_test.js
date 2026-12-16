@@ -1,0 +1,12 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1600, height: 900 } }); await pg.route(/open-meteo/, r => r.abort());
+ const errs = []; pg.on('pageerror', e => errs.push(e.message));
+ await pg.goto('file://' + __dirname + '/' + (process.env.F || 'dev.html')); await pg.waitForTimeout(1500);
+ console.log('wpisy paliwa z EZT w danych:', await pg.evaluate(() => S.fuel.filter(f => f.veh && isElecVeh(f.veh)).map(f => f.veh).join(',') || 'brak'));
+ await pg.evaluate(() => openTab('f:' + todayIso().slice(0, 7))); await pg.waitForTimeout(600);
+ const sh = () => SimpleSheet.active;
+ console.log('lista pojazdów:', await pg.evaluate(() => { const sh = SimpleSheet.active; const c = sh.cols.find(c => c.k === 'veh'); const L = c.ac(sh.rows[0]); return L.length + ' szt.: ' + [...new Set(L.map(x => x.v.replace(/-.*/, '')))].join(',') + ' | hybrydy: ' + L.filter(x => /36WEhb/.test(x.v)).length; }));
+ const put = v => pg.evaluate(v => { const sh = SimpleSheet.active; let r = sh.rows.find(r => r && r.id && !r._new && !r._sum); if (!r) { sh.cfg.newRow(); r = sh.rows.find(r => r && r.id && !r._new && !r._sum); } const col = sh.cols.find(c => c.k === 'veh'); const old = r.veh; sh.set([{ row: r, col, v }], 't'); return (r.veh === old && v !== old ? 'odrzucony' : 'przyjęty ' + r.veh) + ' | ' + ([...document.querySelectorAll('.toast')].map(t => t.textContent).pop() || ''); }, v);
+ console.log('wpis SA137-001:', await put('SA137-001'));
+ console.log('wpis EN57-1234:', await put('EN57-1234'));
+ console.log('errors', JSON.stringify(errs)); await b.close(); })();

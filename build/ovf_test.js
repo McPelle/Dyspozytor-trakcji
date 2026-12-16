@@ -1,0 +1,5 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const pg = await (await b.newContext({ viewport: { width: 1700, height: 900 } })).newPage(); await pg.route(/open-meteo/, r => r.abort());
+ await pg.goto('file://' + __dirname + '/' + (process.env.F || 'dev.html')); await pg.waitForTimeout(1300);
+ for (const pid of await pg.evaluate(() => S.prace.map(p => p.id))) console.log(await pg.evaluate(pid => { openTab('p:' + pid); const out = []; G.rows.forEach((g, ri) => { if (g.sum) return; G.cols.forEach((c, ci) => { if (c.date || c.k === 'ob') return; const td = document.querySelector(`.grid.gmain td[data-r="${ri}"][data-c="${ci}"]`) || document.querySelector(`.grid td[data-r="${ri}"][data-c="${ci}"]`); if (!td) return; const e = td.querySelector('.vc,span') || td; if (td.scrollWidth > td.clientWidth + 1 || e.scrollWidth > e.clientWidth + 1 && e !== td) out.push(c.k + ':' + td.textContent.trim() + `(${td.scrollWidth}>${td.clientWidth})`); }); }); return curPraca().name + ' ucięte: ' + out.length + ' ' + [...new Set(out)].slice(0, 8).join(' '); }, pid));
+ await b.close(); })();

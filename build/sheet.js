@@ -728,7 +728,7 @@ function renderFuelSheet(m) {
   ];
   const sheet = new SimpleSheet(left, {
     name: 'Paliwo ' + monName(m),
-    title: () => `EWIDENCJA PALIWA ${monName(m)} ${m.slice(0, 4)}r. <span class="fuhint" style="font:400 12px Segoe UI;color:#555">· ${esc(S.settings.jednostka)} · wpis w ostatnim wierszu dodaje tankowanie · Ctrl+Del usuwa wiersz</span><span class="fuhint2">👉 Nowe tankowanie: kliknij wiersz z <b>＋</b> i wpisz dzień, godzinę, miejsce, pojazd, litry</span> <button class="btn sm cykbtn" onmousedown="event.preventDefault()" onclick="fuelDelSel()" title="Usuń tankowanie z zaznaczonego wiersza (Ctrl+Del) – można cofnąć Ctrl+Z">🗑 Usuń tankowanie</button> ${fmtBtnHtml()}`,
+    title: () => `EWIDENCJA PALIWA ${monName(m)} ${m.slice(0, 4)}r. <button class="btn sm cykbtn" onmousedown="event.preventDefault()" onclick="fuelDelSel()" title="Usuń tankowanie z zaznaczonego wiersza (Ctrl+Del) – można cofnąć Ctrl+Z">🗑 Usuń tankowanie</button> <span class="fuhint" style="font:400 12px Segoe UI;color:#555">· ${esc(S.settings.jednostka)} · wpis w ostatnim wierszu dodaje tankowanie · Ctrl+Del usuwa wiersz</span><span class="fuhint2">👉 Nowe tankowanie: kliknij wiersz z <b>＋</b> i wpisz dzień, godzinę, miejsce, pojazd, litry</span> ${fmtBtnHtml()}`,
     rows: () => [...recs(), NEW], cols: () => COLS,
     rowCls: (r, ri) => { if (r._new) return 'newrow'; const FV = fuelView(recs(), m); const di = FV.dayIx.get(r.date) || 0; return (FV.first.has(r) ? 'first ' : '') + (FV.chg.has(r) ? 'dyspchg ' : '') + (di % 2 ? 'obB' : 'obA') + ` fd dw${dow(r.date)}${isHol(r.date) ? ' hd' : ''}`; },
     readonly: (r, c) => c.k === 'ob' || c.k === 'jm' || c.k === 'sl' || c.k === 'dsum',
@@ -1673,7 +1673,7 @@ function renderLkSheet(d) {
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz odczyt albo Alt+P' } : { text: '', raw: '' };
     },
     oldVal: (r, c) => r.lbl || (!LK_ID_F.includes(c.k) && !LK_F.includes(c.k)) ? null : '\u0001LK' + JSON.stringify({ v: lkGet(d, r, c.k), c: lkIsClr(d, r, c.k) }),
-    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001LK')) { const x = JSON.parse(v.slice(3)); lkSet(d, r, c.k, x.v); lkClr(d, r, c.k, !!x.c); return; } if (lkNoMg(r, c.k)) return; /* EZT: motogodziny zablokowane */ lkClr(d, r, c.k, String(v ?? '').trim() === '' && (!LK_ID_F.includes(c.k) || c.k === 'lp')); if (LK_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); lkSet(d, r, c.k, s.replace(/\.$/, '') === lkIdDef(r, c.k).replace(/\.$/, '') ? '' : s); return; } if (!LK_F.includes(c.k)) return; let s = String(v ?? '').trim(); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') { const n = lkNum(s, c.k !== 'km'); if (n != null) s = n; } lkSet(d, r, c.k, s); },
+    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001LK')) { const x = JSON.parse(v.slice(3)); lkSet(d, r, c.k, x.v); lkClr(d, r, c.k, !!x.c); return; } if (lkNoMg(r, c.k)) return; /* EZT: motogodziny zablokowane */ lkClr(d, r, c.k, String(v ?? '').trim() === '' && (!LK_ID_F.includes(c.k) || c.k === 'lp')); if (LK_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); lkSet(d, r, c.k, s.replace(/\.$/, '') === lkIdDef(r, c.k).replace(/\.$/, '') ? '' : s); return; } if (!LK_F.includes(c.k)) return; let s = String(v ?? '').trim(); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') { const n = lkNum(s, c.k !== 'km'); if (n != null) s = n; } lkSet(d, r, c.k, s); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') lkSanity(d, r, c.k, s); },
     editHook: (r, c) => { if (!lkNoMg(r, c.k)) return false; toast('Jednostka elektryczna – motogodzin nie wpisuje się. Kolor i formatowanie możesz zmienić (Narzędzia główne / prawy przycisk).', 'warn'); return true; },
     altKeys: { p: s => lkFill(s, d) },
     delRow: r => lkDelRow(d, r),
@@ -2531,6 +2531,19 @@ function sytuCopyEff(prev) {
   return D;
 }
 /* liczniki: „305.193,4”, „1 234,56”, „305 193 km”, „12345,5” (motogodziny z 1 miejscem po przecinku) */
+/* Liczniki: ostrzeżenie, gdy wpisany stan jest mniejszy od poprzedniego albo podejrzanie duży (wpis zostaje – decyduje dyspozytor) */
+const LK_WARN = { L: [], t: 0 };
+function lkSanity(d, r, k, s) {
+  try { const num = x => { const z = String(x || '').replace(/[\s\u00a0]/g, '').replace(',', '.'); return /^\d+(\.\d+)?$/.test(z) ? +z : null; };
+    const v = num(s); if (v == null || !r || r.lbl) return;
+    const prevD = Object.keys(S.lk || {}).filter(x => x < d && num(lkGet(x, r, k)) != null).sort().pop(); if (!prevD) return;
+    const pv = num(lkGet(prevD, r, k)), days = Math.max(1, Math.round((new Date(d) - new Date(prevD)) / 864e5));
+    const lim = (k === 'km' ? 2500 : 40) * days, nm = (k === 'km' ? 'km' : 'motogodziny') + ' ' + (r.id || '');
+    let w = ''; if (v < pv) w = `${nm}: ${s} – mniej niż poprzednio (${plDate(prevD)}: ${pv})`; else if (v - pv > lim) w = `${nm}: ${s} – o ${Math.round(v - pv)} więcej niż ${plDate(prevD)} (podejrzanie dużo)`;
+    if (!w) return; LK_WARN.L.push(w); clearTimeout(LK_WARN.t);
+    LK_WARN.t = setTimeout(() => { const L = LK_WARN.L.splice(0); toast('⚠ Sprawdź licznik: ' + L.slice(0, 3).join(' · ') + (L.length > 3 ? ` (+${L.length - 3})` : ''), 'warn'); }, 150);
+  } catch (e) { }
+}
 function lkNum(s, dec) {
   let z = String(s).toLowerCase().replace(/\s*(km|mth|mtg|h)\.?\s*$/, '').replace(/[\s ]/g, ''); if (!/^\d[\d.,]*$/.test(z)) return null;
   const hasD = z.includes('.'), hasC = z.includes(',');

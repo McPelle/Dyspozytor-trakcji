@@ -1,0 +1,18 @@
+const { chromium } = require('playwright'); const fs = require('fs');
+const P = __dirname + '/../updsrv/index.html';
+fs.mkdirSync(__dirname + '/../updsrv', { recursive: true }); fs.copyFileSync(__dirname + '/Dyspozytor_Trakcji_PRS_Gdynia.html', P); fs.copyFileSync(__dirname + '/ver.txt', __dirname + '/../updsrv/ver.txt');
+const srv = require('child_process').spawn('python3', ['-m', 'http.server', '8799', '--bind', '127.0.0.1'], { cwd: __dirname + '/../updsrv', stdio: 'ignore' });
+(async () => { await new Promise(r => setTimeout(r, 1200));
+  const b = await chromium.launch(); const c = await b.newContext(); await c.route(/open-meteo/, r => r.abort());
+  const pg = await c.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
+  await pg.goto('http://127.0.0.1:8799/'); await pg.waitForTimeout(1500);
+  await pg.evaluate(() => updCheck()); await pg.waitForTimeout(800);
+  console.log('ta sama wersja – pasek:', await pg.$('.updbar') ? 'JEST' : 'brak');
+  const t = fs.readFileSync(P, 'utf8'); fs.writeFileSync(P, t.replace(/app-ver" content="[^"]+"/, 'app-ver" content="abc123"')); fs.writeFileSync(__dirname + '/../updsrv/ver.txt', 'abc123\n');
+  await pg.evaluate(() => updCheck()); await pg.waitForTimeout(800);
+  console.log('nowa wersja – pasek:', await pg.$('.updbar') ? 'JEST' : 'brak');
+  await pg.click('.updbar .btn.pri'); await pg.waitForTimeout(2500);
+  console.log('po odświeżeniu wersja:', await pg.evaluate(() => APP_VER), '| pasek:', await pg.$('.updbar') ? 'JEST' : 'brak');
+  fs.writeFileSync(P, t); fs.copyFileSync(__dirname + '/ver.txt', __dirname + '/../updsrv/ver.txt');
+  console.log('errors', JSON.stringify(errs)); await b.close(); srv.kill();
+})();

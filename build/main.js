@@ -95,15 +95,15 @@ function switchPraca(dir) {
 /* ---------- kontrola ---------- */
 function updateIssueBadge() {
   const e = G.issues.filter(i => i.lv === 'err').length, w = G.issues.filter(i => i.lv === 'warn').length;
-  const b = $('#issBadge'); b.textContent = e || w || '✓'; b.className = 'badge ' + (e ? 'err' : w ? 'warn' : 'ok');
-  b.title = `${e} błędów, ${w} ostrzeżeń`;
+  const b = $('#issBadge'); b.textContent = (e + w) || '✓'; b.className = 'badge ' + (e ? 'err' : w ? 'warn' : 'ok');
+  b.title = `Do sprawdzenia: ${e + w} (${e} błędów, ${w} ostrzeżeń)`;
 }
 let issSel = 0;
 function renderIssues() {
   const list = $('#issList'); list.innerHTML = '';
   const f = $('#issFilter').value;
   const items = G.issues.filter(i => f === 'all' || i.lv === f).sort((a, b) => ({ err: 0, warn: 1, info: 2 }[a.lv] - { err: 0, warn: 1, info: 2 }[b.lv]) || String(a.d || '').localeCompare(String(b.d || '')));
-  $('#issCnt').textContent = items.length;
+  { const ew = items.filter(i => i.lv !== 'info').length, inf = items.length - ew; $('#issCnt').textContent = f === 'info' ? inf : ew + (inf ? ` (+${inf} inf.)` : ''); $('#issCnt').title = 'Ta sama liczba co przy przycisku Kontrola (błędy + ostrzeżenia); informacje osobno'; }
   items.slice(0, 600).forEach((it, i) => list.append(h('div', { class: `issue ${it.lv}${i === issSel ? ' on' : ''}`, onclick: () => { issSel = i; gotoRowUid(it.u, it.d); renderIssues(); } },
     h('span', { class: 'ic' }, it.lv === 'err' ? '✖' : it.lv === 'warn' ? '▲' : 'ℹ'),
     h('div', {}, it.txt, h('small', {}, `${it.cat}${it.d ? ' · ' + DOW_S[dow(it.d)] + ' ' + plDate(it.d) : ''}`)))));
@@ -129,7 +129,7 @@ function commands() {
     { t: 'Szukaj w arkuszu', k: 'Ctrl+F', f: () => openSearch() },
     { t: 'Zatwierdź propozycje obsady z poprzedniej Pracy EZT + SA', k: '', f: acceptProposals },
     { t: 'Importuj nowy plan obiegów (xlsx)', k: '', f: () => { showView('rozklad'); setTimeout(() => { const i = $('.gen input[type=file]'); if (i) i.click(); }, 80); } },
-    { t: 'Kopia zapasowa – zapisz JSON', k: '', f: backupSave },
+    { t: 'Kopie zapasowe – zapisz do pliku', k: '', f: backupSave },
     { t: 'Kopie zapasowe – przywróć / zrób kopię', k: '', f: () => showBackups() },
     { t: 'Praca na żywo – udostępnij innym / link podglądu', k: '', f: () => showLive() },
     { t: 'Skróty klawiszowe', k: 'F1', f: showHelp },
@@ -171,7 +171,7 @@ function showHelp() {
     ...sec('Jak w Excelu', [['Ctrl+Enter', 'W edycji przy zaznaczeniu wielu komórek: wpis do wszystkich'], ['F4', 'Powtórz ostatni wpis w zaznaczeniu'], ['Ctrl+H', 'Znajdź i zamień'], ['Ctrl+G', 'Przejdź do pociągu / obiegu / dnia'], ['Ctrl+F', 'Znajdź'], ['Ctrl+B / Ctrl+I / Ctrl+U', 'Pogrubienie / kursywa / podkreślenie'], ['Ctrl+kółko', 'Powiększ / pomniejsz arkusz'], ['Shift+F10', 'Menu kontekstowe'], ['kwadracik w rogu', 'Przeciągnij – wypełnij w dół / w prawo'], ['krawędź nagłówka', 'Przeciągnij – szerokość kolumny, 2× klik – automatyczna']]),
     ...sec('Adnotacje (komórki dni)', TAGS.map(t => ['Alt+' + t.alt.toUpperCase(), t.label])),
     ...sec('PK+PH i Paliwo', [['Alt+1 / Alt+2 / Alt+H', 'Wpisz P1 / P2 / PH w dniu'], ['Alt+P', 'Przyjmij prognozę przeglądu'], ['Alt+X', 'Pojazd wyłączony (X)'], ['Ctrl+Del', 'Usuń wiersz (paliwo)'], ['ostatni wiersz', 'Nowe tankowanie']]),
-    ...sec('Inne skróty', [['Ctrl+0', 'Zerówka (wpis zerowy w komórce dnia)'], ['Alt+− / Alt++', 'Mniejsza / większa czcionka arkusza (też Ctrl+kółko)'], ['Shift+F2', 'Notatka w komórce'], ['Ctrl+1', 'Formatowanie komórek'], ['Ctrl+Shift+L', 'Autofiltr (arkusze Pracy)'], ['Alt+K', 'Dopisek PK+PM (przegląd kontrolny + mycie) w komórce Pracy'], ['Alt+C', 'Pojazd w Chojnicach'], ['F9', 'Gotowość taboru na jutro'], ['Shift+Spacja / Ctrl+Spacja', 'Zaznacz wiersz / kolumnę'], ['Ctrl+; / Ctrl+Shift+;', 'Wpisz dzisiejszą datę / godzinę'], ['Esc', 'Zwiń zaznaczenie / zamknij okno']]),
+    ...sec('Inne skróty', [['Ctrl+0', 'Zerówka (wpis zerowy w komórce dnia)'], ['Alt+− / Alt++', 'Mniejsza / większa czcionka arkusza (też Ctrl+kółko)'],['Alt+=', 'Autosumowanie zaznaczenia (jak w Excelu)'], ['Shift+F2', 'Notatka w komórce'], ['Ctrl+1', 'Formatowanie komórek'], ['Ctrl+Shift+L', 'Autofiltr (arkusze Pracy)'], ['Alt+K', 'Dopisek PK+PM (przegląd kontrolny + mycie) w komórce Pracy'], ['Alt+C', 'Pojazd w Chojnicach'], ['F9', 'Gotowość taboru na jutro'], ['Shift+Spacja / Ctrl+Spacja', 'Zaznacz wiersz / kolumnę'], ['Ctrl+; / Ctrl+Shift+;', 'Wpisz dzisiejszą datę / godzinę'], ['Esc', 'Zwiń zaznaczenie / zamknij okno']]),
     ...sec('Skład pociągu (Praca)', [['1450+1250', 'EZT – numery pojazdów, do 3 jednostek (EN57 + ALd/AP też)'], ['63+66+67', 'SA – skróty (np. 24 = SA138-001), także „136-013+016” lub pełne numery; do 3 jednostek'], ['22+1450', 'Dowolne połączenie – każdy z każdym: EZT + SA, SA + hybryda 36WEhb (85–88), EZT + hybryda; do 3 jednostek'], ['Sytuacja', 'Pociąg i położenie każdej jednostki składu wpisują się same']]),
     ...sec('Sytuacja taborowa i Liczniki', [['＋ Sytuacja / ＋ Liczniki', 'Nowa zakładka (kopia ostatniej) – nowy miesiąc tworzy je sam'], ['szare pola', 'Podpowiedź programu – Alt+P wpisuje w zaznaczeniu'], ['⬇ Pobierz PDF / Excel', 'Ta zakładka albo cały miesiąc (sytuacje + liczniki) – okno „Zapisz jako”: pulpit albo dowolny folder'], ['＋ Dodaj wiersz / Ctrl+Shift++', 'Nowy pojazd (np. SA134-012) albo kolejny wiersz w hali; Ctrl+Delete usuwa dodany wiersz; dwuklik na nazwie grupy – zmiana nazwy'], ['🖨 Drukuj A4 / Ctrl+P', 'Wydruk na 1 stronie A4 pionowo, jak w programie'], ['📥 Wczytaj z Excela', 'Plik „Sytuacja taborowa” – tylko nasze jednostki'], ['⇢ Przepisz km do programu', 'Liczniki: przepisz km do licznika (PK+PH)'], ['🗑', 'Usuń zakładkę (Ctrl+Z przywraca)']]),
     ...sec('Mysz', [['klik', 'Wybór komórki'], ['przeciągnij', 'Zaznacz zakres'], ['Shift+klik', 'Rozszerz zaznaczenie'], ['2×klik', 'Edycja'], ['prawy', 'Menu kontekstowe'], ['klik w nagłówek dnia', 'Zaznacz cały dzień'], ['klik w obieg', 'Zaznacz obieg (Alt – cały wiersz)']]),
@@ -703,7 +703,7 @@ const TUT = [
       'Widać trasy, stacje i pogodę. Myszką przesuwasz i obracasz, kółkiem przybliżasz. Przyciski <b>🔍＋ Przybliż</b> i <b>🔍－ Oddal</b> robią to samo – z bliska widać sam pociąg, z daleka całą sieć.',
       'Na torach jeżdżą <b>nasze prawdziwe jednostki</b> – każda w swoim malowaniu (np. SA136-007 czerwono-pomarańczowa POLREGIO, SA133 biała „Pomorskie”), z numerem na boku i na czole – te, które są wpisane w Pracy. Pociągi jadą wg rozkładu w obie strony; na stacji końcowej (np. Hel) jednostka się nie obraca – wraca drugą kabiną.',
       'Światła jak w przepisach: jazda pociągowa (też zjazd i wyjazd, np. Gdynia Gł. ↔ Cisowa, Gdynia Gł. ↔ GP) – z przodu 3 białe (Pc 1), z tyłu 2 czerwone (Pc 5); jazda manewrowa – po jednym białym z przodu i z tyłu od strony maszynisty (Tb 1), wg instrukcji Ie-1.'],
-    show: { view: 'mapa', sel: '#nav' } },
+    show: { view: 'mapa', sel: '#v-mapa .vhead' } },
   { g: 'Pozostałe ekrany', t: 'Nowy rozkład jazdy (import z pliku)', ic: '📥', kw: 'rozkład import nowy plan obiegów wczytaj plik excel pdf sezon',
     s: ['Kliknij w menu <b>Rozkład / import</b>.',
       'Przeciągnij plik (Excel albo PDF) na duże pole albo kliknij je i wybierz plik.',
@@ -751,7 +751,7 @@ const TUT = [
       'Od teraz otwierasz program dwuklikiem na ikonkę – jak każdy program. Dane są te same, nic nie trzeba przenosić. Robisz to tylko raz.'],
     show: { view: 'grid', sel: '#btnFmt' } },
   { g: 'Nowości', t: 'Sytuacja taborowa – domyślne rozmiary czcionek', ic: '🔠', kw: 'sytuacja czcionka rozmiar 22 18 uwagi praca położenie pasek grupy hala rzut druk a4',
-    s: ['W każdej Sytuacji taborowej (każdy dzień, każdy miesiąc) czcionka to <b>Calibri</b>: Lp, Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA / USTERKA, Położenie – <b>22</b>, UWAGI – <b>20</b>. Pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie i PRACA / USTERKA (numer pociągu). Zwykłe: Lp, Położenie, UWAGI.',
+    s: ['Każda Sytuacja taborowa (każdy dzień, każdy miesiąc), czcionka <b>Calibri</b>:<table class="tbl" style="margin:6px 0"><tr><th>Kolumna</th><th>Rozmiar</th><th>Pogrubiona?</th></tr><tr><td>Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA / USTERKA</td><td>22</td><td>tak</td></tr><tr><td>Lp, Położenie</td><td>22</td><td>nie</td></tr><tr><td>UWAGI</td><td>20</td><td>nie</td></tr></table>',
       'Paski grup (Elektryczne, Hybrydowe, Spalinowe, I/II/III RZUT – HALA) są wyższe i mają większy napis.',
       'Chcesz inaczej w jednej komórce? Zaznacz ją i zmień rozmiar w <b>Formatowaniu</b> – Twój wybór ma pierwszeństwo.',
       '<b>🖨 Drukuj A4</b> zawsze mieści całą sytuację na jednej kartce pionowo.',
