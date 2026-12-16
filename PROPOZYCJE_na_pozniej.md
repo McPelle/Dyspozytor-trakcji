@@ -86,3 +86,7 @@ Dla wszystkich EZT, hybryd i autobusów „tylko km” (SA133-029…031, SA136-0
 - Wydruk A4 pionowo, 1 kartka (także w sezonie: wszystkie pojazdy + wagony), kreska zamykająca każdą grupę.
 - Wagony 120A: osobna grupa „WAGONY ROWEROWE – 120A” po SA, numer z cyfrą kontrolną (005-3), mechanizm Chojnice/Gdynia jak SA.
 - Strażnik: tests/tN/tSyLock.js + tWag.js.
+
+## JUTRO (17.12.2026)
+- Excel Sytuacji (pobrany plik): dopracować wydruk, żeby wypełniał całą kartkę A4 jak PDF (ramka tytułu, czcionki, wysokość wierszy, bez pustego paska na dole). ~1% limitu. PDF jest OK (1:1 z programem).
+- PK+PH „Licznik od przeglądu” (01+02+14) – po pliku od mistrzów i limitach km dla każdej serii.
