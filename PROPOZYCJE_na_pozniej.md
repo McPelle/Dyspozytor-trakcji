@@ -56,8 +56,8 @@
   - tryb pełny: `full_1366.png`
   - skróty: `k_f1.png`, `k_ctrlg.png`
 
-# Drobne poprawki z audytu – został 1 (Łatka 10.4: zrobione telefon ☰ Menu/zegar, telefon wiersze Sytuacji, jedna stacja – kilka nazw)
-1. Import PALIWA z pliku (B23).
+# Drobne poprawki z audytu – wszystkie zrobione lub skreślone (Łatka 10.4: zrobione telefon ☰ Menu/zegar, telefon wiersze Sytuacji, jedna stacja – kilka nazw)
+(brak – import PALIWA z pliku SKREŚLONY 16.12: paliwo wpisywane ręcznie na bieżąco)
 (Import z Excela z formatowaniem – SKREŚLONY 16.12 decyzją użytkownika: kolory zawsze wg programu, z pliku tylko dane.)
 
 # DUŻE ZADANIE (jutro, po pliku od mistrzów) – przebudowa PK+PH: „Licznik od przeglądu” (wersja B – w środku programu)
