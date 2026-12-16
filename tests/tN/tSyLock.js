@@ -9,6 +9,6 @@ require('../agF/t/h.js')(async (pg, ok) => {
   ok('szerokości kolumn Sytuacji (domyślne)', Object.entries(w).every(([k, v]) => new RegExp("k: '" + k + "'[^}]*w: " + v + ",").test(src)), JSON.stringify(w));
   const html = await pg.evaluate(() => { const d = sytuDays()[0]; const sh = VR._sytuSheet; return ssPrintSnapshot(sh, 'T', syDocBase('y', d), ''); });
   const p2 = await pg.context().newPage(); await p2.setContent(html); await p2.waitForTimeout(500);
-  const g = await p2.evaluate(() => { const rows = [...document.querySelectorAll('tr.glbl')].filter(r => r.previousElementSibling); return { n: rows.length, ok: rows.filter(r => { const c = getComputedStyle(r.cells[0]); return parseFloat(c.borderTopWidth) >= 1 && !/255, 255, 255/.test(c.borderTopColor); }).length }; });
+  const g = await p2.evaluate(() => { const rows = [...document.querySelectorAll('tr.glbl')].filter(r => r.previousElementSibling); return { n: rows.length, ok: rows.filter(r => { const c = getComputedStyle(r.cells[0]); return parseFloat(c.borderTopWidth) >= 1 && /0px 1\.2px[^,]*inset/.test(c.boxShadow) && /0px -1\.2px[^,]*inset/.test(c.boxShadow) && !/255, 255, 255/.test(c.borderTopColor); }).length }; });
   ok('wydruk: kreska nad każdą grupą (zamyka ostatni pojazd)', g.n >= 2 && g.ok === g.n, JSON.stringify(g)); await p2.close();
 });
