@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="ab8706d2393a">
+<head><meta name="app-ver" content="cd7b322ba1f0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1702,7 +1702,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 16:23</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 16:41</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -9231,7 +9231,7 @@ function lkRows(d) {
 /* ---- wiersze dodane ręcznie (pojazdy spoza taboru, dodatkowe wiersze w hali) i własne nazwy grup.
    Zapisane w danym dniu (S.sytu[dzień]._x / _hn / _lbl) – nowa zakładka jest kopią, więc przechodzą na kolejne dni; Ctrl+Z cofa. ---- */
 function syDayX(day) { const D = day && S.sytu[day]; return D && Array.isArray(D._x) ? D._x : []; }
-function syHalaN(day, hz) { const D = day && S.sytu[day]; const n = D && D._hn && D._hn[hz] != null ? +D._hn[hz] : NaN; return n >= 0 && n <= 200 ? n : 3; }
+function syHalaN(day, hz) { const D = day && S.sytu[day]; const n = D && D._hn && D._hn[hz] != null ? +D._hn[hz] : NaN; return n >= 0 && n <= 100000 ? n : 3; } /* Łatka 10.4: bez praktycznego limitu wierszy w hali */
 const syDayHid = D => new Set(D && Array.isArray(D._hid) ? D._hid : []);
 function syLblOf(store, k, def) { const v = store && store._lbl && store._lbl[k]; return typeof v === 'string' && v.trim() ? v : def; }
 function syNormVeh(v) { v = String(v || '').trim().replace(/\s+/g, ' '); const m = v.match(/^(.*?[A-Za-z][A-Za-z0-9]*?)\s*[-–\s]\s*(\d{1,5})$/);
@@ -9242,7 +9242,7 @@ function syAddRow(day, ri) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
   const sh = VR._sytuSheet; const r = sh && sh.rows[ri != null ? ri : sh.sel.r];
   const hz = r && (r.hala || (r.lbl && String(r.grp).startsWith('H') ? String(r.grp).slice(1) : null));
-  if (hz) { const n = syHalaN(day, hz); if (n >= 200) { toast('W hali może być najwyżej 200 wierszy', 'warn'); return; }
+  if (hz) { const n = syHalaN(day, hz); if (n >= 100000) { toast('Za dużo wierszy w hali', 'warn'); return; }
     sytuUndoable(`Sytuacja: nowy wiersz w hali (${hz} rzut)`, () => { const D = S.sytu[day] = S.sytu[day] || {}; D._hn = { ...(D._hn || {}), [hz]: n + 1 }; });
     toast(`Dodano wiersz ${n + 1} w hali (${hz} rzut) – Ctrl+Z cofa`, 'ok'); return; }
   uiDialog('Dodaj pojazd do sytuacji taborowej (np. jednostka z innego zakładu albo z innej części Polski).\nWpisz serię i numer, np. SA134-012, EN57-1234, 36WEhb-010.\nWiersz zostaje też w kolejnych dniach. Usuwanie: zaznacz wiersz i Ctrl+Delete.', true, '').then(v => {
@@ -9715,7 +9715,7 @@ async function sytuParse(buf) {
     for (let r = 4; r <= Math.min(ws.rowCount, 400); r++) {
       const a = String(sytuCellVal(ws.getCell(r, 1))), b = String(sytuCellVal(ws.getCell(r, 2))), c = String(sytuCellVal(ws.getCell(r, 3)));
       const hm = (lblHz[a.trim().toUpperCase()] ? [a, lblHz[a.trim().toUpperCase()]] : null) || a.match(/^(I{1,3})\s*RZUT/i); if (hm) { hz = hm[1].toUpperCase(); hcnt = 0; const fo = xlCellFmt(ws.getCell(r, 1), TH, true); if (fo) (fmt['SYTU ' + day] = fmt['SYTU ' + day] || {})[`H:${hz}-1|ser`] = fo; continue; }
-      if (hz && hcnt < 200 && (/^\d{1,3}$/.test(a.trim()) || (hLp[hz] && hLp[hz].has(a.trim())))) { const n = ++hcnt; hmax[hz] = Math.max(hmax[hz] || 0, n); const ho = OV['H:' + hz + '-' + n]; const own = !!(ho || ownFmt); const rec = {}; if (a.trim() !== String(n)) rec.lp = a.trim(); if (own) { if (b) rec.ser = b; if (c) rec.nr = c; } else if (b) rec.pr = b; [['pd', 4], ['pg', 5], ['p2', 6], ['puc', 7], ['pr', 8], ['pol', 9], ['uw', 10]].forEach(([k, i]) => { const v = sytuCellVal(ws.getCell(r, i)); if (v && (own || v !== b)) rec[k] = v; }); if (Object.keys(rec).length) (D._hala = D._hala || {})[`${hz}-${n}`] = rec; continue; }
+      if (hz && hcnt < 100000 && (/^\d{1,3}$/.test(a.trim()) || (hLp[hz] && hLp[hz].has(a.trim())))) { const n = ++hcnt; hmax[hz] = Math.max(hmax[hz] || 0, n); const ho = OV['H:' + hz + '-' + n]; const own = !!(ho || ownFmt); const rec = {}; if (a.trim() !== String(n)) rec.lp = a.trim(); if (own) { if (b) rec.ser = b; if (c) rec.nr = c; } else if (b) rec.pr = b; [['pd', 4], ['pg', 5], ['p2', 6], ['puc', 7], ['pr', 8], ['pol', 9], ['uw', 10]].forEach(([k, i]) => { const v = sytuCellVal(ws.getCell(r, i)); if (v && (own || v !== b)) rec[k] = v; }); if (Object.keys(rec).length) (D._hala = D._hala || {})[`${hz}-${n}`] = rec; continue; }
       if (!hz && (!(b && c) || (b.trim() === c.trim() && !/^\d+$/.test(c.trim()) && a.trim() === b.trim())) && !SOV[(b + '|' + c).toUpperCase()]) glp = 0; // pasek grupy (scalona komórka w pliku) zeruje numerację Lp
       let sid = SOV[(b + '|' + c).toUpperCase()]; if (sid && used.has(sid)) sid = null; if (!sid && b && c && !(/^\d+$/.test(c) && sytuIdOf(xids, b, c))) { const s2 = SOVn[c.trim().toUpperCase()] || SOVs[b.trim().toUpperCase() + '|' + c.trim()]; if (s2 && !used.has(s2)) sid = s2; }
       if (!sid && (!b || !/^\d+$/.test(c))) continue; hz = null; glp++;
@@ -15852,17 +15852,24 @@ function xaShift(dir) { // przesuwa zawartość (jak Excel), z pominięciem wier
   const lines = []; // listy komórek, w których przesuwamy
   if (dir === 'down' || dir === 'up') for (let c = R.c0; c <= R.c1; c++) { const L = []; for (let r = R.r0; r < NR; r++) if (ed(r, c)) L.push([r, c]); lines.push(L); }
   else for (let r = R.r0; r <= R.r1; r++) { const L = []; for (let c = R.c0; c < NC; c++) if (ed(r, c)) L.push([r, c]); lines.push(L); }
-  const fwd = dir === 'down' || dir === 'right'; const ch = []; let lost = 0;
+  const fwd = dir === 'down' || dir === 'right'; const ch = []; let lost = 0; const grow = [];
   for (const L of lines) { const n = L.filter(([r, c]) => r <= R.r1 && c <= R.c1).length; if (!n) continue; const v = L.map(([r, c]) => XA.txt(r, c)); const nv = fwd ? [...Array(n).fill(''), ...v].slice(0, v.length) : [...v.slice(n), ...Array(n).fill('')];
-    if (fwd) lost += v.slice(Math.max(0, v.length - n)).filter(Boolean).length;
+    /* Łatka 10.5 – jak Excel: nic nie wypada. Arkusz z dopisywaniem wierszy rośnie w dół (nowe wiersze), gdzie indziej – odmowa bez zmian */
+    const tail = fwd ? v.slice(Math.max(0, v.length - n)) : [];
+    if (fwd && dir === 'down' && sh && sh.cfg.newRow && tail.some(Boolean)) { tail.forEach((t, k) => { if (t) grow.push({ k, c: L[0][1], v: t }); }); }
+    else if (fwd) lost += tail.filter(Boolean).length;
     L.forEach(([r, c], i) => { if (nv[i] !== v[i]) ch.push({ r, c, v: nv[i] }); }); }
+  if (lost) { toast(`Nie można wstawić komórek – ${lost} wpis(ów) z końca wypadłoby poza arkusz. Najpierw dodaj wiersz (Ctrl+Shift++) albo przesuń w dół.`, 'warn'); return; }
   if (!ch.length) { toast('Nic do przesunięcia', 'ok'); return; }
   const lbl = { down: 'Wstaw – przesuń komórki w dół', right: 'Wstaw – przesuń komórki w prawo', up: 'Usuń – przesuń komórki do góry', left: 'Usuń – przesuń komórki w lewo' }[dir];
-  if (sh) sh.set(ch.map(x => ({ row: sh.rows[x.r], col: sh.cols[x.c], v: x.v })), sh.cfg.name + ': ' + lbl);
+  if (sh) sh.set(ch.map(x => ({ row: sh.rows[x.r], col: sh.cols[x.c], v: x.v })).concat(grow.map(x => ({ row: { _new: true, _k: x.k }, col: sh.cols[x.c], v: x.v }))), sh.cfg.name + ': ' + lbl);
   else { applyChanges(ch.map(x => ({ u: G.rows[x.r].r.uid, f: fieldOf(G.cols[x.c]), v: xlNorm(G.cols[x.c], x.v) })), lbl); renderGrid(true); }
-  toast(lost ? `${lbl} – ${lost} wpis(ów) z końca wypadło poza arkusz (Ctrl+Z cofa)` : lbl + ' (Ctrl+Z cofa)', lost ? 'warn' : 'ok');
+  toast(grow.length ? `${lbl} – arkusz wydłużono o nowe wiersze (Ctrl+Z cofa)` : lbl + ' (Ctrl+Z cofa)', 'ok');
 }
-function xaInsRow() { if (xaRo()) return; const sh = XA.sh(); if (!sh) return insertRow(false);
+/* Łatka 10.5 – jak Excel: zaznaczone N wierszy → wstawia N wierszy (bez limitu); okno (np. nowy pojazd) – raz */
+function xaInsRow() { if (xaRo()) return; const R = XA.rect(); const N = Math.max(1, (R.r1 - R.r0 + 1) || 1);
+  for (let i = 0; i < N; i++) { if (i && document.querySelector('.uiov')) break; xaInsRow1(); } }
+function xaInsRow1() { const sh = XA.sh(); if (!sh) return insertRow(false);
   if (sh.cfg.addRow) return sh.cfg.addRow(sh.sel.r); const it = sh.cfg.ctxExtra && sh.cfg.ctxExtra(sh).find(x => /^(＋ )?Wstaw/.test(x.t || '')); if (it) return it.f();
   if (sh.cfg.newRow) { toast('Nowy wiersz: wpisz w ostatnim wierszu (＋)', 'ok'); sh.setSel(sh.rows.length - 1, 0); return; } toast('W tym arkuszu wiersze są stałe – można wyczyścić zawartość', 'warn'); }
 function xaDelRow() { if (xaRo()) return; const sh = XA.sh(); if (!sh) return deleteRows();
@@ -22105,6 +22112,10 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.5 – wiersze i komórki bez limitu (jak w Excelu)', ic: '✨', kw: 'wiersze komórki bez limitu nieskończenie wstaw wiersz wstaw komórki przesuń w dół paliwo hala sezon',
+      s: ['<b>Bez limitu:</b> w każdej zakładce (Praca, PALIWO, Sytuacja z halą, Liczniki, PK+PH, Oznaczenia, Parametry i każdej nowej) można dodać dowolnie dużo wierszy – każdego miesiąca i roku. W sezonie wpisuj paliwo ile trzeba.',
+        '<b>Kilka wierszy naraz:</b> zaznacz np. 5 wierszy → prawy przycisk albo Narzędzia główne → Wstaw → <b>Wstaw wiersze arkusza</b> – wstawi się 5 pustych wierszy.',
+        '<b>Wstaw komórki (przesuń w dół):</b> nic nie wypada – arkusz sam się wydłuża o nowe wiersze. Gdzie wierszy dodać się nie da, program odmówi i nic nie zmieni (jak Excel). Ctrl+Z cofa.'] },
     { g: 'Nowości', t: 'Łatka 10.4 – telefon, nazwy stacji, wygląd i wydruk Sytuacji, wagony', ic: '✨', kw: 'telefon menu ☰ zegar sytuacja wiersze niskie stacja gp gdynia postojowa post cisowa cis cisowa postojowa go gdynia główna pk godz seria p2 mycie uwagi czcionka',
       s: ['<b>Telefon – ☰ Menu:</b> u góry jest przycisk <b>☰ Menu</b>. Są w nim wszystkie zakładki (Praca, Mapa 3D, Tabor, Ustawienia…), „Na żywo” i „w ruchu teraz”. Zegar na telefonie pokazuje samą godzinę i minuty, np. 14:52.',
         '<b>Telefon – Sytuacja:</b> wiersze są niskie, bo długie uwagi mają szerszą kolumnę (przesuń palcem w bok). Na komputerze Sytuacja bez zmian.',
