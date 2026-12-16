@@ -80,3 +80,5 @@ Dla wszystkich EZT, hybryd i autobusów „tylko km” (SA133-029…031, SA136-0
 10. ZAKAZ NARUSZANIA: nowy system NIE zmienia ani nie usuwa żadnych istniejących przeglądów i wpisów (PK+PH, P1/P2/PH, cykle, motogodziny, wpisy ręczne) – szczególnie autobusów szynowych (SA). Działa obok/na tych danych tylko do odczytu, nowe dane zapisuje osobno. Przed włączeniem kopia zapasowa + test „przed/po” (każda komórka PK+PH identyczna).
 
 **Wybór użytkownika (16.12):** koncepcje **01 Pasek paliwa + 02 Kolejka + 14 Alarm w Pracy** – razem, w zakładce PK+PH (wersja B, wewnątrz programu).
+
+**Status (16.12):** DUŻE ZADANIE PK+PH (01+02+14) – W OCZEKIWANIU na plik od mistrzów (jutro). Do tego czasu nic nie robimy.
