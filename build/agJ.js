@@ -125,7 +125,7 @@ const agjDd = d => { d = String(d || ''); return /^\d{4}-\d\d-\d\d/.test(d) ? d.
 const agjQ = v => { const s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); const t = s.replace(/\s+/g, ' ').trim(); return t ? '„' + (t.length > 60 ? t.slice(0, 58) + '…' : t) + '”' : 'puste'; };
 const agjJ = s => { try { return s == null ? null : JSON.parse(s); } catch (e) { return null; } };
 const agjSame = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const agjDep = od => /post/i.test(od || '') ? ' z GP' : /cis/i.test(od || '') ? ' z Cisowej' : '';
+const agjDep = od => ({ GP: ' z GP', CIS: ' z Cisowej' })[stDep(od)] || '';
 const AGJ_ROWF = { sl: 'nr służby', rodz: 'rodzaj pociągu', nr: 'nr pociągu', kurs: 'kursuje', km: 'km', seria: 'seria taboru', od: 'relacja – od', odj: 'odjazd', do: 'relacja – do', prz: 'przyjazd', uw: 'uwagi przejścia', uwagi: 'uwagi', linia: 'linia', ile: 'liczba jednostek', m1: 'maszynista 1', m2: 'maszynista 2' };
 const AGJ_SYF = { pd: 'termin PK (dzień)', pg: 'PK – godz.', p2: 'P2', puc: 'mycie PUC4', pr: 'praca / usterka / rezerwa', pol: 'położenie', uw: 'uwagi', lp: 'Lp', ser: 'seria', nr: 'numer' };
 const AGJ_LKF = { pol: 'położenie', km: 'kilometry', ma: 'motogodz. człon A', mb: 'motogodz. człon B', uw: 'uwagi', veh: 'pojazd' };

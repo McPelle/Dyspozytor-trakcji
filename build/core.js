@@ -654,7 +654,10 @@ function obiegDayInfo(p, ob, date) {
 const SWAP_DEF = { gp: 3.3, cis: 6.7 };
 const swapDepotOf = v => { const u = String(v || '').toUpperCase(); return /\bCIS/.test(u) ? 'cis' : /\bGP\b|\bPOST/.test(u) ? 'gp' : ''; };
 const stWords = x => norm(x).replace(/[.\-]/g, ' ').split(/\s+/).filter(Boolean);
-function sameSt(a, b) { const A = stWords(a), B = stWords(b); if (!A.length || A.length !== B.length) return false; return A.every((w, i) => w.startsWith(B[i]) || B[i].startsWith(w)); }
+/* Łatka 10.4: jedna stacja – kilka nazw (GP = Gdynia Postojowa = Gdynia Post.; CIS = Gdynia Cisowa = Gdynia Cis. = Gdynia Cisowa Postojowa = Cisowa Postojowa; GO = Gdynia Główna = Gdynia Gł. = Gdynia Główna Osobowa). Tylko porównanie – wpisy bez zmian. */
+const stAlias = x => { const n = stWords(x).join(' '); if (!n) return ''; if (/^(gdynia )?cis/.test(n)) return 'CIS'; if (/^gp$|^(gdynia )?post/.test(n)) return 'GP'; if (/^go$|^gdynia g(l|lowna)?( os(ob|obowa)?)?$/.test(n)) return 'GO'; return ''; };
+const stDep = x => { const a = stAlias(x); return a === 'GO' ? '' : a; };
+function sameSt(a, b) { const ca = stAlias(a), cb = stAlias(b); if (ca || cb) return ca === cb; const A = stWords(a), B = stWords(b); if (!A.length || A.length !== B.length) return false; return A.every((w, i) => w.startsWith(B[i]) || B[i].startsWith(w)); }
 let _depKm = null;
 function depotKm(st, dep) { // km ze stacji do zajezdni (z planu), albo null
   if (!_depKm) { _depKm = []; for (const q of S.prace) for (const ob of q.obiegi) for (const r of ob.rows) { const a = typeof depotOf === 'function' ? depotOf(r.od) : '', b = typeof depotOf === 'function' ? depotOf(r.do) : ''; if (!(+r.km > 0) || (!!a === !!b)) continue; _depKm.push({ st: a ? r.do : r.od, dep: a || b, km: +r.km }); } }

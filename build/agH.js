@@ -99,6 +99,16 @@ ${MQ}{
  .top select.inp{min-width:0!important;max-width:60vw}
  .top .liveind{max-width:70vw}
  .top .clock{font-size:14px!important;padding:2px 8px!important}
+ .aghmpan{position:fixed;top:46px;right:6px;z-index:9500;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:6px;display:flex;flex-direction:column;min-width:220px;max-height:80vh;overflow:auto}
+ .aghmi{font-size:16px;text-align:left;padding:11px 14px;border:0;background:none;border-radius:8px;cursor:pointer}
+ .aghmi.on{background:#fde8e8;font-weight:700}.aghmi:focus-visible{outline:2px solid #c00}
+ .aghmv{font-size:12px;color:#666;padding:6px 14px}
+ #sheethost table.grid.ss:has(td.sywr){min-width:1150px}#sheethost table.grid.ss:has(td.sywr) col:nth-child(8){width:230px!important}#sheethost table.grid.ss:has(td.sywr) col:nth-child(10){width:320px!important}
+ body:not(.liveview) .top .liveind{display:none!important}
+ html body .top .monsel .mbtn.ymyb,html body .top .monsel .ymmb{padding:5px 9px!important}
+ .top{gap:6px!important}
+ .top .aghmenu{font-size:14px!important;padding:5px 12px!important;font-weight:700}
+
  body.liveview .top .logo>div,body.liveview .top::after{display:none!important}
  body.liveview .top .liveind{order:-1}body.liveview .top .logo{order:-2}
  .nav{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;padding:4px 6px!important;gap:4px!important;scrollbar-width:none}
@@ -153,6 +163,26 @@ function aghNavBtn() {
   nav.append(h('button', { class: 'btn sm aghmob aghinst', title: 'Zainstaluj program na telefonie – ikonka na ekranie, jak aplikacja (Android i iPhone)', onclick: () => aghInstall(), html: '📱 Zainstaluj na telefonie' }));
 }
 if (typeof xrBuild === 'function') (function () { const o = xrBuild; xrBuild = function (bar, B) { const fresh = !bar.querySelector('.xrtabs'); const r = o.apply(this, arguments); if (fresh) try { const v = bar.querySelector('.xrpane[data-p="view"]'); if (v) v.append(h('span', { class: 'sep' }), h('span', { class: 'xrgrp', title: 'Telefon' }, B('📱 Zainstaluj na telefonie', 'Jak zainstalować program na telefonie z Androidem albo na iPhonie (ikonka na ekranie)', aghInstall))); } catch (e) { } return r; }; })();
+
+
+/* Łatka 10.4: telefon – przycisk „☰ Menu” u góry (wszystkie zakładki i przyciski z paska w jednym miejscu) */
+function aghMenuBtn() {
+  const top = document.querySelector('.top'), clk = document.getElementById('clock'); if (!top || !clk || top.querySelector('.aghmenu')) return;
+  top.insertBefore(h('button', { class: 'btn sm aghmob aghmenu', title: 'Menu – wszystkie zakładki i polecenia', onclick: e => { e.stopPropagation(); aghMenuOpen(); } }, '☰ Menu'), clk);
+}
+function aghMenuOpen() {
+  const old = document.querySelector('.aghmpan'); if (old) { old.remove(); return; }
+  const pan = h('div', { class: 'aghmpan', role: 'menu' });
+  document.querySelectorAll('#nav > button').forEach(b => { if (b.offsetParent === null && !b.classList.contains('aghmob')) return; const t = b.textContent.replace(/\s+/g, ' ').trim(); if (!t) return;
+    pan.append(h('button', { class: 'aghmi' + (b.classList.contains('active') ? ' on' : ''), role: 'menuitem', onclick: () => { pan.remove(); b.click(); } }, t)); });
+  const li = document.querySelector('.top .liveind'); if (li && !document.body.classList.contains('liveview')) pan.append(h('button', { class: 'aghmi', role: 'menuitem', onclick: () => { pan.remove(); li.click(); } }, li.textContent.replace(/\s+/g, ' ').trim() || 'Na żywo'));
+  const lc = document.getElementById('liveCnt'); if (lc) pan.append(h('button', { class: 'aghmi', role: 'menuitem', onclick: () => { pan.remove(); showView('mapa'); } }, '● w ruchu teraz: ' + lc.textContent));
+  const v = document.querySelector('.top .appver'); if (v && v.textContent.trim()) pan.append(h('div', { class: 'aghmv' }, v.textContent.trim()));
+  document.body.append(pan); const f = pan.querySelector('button'); f && f.focus();
+  const close = ev => { if (!pan.contains(ev.target)) { pan.remove(); document.removeEventListener('pointerdown', close, true); } };
+  document.addEventListener('pointerdown', close, true);
+  pan.addEventListener('keydown', ev => { if (ev.key === 'Escape') { pan.remove(); document.querySelector('.aghmenu')?.focus(); } });
+}
 
 /* ---------- 3. Podgląd na żywo (naczelnik): tylko oglądanie ---------- */
 function aghViewRo() {
@@ -447,5 +477,5 @@ TUT.push(
 );
 
 /* ---------- start ---------- */
-function aghBoot() { try { aghNavBtn(); } catch (e) { } try { aghViewRo(); } catch (e) { } try { aghTutSort(); } catch (e) { } }
+function aghBoot() { try { aghNavBtn(); } catch (e) { } try { aghMenuBtn(); } catch (e) { } try { aghViewRo(); } catch (e) { } try { aghTutSort(); } catch (e) { } }
 document.readyState === 'loading' ? addEventListener('DOMContentLoaded', () => setTimeout(aghBoot, 0)) : setTimeout(aghBoot, 0);

@@ -56,12 +56,9 @@
   - tryb pełny: `full_1366.png`
   - skróty: `k_f1.png`, `k_ctrlg.png`
 
-# Drobne poprawki z audytu – na później (zostało 5; w Łatce 10.3 zrobione: Szukaj, formuły przy wstawianiu wierszy, okna pytań, menu prawego przycisku, rok/miesiąc z klawiatury)
-1. Telefon: przycisk „☰ Menu”, krótszy zegar (C18).
-2. Telefon: niższe wiersze Sytuacji (C19 – ostrożnie, wygląd Sytuacji na komputerze bez zmian).
-3. Ta sama stacja dwiema nazwami (Gdynia Cis./Cisowa) – NIE ruszać danych grudnia (C34).
-4. Import z Excela: zachowanie formatowania z pliku (B19).
-5. Import PALIWA z pliku (B23).
+# Drobne poprawki z audytu – zostały 2 (Łatka 10.4: zrobione telefon ☰ Menu/zegar, telefon wiersze Sytuacji, jedna stacja – kilka nazw)
+1. Import z Excela: zachowanie formatowania z pliku (B19).
+2. Import PALIWA z pliku (B23).
 
 # DUŻE ZADANIE (jutro, po pliku od mistrzów) – przebudowa PK+PH: „Licznik od przeglądu” (wersja B – w środku programu)
 Dla wszystkich EZT, hybryd i autobusów „tylko km” (SA133-029…031, SA136-013…019) + każdy przyszły pojazd. PK i P2 (oraz PH).
@@ -82,3 +79,10 @@ Dla wszystkich EZT, hybryd i autobusów „tylko km” (SA133-029…031, SA136-0
 **Wybór użytkownika (16.12):** koncepcje **01 Pasek paliwa + 02 Kolejka + 14 Alarm w Pracy** – razem, w zakładce PK+PH (wersja B, wewnątrz programu).
 
 **Status (16.12):** DUŻE ZADANIE PK+PH (01+02+14) – W OCZEKIWANIU na plik od mistrzów (jutro). Do tego czasu nic nie robimy.
+
+**ZASADA (16.12, Łatka 10.4): wygląd Sytuacji taborowej zatwierdzony przez użytkownika – NIE ZMIENIAĆ bez jego prośby.**
+- Czcionki oryginalne (Calibri; Lp…Położenie 22, UWAGI 20).
+- Szerokości: Lp 64, Seria 126, Numer 110, Termin PK 150, PK Godz. 88, P2 144, Mycie 144, PRACA 402, Położenie 214, UWAGI 856.
+- Wydruk A4 pionowo, 1 kartka (także w sezonie: wszystkie pojazdy + wagony), kreska zamykająca każdą grupę.
+- Wagony 120A: osobna grupa „WAGONY ROWEROWE – 120A” po SA, numer z cyfrą kontrolną (005-3), mechanizm Chojnice/Gdynia jak SA.
+- Strażnik: tests/tN/tSyLock.js + tWag.js.

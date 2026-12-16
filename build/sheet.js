@@ -162,7 +162,7 @@ function pkLocDlg(id, pre, s, at) {
   const sAuto = () => { const nm = oinp.value.replace(/\s+/g, ' ').trim(); const k = nm ? locFind(nm) : null; sinp.disabled = !!k; if (k) sinp.value = k; else if (!sinp.dataset.man) sinp.value = nm ? locCode(nm, '', true) : ''; };
   oinp.addEventListener('input', sAuto); sinp.addEventListener('input', () => { sinp.dataset.man = sinp.value ? 1 : ''; }); setTimeout(sAuto, 0);
   const orow = h('label', { class: 'ufield' }, h('span', {}, 'inna lokalizacja (miejscowość) i skrót'), h('div', { class: 'row', style: 'gap:6px' }, oinp, sinp), odl);
-  const bus = !el && sytuGrp(f) === 2; let chN = curO && /CHOJNICE/i.test((S.locNames || {})[curO] || ''); if (chN) sel = 'CH'; /* autobus do Chojnic: oddanie (znika z Sytuacji Gdyni) albo tylko naprawa (zostaje w Sytuacji) */
+  const bus = !el && sytuGrp(f) >= 2; let chN = curO && /CHOJNICE/i.test((S.locNames || {})[curO] || ''); if (chN) sel = 'CH'; /* autobus do Chojnic: oddanie (znika z Sytuacji Gdyni) albo tylko naprawa (zostaje w Sytuacji) */
   const chA = h('button', { class: 'btn locc', 'data-c': 'odd', onclick: () => { chN = false; paint(); } }, h('span', { style: 'white-space:normal;text-align:left' }, '🔄 Oddanie do PRS Chojnice', h('br'), h('small', {}, 'jeździ u nich – znika z naszej Sytuacji'))), chB = h('button', { class: 'btn locc', 'data-c': 'napr', onclick: () => { chN = true; paint(); } }, h('span', { style: 'white-space:normal;text-align:left' }, '🔧 Naprawa w PRS Chojnice', h('br'), h('small', {}, 'wróci do nas – zostaje w Sytuacji')));
   const chrow = h('div', { class: 'ufield' }, h('span', {}, 'Chojnice – oddanie czy naprawa?'), h('div', { style: 'display:flex;flex-direction:column;gap:6px;min-width:0' }, chA, chB));
   const paint = () => { btns.forEach(b => b.classList.toggle('pri', b.dataset.v === sel)); orow.style.display = sel === 'O' ? '' : 'none'; chrow.style.display = sel === 'CH' && bus ? '' : 'none'; chA.classList.toggle('pri', !chN); chB.classList.toggle('pri', !!chN); };
@@ -189,7 +189,7 @@ function pkLocDlg(id, pre, s, at) {
         /* zakres „od–do” poza Gdynią: poza zakresem pojazd jest w Gdyni (w tym miesiącu i dalej), np. CH 11–27 → 1–10 Gdynia, 11–27 Chojnice, od 28 Gdynia */
         if (sel !== 'GD') { const m0 = a.slice(0, 8) + '01'; const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < m0); if (pkBaseAt(id, m0) !== 'GD') MECH.setBase(id, 'GD', m0); } /* wcześniejsze zakresy zostają */
         for (let d = a; d <= b; d = addDays(d, 1)) { if (pkBaseAt(id, d) === sel) delete A[d]; else A[d] = sel; }
-        for (const d of Object.keys(A)) if (A[d] === 'GD' && pkBaseAt(id, d) === 'GD') delete A[d]; /* zbędne wpisy „Gdynia” */
+        for (const d of Object.keys(A)) if (A[d] === 'GD' && pkBaseAt(id, d) === 'GD' && !isCoachVeh(id)) delete A[d]; /* wagon 120A: „Gdynia” zostaje zapisana – tylko wtedy wagon jest w Sytuacji */ /* zbędne wpisy „Gdynia” */
       }
       if (!Object.keys(A).length) delete S.avail[id];
       MECH.invalidate(); save();
@@ -1216,7 +1216,11 @@ const SYTU_SEED = {"sy":{"2026-12-13":{"EN57-1185":{"pd":"12.12.2026","pg":"14:3
    Ten sam arkusz co Praca / PALIWO / PK+PH: formatowanie, Excel, Ctrl+Z, kopiuj-wklej. Puste pole = podpowiedź (szara). */
 const SYTU_F = ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'], LK_F = ['pol', 'km', 'ma', 'mb', 'uw'], SY_ID_F = ['lp', 'ser', 'nr'], LK_ID_F = ['lp', 'veh'];
 /* domyślna treść kolumn Lp / Seria / Numer (Sytuacja) i Lp / Pojazd (Liczniki) – wpis ręczny ją zastępuje */
-function syIdDef(r, k) { if (!r || r.lbl) return ''; if (k === 'lp') return String(r.lp ?? ''); if (r.hala) return ''; if (k === 'ser') return sytuSer(r.id); if (k === 'nr') return r.id.replace(/^.*-/, ''); return ''; }
+function syIdDef(r, k) { if (!r || r.lbl) return ''; if (k === 'lp') return String(r.lp ?? ''); if (r.hala) return ''; if (k === 'ser') return sytuSer(r.id); if (k === 'nr') return wagNrFull(r.id) || r.id.replace(/^.*-/, ''); return ''; }
+/* Łatka 10.4: wagon 120A – numer z cyfrą kontrolną (np. 005-3) z numeru inwentarzowego; inne pojazdy bez zmian */
+/* wagon 120A jest w Sytuacji / Licznikach Gdyni tylko, gdy w PK+PH ma na ten dzień wpisaną lokalizację Gdynia; bez wpisu – jak w Chojnicach (nie wyświetla się) */
+function wagGD(id, day) { const o = day && S.avail && S.avail[id] && S.avail[id][day]; return o === 'GD'; }
+function wagNrFull(id) { if (!isCoachVeh(id)) return ''; const n = String(id).replace(/^.*-/, ''); const d = typeof WAG120A_DATA !== 'undefined' && WAG120A_DATA[n]; const m = d && /(\d{3}-\d)\s*$/.exec(d.inw || ''); return m && m[1].startsWith(n) ? m[1] : ''; }
 function lkIdDef(r, k) { if (!r || r.lbl) return ''; if (k === 'lp') return r.lp + '.'; if (k === 'veh') return sytuSer(r.id) + ' - ' + r.id.replace(/^.*-/, ''); return ''; }
 const SYTU_HALA = ['I', 'II', 'III'];
 function sytuInit() {
@@ -1253,16 +1257,16 @@ function syFmtInherit(sh) {
   }
   if (ch && typeof save === 'function') save();
 }
-function sytuGrp(f) { return isElecVeh(f.id) ? 0 : /^36WE/i.test(f.id) ? 1 : 2; }
+function sytuGrp(f) { return isElecVeh(f.id) ? 0 : /^36WE/i.test(f.id) ? 1 : isCoachVeh(f) ? 3 : 2; } /* Łatka 10.4: wagony 120A – osobna grupa po SA */
 function sytuFleet(list) { const R = new Map(); (S.fleet || []).forEach((f, i) => { const k = sytuSer(f.id).toUpperCase(); if (!R.has(k)) R.set(k, i); }); const rk = f => { const k = sytuSer(f.id).toUpperCase(); return R.has(k) ? R.get(k) : 1e6; }; /* EZT / hybrydy: seria (kolejność jak w taborze), potem numer – nowy EN57-1990 na końcu EN57, przed EN57AP */
   return (list || S.fleet).slice().sort((a, b) => sytuGrp(a) - sytuGrp(b) || (sytuGrp(a) === 2 ? sytuSer(a.id).localeCompare(sytuSer(b.id)) : rk(a) - rk(b) || sytuSer(a.id).localeCompare(sytuSer(b.id))) || sytuNum(a.id) - sytuNum(b.id) || a.id.localeCompare(b.id)); }
-const SY_GRP_LBL = ['ELEKTRYCZNE ZESPOŁY TRAKCYJNE – EZT', 'HYBRYDOWE ZESPOŁY TRAKCYJNE – 36WEhb', 'SPALINOWE ZESPOŁY TRAKCYJNE – SA'];
+const SY_GRP_LBL = ['ELEKTRYCZNE ZESPOŁY TRAKCYJNE – EZT', 'HYBRYDOWE ZESPOŁY TRAKCYJNE – 36WEhb', 'SPALINOWE ZESPOŁY TRAKCYJNE – SA', 'WAGONY ROWEROWE – 120A'];
 let _syRC = null, _syRK = '';
 function sytuRows(day) {
   const D = (day && S.sytu[day]) || {};
   const key = (day || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y') + '|' + JSON.stringify([D._x, D._hn, D._lbl, D._hid]); if (_syRC && _syRK === key) return _syRC;
   const out = []; let lp = 0, g = -1;
-  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && sytuGrp(f) === 2) && !(day && f.od && day < f.od) && !hid.has(f.id) && !isCoachVeh(f)); /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
+  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && sytuGrp(f) >= 2) && !(sytuGrp(f) === 3 && !wagGD(f.id, day)) && !(day && f.od && day < f.od) && !hid.has(f.id)); /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
   const ids = new Set(own.map(f => f.id)); const xs = syDayX(day).filter(id => !ids.has(id)).map(id => ({ id, _x: 1 }));
   for (const f of sytuFleet(own.concat(xs))) { const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: syLblOf(D, String(gg), SY_GRP_LBL[gg]), grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg, ...(f._x ? { x: 1 } : {}) }); }
   for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: syLblOf(D, 'H' + hz, `${hz} RZUT – HALA`), grp: 'H' + hz }); for (let n = 1; n <= syHalaN(day, hz); n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
@@ -1274,7 +1278,7 @@ function lkRows(d) {
   const key = (d || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('l') + '|' + JSON.stringify([LD._lbl || null, LD._x || null, LD._hid || null]); if (_lkRC && _lkRK === key) return _lkRC;
   const out = []; let lp = 0, g0 = -1;
   const lkCH = id => !!d && (MECH.isCH(id, d) || MECH.avail(id, d) === 'CH'); /* lokalizacja jak w kolumnie „Lokalizacja” w PK+PH */
-  const hid = syDayHid(LD); const own = S.fleet.filter(f => !(lkCH(f.id) && sytuGrp(f) === 2) && !(d && f.od && addDays(d, -1) < f.od) && !hid.has(f.id) && !isCoachVeh(f)); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !(S.fleet.some(f => f.id === id && sytuGrp(f) === 2) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
+  const hid = syDayHid(LD); const own = S.fleet.filter(f => !(lkCH(f.id) && sytuGrp(f) >= 2) && !(sytuGrp(f) === 3 && !wagGD(f.id, d)) && !(d && f.od && addDays(d, -1) < f.od) && !hid.has(f.id)); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !(S.fleet.some(f => f.id === id && sytuGrp(f) === 2) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
   for (const f of sytuFleet(own.concat(xs))) { const g = sytuGrp(f); if (g !== g0) { g0 = g; lp = 0; out.push({ id: g === 2 ? 'L:SZYNOBUSY' : 'L:G' + g, lbl: syLblOf(LD, String(g), SY_GRP_LBL[g]), grp: g }); } out.push({ id: f.id, f, lp: ++lp, grp: g, ...(f._x ? { x: 1 } : {}) }); }
   _lkRK = key; return (_lkRC = syCollFilter('l', out));
 }
@@ -1400,7 +1404,7 @@ function sytuAuto(day, id) {
   if (A.length || B.length) {
     res = { pr: '', pol: '', src: [] };
     if (A.length) { const l = A[A.length - 1].r; res.pol = sytuSt(l.do); res.src.push(`${plDate(day)}: ostatni kurs ${l.nr || ''} → ${l.do || ''} (obieg ${A[A.length - 1].ob.id})`); }
-    if (B.length) { const tr = B.find(x => x.r.nr && /^R/i.test(x.r.rodz || '')) || B.find(x => x.r.nr && !/MAN|^P/i.test(x.r.rodz || '')) || B.find(x => x.r.nr) || B[0]; res.pr = String(tr.r.nr || ''); { const i = B.indexOf(tr), dep = t => /post/i.test(t || '') ? 'GP' : /cis/i.test(t || '') ? 'CIS' : '';
+    if (B.length) { const tr = B.find(x => x.r.nr && /^R/i.test(x.r.rodz || '')) || B.find(x => x.r.nr && !/MAN|^P/i.test(x.r.rodz || '')) || B.find(x => x.r.nr) || B[0]; res.pr = String(tr.r.nr || ''); { const i = B.indexOf(tr), dep = stDep;
         const cand = B.slice(0, i).filter(x => x.r.nr && /^P/i.test(x.r.rodz || '') && dep(x.r.od) && normNr(x.r.nr) && normNr(x.r.nr) !== normNr(tr.r.nr));
         const Dm = S.sytu && S.sytu[day] && S.sytu[day][id], man = Dm && Dm.pol && !(Dm._s && Dm._s.pol) ? Dm.pol : '', pos = man || (A.length && !(typeof syZjAmb === 'function' && syZjAmb(A)) ? A[A.length - 1].r.do : ''); /* wpis ręczny położenia; zjazd do GP albo Cisowej (oba kursy z pojazdem) – nieznane */
         let wy = null; if (cand.length) { if (pos) wy = cand.filter(x => dep(x.r.od) === dep(pos)).pop() || null; else if (new Set(cand.map(x => dep(x.r.od))).size === 1) wy = cand[cand.length - 1]; else res.src.push('wyjazd z GP albo z Cisowej – wpisz położenie, a program dobierze numer wyjazdowy'); }
@@ -1475,7 +1479,7 @@ function pkClrV(m, id, key) { const C = (S.settings.pkClr || {})[m]; return C &&
 function pkClr(m, id, date, on, val) { const A = S.settings.pkClr = S.settings.pkClr || {}; const C = A[m] = A[m] || {}; if (on) { C[id] = C[id] || {}; C[id][date] = val ?? 1; } else if (C[id]) { delete C[id][date]; if (!Object.keys(C[id]).length) delete C[id]; } if (!Object.keys(C).length) delete A[m]; }
 /* Położenie w LICZNIKACH = położenie z Sytuacji taborowej z tej samej nocy (np. Sytuacja 31/01 → Liczniki 31.12-01.01), tylko pojazdy w Gdyni (bez Chojnic).
    Wpis ręczny w Licznikach ma pierwszeństwo; zmiana w Sytuacji od razu widać w Licznikach. Działa w każdym miesiącu, bez końca. */
-function lkSyPol(d, r) { if (!r || r.lbl) return ''; const sd = (S.lk[d] && S.lk[d].od) || addDays(d, -1); if (!S.sytu || !S.sytu[sd] || syIsSample(sd)) return ''; const sa = sytuGrp(r) === 2; if (sa && (syAv(r, d) === 'CH' || syAv(r, sd) === 'CH')) return ''; const v = sytuGet(sd, r, 'pol'); return sa && /^CHOJNICE$/i.test(String(v).trim()) ? '' : v; } /* EZT i hybrydy – zawsze w Licznikach, także z położeniem Chojnice */
+function lkSyPol(d, r) { if (!r || r.lbl) return ''; const sd = (S.lk[d] && S.lk[d].od) || addDays(d, -1); if (!S.sytu || !S.sytu[sd] || syIsSample(sd)) return ''; const sa = sytuGrp(r) >= 2; if (sa && (syAv(r, d) === 'CH' || syAv(r, sd) === 'CH')) return ''; const v = sytuGet(sd, r, 'pol'); return sa && /^CHOJNICE$/i.test(String(v).trim()) ? '' : v; } /* EZT i hybrydy – zawsze w Licznikach, także z położeniem Chojnice */
 function lkVal(d, r, k) { const v = lkGet(d, r, k); if (v || k !== 'pol' || lkIsClr(d, r, k)) return v; return lkSyPol(d, r); }
 function lkGet(d, r, k) { const L = S.lk[d]; const o = L && L.rows && L.rows[r.id]; return (o && o[k]) || ''; }
 function lkIsClr(d, r, k) { const L = S.lk[d]; const o = r && !r.lbl && L && L.rows && L.rows[r.id]; return !!(o && o._c && o._c[k]); }
@@ -1576,15 +1580,15 @@ function renderSytuSheet(day) {
   const host = $('#sheethost'); host.innerHTML = ''; const prev = sytuPrev(day); const nd = addDays(day, 1);
   const COLS = [
     { k: 'lp', t: 'Lp', w: 64, cls: 'c', fz: 1 },
-    { k: 'ser', t: 'Seria', w: 150, cls: 'b c', fz: 1 },
+    { k: 'ser', t: 'Seria', w: 126, cls: 'b c', fz: 1 },
     { k: 'nr', t: 'Numer', w: 110, cls: 'b c vid', fz: 1 },
     { k: 'pd', t: 'Termin „PK”<br>Dzień', w: 150, cls: 'c', htitle: 'Termin PK – dzień. Dla pojazdów na km program podpowiada km od PK, dla 7-dniowych termin z cyklu' },
-    { k: 'pg', t: '„PK”<br>Godz.', w: 110, cls: 'c' },
-    { k: 'p2', t: '„P2”', w: 170, cls: 'c' },
-    { k: 'puc', t: 'Mycie<br>„PUC4”', w: 170, cls: 'c' },
-    { k: 'pr', t: 'PRACA / USTERKA /<br>REZERWA / PO', w: 380, cls: 'c sywr', htitle: 'Pociąg / usterka / rezerwa / przegląd. Pierwszy pociąg nazajutrz wpisuje się sam z Pracy; wpis ręczny ma pierwszeństwo' },
-    { k: 'pol', t: 'Położenie', w: 230, cls: 'c', htitle: 'Gdzie pojazd nocuje – wpisuje się samo z Pracy (stacja końcowa ostatniego kursu); wpis ręczny ma pierwszeństwo' },
-    { k: 'uw', t: 'UWAGI', w: 760, cls: 'sywr' },
+    { k: 'pg', t: '„PK”<br>Godz.', w: 88, cls: 'c' },
+    { k: 'p2', t: '„P2”', w: 144, cls: 'c' },
+    { k: 'puc', t: 'Mycie<br>„PUC4”', w: 144, cls: 'c' },
+    { k: 'pr', t: 'PRACA / USTERKA /<br>REZERWA / PO', w: 402, cls: 'c sywr', htitle: 'Pociąg / usterka / rezerwa / przegląd. Pierwszy pociąg nazajutrz wpisuje się sam z Pracy; wpis ręczny ma pierwszeństwo' },
+    { k: 'pol', t: 'Położenie', w: 214, cls: 'c', htitle: 'Gdzie pojazd nocuje – wpisuje się samo z Pracy (stacja końcowa ostatniego kursu); wpis ręczny ma pierwszeństwo' },
+    { k: 'uw', t: 'UWAGI', w: 856, cls: 'sywr' },
   ];
   { const H = (S.settings || {}).syHdr || {}; for (const c of COLS) if (H[c.k]) c.t = esc(H[c.k]).replace(/\n/g, '<br>'); } /* nagłówki kolumn zmienione przez użytkownika (dwuklik) */
   let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
@@ -2008,7 +2012,7 @@ td>.x{display:flex;align-items:center;justify-content:center;text-align:center;o
 td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
 .foot{margin-top:1.5mm;font:6.5pt "Segoe UI",Arial,sans-serif;color:#777;text-align:right}
 thead tr:first-child th{border-top:2.2px solid #33435a!important}
-tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:0.9mm solid #fff!important;border-bottom:none!important;box-shadow:inset 0 1.2px #33435a,inset 0 -1.2px #33435a;background-clip:padding-box}
+tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:1.4px solid #33435a!important;border-bottom:none!important;box-shadow:inset 0 -1.2px #33435a;background-clip:padding-box} /* Łatka 10.4: kreska zamykająca ostatni pojazd każdej grupy (EZT, hybrydy, SA, hala – także nowe grupy) */
 ${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}h1{background:#e2efda;border:2px solid #a9d08e;border-radius:2mm;padding:.8mm 0;color:#006600}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
 <script>(function(){var MODE=${JSON.stringify(String(prnMode || ''))},SY=${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? 1 : 0},K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
 function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;

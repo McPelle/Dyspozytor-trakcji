@@ -187,7 +187,7 @@ vehTokens_ = (orig => function (v) {
 function syLocPol(day, id) {
   if (!day || !id) return null; const f = MECH.veh(id); if (!f) return null;
   const a = MECH.avail(id, day); if (!a || /^(GD|X|UTK|NAPR)$/.test(a)) return null;
-  if (a === 'CH' && sytuGrp(f) === 2) return null;
+  if (a === 'CH' && sytuGrp(f) >= 2) return null;
   const nm = a === 'CH' ? 'CHOJNICE' : String((S.locNames || {})[a] || a).toUpperCase();
   return { v: sytuSt(nm), src: `PK+PH: lokalizacja ${MECH.availLabel[a] || a} (${plDate(day)})` };
 }
@@ -216,7 +216,7 @@ lkSyPol = (orig => function (d, r) {
 /* ---------- 6) Praca → Sytuacja: przypadki brzegowe ---------- */
 /* zjazd na koniec dnia: w Pracy często są dwa kursy zjazdowe (do GP i do Cisowej) – gdy pojazd jest w obu, miejsce noclegu jest nieznane
    (dotąd brany był przypadkowo ostatni wg godziny). Wtedy położenie z Pracy nie jest podawane – wpisz je; numer wyjazdowy dobierze się sam. */
-function syZjAmb(A) { let i = (A || []).length; while (i > 0 && /^P/i.test(A[i - 1].r.rodz || '')) i--; const st = t => /post/i.test(t || '') ? 'GP' : /cis/i.test(t || '') ? 'CIS' : ''; const tail = (A || []).slice(i).filter(x => !st(x.r.od)); return new Set(tail.map(x => st(x.r.do)).filter(Boolean)).size > 1; } /* tylko kursy równoległe (np. z Gdyni Gł.), nie przestawienie Cisowa→Postojowa */
+function syZjAmb(A) { let i = (A || []).length; while (i > 0 && /^P/i.test(A[i - 1].r.rodz || '')) i--; const st = stDep; const tail = (A || []).slice(i).filter(x => !st(x.r.od)); return new Set(tail.map(x => st(x.r.do)).filter(Boolean)).size > 1; } /* tylko kursy równoległe (np. z Gdyni Gł.), nie przestawienie Cisowa→Postojowa */
 sytuAuto = (orig => function (day, id) {
   const a = orig(day, id); if (!a || !a.pol) return a;
   const o = (fleetUsage().get(id) || {})[day]; if (!o) return a;

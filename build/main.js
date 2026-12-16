@@ -228,7 +228,7 @@ function liveTrains(dateIso, minutes) {
   return { p, list };
 }
 function tickClock() {
-  const p = plParts(new Date()); $('#clock').textContent = `${pad(p.h)}:${pad(p.mi)}:${pad(p.s)}`;
+  const p = plParts(new Date()); $('#clock').textContent = (innerWidth <= 820 ? `${pad(p.h)}:${pad(p.mi)}` : `${pad(p.h)}:${pad(p.mi)}:${pad(p.s)}`);
   const { list } = liveTrains(todayIso(), p.h * 60 + p.mi);
   $('#liveCnt').textContent = list.length;
 }
