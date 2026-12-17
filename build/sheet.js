@@ -1429,7 +1429,11 @@ function pkNxMark(id, d, v) {
   const t = todayIso(); if (d < t) return ''; const out = [];
   for (const typ of ['P1', 'P2', 'PH']) {
     if (new RegExp('\\b' + typ + '\\b').test(String(v).toUpperCase().replace(/\bPK\b/, 'P1'))) continue;
-    const st = MECH.status(id, typ, t); if (!st || !st.due || !st.last) continue;
+    let st = MECH.status(id, typ, t); if (!st || !st.due || !st.last) continue;
+    { const fut = MECH.events(id, typ).filter(e => e.d > t).map(e => e.d); /* przegląd wpisany naprzód (np. jutro – 8. doba): prognoza liczy się od niego */
+      if (fut.length) { const tolD = 1 + ((st.cyc && st.cyc.tolDni) || 0);
+        if (fut[0] <= addDays(st.due, tolD) && d < fut[0]) continue;
+        const b = fut.filter(x => x < d).pop(); if (b) { const s2 = MECH.status(id, typ, b); if (s2 && s2.due) st = s2; } } }
     if (st.due === d && st.due >= t) out.push(`<span class="pknx" title="${typ} wg cyklu (${esc(st.cyc.opis || '')}) – ostatni ${plDate(st.last)}. To prognoza: gdy przegląd zrobiony, wpisz ${typ} (Alt+P).">${typ}?</span>`);
     else if (st.due < t && d === t) out.push(`<span class="pknx late" title="${typ} po terminie: wg cyklu był ${plDate(st.due)} (ostatni ${plDate(st.last)}). Wpisz ${typ}, gdy wykonany.">${typ}!</span>`);
   }
