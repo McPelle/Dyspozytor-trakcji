@@ -184,7 +184,7 @@ function pkLocDlg(id, pre, s, at) {
     const n = pkUndo(`${id}: ${lab} od ${plDate(a)}${b ? ' do ' + plDate(b) : ' na stałe'}`, () => {
       S.avail = S.avail || {}; const A = S.avail[id] = S.avail[id] || {}; (S.locT = S.locT || {})[id] = Date.now(); /* Łatka 10.11 */
       { const LM = S.locMan = S.locMan || {}; const q = (LM[id] || []).filter(x => !(x.a === a && x.b === (b || ''))); q.push({ a, b: b || '' }); LM[id] = q.slice(-60); } /* ręczna zmiana w PK+PH ma pierwszeństwo przed położeniem z Sytuacji (w tym zakresie dni) */
-      if (!b) { const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < a); MECH.setBase(id, sel, a); for (const d of Object.keys(A)) if (d >= a && A[d] === sel) delete A[d]; }
+      if (!b) { const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < a); MECH.setBase(id, sel, a); for (const d of Object.keys(A)) if (d >= a && (A[d] === sel || !/^(X|UTK|NAPR)$/.test(A[d]))) delete A[d]; } /* Łatka 10.12: „na stałe” usuwa stare wpisy miejscowości (np. CH) od tego dnia */
       else {
         /* zakres „od–do” poza Gdynią: poza zakresem pojazd jest w Gdyni (w tym miesiącu i dalej), np. CH 11–27 → 1–10 Gdynia, 11–27 Chojnice, od 28 Gdynia */
         if (sel !== 'GD') { const m0 = a.slice(0, 8) + '01'; const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < m0); if (pkBaseAt(id, m0) !== 'GD') MECH.setBase(id, 'GD', m0); } /* wcześniejsze zakresy zostają */
@@ -1314,7 +1314,7 @@ function sytuRows(day) {
   const key = (day || '') + '|' + (MECH._rev || 0) + '|' + (typeof DATA_REV !== 'undefined' ? DATA_REV : 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y') + '|' + JSON.stringify([D._x, D._hn, D._lbl, D._hid, D._hidT, D._xAt, (S.locT || {})]); if (_syRC && _syRK === key) return _syRC;
   const out = []; let lp = 0, g = -1;
   const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && MECH.isCH(f.id, addDays(day, 1)) && sytuGrp(f) >= 2) && /* Łatka 10.10: sytuacja D/D+1 – pojazd w Gdyni w dniu D albo D+1 (jak w PK+PH) jest w sytuacji */ !(sytuGrp(f) === 3 && !wagGD(f.id, day)) && !(day && f.od && day < f.od) && !(hid.has(f.id) && syHidOn(D, f.id, day))); /* Łatka 10.10: usunięty wiersz wraca sam, gdy pojazd jeździ w Pracy w dniu D lub D+1 */ /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
-  const ids = new Set(own.map(f => f.id)); const xs = syDayX(day).filter(id => !ids.has(id)).map(id => ({ id, _x: 1 }));
+  syDedupe(own, D); const ids = new Set(own.map(f => f.id)); const vk = new Set(own.map(f => syVehKey(f.id))); const xs = syDayX(day).filter(id => !ids.has(id) && !vk.has(syVehKey(id))).map(id => ({ id, _x: 1 }));
   for (const f of syAtOrder(sytuFleet(own.concat(xs)), D)) { const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: syLblOf(D, String(gg), SY_GRP_LBL[gg]), grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg, ...(f._x ? { x: 1 } : {}) }); }
   for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: syLblOf(D, 'H' + hz, `${hz} RZUT – HALA`), grp: 'H' + hz }); for (let n = 1; n <= syHalaN(day, hz); n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
   _syRK = key; return (_syRC = syCollFilter('y', out));
@@ -1325,12 +1325,17 @@ function lkRows(d) {
   const key = (d || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('l') + '|' + JSON.stringify([LD._lbl || null, LD._x || null, LD._hid || null]); if (_lkRC && _lkRK === key) return _lkRC;
   const out = []; let lp = 0, g0 = -1;
   const lkCH = id => !!d && (MECH.isCH(id, d) || MECH.avail(id, d) === 'CH'); /* lokalizacja jak w kolumnie „Lokalizacja” w PK+PH */
-  const hid = syDayHid(LD); const own = S.fleet.filter(f => !(lkCH(f.id) && sytuGrp(f) >= 2) && !(sytuGrp(f) === 3 && !wagGD(f.id, d)) && !(d && f.od && addDays(d, -1) < f.od) && !hid.has(f.id)); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !(S.fleet.some(f => f.id === id && sytuGrp(f) === 2) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
+  const hid = syDayHid(LD); const own = S.fleet.filter(f => !(lkCH(f.id) && sytuGrp(f) >= 2) && !(sytuGrp(f) === 3 && !wagGD(f.id, d)) && !(d && f.od && addDays(d, -1) < f.od) && !hid.has(f.id)); syDedupe(own, LD.rows); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !own.some(f => syVehKey(f.id) === syVehKey(id)) && !(S.fleet.some(f => f.id === id && sytuGrp(f) === 2) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
   for (const f of sytuFleet(own.concat(xs))) { const g = sytuGrp(f); if (g !== g0) { g0 = g; lp = 0; out.push({ id: g === 2 ? 'L:SZYNOBUSY' : 'L:G' + g, lbl: syLblOf(LD, String(g), SY_GRP_LBL[g]), grp: g }); } out.push({ id: f.id, f, lp: ++lp, grp: g, ...(f._x ? { x: 1 } : {}) }); }
   _lkRK = key; return (_lkRC = syCollFilter('l', out));
 }
 /* ---- wiersze dodane ręcznie (pojazdy spoza taboru, dodatkowe wiersze w hali) i własne nazwy grup.
    Zapisane w danym dniu (S.sytu[dzień]._x / _hn / _lbl) – nowa zakładka jest kopią, więc przechodzą na kolejne dni; Ctrl+Z cofa. ---- */
+/* Łatka 10.12: ten sam pojazd nigdy dwa razy w Sytuacji / Licznikach (np. „SA138-005” i „SA 138-5”) – zostaje wiersz z wpisami */
+function syVehKey(id) { const t = String(id || '').match(/[A-Za-z]+|\d+/g) || []; if (t.length < 2 || !/^\d+$/.test(t[t.length - 1])) return String(id || '').toLowerCase(); return t.slice(0, -1).join('').toLowerCase() + '-' + (+t[t.length - 1]); }
+function syDedupe(list, D) { const seen = new Map(); for (let i = 0; i < list.length; i++) { const f = list[i]; if (!f || !f.id || /^(R~|H:|L:)/.test(f.id)) continue; const k = syVehKey(f.id); if (!seen.has(k)) { seen.set(k, i); continue; }
+    const j = seen.get(k), a = list[j]; const has = x => !!(D && D[x.id] && Object.keys(D[x.id]).some(q => !q.startsWith('_'))); const keepNew = !has(a) && has(f); list[keepNew ? j : i] = null; if (keepNew) seen.set(k, i); }
+  for (let i = list.length - 1; i >= 0; i--) if (!list[i]) list.splice(i, 1); return list; }
 function syDayX(day) { const D = day && S.sytu[day]; return D && Array.isArray(D._x) ? D._x : []; }
 function syHalaN(day, hz) { const D = day && S.sytu[day]; const n = D && D._hn && D._hn[hz] != null ? +D._hn[hz] : NaN; return n >= 0 && n <= 100000 ? n : 3; } /* Łatka 10.4: bez praktycznego limitu wierszy w hali */
 const syDayHid = D => new Set(D && Array.isArray(D._hid) ? D._hid : []);
@@ -1445,6 +1450,9 @@ function sytuGet(day, r, k) {
   if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
   if (o && o._c && o._c[k]) return '';
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
+  if (k === 'pr' && v) { const a0 = sytuAuto(day, r.id); if (a0 && a0.pr) { const sp = syPrSplit(v); /* Łatka 10.12: „PH” + plan 9404 → „9404-PH” */
+      if (!sp.tr) return syPrJoin(a0.pr, sp.note); if (syTrEq(sp.tr, a0.pr)) return v;
+      if ((o._s && o._s.pr) || syCopied(day, r.id, k, v)) return syPrJoin(a0.pr, sp.note); return v; } }
   if (v && !(o._s && o._s[k]) && !syCopied(day, r.id, k, v)) return v; /* wpis ręczny ma pierwszeństwo (ale nie przepisana kopia z poprzedniego dnia) */
   const a = sytuAuto(day, r.id); if (a && a[k]) return a[k];
   if (a && !a._loc && k === 'pr' && /^\d{3,6}(\s*\/\s*\d+)?(\s*[-–,]\s*\d{3,6}(\s*\/\s*\d+)?)*$/.test(String(v).trim())) return ''; /* pojazd w Pracy, ale bez pociągu nazajutrz */
@@ -1453,6 +1461,13 @@ function sytuGet(day, r, k) {
 /* skąd jest wartość: 'auto' (z Pracy), 'man' (wpis ręczny), '' */
 /* Łatka 10.11 – BEZBŁĘDNY MECHANIZM: wartość identyczna z poprzednim dniem (tego samego pojazdu) to kopia, nie wpis ręczny –
    gdy Praca ma plan na ten dzień (pociąg nazajutrz / położenie), plan wygrywa. Sprawdzane zawsze, w każdym dniu, miesiącu i roku. */
+/* Łatka 10.12 – BEZBŁĘDNY MECHANIZM: numer pociągu z Pracy (D+1) zawsze z przodu, a dotychczasowy wpis (PH, P2, usterka, rezerwa…) zostaje za nim:
+   „PH” → „9404-PH”. Wpis z innym numerem pociągu wpisany ręcznie wygrywa; przepisany z poprzedniego dnia – numer z Pracy + dopisek. */
+const SY_TR_RE = /^\s*(\d{3,6}(?:\s*\/\s*\d+)?(?:\s*[-–,]\s*\d{3,6}(?:\s*\/\s*\d+)?)*)(?:\s*[-–,:]\s*|\s+|$)/;
+function syPrSplit(v) { const t = String(v || '').trim(); const m = t.match(SY_TR_RE); return m ? { tr: m[1].trim(), note: t.slice(m[0].length).trim() } : { tr: '', note: t }; }
+const syTrNums = t => (String(t || '').match(/\d{3,6}/g) || []).join('|');
+function syTrEq(a, b) { return syTrNums(a) === syTrNums(b); }
+function syPrJoin(tr, note) { return note ? `${tr}-${note}` : tr; }
 function syCopied(day, id, k, v) {
   const nz = x => String(x || '').toUpperCase().replace(/\s+/g, ' ').trim(); const w = nz(v); if (!w) return false; const prev = addDays(day, 1 - 2);
   { const o = S.sytu && S.sytu[day] && S.sytu[day][id]; if (o && o._m && o._m[k]) return false; } /* wpisane / wklejone przez dyspozytora – zawsze ręczne */
@@ -1898,7 +1913,7 @@ async function sytuExportOrig(m, only) {
   if (!sd.length && !ld.length) { toast('Brak zakładek sytuacji / liczników w tym miesiącu', 'warn'); return; }
   const wb = new ExcelJS.Workbook(); const B = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
   const HF = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8EEF6' } };
-  const fmtCellX = (cell, key) => { const f = S.fmt && S.fmt[key]; if (!f) return; if (f.bg && /^#[0-9a-f]{6}$/i.test(f.bg)) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + f.bg.slice(1).toUpperCase() } }; const ft = { ...(cell.font || {}) }; if (f.fc && /^#[0-9a-f]{6}$/i.test(f.fc)) ft.color = { argb: 'FF' + f.fc.slice(1).toUpperCase() }; if (f.b) ft.bold = true; if (f.i) ft.italic = true; if (f.u) ft.underline = true; if (f.s) ft.strike = true; if (f.fs) ft.size = Math.round(+f.fs * 0.75); cell.font = ft; };
+  const fmtCellX = (cell, key) => { const f = fmtEff(key, S.fmt && S.fmt[key]); if (!f) return; if (f.bg && /^#[0-9a-f]{6}$/i.test(f.bg)) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + f.bg.slice(1).toUpperCase() } }; const ft = { ...(cell.font || {}) }; if (f.fc && /^#[0-9a-f]{6}$/i.test(f.fc)) ft.color = { argb: 'FF' + f.fc.slice(1).toUpperCase() }; if (f.b) ft.bold = true; if (f.i) ft.italic = true; if (f.u) ft.underline = true; if (f.s) ft.strike = true; if (f.fs) ft.size = Math.round(+f.fs * 0.75); cell.font = ft; };
   for (const [kind, d] of [...ld.map(d => ['l', d]), ...sd.map(d => ['y', d])].sort((a, b) => a[1].localeCompare(b[1]) || (a[0] === 'l' ? -1 : 1))) {
     if (kind === 'l') {
       const L = S.lk[d] || {}; const ws = wb.addWorksheet(lkLabel(d)); [7, 22, 24, 15, 18, 18, 54].forEach((w, i) => ws.getColumn(i + 1).width = w);
@@ -1944,7 +1959,7 @@ async function sytuExportOrig(m, only) {
 function syWmCss() { try { if (typeof wmEnsure === 'function') wmEnsure(); const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').trim(); if (!/^url\(/.test(wm) || /<\/style/i.test(wm)) return ''; return `.tw{position:relative}.tw::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}@media print{.tw::after{display:none!important}body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:${wm} center center/62% no-repeat;opacity:.08;mix-blend-mode:multiply}}`; } catch (e) { return ''; } }
 function sytuPrintHtml(kind, d) {
   const E = x => esc(String(x ?? ''));
-  const st = (fk, extra) => { const f = S.fmt && S.fmt[fk]; let z = extra || ''; if (f) { if (f.bg) z += `background:${f.bg};`; if (f.fc) z += `color:${f.fc};`; if (f.b) z += 'font-weight:700;'; if (f.i) z += 'font-style:italic;'; if (f.u || f.s) z += `text-decoration:${f.u ? 'underline ' : ''}${f.s ? 'line-through' : ''};`; } return z ? ` style="${z}"` : ''; };
+  const st = (fk, extra) => { const f = fmtEff(fk, S.fmt && S.fmt[fk]); let z = extra || ''; if (f) { if (f.bg) z += `background:${f.bg};`; if (f.fc) z += `color:${f.fc};`; if (f.b) z += 'font-weight:700;'; if (f.i) z += 'font-style:italic;'; if (f.u || f.s) z += `text-decoration:${f.u ? 'underline ' : ''}${f.s ? 'line-through' : ''};`; } return z ? ` style="${z}"` : ''; };
   let head, body = '', cols, title;
   if (kind === 'l') {
     const L = S.lk[d] || {}; const od = L.od || addDays(d, -1); const fn = 'LK ' + d;

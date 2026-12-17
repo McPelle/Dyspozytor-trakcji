@@ -282,7 +282,7 @@ function cellHTML(row, col, p, ci, ri) {
       if (!txt && propOn(row.ob, r.uid, d)) { cls += ' prop'; inner = esc(row.ob.prop.v); title = `Propozycja: stan z poprzedniej Pracy EZT + SA (dzień ${row.ob.prop.src}). Enter = zatwierdź`; }
       if (TAGS.some(t => hasTag(txt, t.key))) cls += ' tag';
       if (r.alt && r.alt[d]) { cls += ' alt'; title = `W tym dniu inne godziny: odj. ${r.alt[d][0]} → przyj. ${r.alt[d][1]} (plan: ${r.odj} → ${r.prz})`; }
-      const f = G.flags[r.uid + '|' + d]; if (f === 'err') cls += ' conf'; else if (f === 'warn') cls += ' warnc';
+      /* Łatka 10.12: bez czerwonych/pomarańczowych ramek w Pracy – ostrzeżenia tylko w „⚠ Kontrola” */
       if (isHol(d) || dow(d) === 0 || dow(d) === 6) cls += ' we';
       if (inner) inner = vcFit(inner, txt || (row.ob.prop && row.ob.prop.v) || '', col, p, row);
       if (txt) { let sw = []; try { sw = daySwaps(p, d).filter(x => x.r === r); } catch (e) { } if (sw.length) { const z = sw.filter(x => x.kind === 'zj'), w = sw.filter(x => x.kind === 'wy'); const dl = x => (x.dep === 'cis' ? 'CIS' : 'GP'); const kmS = L => '+' + Math.round(L.reduce((a, x) => a + x.km, 0) / L.length); void z, w, dl, kmS; title = (title ? title + '\n' : '') + 'Podmiana jednostek – doliczone do licznika:\n' + sw.map(swapTxt).join('\n') + '\n(dopisz w komórce GP albo CIS, aby wskazać zajezdnię)'; cls += ' swap'; } }

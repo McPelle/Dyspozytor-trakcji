@@ -93,9 +93,12 @@ function vehFormDlg(ser, nr, typ, head) {
   });
 }
 /* pojazd z taboru po skrócie: seria bez liter (133 = SA133), numer bez zer (29 = 029), dowolne odstępy i kreski */
-function vehFindOwn(t) {
-  const tk = String(t || '').trim().split(/[\s\-–_\/.]+/).filter(Boolean); if (tk.length !== 2 || !/^\d{1,5}$/.test(tk[1])) return null; const s = tk[0].toLowerCase(), n = +tk[1];
-  const hit = (S.fleet || []).filter(f => { const fs = sytuSer(f.id).toLowerCase(), fn = f.id.replace(/^.*-/, ''); if (!/^\d+$/.test(fn) || +fn !== n) return false; return fs === s || (fs.endsWith(s) && /^[a-z]+$/.test(fs.slice(0, fs.length - s.length))); });
+function vehFindOwn(t) { const r = vehFindOwn0(t); if (r) return r; const c = String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''); if (c.length < 4) return null; /* Łatka 10.12: zapis bez kresek, np. „sa133029”, „133029” */
+  const h2 = (S.fleet || []).filter(f => { const fc = f.id.toLowerCase().replace(/[^a-z0-9]/g, ''); return fc === c || (/^\d+$/.test(c) && fc.replace(/^[a-z]+/, '') === c); }); return h2.length === 1 ? h2[0] : null; }
+function vehFindOwn0(t) {
+  const tk = String(t || '').trim().match(/[A-Za-z]+|\d+/g) || []; /* Łatka 10.12: „SA-133-029”, „SA 133-029”, „133-029”, „sa133 29” – każdy zapis */
+  if (tk.length < 2 || !/^\d{1,5}$/.test(tk[tk.length - 1])) return null; const s = tk.slice(0, -1).join('').toLowerCase(), n = +tk[tk.length - 1];
+  const hit = (S.fleet || []).filter(f => { const fs = sytuSer(f.id).toLowerCase().replace(/[^a-z0-9]/g, ''), fn = f.id.replace(/^.*-/, ''); if (!/^\d+$/.test(fn) || +fn !== n) return false; return fs === s || (fs.endsWith(s) && /^[a-z]+$/.test(fs.slice(0, fs.length - s.length))); });
   return hit.length === 1 ? hit[0] : null;
 }
 /* jedno pytanie o nowy pojazd dla Sytuacji, Liczników, Taboru i PK+PH: { id, typ, own } albo null */
@@ -125,7 +128,7 @@ syAddRow = (orig => function (day, ri) {
     const vis = sytuRows(day).find(x => !x.lbl && !x.hala && x.id.toLowerCase() === lc); if (vis) { toast(`${vis.id} już jest w tej sytuacji (Lp ${vis.lp})`, 'warn'); sel(); return; }
     const f = S.fleet.find(x => x.id === id);
     if (f) {
-      if (MECH.isCH(id, day)) { sytuUndoable(`Sytuacja: dodano ${id}`, () => { const D = S.sytu[day] = S.sytu[day] || {}; D._x = [...(Array.isArray(D._x) ? D._x : []), id]; }); sel(); toast(`Dodano ${id} (z Chojnic) do tej sytuacji (Ctrl+Z cofa)`, 'ok'); return; }
+      if (true) { /* Łatka 10.12: pojazd z taboru, którego nie widać w tej sytuacji (Chojnice, stare ustawienia…) – dodaj zawsze */ sytuUndoable(`Sytuacja: dodano ${id}`, () => { const D = S.sytu[day] = S.sytu[day] || {}; D._x = [...(Array.isArray(D._x) ? D._x : []), id]; }); sel(); toast(`Dodano ${id} do tej sytuacji – zostaje w kolejnych dniach (Ctrl+Z cofa)`, 'ok'); return; }
       if (f.od && day < f.od) { vehUndoable(`Sytuacja: ${id} od ${sytuLabel(day)}`, () => { MECH.veh(id).od = day; }, () => { renderSheet(); sel(); }); toast(`${id} jest w sytuacji od ${sytuLabel(day)} (Ctrl+Z cofa)`, 'ok'); return; }
       toast(`${id} już jest w tej sytuacji (grupa może być zwinięta)`, 'warn'); return;
     }
