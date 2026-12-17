@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="ace5f27de188">
+<head><meta name="app-ver" content="2fcd245d3945">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1212,6 +1212,9 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost .cykbtn.syimp{display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}#sheethost .cykbtn.syimp .syimplast{display:block!important;font-size:.58em!important;font-weight:500!important;color:#4b6b47;white-space:nowrap;margin-top:2px;letter-spacing:0}
 #sheethost.syhost .grid.ss thead th .cykbtn.syimp .syimplast,#sheethost.lkhost .grid.ss thead th .cykbtn.syimp .syimplast,#sheethost.syhost .ssttlw th.title .cykbtn.syimp .syimplast,#sheethost.lkhost .ssttlw th.title .cykbtn.syimp .syimplast,#sheethost .cykbtn.syimp span.syimplast{font-size:11px!important;font-weight:600!important;font-family:inherit!important}
 @media (max-width: 1500px) { .top .dysp:has(#dyspName:empty) { display: none; } .top .logo > div { letter-spacing: 0 !important; font-size: 18px !important; } }
+/* 10.17: PK+PH – każdy wiersz pojazdu tej samej wysokości (tekst w jednej linii, całość w podpowiedzi po najechaniu) */
+#sheethost .grid.ss tbody tr.pkr > td:not(.dd){white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:0}
+#sheethost .grid.ss tbody tr.pkr > td:not(.dd) .small{white-space:nowrap!important}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1704,7 +1707,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 17:02</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 17:13</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8237,6 +8240,7 @@ class SimpleSheet {
         const dd = c.date ? ' sd' : '';
         const ddb = c.list && !ro && !row._sum ? '<i class="ddb" title="Wybierz z listy (Alt+↓)">▾</i>' : '';
         let fa = S.fmt && !row._new && !row._sum ? fmtAttr(this.fmtKey(row, c)) : null; const ff = fa && S.fmt[this.fmtKey(row, c)];
+        if (this.cfg.defBg && !row._new && !row._sum && !row.lbl && !(S.fmt && (S.fmt[this.fmtKey(row, c)] || {}).bg)) { const db = this.cfg.defBg(row, c); if (db) fa = { cls: (fa ? fa.cls : '') + ' fmtbg sygrp', css: (fa ? fa.css : '') + `background-color:${db}!important;` }; } /* 10.17: kolor grupy pojazdów (Sytuacja) */
         if (ff && ff.nt) x.title = (x.title ? x.title + '\n' : '') + '📝 ' + ff.nt;
         if (!row.lbl && typeof cfMatch === 'function' && S.settings.cf && S.settings.cf.length) { try { const cm = cfMatch(x.text != null ? x.text : String(x.html || '').replace(/<[^>]+>/g, ''), c, true); if (cm) fa = { cls: fa ? fa.cls : '', css: (fa ? fa.css : '') + cm }; } catch (e) { } }
         return `<td data-r="${ri}" data-c="${ci}"${spn > 1 ? ` colspan="${spn}"` : ''} class="${c.cls || ''} ${x.cls || ''}${dd}${ro ? ' ro' : ''}${c.fz ? ' fz' : ''}${c.list ? ' haslist' : ''}${fa ? fa.cls : ''}" ${c.fz || fa ? `style="${c.fz ? `left:${c.left}px;` : ''}${fa ? fa.css : ''}"` : ''} ${x.title ? `title="${esc(x.title)}"` : ''}>${x.html != null ? x.html : esc(x.text ?? '')}${ddb}</td>`;
@@ -9755,7 +9759,7 @@ function renderSytuSheet(day) {
   let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
   const key = 'y:' + day;
   const sheet = new SimpleSheet(host, {
-    name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
+    name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, defBg: (row, c) => row.hala || !row.id ? null : syGrpBg(day, row.id), fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
     title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(day.slice(0, 7)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>${syIsSample(day) ? '<span class="sysample" title="Przykładowa zakładka do wyboru wyglądu wydruku – zmyślone dane. Usuń ją przyciskiem „Usuń zakładkę”.">PRZYKŁAD – NIE JEST TO STAN TABORU</span>' : ''}
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz szare podpowiedzi</button>
@@ -10364,7 +10368,10 @@ function pdfFromJpegs(pages, title) {
   const obj = (n, body) => { off[n] = len; put(`${n} 0 obj\n`); for (const b of [].concat(body)) put(b); put('\nendobj\n'); };
   put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
   const N = pages.length, kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
-  obj(1, `<< /Type /Catalog /Pages 2 0 R >>`);
+  /* 10.17: zakładki PDF (jak arkusze w Excelu) – jedna na każdy dzień / liczniki */
+  const bms = pages.map((p, i) => [p.bm, i]).filter(x => x[0]); const info0 = 3 + N * 3, olR = info0 + 1;
+  const u16 = t => '<FEFF' + Array.from(String(t), c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('').toUpperCase() + '>';
+  obj(1, bms.length ? `<< /Type /Catalog /Pages 2 0 R /Outlines ${olR} 0 R /PageMode /UseOutlines >>` : `<< /Type /Catalog /Pages 2 0 R >>`);
   obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${N} >>`);
   pages.forEach((p, i) => { const pn = 3 + i * 3, cn = pn + 1, im = pn + 2; const cs = `q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
     obj(pn, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${cn} 0 R >>`);
@@ -10374,8 +10381,12 @@ function pdfFromJpegs(pages, title) {
       : `<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`, p.bytes, '\nendstream']); });
   const info = 3 + N * 3; const tt = String(title || '').replace(/[()\\]/g, '').replace(/[^\x20-\x7e]/g, c => ({ 'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z', 'Ą': 'A', 'Ć': 'C', 'Ę': 'E', 'Ł': 'L', 'Ń': 'N', 'Ó': 'O', 'Ś': 'S', 'Ź': 'Z', 'Ż': 'Z' }[c] || ''));
   obj(info, `<< /Title (${tt}) /Producer (Dyspozytor Trakcji PRS Gdynia) >>`);
-  const xref = len; let x = `xref\n0 ${info + 1}\n0000000000 65535 f \n`; for (let n = 1; n <= info; n++) x += String(off[n]).padStart(10, '0') + ' 00000 n \n';
-  put(x + `trailer\n<< /Size ${info + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  let last = info;
+  if (bms.length) { const K = bms.length; obj(olR, `<< /Type /Outlines /First ${olR + 1} 0 R /Last ${olR + K} 0 R /Count ${K} >>`);
+    bms.forEach(([t, pi], j) => { const n = olR + 1 + j; obj(n, `<< /Title ${u16(t)} /Parent ${olR} 0 R${j ? ` /Prev ${n - 1} 0 R` : ''}${j < K - 1 ? ` /Next ${n + 1} 0 R` : ''} /Dest [${3 + pi * 3} 0 R /Fit] >>`); });
+    last = olR + K; }
+  const xref = len; let x = `xref\n0 ${last + 1}\n0000000000 65535 f \n`; for (let n = 1; n <= last; n++) x += String(off[n]).padStart(10, '0') + ' 00000 n \n';
+  put(x + `trailer\n<< /Size ${last + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts, { type: 'application/pdf' });
 }
 /* nazwa dokumentu (plik PDF/Excel, tytuł wydruku): „Sytuacja taborowa grudzień 2026 – 09-10” / „Liczniki grudzień 2026 – 01.12” */
@@ -10388,7 +10399,7 @@ async function sytuPdf(keys, name) {
       if (slow) toast(`PDF: strona ${i + 1} z ${keys.length}…`);
       await syTabReady(keys[i]); const split = keys[i][0] === 'y' && (S.sytu[keys[i].slice(2)] || {})._prn === 'split';
       const parts = split ? ['veh', 'hala'] : ['one']; let okK = false;
-      for (const part of parts) { const html = sytuSnapHtml(keys[i], part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2); if (!pj || !pj.bytes) throw new Error('nie udało się przygotować strony ' + (i + 1)); pages.push(pj); okK = true; }
+      for (const part of parts) { const html = sytuSnapHtml(keys[i], part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2); if (!pj || !pj.bytes) throw new Error('nie udało się przygotować strony ' + (i + 1)); { const k0 = keys[i], d0 = k0.slice(2); pj.bm = part === 'hala' ? '' : (k0[0] === 'l' ? 'LICZNIKI ' + lkLabel(d0) : 'SYTUACJA ' + sytuLabel(d0)); } pages.push(pj); okK = true; }
       if (okK) doneK.push(keys[i]); else missK.push(keys[i]); await new Promise(r => setTimeout(r, 0));
     }
   } catch (e) { toast('Nie udało się utworzyć PDF: ' + (e && e.message || e) + ' – użyj „🖨 Drukuj A4” → Zapisz jako PDF', 'err'); return; }
@@ -10560,7 +10571,7 @@ async function sytuExport(m, only) {
     const at = (arr, px) => { let s = 0; for (let i = 0; i < arr.length; i++) { if (s + arr[i] > px) return [i, Math.round((px - s) * 9525)]; s += arr[i]; } return [arr.length, 0]; };
     const [c0, co] = at(cw, x0), [r0, ro] = at(rh, y0);
     ws.addImage(wmId, { tl: { nativeCol: c0, nativeColOff: co, nativeRow: r0, nativeRowOff: ro }, ext: { width: Math.round(ww), height: Math.round(hh) }, editAs: 'absolute' }); };
-  let n = 0; const druk = wb.addWorksheet('DRUK', { properties: { tabColor: { argb: 'FF16A34A' } } }); const drukImgs = [];
+  let n = 0; /* 10.17: bez arkusza DRUK – każdy arkusz dnia drukuje się sam jako kartka A4 1:1 z programem */
   try {
     for (const key of keys) {
       const kind = key[0], d = key.slice(2); if (curTabKey() !== key) openTab(key);
@@ -10580,7 +10591,7 @@ async function sytuExport(m, only) {
       if (kind === 'y' && (S.sytu[d] || {})._prn === 'split') try { for (let rr = 3; rr <= ws.rowCount; rr++) { const txt = (ws.getRow(rr).values || []).map(v => v && v.richText ? v.richText.map(x => x.text).join('') : String(v ?? '')).join(' '); if (/RZUT\s*[–-]\s*HALA/i.test(txt)) { ws.getRow(rr - 1).addPageBreak(); ws.pageSetup.fitToHeight = 2; break; } } } catch (e) { } /* wybrana wersja: hala na 2. kartce */
       
       try { ws.headerFooter = { oddHeader: '', oddFooter: '' }; } catch (e) { } /* bez dopisku na dole kartki */
-      try { drukImgs.push(...await xlPageImgs(key, kind, d)); } catch (e) { console.warn('xlPageImgs', e); } /* Łatka 10.10: kartki A4 do arkusza DRUK */
+      try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* 10.17: obszar wydruku arkusza = ta sama kartka A4 co w programie i PDF */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
       { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid', '_hidT', '_xAt']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }
@@ -10588,7 +10599,7 @@ async function sytuExport(m, only) {
     }
   } finally { if (curTabKey() !== back) openTab(back); }
   if (!n) { toast('Brak zakładek do zapisania', 'warn'); return; }
-  if (drukImgs.length) { xlDrukSheet(wb, druk, drukImgs); wb.views = [{ x: 0, y: 0, width: 20000, height: 12000, firstSheet: 0, activeTab: 0, visibility: 'visible' }]; } else wb.removeWorksheet(druk.id);
+  wb.views = [{ x: 0, y: 0, width: 20000, height: 12000, firstSheet: 0, activeTab: 0, visibility: 'visible' }];
   // ukryty arkusz z formatowaniem programu (ponowny import 1:1)
   const hid = wb.addWorksheet('_dyspozytor', { state: 'veryHidden' }); const js = JSON.stringify(fmtOut); for (let i = 0, r = 1; i < js.length; i += 30000, r++) hid.getCell(r, 1).value = js.slice(i, i + 30000);
   await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
@@ -11392,6 +11403,23 @@ function syMakeSample() {
     save(); if (days.length) { if (typeof logChange === 'function') logChange('Przykładowe sytuacje do wyboru wydruku: ' + days.join(', ')); try { renderAll(); } catch (e) { } toast(`Dodano przykładowe SYTUACJE TABOROWE do wydruku: ${days.map((d, i) => sytuLabel(d) + (i ? ' (hala na 2. kartce)' : ' (wszystko na 1 kartce)')).join(' oraz ')} – zobacz w Sytuacji taborowej, grudzień`, 'ok'); }
   } catch (e) { console.warn('syMakeSample', e); }
 }
+/* 10.17: PK+PH – skrócony tekst (jedna linia) pokazuje całość po najechaniu myszą */
+document.addEventListener('mouseover', e => { const td = e.target && e.target.closest && e.target.closest('tr.pkr > td:not(.dd)'); if (!td || td.title) return; if (td.scrollWidth > td.clientWidth + 1) td.title = td.textContent.replace(/\s+/g, ' ').trim(); }, true);
+
+/* 10.17 – BEZBŁĘDNY MECHANIZM: grupy pojazdów w Sytuacji mają swój kolor. Pojazd bez własnego koloru (np. nowo dodany SA133-031)
+   dostaje kolor swojej grupy – taki, jaki mają pozostałe pojazdy tej grupy w tym dniu (Twoje kolory), a gdy grupa nie ma jeszcze koloru – domyślny, inny dla każdej grupy.
+   Własny kolor komórki zawsze wygrywa. Każdy dzień, miesiąc, rok; nowy pojazd serii bez grupy – kolor serii. */
+const SY_GRP = [['SA133', 25, 28, '#e2efda'], ['SA133', 29, 31, '#deebf7'], ['SA136', 13, 19, '#ffffff'], ['SA136', 7, 9, '#fce4d6'], ['SA137', 1, 9, '#e4dfec'], ['SA138', 1, 999, '#ffe699']];
+const SY_GRP_PAL = ['#e2efda', '#fce4d6', '#e4dfec', '#ddebf7', '#fff2cc', '#d9f2f2', '#f2dcdb', '#ededed'];
+function syGrpOf(id) { const m = String(id || '').match(/^([A-Z]+\d+[A-Z]*)-0*(\d+)$/i); if (!m) return null; const ser = m[1].toUpperCase(), n = +m[2];
+  for (let i = 0; i < SY_GRP.length; i++) { const g = SY_GRP[i]; if (g[0] === ser && n >= g[1] && n <= g[2]) return { key: i, ser, def: g[3], has: x => { const q = String(x).match(/^([A-Z]+\d+[A-Z]*)-0*(\d+)$/i); return !!q && q[1].toUpperCase() === ser && +q[2] >= g[1] && +q[2] <= g[2]; } }; }
+  if (!SY_GRP.some(g => g[0] === ser)) return null; /* inne serie (EN57 itd.) – bez koloru grupy */
+  let h = 0; for (const ch of ser) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return { key: 'S' + ser, ser, def: SY_GRP_PAL[h % SY_GRP_PAL.length], has: x => { const q = String(x).match(/^([A-Z]+\d+[A-Z]*)-0*(\d+)$/i); return !!q && q[1].toUpperCase() === ser && !syGrpOf(x).key.toString().match(/^\d/); } }; }
+let _syGrpC = { t: 0, m: new Map() };
+function syGrpBg(day, id) { const g = syGrpOf(id); if (!g) return null; const now = Date.now(); if (now - _syGrpC.t > 400) _syGrpC = { t: now, m: new Map() };
+  const ck = day + '|' + g.key; if (_syGrpC.m.has(ck)) return _syGrpC.m.get(ck);
+  const pre = 's|SYTU ' + day + '|', votes = {}; for (const [k, v] of Object.entries(S.fmt || {})) { if (!k.startsWith(pre) || !v || !v.bg) continue; const rid = k.slice(pre.length).split('|')[0]; if (!g.has(rid)) continue; const bg = String(v.bg).toLowerCase(); if (bg === '#ffff00' || bg === '#bfbfbf') continue; votes[bg] = (votes[bg] || 0) + 1; }
+  const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]; const res = best ? best[0] : g.def; _syGrpC.m.set(ck, res); return res; }
 
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
@@ -22469,6 +22497,11 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.18 – PK+PH równe wiersze, kolory grup w Sytuacji, druk: zakładki w PDF i Excel 1:1', ic: '🖨️', kw: 'pk ph wiersz wysokość sytuacja kolor grupa sa133 sa136 sa137 sa138 pdf zakładki excel druk',
+      s: ['<b>PK+PH:</b> każdy wiersz pojazdu ma tę samą wysokość. Długi tekst (cykl, ile zostało) jest w jednej linii – całość po najechaniu myszą.',
+        '<b>Sytuacja – kolory grup:</b> SA133-025…028, SA133-029…031, SA136-007…009, SA136-013…019, SA137-001…009, SA138 – każda grupa ma swój kolor. Pojazd bez własnego koloru (np. nowo dodany) dostaje kolor swojej grupy. Twój kolor komórki zawsze wygrywa.',
+        '<b>PDF Sytuacji:</b> po lewej stronie zakładki – osobno każdy dzień i liczniki (jak arkusze w Excelu). „PDF – ta zakładka” pobiera sam bieżący dzień.',
+        '<b>Excel Sytuacji:</b> każdy arkusz dnia drukuje się dokładnie jak w programie i PDF (1 kartka A4). Drukuj dowolny arkusz albo cały skoroszyt.'] },
     { g: 'Nowości', t: 'Łatka 10.17 – Sytuacja: ponowne wpisanie pojazdu w Pracy przywraca plan', ic: '🛠️', kw: 'sytuacja wyczyść praca plan ponownie wpisz położenie',
       s: ['<b>Wpisałeś pojazd w Pracy na nowo (albo zmieniłeś go) po wyczyszczeniu pól w Sytuacji</b> – Sytuacja pokazuje plan i położenie. Wygrywa to, co zrobione później.',
         '<b>Pola wyczyszczone w starszych wersjach</b> pokazują teraz plan z Pracy.'] },
