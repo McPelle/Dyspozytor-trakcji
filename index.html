@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="c218d7fdfe11">
+<head><meta name="app-ver" content="781da1c87a7e">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1712,7 +1712,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 21:28</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 22:40</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6492,7 +6492,8 @@ function logChange(txt) { S.log.unshift({ t: new Date().toISOString(), who: S.se
 function setProp(ob, v, src, date) { if (ob.prop && ob.prop.date === date) { ob.prop.v = v; ob.prop.src = src; } else ob.prop = { v, src, date }; }
 const undoStack = [], redoStack = [];
 /* limit pamięci: maks. 300 kroków, w tym maks. 30 pełnych kopii (snapshotów) */
-undoStack.push = function (...a) { const n = Array.prototype.push.apply(this, a); while (this.length > 300) this.shift(); let s = 0; for (let i = this.length - 1; i >= 0; i--) if (this[i].snap || this[i].before) { if (++s > 30) { this.splice(0, i + 1); break; } } return this.length; };
+let undoTrimQ = false; function undoTrim() { undoTrimQ = false; const t = undoStack; if (t.length > 300) Array.prototype.splice.call(t, 0, t.length - 300); let s = 0; for (let i = t.length - 1; i >= 0; i--) if (t[i].snap || t[i].before) { if (++s > 30) { Array.prototype.splice.call(t, 0, i + 1); break; } } }
+undoStack.push = function (...a) { Array.prototype.push.apply(this, a); if (!undoTrimQ) { undoTrimQ = true; queueMicrotask(undoTrim); } return this.length; }; /* 10.30: przycinanie po zakończeniu operacji – łączenie kroków (np. Ctrl+przeciągnięcie kopii zakładki) nie gubi indeksów */
 function getCell(p, rowUid, date) { return (p.cells[rowUid] || {})[date] || ''; }
 function setCellRaw(p, rowUid, date, v) {
   if (!p.cells[rowUid]) p.cells[rowUid] = {};
@@ -16863,7 +16864,7 @@ function xrBuild(bar, B) {
     dd('Logiczne', 'Liczenie warunkowe', () => [{ t: 'LICZ.JEŻELI', f: () => xrFunc('LICZ.JEŻELI') }]), dd('Tekstowe', 'Zmiana tekstu w zaznaczeniu', () => ['LITERY.WIELKIE', 'LITERY.MAŁE', 'Z.WIELKIEJ.LITERY', 'USUŃ.ZBĘDNE.ODSTĘPY'].map(f => ({ t: f, f: () => xrFunc(f) }))),
     dd('Data i godzina', 'Wstaw datę / godzinę', () => [{ t: 'DZIŚ', k: 'Ctrl+;', f: () => xrFunc('DZIŚ') }, { t: 'TERAZ', f: () => xrFunc('TERAZ') }]), dd('Matem. i tryg.', 'Statystyka zaznaczenia', () => ['SUMA', 'ŚREDNIA', 'MIN', 'MAX', 'ILE.NIEPUSTYCH'].map(f => ({ t: f, f: () => xrFunc(f) })))), sep(),
     grp('Nazwy zdefiniowane', B('Menedżer nazw', 'Lista nazw – przejdź / usuń', xaNames), B('Definiuj nazwę', 'Nazwa dla zaznaczenia', xaDefineName)), sep(),
-    grp('Inspekcja formuł', B('Śledź poprzedniki', 'Pokaż komórki, z których liczy formuła', () => xfTracePrec()), B('Śledź zależności', 'Pokaż formuły, które korzystają z tej komórki', () => xfTraceDep()), B('Usuń strzałki', 'Schowaj zaznaczenia śledzenia', () => xfClearHl()), B('Pokaż formuły', 'Formuły zamiast wyników w komórkach (Ctrl+`)', () => xfShowToggle()), B('Lista formuł', 'Wszystkie formuły tej zakładki', () => xfListAll()), B('⚠ Sprawdzanie błędów', 'Kontrola – konflikty, braki (F8)', () => toggleSide(true)), B('Pokaż wszystko', 'Statystyka zaznaczenia', xrAutoSum)), sep(),
+    grp('Inspekcja formuł', B('Śledź poprzedniki', 'Pokaż komórki, z których liczy formuła', () => xfTracePrec()), B('Śledź zależności', 'Pokaż formuły, które korzystają z tej komórki', () => xfTraceDep()), B('Usuń strzałki', 'Schowaj zaznaczenia śledzenia', () => xfClearHl('btn')), B('Pokaż formuły', 'Formuły zamiast wyników w komórkach (Ctrl+`)', () => xfShowToggle()), B('Lista formuł', 'Wszystkie formuły tej zakładki', () => xfListAll()), B('⚠ Sprawdzanie błędów', 'Kontrola – konflikty, braki (F8)', () => toggleSide(true)), B('Pokaż wszystko', 'Statystyka zaznaczenia', xrAutoSum)), sep(),
     grp('Obliczanie', dd('Opcje obliczania', 'Automatycznie albo ręcznie (Shift+F9)', () => [{ t: (S.settings.xfManual ? '' : '✓ ') + 'Automatyczne', f: () => xfManual(false) }, { t: (S.settings.xfManual ? '✓ ' : '') + 'Ręczne (przelicz F9)', f: () => xfManual(true) }]), B('Oblicz teraz', 'Przelicz formuły (F9)', () => xfRecalcForceIn())), sep(),
     grp('Obliczanie', B('⟳ Oblicz teraz', 'Przelicz km, przeglądy, liczniki', xrRecalc)));
   const dat = pane('dat', grp('Dane zewnętrzne', B('📥 Z pliku (Excel / PDF / tekst)', 'Wczytaj rozkład / obiegi', () => showView('rozklad')), B('⟳ Odśwież wszystko', 'Przelicz i odśwież', xrRecalc)), sep(),
@@ -17826,7 +17827,7 @@ function xfManual(on) { S.settings.xfManual = !!on; save(); toast(on ? 'Obliczan
 
 /* ---------- Śledź poprzedniki / zależności ---------- */
 function xfRefsOf(f) { const out = []; try { (function walk(n) { if (!n) return; if (n.sh != null) return; if (n.k === 'ref') out.push([n.a.r, n.a.c, n.a.r, n.a.c]); else if (n.k === 'rng') out.push([n.a.r, n.a.c, n.b.r, n.b.c]); ['a', 'b'].forEach(x => n[x] && typeof n[x] === 'object' && n[x].k && walk(n[x])); (n.args || []).forEach(walk); })(xfParse(f.slice(1))); } catch (e) { } const o = xfRowOff(); return out.map(([r0, c0, r1, c1]) => ({ r0: Math.min(r0, r1) - o, r1: Math.max(r0, r1) - o, c0: Math.min(c0, c1), c1: Math.max(c0, c1) })); }
-function xfClearHl() { XFM.hl.forEach(d => d.remove()); XFM.hl = []; }
+function xfClearHl(quiet) { const n = XFM.hl.length; XFM.hl.forEach(d => d.remove()); XFM.hl = []; if (quiet === 'btn' && typeof toast === 'function') toast(n ? 'Usunięto strzałki śledzenia' : 'Brak strzałek śledzenia do usunięcia', 'ok'); } /* 10.30: widoczna reakcja przycisku */
 function xfBox(R, color) {
   const a = xfTd(R.r0, R.c0), b = xfTd(Math.min(R.r1, XA.nR() - 1), Math.min(R.c1, XA.nC() - 1)); if (!a || !b) return;
   const A = a.getBoundingClientRect(), B2 = b.getBoundingClientRect();
@@ -22561,6 +22562,8 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.30 – Ctrl+Z po kopii zakładki, wstążka', ic: '🛠️', kw: 'cofnij ctrl+z kopia zakładki przeciąganie ctrl wstążka strzałki śledzenia formuły',
+      s: ['Kopia zakładki Pracy przeciągnięta z Ctrl: jedno Ctrl+Z zawsze usuwa całą kopię – także po długiej pracy (wcześniej czasem cofało tylko przesunięcie).', 'Formuły → „Usuń strzałki” pokazuje teraz komunikat. Sprawdzono każdy przycisk wstążki w każdej zakładce oraz klawiaturę i mysz (zaznaczanie, przeciąganie, wypełnianie, Ctrl+klik) na miesiącach 2026–2030.'] },
     { g: 'Nowości', t: 'Łatka 10.29 – pełny przegląd programu 2026–2030', ic: '🛠️', kw: 'przegląd test miesiąc rok rozkład obiegów ważny utworzyć miesiąc kwiecień',
       s: ['<b>Nowy miesiąc, gdy rozkład obiegów się kończy</b> – program mówi wprost, do kiedy ważny jest wczytany rozkład (np. do 13.03.2027) i że trzeba wczytać nowy rozkład (Rozkład / import). Wcześniej komunikat mylnie mówił o braku poprzedniego miesiąca.',
           '<b>Przegląd</b>: na kopii sprawdzono wszystkie zakładki wszystkich miesięcy do grudnia 2030 (542 zakładki), wpisy klawiaturą, Delete, Ctrl+Z/Y i kopiuj-wklej w każdej zakładce oraz zgodność Praca → Sytuacja → km → PK+PH → PALIWO (końce miesięcy, Nowy Rok, 29 lutego) – bez błędów.'] },
