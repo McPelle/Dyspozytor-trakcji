@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="1a75a9251951">
+<head><meta name="app-ver" content="12aa7960f6af">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -913,7 +913,7 @@ body::before{z-index:50;background:var(--wm, none) center 60%/min(58vh,620px) no
 .grid.ss tbody tr.pkr.syr.sylbl{background:#dfe6f0}
 .grid.ss tbody tr.pkr.syr.sylbl td{background:#dfe6f0!important;background-color:#dfe6f0!important;border-left-color:transparent!important;border-right-color:transparent!important;border-top:3px solid #33435a!important;border-bottom:2px solid #55657c!important;height:calc(34px * var(--gfs,1))!important}
 .grid.ss tbody tr.pkr.syr.sylbl td.fz{background:#dfe6f0!important}
-.grid.ss tbody tr.pkr.syr.sylbl td.sylc{overflow:visible!important;white-space:nowrap!important;text-align:left!important;position:sticky;z-index:12!important}
+.grid.ss tbody tr.pkr.syr.sylbl td.sylc{overflow:visible!important;white-space:nowrap!important;text-align:left!important;position:sticky;z-index:4!important} /* 10.25: napis grupy (np. I RZUT – HALA) chowa się pod nagłówkiem tabeli przy przewijaniu */
 .grid.ss tbody tr.pkr.syr.sylbl .sylt{display:inline-block;padding-left:10px;font-weight:900;letter-spacing:.8px;color:#1d2b3e;font-size:calc(17px * var(--gfs,1))}
 .grid.ss tbody tr.pkr.syr.afl td{border-top:0!important}
 
@@ -1711,7 +1711,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 18:39</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 19:11</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -9302,7 +9302,7 @@ function sytuRows(day) {
   const key = (day || '') + '|' + (MECH._rev || 0) + '|' + (typeof DATA_REV !== 'undefined' ? DATA_REV : 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y') + '|' + JSON.stringify([D._x, D._hn, D._lbl, D._hid, D._hidT, D._xAt, (S.locT || {})]); if (_syRC && _syRK === key) return _syRC;
   const out = []; let lp = 0, g = -1;
   const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && MECH.isCH(f.id, addDays(day, 1)) && sytuGrp(f) >= 2) && /* Łatka 10.10: sytuacja D/D+1 – pojazd w Gdyni w dniu D albo D+1 (jak w PK+PH) jest w sytuacji */ !(sytuGrp(f) === 3 && !wagGD(f.id, day)) && !(day && f.od && day < f.od) && !(hid.has(f.id) && syHidOn(D, f.id, day))); /* Łatka 10.10: usunięty wiersz wraca sam, gdy pojazd jeździ w Pracy w dniu D lub D+1 */ /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
-  syDedupe(own, D); const ids = new Set(own.map(f => f.id)); const vk = new Set(own.map(f => syVehKey(f.id))); const xs = syDayX(day).filter(id => !ids.has(id) && !vk.has(syVehKey(id)) && !(syFree(id) && (f => f && (ids.has(f.id) || vk.has(syVehKey(f.id))))(syFreeVeh(D[id])))).map(id => ({ id, _x: 1 }));
+  syDedupe(own, D); const ids = new Set(own.map(f => f.id)); const vk = new Set(own.map(f => syVehKey(f.id))); const xv = new Set(syDayX(day).filter(id => !syFree(id))); const xs = syDayX(day).filter(id => !ids.has(id) && !vk.has(syVehKey(id)) && !(syFree(id) && (f => f && (ids.has(f.id) || vk.has(syVehKey(f.id)) || xv.has(f.id)))(syFreeVeh(D[id])))).map(id => ({ id, _x: 1 }));
   for (const f of syAtOrder(sytuFleet(own.concat(xs)), D)) { const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: syLblOf(D, String(gg), SY_GRP_LBL[gg]), grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg, ...(f._x ? { x: 1 } : {}) }); }
   for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: syLblOf(D, 'H' + hz, `${hz} RZUT – HALA`), grp: 'H' + hz }); for (let n = 1; n <= syHalaN(day, hz); n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
   _syRK = key; return (_syRC = syCollFilter('y', out));
@@ -9537,11 +9537,11 @@ function syMapChanges(day, ch, label, sh) {
     const cur = k => { const x = ids.find(y => y.col.k === k); const v = x ? String(x.v ?? '').replace(/\s+/g, ' ').trim() : ''; if (x) return v; return String(sytuGet(day, row, k) || '').trim() || syIdDef(row, k); };
     const ser = cur('ser'), nr = cur('nr'); let t = null; if (ser && nr) { try { t = vehFindOwn(ser + '-' + nr) || vehFindOwn(ser + nr); } catch (e) { } }
     const rest = xs.filter(x => !ids.includes(x));
-    if (free) { if (!t) { out.push(...xs); continue; } const tr = syRowVeh(day, sh, t); if (sh && sh._redir) sh._redir.set(row, tr); out.push(...rest.map(x => ({ ...x, row: tr }))); drop.push(row.id); continue; }
+    if (free) { if (!t) { out.push(...xs); continue; } const tr = syRowVeh(day, sh, t); if (sh && sh._redir) sh._redir.set(row, tr); out.push(...rest.map(x => ({ ...x, row: tr }))); drop.push([row.id, t]); continue; }
     if (!t || t.id === row.id) { if (!t && (ser || nr)) warn = true; out.push(...rest); continue; } /* własny pojazd albo nieznany numer – seria/numer z taboru zostają */
     { const tr = syRowVeh(day, sh, t); if (sh && sh._redir) sh._redir.set(row, tr); out.push(...rest.map(x => ({ ...x, row: tr }))); }
   }
-  if (drop.length) { const D = S.sytu[day]; for (const id of drop) { const o = D && D[id]; if (o && Object.keys(o).some(k => !k.startsWith('_') && k !== 'ser' && k !== 'nr')) continue; if (D) { delete D[id]; if (Array.isArray(D._x)) D._x = D._x.filter(x => x !== id); if (D._xAt) delete D._xAt[id]; } } _syRC = null; }
+  if (drop.length) { const D = S.sytu[day]; for (const [id, t] of drop) { if (!D) break; try { syFreeMerge(day, id, t); } catch (e) { } if (D) { delete D[id]; if (Array.isArray(D._x)) D._x = D._x.filter(x => x !== id); if (D._xAt) delete D._xAt[id]; } } _syRC = null; } /* 10.25: pusty wiersz z serią i numerem pojazdu z taboru – jego wpisy (np. uwaga) przechodzą do pojazdu, pusty wiersz znika (bez dubla) */
   if (paste) for (const x of out) if (x.col && (x.col.k === 'pr' || x.col.k === 'pol') && (x.v === '' || x.v == null)) x.v = '\u0002';
   if (warn) toast('Seria i numer pojazdu z taboru są stałe – inny pojazd dodasz przez „＋ Dodaj wiersz” albo wklejając go w pusty wiersz', 'warn');
   return out;
@@ -9576,8 +9576,8 @@ function syFixIds(force) {
 /* Łatka 10.13: w pusty wiersz wpisano serię i numer pojazdu z taboru (np. SA138 / 005) – to ten pojazd, nie drugi wiersz:
    wiersze łączą się w jeden (wpisy z pustego wiersza przechodzą do pojazdu, gdy tam puste); pojazd niewidoczny – zostaje dodany */
 function syFreeVeh(o) { if (!o || !o.ser || !o.nr || typeof vehFindOwn !== 'function') return null; try { return vehFindOwn(o.ser + '-' + o.nr); } catch (e) { return null; } }
-function syFreeMerge(day, fid) {
-  const D = S.sytu[day]; const o = D && D[fid]; const f = syFreeVeh(o); if (!f) return false;
+function syFreeMerge(day, fid, f0) {
+  const D = S.sytu[day]; if (!D) return false; const o = D[fid] || {}; const f = f0 || syFreeVeh(o); if (!f) return false; /* 10.25: f0 – pojazd wskazany przy wpisie/wklejeniu */
   const V = D[f.id] = D[f.id] || {}; for (const k of ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw']) if (o[k] && !V[k]) { V[k] = o[k]; if (k === 'pr' || k === 'pol') V._m = { ...(V._m || {}), [k]: 1 }; }
   if (!Object.keys(V).length) delete D[f.id];
   try { const st = fmtStore(), pa = 's|SYTU ' + day + '|' + fid + '|', pb = 's|SYTU ' + day + '|' + f.id + '|'; for (const k of Object.keys(st)) if (k.startsWith(pa)) { const c = k.slice(pa.length); if (!st[pb + c]) st[pb + c] = st[k]; delete st[k]; } } catch (e) { } /* 10.14: kolory idą za danymi */
@@ -19744,7 +19744,7 @@ document.addEventListener('mousemove', e => { if (!S || S.view !== 'grid' || e.b
 document.addEventListener('mousedown', e => {
   if (e.button !== 0 || e.shiftKey || !S || S.view !== 'grid' || !XA.ok()) return; const w = e.target.closest && e.target.closest('#gridwrap, .gridwrap.ss'); if (!w || !e.target.closest('td[data-r]') || !agfOnEdge(e)) return;
   const sh = XA.sh(); if (sh ? sh.ed : G.ed) return; e.preventDefault(); e.stopImmediatePropagation();
-  const R = XA.rect(); const td0 = e.target.closest('td[data-r]'); const r0 = +td0.dataset.r, c0 = +td0.dataset.c; const box = h('div', { class: 'agmvbox' }); document.body.append(box); let D = null;
+  const R = XA.rect(); const td0 = e.target.closest('td[data-r]'); const r0 = Math.min(Math.max(+td0.dataset.r, R.r0), R.r1), c0 = Math.min(Math.max(+td0.dataset.c, R.c0), R.c1); /* 10.25: chwyt na samej krawędzi (kratka obok) liczy się od zaznaczenia – wpis trafia dokładnie tam, gdzie puszczasz */ const box = h('div', { class: 'agmvbox' }); document.body.append(box); let D = null;
   const T = sh ? sh.tds : G.tds; const nR = XA.nR(), nC = XA.nC();
   const mv = ev => { const el = document.elementFromPoint(ev.clientX, ev.clientY); const td = el && el.closest && el.closest('td[data-r]'); if (!td || !w.contains(td)) return; let dr = +td.dataset.r - r0, dc = +td.dataset.c - c0;
     dr = Math.max(-R.r0, Math.min(nR - 1 - R.r1, dr)); dc = Math.max(-R.c0, Math.min(nC - 1 - R.c1, dc)); D = { r0: R.r0 + dr, r1: R.r1 + dr, c0: R.c0 + dc, c1: R.c1 + dc };
@@ -22537,6 +22537,11 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.25 – Pusty wiersz w Sytuacji bez dubla, nagłówek, Samouczek', ic: '🛠️', kw: 'pusty wiersz dubel sytuacja seria numer uwaga przeciąganie przenieś samouczek pokaż mi',
+      s: ['<b>Sytuacja – pusty wiersz:</b> gdy wpiszesz w nim serię i numer pojazdu, który już jest w sytuacji, wiersze łączą się w jeden – uwaga i inne wpisy przechodzą do pojazdu, dubla nie ma. Stare duble też znikają.',
+          '<b>Przeciąganie krawędzi zaznaczenia</b> (przenoszenie) trafia dokładnie w miejsce, gdzie puścisz mysz, także przy wysokich wierszach.',
+          '<b>Samouczek:</b> „Pokaż mi” przy tematach o wpisywaniu i usuwaniu w Pracy otwiera Pracę i pokazuje miejsce.',
+          '<b>Sytuacja – nagłówek tabeli:</b> przy przewijaniu napis grupy (np. „I RZUT – HALA”) chowa się pod nagłówkiem i nie nachodzi na „PRACA / USTERKA / REZERWA / PO”.'] },
     { g: 'Nowości', t: 'Łatka 10.24 – Przycisk „Zawijaj tekst” w każdej zakładce', ic: '🛠️', kw: 'zawijaj tekst zawijanie przycisk formatowanie praca pk oba pk',
       s: ['Przycisk <b>„Zawijaj tekst”</b> (Formatowanie) działa w Pracy, Sytuacji, PK+PH, Licznikach, Paliwie i każdej innej zakładce – każdy miesiąc i rok.',
           '<b>Praca</b>: wpis typu „1250+1367-OBA PK” z zawijaniem ma pełną czcionkę i przechodzi do nowej linii zamiast się zmniejszać.'] },
@@ -22744,7 +22749,7 @@ try {
         'Tak samo pyta przed usunięciem <b>kolumny z dniem</b>.',
         'Gdy zaznaczysz bardzo dużo wypełnionych komórek (ponad 200) i naciśniesz <b>Delete</b>, program zapyta, czy na pewno wyczyścić.',
         'Pomyłkę zawsze cofniesz klawiszami <b>Ctrl + Z</b>.'],
-      show: { view: 'grid', sel: '#gridwrap' } },
+    },
     { g: 'Nowości', t: 'Podgląd naprawdę tylko do oglądania', ic: '👁️', kw: 'podgląd tylko do odczytu zmiana danych cofnij ctrl z zerówka nic nie zmienia',
       s: ['W trybie <b>podglądu</b> nie da się już niczego zmienić – nawet skrótami (Ctrl + Z, Ctrl + 0, polskie litery z prawym Alt).',
         'Jeśli chcesz coś wpisać, potrzebny jest link do <b>edycji</b>.'] },
@@ -22764,7 +22769,7 @@ try {
         'W kolumnie <b>km</b> przy poprawianiu widać pełną liczbę (np. 123,5). Jeśli wpiszesz tam coś, co nie jest liczbą, program ostrzeże i nic nie zapisze (wcześniej po cichu wpisywał 0).',
         'Suma km na dolnym pasku nie liczy już <b>przekreślonych</b> kursów.',
         'Powiadomienia o zmianach w Pracy podają teraz także <b>rok</b> (np. „Praca styczeń 2027”).'],
-      show: { view: 'grid', sel: '#gridwrap' } },
+    },
     { g: 'Nowości', t: 'Samouczek od A do Z – pytaj własnymi słowami', ic: '📖', kw: 'samouczek pomoc pytanie szukaj własnymi słowami nowe rozdziały słowniczek',
       s: ['Samouczek opisuje teraz cały program od A do Z: każdy ekran, przycisk i skrót, prostymi słowami.',
         'W polu wyszukiwania na górze samouczka (z lupką 🔎) wpisz pytanie tak, jak mówisz, np. <b>jak wydrukować sytuację</b> albo <b>nie wiem jak dodać pojazd</b>.',
