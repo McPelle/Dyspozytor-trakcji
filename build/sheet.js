@@ -765,6 +765,7 @@ function renderFuelSheet(m) {
     cell: (r, c) => {
       if (r._new) return { text: c.k === 'day' ? '+' : '', cls: 'muted' };
       const auto = fuelCrew(r);
+      if (c.k === 'day' && r.dclr) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – Ctrl+Z przywraca, możesz też wpisać dzień' };
       if (c.k === 'day') return { html: `<b>${esc(r.date.slice(8))}</b> <small>${DOW_S[dow(r.date)]}</small>`, raw: r.date.slice(8) };
       if (c.k === 'dsum') { const FV = fuelView(recs(), m); if (!FV.dsum.has(r)) return { text: '' }; const t = FV.dsum.get(r); return { text: t ? Math.round(t).toLocaleString('pl-PL') + ' L' : '', raw: t ? Math.round(t) : '' }; }
       if (c.k === 'masz' && r.masz) return { html: `<span class="nm fmasz">${esc(r.masz.toUpperCase())}</span>`, raw: r.masz };
@@ -777,7 +778,7 @@ function renderFuelSheet(m) {
       return { text: r[c.k] ?? '' };
     },
     setVal: (r, c, v) => { inv();
-      if (c.k === 'day') { if (String(v).trim() === '') return; const d = parseInt(v); FUEL_D0.delete(r); if (d >= 1 && d <= fnd) { r.date = `${m}-${pad(d)}`; FUEL_DMAN.add(r); } else toast(`${monName(m)} ma ${fnd} dni`, 'warn'); }
+      if (c.k === 'day') { if (String(v).trim() === '') { r.dclr = 1; return; } delete r.dclr; const d = parseInt(v); FUEL_D0.delete(r); if (d >= 1 && d <= fnd) { r.date = `${m}-${pad(d)}`; FUEL_DMAN.add(r); } else toast(`${monName(m)} ma ${fnd} dni`, 'warn'); }
       else if (c.k === 'time') {
         const t = fuelTime(v); if (t === null) { toast(`Nieprawidłowa godzina „${String(v).trim()}” – wpisz np. 6:30, 630 albo 18 (godziny 0–23, minuty 0–59)`, 'warn'); return; }
         const wasEmpty = !r.time; r.time = t;
@@ -1562,6 +1563,7 @@ function syMapChanges(day, ch, label, sh) {
   for (const [row, xs] of by) {
     const ids = xs.filter(x => x.col && (x.col.k === 'ser' || x.col.k === 'nr'));
     if (!row || row.lbl || row.hala || !ids.length) { out.push(...xs); continue; }
+    if (ids.every(x => String(x.v ?? '').trim() === '')) { out.push(...xs); continue; } /* 10.26: Delete w Serii / Numerze czyści komórkę (Ctrl+Z przywraca) */
     const isF = S.fleet.some(f => f.id === row.id), free = syFree(row.id); if (!isF && !free) { out.push(...xs); continue; }
     const cur = k => { const x = ids.find(y => y.col.k === k); const v = x ? String(x.v ?? '').replace(/\s+/g, ' ').trim() : ''; if (x) return v; return String(sytuGet(day, row, k) || '').trim() || syIdDef(row, k); };
     const ser = cur('ser'), nr = cur('nr'); let t = null; if (ser && nr) { try { t = vehFindOwn(ser + '-' + nr) || vehFindOwn(ser + nr); } catch (e) { } }
@@ -1824,7 +1826,7 @@ function renderSytuSheet(day) {
     },
     oldVal: (r, c) => { if (r.lbl || (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k))) return null; const o = syObj(day, r) || {}; return '\u0001SY' + JSON.stringify({ v: o[c.k] || '', s: !!(o._s && o._s[c.k]), c: !!(o._c && o._c[c.k]) }); },
     setVal: (r, c, v) => { if (r.lbl) return; if (r.hala && c.k !== 'lp' && !(typeof v === 'string' && v.startsWith('\u0001SY'))) { for (const k of ['ser', 'nr', ...SYTU_F]) if (k !== 'pr') sytuSet(day, r, k, ''); sytuSet(day, r, 'pr', String(v ?? '')); syClr(day, r, 'pr', false); return; } if (!r.hala && (c.k === 'pd' || c.k === 'pg') && typeof v === 'string') { const t = v.trim(); if ((c.k === 'pd' && /^km$/i.test(t)) || (c.k === 'pg' && /^(…+|\.{2,})$/.test(t))) { sySetKm(r.id, 1); v = ''; } else if (!t && syKmCell(day, r) && !String(sytuGet(day, r, c.k) || '').trim()) { sySetKm(r.id, 0); } } if (typeof v === 'string' && v.startsWith('\u0001SY')) { if (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k)) return; const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s && !r.hala) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } syClr(day, r, c.k, !!x.c); return; }
-      if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === '' && c.k === 'lp'); return; } if (!SYTU_F.includes(c.k)) return; if (v === '\u0002') { sytuSet(day, r, c.k, ''); return; } sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); },
+      if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === ''); return; } if (!SYTU_F.includes(c.k)) return; if (v === '\u0002') { sytuSet(day, r, c.k, ''); return; } sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); },
     mapChanges: (ch, label, sh) => syMapChanges(day, ch, label, sh),
     altKeys: { p: s => sytuFill(s, day) },
     delRow: r => syDelRow(day, r),
@@ -1878,7 +1880,7 @@ function renderLkSheet(d) {
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz odczyt albo Alt+P' } : { text: '', raw: '' };
     },
     oldVal: (r, c) => r.lbl || (!LK_ID_F.includes(c.k) && !LK_F.includes(c.k)) ? null : '\u0001LK' + JSON.stringify({ v: lkGet(d, r, c.k), c: lkIsClr(d, r, c.k) }),
-    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001LK')) { const x = JSON.parse(v.slice(3)); lkSet(d, r, c.k, x.v); lkClr(d, r, c.k, !!x.c); return; } if (lkNoMg(r, c.k)) return; /* EZT: motogodziny zablokowane */ lkClr(d, r, c.k, String(v ?? '').trim() === '' && (!LK_ID_F.includes(c.k) || c.k === 'lp')); if (LK_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); lkSet(d, r, c.k, s.replace(/\.$/, '') === lkIdDef(r, c.k).replace(/\.$/, '') ? '' : s); return; } if (!LK_F.includes(c.k)) return; let s = String(v ?? '').trim(); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') { const n = lkNum(s, c.k !== 'km'); if (n != null) s = n; } lkSet(d, r, c.k, s); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') lkSanity(d, r, c.k, s); },
+    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001LK')) { const x = JSON.parse(v.slice(3)); lkSet(d, r, c.k, x.v); lkClr(d, r, c.k, !!x.c); return; } if (lkNoMg(r, c.k)) return; /* EZT: motogodziny zablokowane */ lkClr(d, r, c.k, String(v ?? '').trim() === ''); /* 10.26: Delete czyści każdą kolumnę */ if (LK_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); lkSet(d, r, c.k, s.replace(/\.$/, '') === lkIdDef(r, c.k).replace(/\.$/, '') ? '' : s); return; } if (!LK_F.includes(c.k)) return; let s = String(v ?? '').trim(); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') { const n = lkNum(s, c.k !== 'km'); if (n != null) s = n; } lkSet(d, r, c.k, s); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') lkSanity(d, r, c.k, s); },
     editHook: (r, c) => { if (!lkNoMg(r, c.k)) return false; toast('Jednostka elektryczna – motogodzin nie wpisuje się. Kolor i formatowanie możesz zmienić (Narzędzia główne / prawy przycisk).', 'warn'); return true; },
     altKeys: { p: s => lkFill(s, d) },
     delRow: r => lkDelRow(d, r),
@@ -2053,7 +2055,7 @@ async function sytuExportOrig(m, only) {
         if (r.grp !== g && g !== -1) ws.addRow([]); g = r.grp;
         const v = k => sytuGet(d, r, k); const num = r.id.replace(/^.*-/, '');
         const x = ws.addRow([r.lp, syFree(r.id) ? '' : sytuSer(r.id), /^\d+$/.test(num) ? +num : num, v('pd'), v('pg'), v('p2'), v('puc'), v('pr'), v('pol'), v('uw')]);
-        x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.font = { name: 'Calibri', size: i === 10 ? 20 : 22, bold: i !== 1 && i !== 9, ...(i === 6 ? { color: { argb: 'FF7B0A1E' } } : i === 7 ? { color: { argb: 'FF1F3864' } } : {}) }; c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i >= 8 }; fmtCellX(c, `s|SYTU ${d}|${r.id}|${['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'][i - 1]}`); }); x.height = 34;
+        x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.font = { name: 'Calibri', size: i === 10 ? 20 : 22, bold: true, ...(i === 6 ? { color: { argb: 'FF7B0A1E' } } : i === 7 ? { color: { argb: 'FF1F3864' } } : {}) }; c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i >= 8 }; fmtCellX(c, `s|SYTU ${d}|${r.id}|${['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'][i - 1]}`); }); x.height = 34;
         if (!x.getCell(2).font || !x.getCell(2).font.color) x.getCell(2).font = x.getCell(3).font = { ...x.getCell(2).font, bold: true,  };
       }
       ws.views = [{ state: 'frozen', ySplit: 4 }]; ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, horizontalCentered: true, margins: { left: 0.2, right: 0.2, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }; ws.pageSetup.printTitlesRow = '2:4';

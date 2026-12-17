@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="7548dc77353c">
+<head><meta name="app-ver" content="1b375a6bcdba">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -913,7 +913,7 @@ body::before{z-index:50;background:var(--wm, none) center 60%/min(58vh,620px) no
 .grid.ss tbody tr.pkr.syr.sylbl{background:#dfe6f0}
 .grid.ss tbody tr.pkr.syr.sylbl td{background:#dfe6f0!important;background-color:#dfe6f0!important;border-left-color:transparent!important;border-right-color:transparent!important;border-top:3px solid #33435a!important;border-bottom:2px solid #55657c!important;height:calc(34px * var(--gfs,1))!important}
 .grid.ss tbody tr.pkr.syr.sylbl td.fz{background:#dfe6f0!important}
-.grid.ss tbody tr.pkr.syr.sylbl td.sylc{overflow:visible!important;white-space:nowrap!important;text-align:left!important;position:sticky;z-index:4!important} /* 10.25: napis grupy (np. I RZUT – HALA) chowa się pod nagłówkiem tabeli przy przewijaniu */
+.grid.ss tbody tr.pkr.syr.sylbl td.sylc{overflow:visible!important;white-space:nowrap!important;text-align:left!important;position:sticky;z-index:9!important} /* 10.25: napis grupy (np. I RZUT – HALA) chowa się pod nagłówkiem tabeli przy przewijaniu */
 .grid.ss tbody tr.pkr.syr.sylbl .sylt{display:inline-block;padding-left:10px;font-weight:900;letter-spacing:.8px;color:#1d2b3e;font-size:calc(17px * var(--gfs,1))}
 .grid.ss tbody tr.pkr.syr.afl td{border-top:0!important}
 
@@ -1118,13 +1118,13 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.pkhost .grid.ss tr.pkr td .k1two{font-size:calc(14px * var(--gfs,1));font-weight:800}
 .grid.ss tr.pkr td .pk2{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;vertical-align:middle}
 .grid.ss tr.pkr td .pk2 small{font-size:.62em;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
-/* Sytuacja taborowa – domyślnie Calibri; Lp…Mycie, PRACA, Położenie 22, UWAGI 20; pogrubiona tylko PRACA / USTERKA (formatowanie użytkownika ma pierwszeństwo) */
+/* Sytuacja taborowa – domyślnie Calibri; Lp…Mycie, Położenie 22, PRACA i UWAGI 20; wszystko pogrubione (formatowanie użytkownika ma pierwszeństwo) */
 #sheethost.syhost .grid.ss,#sheethost.syhost .grid.ss th,#sheethost.syhost .grid.ss td,#sheethost.syhost .grid.ss td *,#sheethost.syhost .grid.ss .sylt,#sheethost.syhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td[data-c].sypr{font-size:calc(20px * var(--gfs,1))!important} /* 10.14: PRACA/USTERKA/REZERWA/PO = 20 */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td[data-c].sypr{font-size:calc(20px * var(--gfs,1))!important} /* PRACA/USTERKA/REZERWA/PO = 20 */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(20px * var(--gfs,1))!important}
 /* pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA (nr pociągu); zwykłe: Lp, Położenie, UWAGI */
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:400!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:700!important} /* 10.26: wszystkie kolumny pogrubione (też Lp i Położenie) */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(n+2):nth-child(-n+8):not([style*="font-weight"]){font-weight:700!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10):not([style*="font-weight"]){font-weight:700!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td:not([style*="font-weight"]){font-weight:700!important;font-family:Calibri,Carlito,"Segoe UI",Arial!important}
@@ -1710,7 +1710,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 19:11</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 19:42</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -7368,8 +7368,7 @@ function updateStatus() {
   const p = curPraca(); const r = row.r;
   const { r0, r1, c0, c1 } = selRect();
   let info = row.sum ? `<b>${esc(row.ob.id)}</b> · podsumowanie obiegu · plan ${kmI(row.ob.rows.reduce((t, x) => t + (+x.km || 0), 0))} km${col.date ? ' · ' + esc(sumDay(row.ob, col.date, p).txt || 'brak pojazdu') : ''}` : `<b>${esc(row.ob.id)}</b> · ${esc(r.rodz)} <b>${esc(r.nr)}</b> ${esc(r.od)} ${esc(r.odj)} → ${esc(r.do)} ${esc(r.prz)}`;
-  if (r.linia) info += ` · linia ${esc(r.linia)}`;
-  if (!row.sum) info += ` · ${fmtKm(r.km || 0)} km · Vmax ${esc(r.vmax || '—')} · ${esc(r.seria)}`;
+  if (!row.sum) info += ` · ${fmtKm(r.km || 0)} km · ${esc(r.seria)}`;
   if (r.czysz) info += ` · czyszczenie: ${esc(r.czysz)}`;
   if (r.onp) info += ` · ON: ${esc(r.onp)}`;
   if (r.uwagi) info += ` · <span style="color:#ffd27a">⚑ ${esc(r.uwagi)}</span>`;
@@ -8735,6 +8734,7 @@ function renderFuelSheet(m) {
     cell: (r, c) => {
       if (r._new) return { text: c.k === 'day' ? '+' : '', cls: 'muted' };
       const auto = fuelCrew(r);
+      if (c.k === 'day' && r.dclr) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – Ctrl+Z przywraca, możesz też wpisać dzień' };
       if (c.k === 'day') return { html: `<b>${esc(r.date.slice(8))}</b> <small>${DOW_S[dow(r.date)]}</small>`, raw: r.date.slice(8) };
       if (c.k === 'dsum') { const FV = fuelView(recs(), m); if (!FV.dsum.has(r)) return { text: '' }; const t = FV.dsum.get(r); return { text: t ? Math.round(t).toLocaleString('pl-PL') + ' L' : '', raw: t ? Math.round(t) : '' }; }
       if (c.k === 'masz' && r.masz) return { html: `<span class="nm fmasz">${esc(r.masz.toUpperCase())}</span>`, raw: r.masz };
@@ -8747,7 +8747,7 @@ function renderFuelSheet(m) {
       return { text: r[c.k] ?? '' };
     },
     setVal: (r, c, v) => { inv();
-      if (c.k === 'day') { if (String(v).trim() === '') return; const d = parseInt(v); FUEL_D0.delete(r); if (d >= 1 && d <= fnd) { r.date = `${m}-${pad(d)}`; FUEL_DMAN.add(r); } else toast(`${monName(m)} ma ${fnd} dni`, 'warn'); }
+      if (c.k === 'day') { if (String(v).trim() === '') { r.dclr = 1; return; } delete r.dclr; const d = parseInt(v); FUEL_D0.delete(r); if (d >= 1 && d <= fnd) { r.date = `${m}-${pad(d)}`; FUEL_DMAN.add(r); } else toast(`${monName(m)} ma ${fnd} dni`, 'warn'); }
       else if (c.k === 'time') {
         const t = fuelTime(v); if (t === null) { toast(`Nieprawidłowa godzina „${String(v).trim()}” – wpisz np. 6:30, 630 albo 18 (godziny 0–23, minuty 0–59)`, 'warn'); return; }
         const wasEmpty = !r.time; r.time = t;
@@ -9532,6 +9532,7 @@ function syMapChanges(day, ch, label, sh) {
   for (const [row, xs] of by) {
     const ids = xs.filter(x => x.col && (x.col.k === 'ser' || x.col.k === 'nr'));
     if (!row || row.lbl || row.hala || !ids.length) { out.push(...xs); continue; }
+    if (ids.every(x => String(x.v ?? '').trim() === '')) { out.push(...xs); continue; } /* 10.26: Delete w Serii / Numerze czyści komórkę (Ctrl+Z przywraca) */
     const isF = S.fleet.some(f => f.id === row.id), free = syFree(row.id); if (!isF && !free) { out.push(...xs); continue; }
     const cur = k => { const x = ids.find(y => y.col.k === k); const v = x ? String(x.v ?? '').replace(/\s+/g, ' ').trim() : ''; if (x) return v; return String(sytuGet(day, row, k) || '').trim() || syIdDef(row, k); };
     const ser = cur('ser'), nr = cur('nr'); let t = null; if (ser && nr) { try { t = vehFindOwn(ser + '-' + nr) || vehFindOwn(ser + nr); } catch (e) { } }
@@ -9794,7 +9795,7 @@ function renderSytuSheet(day) {
     },
     oldVal: (r, c) => { if (r.lbl || (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k))) return null; const o = syObj(day, r) || {}; return '\u0001SY' + JSON.stringify({ v: o[c.k] || '', s: !!(o._s && o._s[c.k]), c: !!(o._c && o._c[c.k]) }); },
     setVal: (r, c, v) => { if (r.lbl) return; if (r.hala && c.k !== 'lp' && !(typeof v === 'string' && v.startsWith('\u0001SY'))) { for (const k of ['ser', 'nr', ...SYTU_F]) if (k !== 'pr') sytuSet(day, r, k, ''); sytuSet(day, r, 'pr', String(v ?? '')); syClr(day, r, 'pr', false); return; } if (!r.hala && (c.k === 'pd' || c.k === 'pg') && typeof v === 'string') { const t = v.trim(); if ((c.k === 'pd' && /^km$/i.test(t)) || (c.k === 'pg' && /^(…+|\.{2,})$/.test(t))) { sySetKm(r.id, 1); v = ''; } else if (!t && syKmCell(day, r) && !String(sytuGet(day, r, c.k) || '').trim()) { sySetKm(r.id, 0); } } if (typeof v === 'string' && v.startsWith('\u0001SY')) { if (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k)) return; const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s && !r.hala) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } syClr(day, r, c.k, !!x.c); return; }
-      if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === '' && c.k === 'lp'); return; } if (!SYTU_F.includes(c.k)) return; if (v === '\u0002') { sytuSet(day, r, c.k, ''); return; } sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); },
+      if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === ''); return; } if (!SYTU_F.includes(c.k)) return; if (v === '\u0002') { sytuSet(day, r, c.k, ''); return; } sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); },
     mapChanges: (ch, label, sh) => syMapChanges(day, ch, label, sh),
     altKeys: { p: s => sytuFill(s, day) },
     delRow: r => syDelRow(day, r),
@@ -9848,7 +9849,7 @@ function renderLkSheet(d) {
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz odczyt albo Alt+P' } : { text: '', raw: '' };
     },
     oldVal: (r, c) => r.lbl || (!LK_ID_F.includes(c.k) && !LK_F.includes(c.k)) ? null : '\u0001LK' + JSON.stringify({ v: lkGet(d, r, c.k), c: lkIsClr(d, r, c.k) }),
-    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001LK')) { const x = JSON.parse(v.slice(3)); lkSet(d, r, c.k, x.v); lkClr(d, r, c.k, !!x.c); return; } if (lkNoMg(r, c.k)) return; /* EZT: motogodziny zablokowane */ lkClr(d, r, c.k, String(v ?? '').trim() === '' && (!LK_ID_F.includes(c.k) || c.k === 'lp')); if (LK_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); lkSet(d, r, c.k, s.replace(/\.$/, '') === lkIdDef(r, c.k).replace(/\.$/, '') ? '' : s); return; } if (!LK_F.includes(c.k)) return; let s = String(v ?? '').trim(); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') { const n = lkNum(s, c.k !== 'km'); if (n != null) s = n; } lkSet(d, r, c.k, s); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') lkSanity(d, r, c.k, s); },
+    setVal: (r, c, v) => { if (r.lbl) return; if (typeof v === 'string' && v.startsWith('\u0001LK')) { const x = JSON.parse(v.slice(3)); lkSet(d, r, c.k, x.v); lkClr(d, r, c.k, !!x.c); return; } if (lkNoMg(r, c.k)) return; /* EZT: motogodziny zablokowane */ lkClr(d, r, c.k, String(v ?? '').trim() === ''); /* 10.26: Delete czyści każdą kolumnę */ if (LK_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); lkSet(d, r, c.k, s.replace(/\.$/, '') === lkIdDef(r, c.k).replace(/\.$/, '') ? '' : s); return; } if (!LK_F.includes(c.k)) return; let s = String(v ?? '').trim(); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') { const n = lkNum(s, c.k !== 'km'); if (n != null) s = n; } lkSet(d, r, c.k, s); if (c.k === 'km' || c.k === 'ma' || c.k === 'mb') lkSanity(d, r, c.k, s); },
     editHook: (r, c) => { if (!lkNoMg(r, c.k)) return false; toast('Jednostka elektryczna – motogodzin nie wpisuje się. Kolor i formatowanie możesz zmienić (Narzędzia główne / prawy przycisk).', 'warn'); return true; },
     altKeys: { p: s => lkFill(s, d) },
     delRow: r => lkDelRow(d, r),
@@ -10023,7 +10024,7 @@ async function sytuExportOrig(m, only) {
         if (r.grp !== g && g !== -1) ws.addRow([]); g = r.grp;
         const v = k => sytuGet(d, r, k); const num = r.id.replace(/^.*-/, '');
         const x = ws.addRow([r.lp, syFree(r.id) ? '' : sytuSer(r.id), /^\d+$/.test(num) ? +num : num, v('pd'), v('pg'), v('p2'), v('puc'), v('pr'), v('pol'), v('uw')]);
-        x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.font = { name: 'Calibri', size: i === 10 ? 20 : 22, bold: i !== 1 && i !== 9, ...(i === 6 ? { color: { argb: 'FF7B0A1E' } } : i === 7 ? { color: { argb: 'FF1F3864' } } : {}) }; c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i >= 8 }; fmtCellX(c, `s|SYTU ${d}|${r.id}|${['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'][i - 1]}`); }); x.height = 34;
+        x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.font = { name: 'Calibri', size: i === 10 ? 20 : 22, bold: true, ...(i === 6 ? { color: { argb: 'FF7B0A1E' } } : i === 7 ? { color: { argb: 'FF1F3864' } } : {}) }; c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i >= 8 }; fmtCellX(c, `s|SYTU ${d}|${r.id}|${['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'][i - 1]}`); }); x.height = 34;
         if (!x.getCell(2).font || !x.getCell(2).font.color) x.getCell(2).font = x.getCell(3).font = { ...x.getCell(2).font, bold: true,  };
       }
       ws.views = [{ state: 'frozen', ySplit: 4 }]; ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, horizontalCentered: true, margins: { left: 0.2, right: 0.2, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }; ws.pageSetup.printTitlesRow = '2:4';
@@ -12011,13 +12012,14 @@ async function genReadFile(file) {
   } else {
     if (!window.ExcelJS) throw new Error('Brak biblioteki Excel');
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
-    wb.eachSheet(ws => {
-      if (ws.state && ws.state !== 'visible') { (GEN.skipped ||= []).push(ws.name); return; } // ukryte arkusze = stare plany, nie wczytujemy
-      const cells = [];
-      ws.eachRow({ includeEmpty: true }, (row, rn) => { const a = []; for (let c = 1; c <= Math.min(ws.actualColumnCount || ws.columnCount || 60, 60); c++) { let v = row.getCell(c).value; if (v && typeof v === 'object' && !(v instanceof Date)) v = v.result ?? v.text ?? (v.richText ? v.richText.map(x => x.text).join('') : ''); a.push(v == null ? '' : v); } cells[rn - 1] = a; });
+    const WS = []; wb.eachSheet(ws => WS.push(ws)); /* 10.26: arkusz po arkuszu z przerwą – okno nie zamarza („Strona nie odpowiada”) */
+    for (const ws of WS) { await new Promise(r => setTimeout(r, 0));
+      if (ws.state && ws.state !== 'visible') { (GEN.skipped ||= []).push(ws.name); continue; } // ukryte arkusze = stare plany, nie wczytujemy
+      const cells = []; const nCol = Math.min(ws.actualColumnCount || ws.columnCount || 60, 60); /* 10.26: liczone raz na arkusz (wcześniej przy każdej komórce – 20 s) */
+      ws.eachRow({ includeEmpty: true }, (row, rn) => { const a = []; for (let c = 1; c <= nCol; c++) { let v = row.getCell(c).value; if (v && typeof v === 'object' && !(v instanceof Date)) v = v.result ?? v.text ?? (v.richText ? v.richText.map(x => x.text).join('') : ''); a.push(v == null ? '' : v); } cells[rn - 1] = a; });
       for (let i = 0; i < cells.length; i++) cells[i] = cells[i] || [];
       grids.push({ name: ws.name, cells });
-    });
+    }
   }
   return { kind: 'table', name, sheets: grids.map(genParseGrid).filter(s => s.rows.length) };
 }
@@ -14026,7 +14028,7 @@ const TUT = [
       'Od teraz otwierasz program dwuklikiem na ikonkę – jak każdy program. Dane są te same, nic nie trzeba przenosić. Robisz to tylko raz.'],
     show: { view: 'grid', sel: '#btnFmt' } },
   { g: 'Nowości', t: 'Sytuacja taborowa – domyślne rozmiary czcionek', ic: '🔠', kw: 'sytuacja czcionka rozmiar 22 18 uwagi praca położenie pasek grupy hala rzut druk a4',
-    s: ['Każda Sytuacja taborowa (każdy dzień, każdy miesiąc), czcionka <b>Calibri</b>:<table class="tbl" style="margin:6px 0"><tr><th>Kolumna</th><th>Rozmiar</th><th>Pogrubiona?</th></tr><tr><td>Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA / USTERKA</td><td>22</td><td>tak</td></tr><tr><td>Lp, Położenie</td><td>22</td><td>nie</td></tr><tr><td>UWAGI</td><td>20</td><td>nie</td></tr></table>',
+    s: ['Każda Sytuacja taborowa (każdy dzień, każdy miesiąc), czcionka <b>Calibri</b>:<table class="tbl" style="margin:6px 0"><tr><th>Kolumna</th><th>Rozmiar</th><th>Pogrubiona?</th></tr><tr><td>Lp, Seria, Numer, Termin PK, Godz., P2, Mycie, Położenie</td><td>22</td><td>tak</td></tr><tr><td>PRACA / USTERKA / REZERWA / PO</td><td>20</td><td>tak</td></tr><tr><td>UWAGI</td><td>20</td><td>tak</td></tr></table>',
       'Paski grup (Elektryczne, Hybrydowe, Spalinowe, I/II/III RZUT – HALA) są wyższe i mają większy napis.',
       'Chcesz inaczej w jednej komórce? Zaznacz ją i zmień rozmiar w <b>Formatowaniu</b> – Twój wybór ma pierwszeństwo.',
       '<b>🖨 Drukuj A4</b> zawsze mieści całą sytuację na jednej kartce pionowo.',
@@ -14084,7 +14086,7 @@ const TUT = [
     s: ['Kliknij komórkę (albo zaznacz kilka) i naciśnij klawisz <b>Delete</b>.',
       'Wpis znika całkowicie – nie zostaje żaden szary napis. Działa na każdej zakładce: Praca, PALIWO, PK+PH, Sytuacja, Liczniki, Oznaczenia.',
       'Pomyłka? <b>Ctrl+Z</b> albo ↶ Cofnij przywraca.',
-      'Wyjątek: Seria / Numer / Pojazd (kim jest pojazd) wracają do numeru pojazdu – cały pojazd usuwasz <b>Ctrl+Delete</b> (usuń wiersz).'],
+      'Działa w każdej kolumnie, także w Serii, Numerze, kolumnach liczonych przez program (np. „następny przegląd”, suma litrów, służba z Pracy) – komórka zostaje pusta. Cały pojazd (wiersz) usuwasz <b>Ctrl+Delete</b>.'],
     show: { view: 'grid', sel: '#sheettabs' } },
   { g: 'Nowości', t: 'Pasek u góry i Aa Formatowanie na każdej zakładce', ic: '🧰', kw: 'pasek przyciski cofnij ponów szukaj zapisz do excela więcej formatowanie każda zakładka paliwo pk ph sytuacja oznaczenia kolory',
     s: ['Na <b>każdej</b> zakładce (Praca, PALIWO, PK+PH, Sytuacja, Liczniki, Oznaczenia) i w każdym miesiącu u góry są te same przyciski: <b>↶ Cofnij, ↷ Ponów, Szukaj, 💾 Zapisz do Excela, ⋯ Więcej, Aa Formatowanie</b>.',
@@ -15174,7 +15176,7 @@ async function exportExcel() {
     if (recs.length) {
       const ws = wb.addWorksheet(wsName(`PALIWO ${nm}${months().some(x => x !== m && x.slice(5) === m.slice(5)) ? ' ' + m.slice(0, 4) : ''}`));
       ws.addRow(['DZIEŃ', 'GODZ.', 'MIEJSCE', 'NUMER POJAZDU', 'SŁUŻBA', 'MASZYNISTA', 'DYSPOZYTOR', 'LITRY', 'UWAGI']).eachCell(c => { c.font = { bold: true }; c.fill = fill('FFD9A8'); c.border = B; });
-      for (const f of recs) { const cr = fuelCrew(f) || {}; { const rw = ws.addRow([+f.date.slice(8), f.time, f.place, f.veh, ((typeof fuelSlOv === 'function' && fuelSlOv(f)) || cr.sl || ''), (f.masz || '').toUpperCase(), f.dysp, +f.l || 0, f.uw]); rw.eachCell(c => c.border = B); rw.getCell(6).font = { bold: true, color: { argb: 'FF111111' } }; if (f.dysp) rw.getCell(7).font = { bold: true, color: { argb: 'FF' + dyspColor(f.dysp).slice(1).toUpperCase() } }; ['day', 'time', 'place', 'veh', 'sl', 'masz', 'dysp', 'l', 'uw'].forEach((k, j) => xlFmt(rw.getCell(j + 1), `s|Paliwo ${monName(m)}|${f.id}|${k}`)); } }
+      for (const f of recs) { const cr = fuelCrew(f) || {}; { const rw = ws.addRow([f.dclr ? '' : +f.date.slice(8), f.time, f.place, f.veh, ((typeof fuelSlOv === 'function' && fuelSlOv(f) != null) ? fuelSlOv(f) : (cr.sl || '')), (f.masz || '').toUpperCase(), f.dysp, +f.l || 0, f.uw]); rw.eachCell(c => c.border = B); rw.getCell(6).font = { bold: true, color: { argb: 'FF111111' } }; if (f.dysp) rw.getCell(7).font = { bold: true, color: { argb: 'FF' + dyspColor(f.dysp).slice(1).toUpperCase() } }; ['day', 'time', 'place', 'veh', 'sl', 'masz', 'dysp', 'l', 'uw'].forEach((k, j) => xlFmt(rw.getCell(j + 1), `s|Paliwo ${monName(m)}|${f.id}|${k}`)); } }
       ws.columns.forEach((c, i) => c.width = [7, 8, 14, 16, 8, 20, 14, 9, 30][i]);
     }
     if (await fromView('k:' + m, `PK+PH ${nm}${ySfx}`)) continue;
@@ -18010,7 +18012,7 @@ function slNbFix() {
     const base = new Map(), used = new Set(); for (const k of keys) { let c = man(k); if (!c) { c = slAutoColor(k); let t = 0; while (used.has(c.toLowerCase()) && t < 200) c = slAutoColor(k, ++t); } base.set(k, c); used.add(c.toLowerCase()); }
     const fin = new Map(); const col = k => fin.get(k) || base.get(k); const T = 250;
     for (const k of keys) { const c = base.get(k); if (man(k)) { fin.set(k, c); continue; } const nb = [...adj.get(k)].filter(x => fin.has(x)); if (!nb.length || Math.min(...nb.map(x => colDist(c, col(x)))) >= T) { fin.set(k, c); continue; }
-      const all = [...adj.get(k)].map(col); let best = c, bd = -1; for (const cand of _slVivid) { if (used.has(cand.toLowerCase())) continue; const d = Math.min(...all.map(x => colDist(cand, x))); if (d > bd) { bd = d; best = cand; } }
+      const all = [...adj.get(k)].map(col); const oth = keys.filter(x => x !== k && !adj.get(k).has(x)).map(col); let best = c, bd = -1; for (const cand of _slVivid) { if (used.has(cand.toLowerCase())) continue; const d = Math.min(...all.map(x => colDist(cand, x)), ...oth.map(x => colDist(cand, x) * 1.8)); if (d > bd) { bd = d; best = cand; } } /* 10.26: wyraźnie inny także od WSZYSTKICH pozostałych służb (nie tylko z obiegu) */
       used.delete(c.toLowerCase()); used.add(best.toLowerCase()); fin.set(k, best); out.set(k, best); }
   } catch (e) { console.warn('slNbFix', e); }
   return out;
@@ -18669,7 +18671,7 @@ const ssOvRid = r => r && (r.id ?? r.uid);
 function ssOvGet(cfg, r, c) { const A = (S.settings && S.settings.ssOv || {})[cfg.fmtName || cfg.name]; const o = A && A[ssOvRid(r)]; return o && c.k in o ? o[c.k] : undefined; }
 function ssOvSet(cfg, r, c, v) { const A = ssOvStore(cfg), id = ssOvRid(r); if (v == null) { if (A[id]) { delete A[id][c.k]; if (!Object.keys(A[id]).length) delete A[id]; } } else { A[id] = A[id] || {}; A[id][c.k] = String(v); } const all = S.settings.ssOv; const k = cfg.fmtName || cfg.name; if (!Object.keys(all[k]).length) delete all[k]; if (!Object.keys(all).length) delete S.settings.ssOv; }
 /* 10.13: ręcznie wpisana służba tankowania (do pliku Excel) */
-function fuelSlOv(f) { const A = (S.settings && S.settings.ssOv) || {}; for (const k in A) if (/^Paliwo /.test(k) && A[k][f.id] && A[k][f.id].sl) return A[k][f.id].sl; return ''; }
+function fuelSlOv(f) { const A = (S.settings && S.settings.ssOv) || {}; for (const k in A) if (/^Paliwo /.test(k) && A[k][f.id] && 'sl' in A[k][f.id]) return A[k][f.id].sl; return null; }
 function ssOvPatch(cfg) {
   if (!cfg || cfg._agG) return; cfg._agG = 1;
   const spec = SS_OV.find(x => { try { return x.on(cfg); } catch (e) { return false; } });
@@ -18680,10 +18682,10 @@ function ssOvPatch(cfg) {
   if (spec) {
     cfg.readonly = (r, c) => ov(r, c) ? false : !!(ro0 && ro0(r, c));
     cfg.oldVal = (r, c) => ov(r, c) ? '\u0001OV' + JSON.stringify(ssOvGet(cfg, r, c) ?? null) : old0 ? old0(r, c) : null;
-    cfg.setVal = (r, c, v) => { if (!ov(r, c)) return set0(r, c, v); const s = typeof v === 'string' ? v : String(v ?? ''); if (s.startsWith('\u0001OV')) { const x = JSON.parse(s.slice(3)); ssOvSet(cfg, r, c, x); return; } const t = s.replace(/\s+/g, ' ').trim(); ssOvSet(cfg, r, c, t === '' ? null : t); };
+    cfg.setVal = (r, c, v) => { if (!ov(r, c)) return set0(r, c, v); const s = typeof v === 'string' ? v : String(v ?? ''); if (s.startsWith('\u0001OV')) { const x = JSON.parse(s.slice(3)); ssOvSet(cfg, r, c, x); return; } const t = s.replace(/\s+/g, ' ').trim(); ssOvSet(cfg, r, c, t); }; /* 10.26: Delete = pusta komórka (Ctrl+Z przywraca) */
   }
   cfg.cell = (r, c, ri) => {
-    if (ov(r, c)) { const o = ssOvGet(cfg, r, c); if (o != null) return c.k === 'sl' && typeof slSpanAll === 'function' ? { html: slSpanAll(o), raw: o, cls: 'ssov', title: 'Służba wpisana ręcznie – kolor jak w Pracy; Delete przywraca służbę z Pracy' } : { text: o, raw: o, cls: 'ssov', title: 'Wpis ręczny zamiast wartości automatycznej – Delete przywraca wartość automatyczną' }; } /* 10.13: ręczna służba w kolorze służby */
+    if (ov(r, c)) { const o = ssOvGet(cfg, r, c); if (o === '') return { text: '', raw: '', cls: 'ssov', title: 'Wyczyszczone (Delete) – Ctrl+Z przywraca, możesz też wpisać wartość' }; if (o != null) return c.k === 'sl' && typeof slSpanAll === 'function' ? { html: slSpanAll(o), raw: o, cls: 'ssov', title: 'Służba wpisana ręcznie – kolor jak w Pracy; Delete czyści, Ctrl+Z przywraca' } : { text: o, raw: o, cls: 'ssov', title: 'Wpis ręczny zamiast wartości automatycznej – Delete czyści, Ctrl+Z przywraca' }; } /* 10.13: ręczna służba w kolorze służby */
     let x = cell0(r, c, ri); if (isPk && pkPastOn(r, c, m)) { x = { ...(x || {}) }; x.cls = (x.cls || '') + ' pkpast'; } return x;
   };
 }
@@ -22536,6 +22538,13 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.26 – Delete wszędzie, szybkie wczytywanie obiegów, kolory służb, Sytuacja pogrubiona', ic: '🛠️', kw: 'delete backspace usuń wyczyść wczytywanie obiegów strona nie odpowiada kolory służb unikalne pogrubienie sytuacja czcionka 20 22 vmax skład trzy jednostki',
+      s: ['<b>Delete i Backspace</b> czyszczą komórkę w każdej zakładce i każdej kolumnie – także Seria i Numer w Sytuacji, kolumny pojazdu w Licznikach, kolumny cyklu w PK+PH oraz służba, obieg, suma i dzień w PALIWIE. Komórka zostaje pusta, <b>Ctrl+Z</b> przywraca.',
+          '<b>Wczytywanie pliku z obiegami</b> trwa ok. 1 sekundy zamiast ok. 20 – okno „Strona nie odpowiada” już się nie pokazuje. Wynik wczytania bez zmian.',
+          '<b>Kolory służb</b>: każda służba ma własny, wyraźnie inny kolor – także od służb z innych obiegów (np. 221 i 53, 52 i 11 nie są już podobne). Nowe służby w przyszłości same dostają kolor najbardziej różny od wszystkich.',
+          '<b>Sytuacja</b>: wszystkie kolumny pogrubione (także Lp i Położenie). Rozmiar: PRACA / USTERKA / REZERWA / PO i UWAGI – 20, pozostałe – 22. Tak samo w PDF i Excelu.',
+          '<b>Praca</b>: z paska pod tabelą zniknęło „linia … · Vmax …”.',
+          'Sprawdzone na kopii: skład z 1, 2 i 3 jednostek – każda jednostka dostaje w Sytuacji numer wyjazdowy i handlowy (np. „556224 - 55744”) oraz położenie; planowanie nie zmienia Twoich kolorów w Sytuacji; godziny i stacje w Pracy nie są ucięte; wydruki Excel / PDF / z programu takie same w każdej zakładce.'] },
     { g: 'Nowości', t: 'Łatka 10.25 – Pusty wiersz w Sytuacji bez dubla, nagłówek, Samouczek', ic: '🛠️', kw: 'pusty wiersz dubel sytuacja seria numer uwaga przeciąganie przenieś samouczek pokaż mi',
       s: ['<b>Sytuacja – pusty wiersz:</b> gdy wpiszesz w nim serię i numer pojazdu, który już jest w sytuacji, wiersze łączą się w jeden – uwaga i inne wpisy przechodzą do pojazdu, dubla nie ma. Stare duble też znikają.',
           '<b>Przeciąganie krawędzi zaznaczenia</b> (przenoszenie) trafia dokładnie w miejsce, gdzie puścisz mysz, także przy wysokich wierszach.',

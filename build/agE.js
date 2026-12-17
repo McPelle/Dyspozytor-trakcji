@@ -73,7 +73,7 @@ function slNbFix() {
     const base = new Map(), used = new Set(); for (const k of keys) { let c = man(k); if (!c) { c = slAutoColor(k); let t = 0; while (used.has(c.toLowerCase()) && t < 200) c = slAutoColor(k, ++t); } base.set(k, c); used.add(c.toLowerCase()); }
     const fin = new Map(); const col = k => fin.get(k) || base.get(k); const T = 250;
     for (const k of keys) { const c = base.get(k); if (man(k)) { fin.set(k, c); continue; } const nb = [...adj.get(k)].filter(x => fin.has(x)); if (!nb.length || Math.min(...nb.map(x => colDist(c, col(x)))) >= T) { fin.set(k, c); continue; }
-      const all = [...adj.get(k)].map(col); let best = c, bd = -1; for (const cand of _slVivid) { if (used.has(cand.toLowerCase())) continue; const d = Math.min(...all.map(x => colDist(cand, x))); if (d > bd) { bd = d; best = cand; } }
+      const all = [...adj.get(k)].map(col); const oth = keys.filter(x => x !== k && !adj.get(k).has(x)).map(col); let best = c, bd = -1; for (const cand of _slVivid) { if (used.has(cand.toLowerCase())) continue; const d = Math.min(...all.map(x => colDist(cand, x)), ...oth.map(x => colDist(cand, x) * 1.8)); if (d > bd) { bd = d; best = cand; } } /* 10.26: wyraźnie inny także od WSZYSTKICH pozostałych służb (nie tylko z obiegu) */
       used.delete(c.toLowerCase()); used.add(best.toLowerCase()); fin.set(k, best); out.set(k, best); }
   } catch (e) { console.warn('slNbFix', e); }
   return out;

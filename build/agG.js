@@ -350,7 +350,7 @@ const ssOvRid = r => r && (r.id ?? r.uid);
 function ssOvGet(cfg, r, c) { const A = (S.settings && S.settings.ssOv || {})[cfg.fmtName || cfg.name]; const o = A && A[ssOvRid(r)]; return o && c.k in o ? o[c.k] : undefined; }
 function ssOvSet(cfg, r, c, v) { const A = ssOvStore(cfg), id = ssOvRid(r); if (v == null) { if (A[id]) { delete A[id][c.k]; if (!Object.keys(A[id]).length) delete A[id]; } } else { A[id] = A[id] || {}; A[id][c.k] = String(v); } const all = S.settings.ssOv; const k = cfg.fmtName || cfg.name; if (!Object.keys(all[k]).length) delete all[k]; if (!Object.keys(all).length) delete S.settings.ssOv; }
 /* 10.13: ręcznie wpisana służba tankowania (do pliku Excel) */
-function fuelSlOv(f) { const A = (S.settings && S.settings.ssOv) || {}; for (const k in A) if (/^Paliwo /.test(k) && A[k][f.id] && A[k][f.id].sl) return A[k][f.id].sl; return ''; }
+function fuelSlOv(f) { const A = (S.settings && S.settings.ssOv) || {}; for (const k in A) if (/^Paliwo /.test(k) && A[k][f.id] && 'sl' in A[k][f.id]) return A[k][f.id].sl; return null; }
 function ssOvPatch(cfg) {
   if (!cfg || cfg._agG) return; cfg._agG = 1;
   const spec = SS_OV.find(x => { try { return x.on(cfg); } catch (e) { return false; } });
@@ -361,10 +361,10 @@ function ssOvPatch(cfg) {
   if (spec) {
     cfg.readonly = (r, c) => ov(r, c) ? false : !!(ro0 && ro0(r, c));
     cfg.oldVal = (r, c) => ov(r, c) ? '\u0001OV' + JSON.stringify(ssOvGet(cfg, r, c) ?? null) : old0 ? old0(r, c) : null;
-    cfg.setVal = (r, c, v) => { if (!ov(r, c)) return set0(r, c, v); const s = typeof v === 'string' ? v : String(v ?? ''); if (s.startsWith('\u0001OV')) { const x = JSON.parse(s.slice(3)); ssOvSet(cfg, r, c, x); return; } const t = s.replace(/\s+/g, ' ').trim(); ssOvSet(cfg, r, c, t === '' ? null : t); };
+    cfg.setVal = (r, c, v) => { if (!ov(r, c)) return set0(r, c, v); const s = typeof v === 'string' ? v : String(v ?? ''); if (s.startsWith('\u0001OV')) { const x = JSON.parse(s.slice(3)); ssOvSet(cfg, r, c, x); return; } const t = s.replace(/\s+/g, ' ').trim(); ssOvSet(cfg, r, c, t); }; /* 10.26: Delete = pusta komórka (Ctrl+Z przywraca) */
   }
   cfg.cell = (r, c, ri) => {
-    if (ov(r, c)) { const o = ssOvGet(cfg, r, c); if (o != null) return c.k === 'sl' && typeof slSpanAll === 'function' ? { html: slSpanAll(o), raw: o, cls: 'ssov', title: 'Służba wpisana ręcznie – kolor jak w Pracy; Delete przywraca służbę z Pracy' } : { text: o, raw: o, cls: 'ssov', title: 'Wpis ręczny zamiast wartości automatycznej – Delete przywraca wartość automatyczną' }; } /* 10.13: ręczna służba w kolorze służby */
+    if (ov(r, c)) { const o = ssOvGet(cfg, r, c); if (o === '') return { text: '', raw: '', cls: 'ssov', title: 'Wyczyszczone (Delete) – Ctrl+Z przywraca, możesz też wpisać wartość' }; if (o != null) return c.k === 'sl' && typeof slSpanAll === 'function' ? { html: slSpanAll(o), raw: o, cls: 'ssov', title: 'Służba wpisana ręcznie – kolor jak w Pracy; Delete czyści, Ctrl+Z przywraca' } : { text: o, raw: o, cls: 'ssov', title: 'Wpis ręczny zamiast wartości automatycznej – Delete czyści, Ctrl+Z przywraca' }; } /* 10.13: ręczna służba w kolorze służby */
     let x = cell0(r, c, ri); if (isPk && pkPastOn(r, c, m)) { x = { ...(x || {}) }; x.cls = (x.cls || '') + ' pkpast'; } return x;
   };
 }

@@ -565,8 +565,7 @@ function updateStatus() {
   const p = curPraca(); const r = row.r;
   const { r0, r1, c0, c1 } = selRect();
   let info = row.sum ? `<b>${esc(row.ob.id)}</b> · podsumowanie obiegu · plan ${kmI(row.ob.rows.reduce((t, x) => t + (+x.km || 0), 0))} km${col.date ? ' · ' + esc(sumDay(row.ob, col.date, p).txt || 'brak pojazdu') : ''}` : `<b>${esc(row.ob.id)}</b> · ${esc(r.rodz)} <b>${esc(r.nr)}</b> ${esc(r.od)} ${esc(r.odj)} → ${esc(r.do)} ${esc(r.prz)}`;
-  if (r.linia) info += ` · linia ${esc(r.linia)}`;
-  if (!row.sum) info += ` · ${fmtKm(r.km || 0)} km · Vmax ${esc(r.vmax || '—')} · ${esc(r.seria)}`;
+  if (!row.sum) info += ` · ${fmtKm(r.km || 0)} km · ${esc(r.seria)}`;
   if (r.czysz) info += ` · czyszczenie: ${esc(r.czysz)}`;
   if (r.onp) info += ` · ON: ${esc(r.onp)}`;
   if (r.uwagi) info += ` · <span style="color:#ffd27a">⚑ ${esc(r.uwagi)}</span>`;
