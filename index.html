@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="a40f7b9bc5f9">
+<head><meta name="app-ver" content="b902cf9429f9">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -627,6 +627,7 @@ select.inp,input.inp,.inp{background:#fff;color:var(--ink);border:1px solid var(
 /* bardzo wyraźne: nazwiska (każde innym kolorem), służby, pojazdy w dniach */
 .grid td.m{font:900 14px "Segoe UI",Arial!important;letter-spacing:.2px}
 .grid td.m .nsep{margin:0 3px;color:#555}
+.nsep.sls{margin:0!important;white-space:pre} /* 10.27: „12 / 13” */
 .grid td.slc{font:900 16px "Segoe UI",Arial!important;color:#663300!important}
 .grid td.d{font:900 16px "Segoe UI",Arial!important;color:#000!important;letter-spacing:.3px}
 .grid td.d.x{font:600 12px "Segoe UI",Arial!important;color:#a3adba!important}
@@ -1711,7 +1712,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 19:42</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 20:07</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6093,6 +6094,9 @@ function defaultSettings() {
     dyspozytorzy: ['CIEMIŃSKI', 'GÓRSKI', 'MISZTALEWSKA', 'ROPELA', 'ROSADA'], p1Dni: 3, phDni: 7, kontrolaCiaglosci: true, ukryte: [], firstRun: true,
   };
 }
+/* 10.27: łamana służba zawsze „12 / 13” (spacja, kreska, spacja) – w całym programie */
+function slFmt(v) { const s = String(v ?? ''); if (!s.includes('/')) return s; return s.split('/').map(x => x.trim()).filter(Boolean).join(' / '); }
+function slNormAll(prace) { for (const p of prace || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) if (r.sl && String(r.sl).includes('/')) { const n = slFmt(r.sl); if (n !== r.sl) r.sl = n; } }
 function normNr(nr) { return String(nr || '').replace(/[^0-9/]/g, '').split('/')[0]; }
 function makePracaFromPlan(name, sources, from, to, cal, opts = {}) {
   const obiegi = [];
@@ -6259,6 +6263,7 @@ function load(raw, strict) {
       }
       if (!s.errata1) { applyErrata(s.prace); s.errata1 = true; }
       if (!s.seria4) { normSeria(s.prace); s.seria2 = s.seria3 = s.seria4 = true; }
+      slNormAll(s.prace); /* 10.27 */
       if (!s.seria5) { fixPwSeria(s.prace); s.seria5 = true; }
       if (!s.rebuild3) { rebuildPrace(s); s.rebuild3 = s.errata1 = s.errata2 = true; }
       if (!s.errata2) { for (const p of s.prace) for (const ob of p.obiegi) for (const r of ob.rows) if (r.nr === '?' && /90402/.test(r.fix || '')) r.nr = '90402*)'; applyErrata(s.prace); s.errata2 = true; }
@@ -6277,6 +6282,7 @@ let userActed = false;
 let saveT = null, lastSaved = null, saveRunT = 0;
 let DATA_REV = 0, _viewSave = false;
 function save(now) {
+  if (typeof S !== 'undefined' && S && S.prace) slNormAll(S.prace); /* 10.27: „12 / 13” */
   if (!_viewSave) DATA_REV++;
   if (typeof _rv2C !== 'undefined') _rv2C = null; _roC = null;
   clearTimeout(saveT);
@@ -6490,6 +6496,7 @@ function applyChanges(changes, label) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { if (typeof liveRoWarn === 'function') liveRoWarn(); return 0; } // podgląd na żywo – tylko odczyt
   const p = curPraca(); const batch = [];
   for (const c of changes) {
+    if (c.f === 'sl' && typeof c.v === 'string') c.v = slFmt(c.v); /* 10.27 */
     let old, fl = null;
     if (c.f.startsWith('d:')) { const d = c.f.slice(2); old = getCell(p, c.u, d); if (old === c.v) continue; setCellRaw(p, c.u, d, c.v); }
 
@@ -7006,7 +7013,7 @@ function slColor(sl) {
   const c = paletteColor(SL_PAL, i, _slGen); _slCol.set(k, c); return c;
 }
 const slParts = s => String(s || '').split('/').map(x => x.trim()).filter(Boolean);
-function slSpanAll(sl) { return slParts(sl).map(x => `<span class="nm" style="color:${slColor(x)}">${esc(x)}</span>`).join('<b class="nsep">/</b>'); }
+function slSpanAll(sl) { return slParts(sl).map(x => `<span class="nm" style="color:${slColor(x)}">${esc(x)}</span>`).join('<b class="nsep sls"> / </b>'); } /* 10.27: „12 / 13” */
 function namesBySl(txt, sl) { const S_ = slParts(sl); return String(txt).split('/').map((n, i) => { n = n.trim(); if (!n || n === 'X') return esc(n); const s = S_[Math.min(i, S_.length - 1)]; return s ? `<span class="nm" style="color:${slColor(s)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
 /* „51-KOWALSKI” / „51 – Kowalski” w kolumnie Maszynista: inna służba (51) i maszynista tylko w tym kursie */
 const MX_SL_RE = /^(\d{1,4}[A-Z]?)\s*[-–—]\s*(\S.*)$/i;
@@ -9421,7 +9428,8 @@ document.addEventListener('dblclick', e => {
 }, true);
 /* fioletowe pole „Termin PK – Dzień” = pojazd jeździ na kilometry → w polu „km” */
 function syIsPurple(bg) { const m = String(bg || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i); if (!m) return false; const [r, g, b] = [1, 2, 3].map(i => parseInt(m[i], 16)); return b >= g + 6 && r >= g + 2 && b - g <= 90 && Math.min(r, b) > 150; }
-function syKmCell(day, r) { const o = ((S.settings || {}).syKm || {})[r.id]; if (o != null) return !!o; const f = S.fmt && S.fmt[`s|SYTU ${day}|${r.id}|pd`]; if (f && f.bg && syIsPurple(f.bg)) return true; return syKmOnly(r); } /* „km” + kropki: wpis km/…… włącza, Delete na pustym polu km wyłącza – na stałe dla pojazdu, kolor tła nic nie zmienia */
+const syIsALD = r => !!r && !r.hala && syKmOnly(r); /* 10.27: pole „km” tylko przy pojazdach z cyklem wyłącznie na km (wpis przeglądowy: ALD, hybrydy 36WEhb, SA133-029…031, SA136-013…019) – reszta ma daty */
+function syKmCell(day, r) { if (!syIsALD(r)) return false; const o = ((S.settings || {}).syKm || {})[r.id]; if (o != null) return !!o; return true; } /* „km” + kropki: wpis km/…… włącza, Delete na pustym polu km wyłącza – na stałe dla pojazdu, kolor tła nic nie zmienia */
 function sySetKm(id, on) { S.settings = S.settings || {}; S.settings.syKm = S.settings.syKm || {}; S.settings.syKm[id] = on ? 1 : 0; } /* pole „km” samo dla pojazdów rozliczanych tylko na km (np. SA133-029…031, SA136-013…019) – kolor ręczny ma pierwszeństwo */
 function syHalaTxt(day, r) { const pr = sytuGet(day, r, 'pr'); const rest = ['ser', 'nr', ...SYTU_F].filter(k => k !== 'pr').map(k => sytuGet(day, r, k)).filter(Boolean); return [pr, ...rest].filter(Boolean).join(' · '); }
 function syHalaWhite() { for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU [^|]+\|H:/.test(k) && v && v.bg) { delete v.bg; if (!Object.keys(v).length) delete S.fmt[k]; } } /* hale domyślnie białe (kolor z importu Excela usuwany) */
@@ -9795,7 +9803,7 @@ function renderSytuSheet(day) {
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz wartość albo Alt+P, żeby ją przepisać' } : { text: '', raw: '' };
     },
     oldVal: (r, c) => { if (r.lbl || (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k))) return null; const o = syObj(day, r) || {}; return '\u0001SY' + JSON.stringify({ v: o[c.k] || '', s: !!(o._s && o._s[c.k]), c: !!(o._c && o._c[c.k]) }); },
-    setVal: (r, c, v) => { if (r.lbl) return; if (r.hala && c.k !== 'lp' && !(typeof v === 'string' && v.startsWith('\u0001SY'))) { for (const k of ['ser', 'nr', ...SYTU_F]) if (k !== 'pr') sytuSet(day, r, k, ''); sytuSet(day, r, 'pr', String(v ?? '')); syClr(day, r, 'pr', false); return; } if (!r.hala && (c.k === 'pd' || c.k === 'pg') && typeof v === 'string') { const t = v.trim(); if ((c.k === 'pd' && /^km$/i.test(t)) || (c.k === 'pg' && /^(…+|\.{2,})$/.test(t))) { sySetKm(r.id, 1); v = ''; } else if (!t && syKmCell(day, r) && !String(sytuGet(day, r, c.k) || '').trim()) { sySetKm(r.id, 0); } } if (typeof v === 'string' && v.startsWith('\u0001SY')) { if (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k)) return; const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s && !r.hala) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } syClr(day, r, c.k, !!x.c); return; }
+    setVal: (r, c, v) => { if (r.lbl) return; if (r.hala && c.k !== 'lp' && !(typeof v === 'string' && v.startsWith('\u0001SY'))) { for (const k of ['ser', 'nr', ...SYTU_F]) if (k !== 'pr') sytuSet(day, r, k, ''); sytuSet(day, r, 'pr', String(v ?? '')); syClr(day, r, 'pr', false); return; } if (syIsALD(r) && (c.k === 'pd' || c.k === 'pg') && typeof v === 'string') { const t = v.trim(); if ((c.k === 'pd' && /^km$/i.test(t)) || (c.k === 'pg' && /^(…+|\.{2,})$/.test(t))) { sySetKm(r.id, 1); v = ''; } else if (!t && syKmCell(day, r) && !String(sytuGet(day, r, c.k) || '').trim()) { sySetKm(r.id, 0); } } if (typeof v === 'string' && v.startsWith('\u0001SY')) { if (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k)) return; const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s && !r.hala) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } syClr(day, r, c.k, !!x.c); return; }
       if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === ''); return; } if (!SYTU_F.includes(c.k)) return; if (v === '\u0002') { sytuSet(day, r, c.k, ''); return; } sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); },
     mapChanges: (ch, label, sh) => syMapChanges(day, ch, label, sh),
     altKeys: { p: s => sytuFill(s, day) },
@@ -15122,7 +15130,7 @@ async function exportExcel() {
     p.obiegi.forEach((ob, oi) => {
       const dO = depotOrder(ob.rows);
       dO.rows.forEach((r, i) => {
-        const vals = [i === 0 ? ob.id : '', r.sl || '', [r.m1, r.m2].filter(x => x && x !== 'X').join(' / '), r.rodz, r.nr, r.kurs, r.km ? Math.round(r.km * 1000) / 1000 : '', r.seria, r.od, r.odj, r.do, r.prz, r.uw || ''];
+        const vals = [i === 0 ? ob.id : '', slFmt(r.sl || ''), [r.m1, r.m2].filter(x => x && x !== 'X').join(' / '), r.rodz, r.nr, r.kurs, r.km ? Math.round(r.km * 1000) / 1000 : '', r.seria, r.od, r.odj, r.do, r.prz, r.uw || ''];
         const row = ws.getRow(rn);
         vals.forEach((v, j) => { const c = row.getCell(j + 1); c.value = v; c.border = B; c.fill = fill('FFFFFF'); });
         const pw = /^PW|^PS/i.test(r.rodz);
@@ -18672,7 +18680,7 @@ const ssOvRid = r => r && (r.id ?? r.uid);
 function ssOvGet(cfg, r, c) { const A = (S.settings && S.settings.ssOv || {})[cfg.fmtName || cfg.name]; const o = A && A[ssOvRid(r)]; return o && c.k in o ? o[c.k] : undefined; }
 function ssOvSet(cfg, r, c, v) { const A = ssOvStore(cfg), id = ssOvRid(r); if (v == null) { if (A[id]) { delete A[id][c.k]; if (!Object.keys(A[id]).length) delete A[id]; } } else { A[id] = A[id] || {}; A[id][c.k] = String(v); } const all = S.settings.ssOv; const k = cfg.fmtName || cfg.name; if (!Object.keys(all[k]).length) delete all[k]; if (!Object.keys(all).length) delete S.settings.ssOv; }
 /* 10.13: ręcznie wpisana służba tankowania (do pliku Excel) */
-function fuelSlOv(f) { const A = (S.settings && S.settings.ssOv) || {}; for (const k in A) if (/^Paliwo /.test(k) && A[k][f.id] && 'sl' in A[k][f.id]) return A[k][f.id].sl; return null; }
+function fuelSlOv(f) { const A = (S.settings && S.settings.ssOv) || {}; for (const k in A) if (/^Paliwo /.test(k) && A[k][f.id] && 'sl' in A[k][f.id]) return slFmt(A[k][f.id].sl); return null; } /* 10.27: „12 / 13” */
 function ssOvPatch(cfg) {
   if (!cfg || cfg._agG) return; cfg._agG = 1;
   const spec = SS_OV.find(x => { try { return x.on(cfg); } catch (e) { return false; } });
@@ -18683,7 +18691,7 @@ function ssOvPatch(cfg) {
   if (spec) {
     cfg.readonly = (r, c) => ov(r, c) ? false : !!(ro0 && ro0(r, c));
     cfg.oldVal = (r, c) => ov(r, c) ? '\u0001OV' + JSON.stringify(ssOvGet(cfg, r, c) ?? null) : old0 ? old0(r, c) : null;
-    cfg.setVal = (r, c, v) => { if (!ov(r, c)) return set0(r, c, v); const s = typeof v === 'string' ? v : String(v ?? ''); if (s.startsWith('\u0001OV')) { const x = JSON.parse(s.slice(3)); ssOvSet(cfg, r, c, x); return; } const t = s.replace(/\s+/g, ' ').trim(); ssOvSet(cfg, r, c, t); }; /* 10.26: Delete = pusta komórka (Ctrl+Z przywraca) */
+    cfg.setVal = (r, c, v) => { if (!ov(r, c)) return set0(r, c, v); const s = typeof v === 'string' ? v : String(v ?? ''); if (s.startsWith('\u0001OV')) { const x = JSON.parse(s.slice(3)); ssOvSet(cfg, r, c, x); return; } let t = s.replace(/\s+/g, ' ').trim(); if (c.k === 'sl') t = slFmt(t); ssOvSet(cfg, r, c, t); }; /* 10.26: Delete = pusta komórka (Ctrl+Z przywraca) */
   }
   cfg.cell = (r, c, ri) => {
     if (ov(r, c)) { const o = ssOvGet(cfg, r, c); if (o === '') return { text: '', raw: '', cls: 'ssov', title: 'Wyczyszczone (Delete) – Ctrl+Z przywraca, możesz też wpisać wartość' }; if (o != null) return c.k === 'sl' && typeof slSpanAll === 'function' ? { html: slSpanAll(o), raw: o, cls: 'ssov', title: 'Służba wpisana ręcznie – kolor jak w Pracy; Delete czyści, Ctrl+Z przywraca' } : { text: o, raw: o, cls: 'ssov', title: 'Wpis ręczny zamiast wartości automatycznej – Delete czyści, Ctrl+Z przywraca' }; } /* 10.13: ręczna służba w kolorze służby */
@@ -19995,6 +20003,8 @@ const agjQ = v => { const s = v == null ? '' : typeof v === 'object' ? JSON.stri
 const agjJ = s => { try { return s == null ? null : JSON.parse(s); } catch (e) { return null; } };
 const agjSame = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const agjDep = od => ({ GP: ' z GP', CIS: ' z Cisowej' })[stDep(od)] || '';
+/* 10.27: powiadomienia TYLKO o zmianach pociągowych – który pojazd jedzie którym pociągiem (komórki dni: było X z GP, jest Y z Cisowej), dodany / usunięty pociąg, zmiana numeru pociągu. Służby, maszyniści, godziny, relacje, uwagi, km, nazwy i dni Prac – bez powiadomień. */
+const AGJ_TRF = ['nr'];
 const AGJ_ROWF = { sl: 'nr służby', rodz: 'rodzaj pociągu', nr: 'nr pociągu', kurs: 'kursuje', km: 'km', seria: 'seria taboru', od: 'relacja – od', odj: 'odjazd', do: 'relacja – do', prz: 'przyjazd', uw: 'uwagi przejścia', uwagi: 'uwagi', linia: 'linia', ile: 'liczba jednostek', m1: 'maszynista 1', m2: 'maszynista 2' };
 const AGJ_SYF = { pd: 'termin PK (dzień)', pg: 'PK – godz.', p2: 'P2', puc: 'mycie PUC4', pr: 'praca / usterka / rezerwa', pol: 'położenie', uw: 'uwagi', lp: 'Lp', ser: 'seria', nr: 'numer' };
 const AGJ_LKF = { pol: 'położenie', km: 'kilometry', ma: 'motogodz. człon A', mb: 'motogodz. człon B', uw: 'uwagi', veh: 'pojazd' };
@@ -20020,14 +20030,14 @@ function agjDiff(A, B) {
   const ids0 = agjJ(A['c~praceIds']) || [], ids1 = agjJ(B['c~praceIds']) || [];
   const heads = (M, pk) => agjJ(M['p~' + pk]);
   const idOf = pk => [...ids1, ...ids0].find(id => fbk(id) === pk);
-  for (const id of ids1) if (!ids0.includes(id)) { const hd = heads(B, fbk(id)); add('nowa Praca ' + agjPracaLbl(id, hd), '', { tab: 'p:' + id }); }
-  for (const id of ids0) if (!ids1.includes(id)) { const hd = heads(A, fbk(id)); add('usunięto Pracę ' + agjPracaLbl(id, hd), '', null); }
+  if (AGJ_ALL) for (const id of ids1) if (!ids0.includes(id)) { const hd = heads(B, fbk(id)); add('nowa Praca ' + agjPracaLbl(id, hd), '', { tab: 'p:' + id }); }
+  if (AGJ_ALL) for (const id of ids0) if (!ids1.includes(id)) { const hd = heads(A, fbk(id)); add('usunięto Pracę ' + agjPracaLbl(id, hd), '', null); }
   const pks = new Set(); for (const k of keys) { const m = /^([op])~([^~]+)/.exec(k); if (m) pks.add(m[2]); }
   for (const pk of pks) {
     const id = idOf(pk); if (!id || !ids1.includes(id) || !ids0.includes(id)) continue; // nowa / usunięta Praca – wyżej
     const h0 = heads(A, pk) || {}, h1 = heads(B, pk) || {}; const pl = agjPracaLbl(id, h1); const tab = 'p:' + id;
-    if (h0.name !== h1.name && h0.name && h1.name) add(`Praca ${pl}`, `nowa nazwa ${agjQ(h1.name)} (było ${agjQ(h0.name)})`, { tab });
-    for (const f of ['dAdd', 'dDel']) { const a = new Set(h0[f] || []), b = new Set(h1[f] || []); const pl1 = [...b].filter(x => !a.has(x)), mi = [...a].filter(x => !b.has(x));
+    if (AGJ_ALL && h0.name !== h1.name && h0.name && h1.name) add(`Praca ${pl}`, `nowa nazwa ${agjQ(h1.name)} (było ${agjQ(h0.name)})`, { tab });
+    if (AGJ_ALL) for (const f of ['dAdd', 'dDel']) { const a = new Set(h0[f] || []), b = new Set(h1[f] || []); const pl1 = [...b].filter(x => !a.has(x)), mi = [...a].filter(x => !b.has(x));
       if (pl1.length) add(`Praca ${pl}`, (f === 'dAdd' ? 'dodano dzień ' : 'usunięto dzień ') + pl1.map(agjDd).join(', '), { tab, date: pl1[0] });
       if (mi.length) add(`Praca ${pl}`, (f === 'dAdd' ? 'usunięto dodany dzień ' : 'przywrócono dzień ') + mi.map(agjDd).join(', '), { tab, date: mi[0] }); }
     // obiegi tej Pracy: wszystkie zmienione części, dopasowane po numerze obiegu
@@ -20068,7 +20078,7 @@ function agjDiffOb(add, pl, tab, oid, a, b) {
   const rl = r => (r.nr ? `${/^P|MAN/i.test(r.rodz || '') ? (r.rodz || '') + ' ' : 'pociąg '}${r.nr}` : 'wiersz') + (r.od ? ` (${r.od} ${r.odj || ''})`.replace(/ \)$/, ')') : '');
   for (const r of R1) if (!m0.has(r.uid)) ad('dodano ' + rl(r), { tab, uid: r.uid });
   for (const r of R0) if (!m1.has(r.uid)) ad('usunięto ' + rl(r), { tab });
-  for (const r of R1) { const o = m0.get(r.uid); if (!o) continue; for (const f in AGJ_ROWF) { const x = o[f] ?? '', y = r[f] ?? ''; if (String(x) === String(y)) continue;
+  for (const r of R1) { const o = m0.get(r.uid); if (!o) continue; for (const f of AGJ_TRF) { const x = o[f] ?? '', y = r[f] ?? ''; if (String(x) === String(y)) continue;
     const pr = (r.nr || o.nr) ? `pociąg ${o.nr || r.nr}` : 'wiersz';
     ad(/^m[12]$/.test(f) ? `${pr} – zmieniono obsadę (${AGJ_ROWF[f]})` : `${pr} – ${AGJ_ROWF[f]}: było ${agjQ(x)}, jest ${agjQ(y)}`, { tab, uid: r.uid, f, was: /^m[12]$/.test(f) ? '' : String(x), now: /^m[12]$/.test(f) ? '' : String(y), what: /^m[12]$/.test(f) ? `zmieniono obsadę (${AGJ_ROWF[f]})` : '' }); } }
   // komórki dni
@@ -22539,6 +22549,10 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.27 – Łamana służba „12 / 13”, „km” tylko przy pojazdach na km, powiadomienia tylko o pociągach', ic: '🛠️', kw: 'powiadomienia podgląd zmiana pociągowa łamana służba 12/13 kreska spacja km termin pk ald hybryda sa133 sa136 daty',
+      s: ['<b>Łamana służba</b> zawsze wygląda tak: <b>12 / 13</b> (spacja, kreska, spacja). Wpisz „12/13” albo „12 / 13” – program sam zapisze „12 / 13”. Tak samo we wszystkich Pracach, w PALIWIE, w wydruku i w Excelu, także w starych wpisach i po wczytaniu obiegów.',
+          '<b>Sytuacja – Termin „PK” Dzień:</b> fioletowe „km” jest tylko przy pojazdach, które jeżdżą wyłącznie na kilometry (wg wpisu przeglądowego): EN57ALd, hybrydy 36WEhb, SA133-029…031, SA136-013…019. Reszta (EN57, SA133/SA134/SA137/SA138 i inne) ma daty – tak jak było.',
+          '<b>Powiadomienia w podglądzie</b> tylko przy <b>zmianie pociągowej</b>: inny pojazd na pociągu (np. „pociąg 556222 – było 1367 z GP, jest 1380 z Cisowej”), dodany lub usunięty pociąg, zmiana numeru pociągu. Zmiana służby, maszynisty, godzin, relacji, uwag, km, nazwy i dni Pracy – bez powiadomień.'] },
     { g: 'Nowości', t: 'Łatka 10.26 – Delete wszędzie, szybkie wczytywanie obiegów, kolory służb, Sytuacja pogrubiona', ic: '🛠️', kw: 'delete backspace usuń wyczyść wczytywanie obiegów strona nie odpowiada kolory służb unikalne pogrubienie sytuacja czcionka 20 22 vmax skład trzy jednostki',
       s: ['<b>Delete i Backspace</b> czyszczą komórkę w każdej zakładce i każdej kolumnie – także Seria i Numer w Sytuacji, kolumny pojazdu w Licznikach, kolumny cyklu w PK+PH oraz służba, obieg, suma i dzień w PALIWIE. Komórka zostaje pusta, <b>Ctrl+Z</b> przywraca.',
           '<b>Wczytywanie pliku z obiegami</b> trwa ok. 1 sekundy zamiast ok. 20 – okno „Strona nie odpowiada” już się nie pokazuje. Wynik wczytania bez zmian.',
