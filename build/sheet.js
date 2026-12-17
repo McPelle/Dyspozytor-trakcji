@@ -182,7 +182,7 @@ function pkLocDlg(id, pre, s, at) {
     if (b && (Date.parse(b) - Date.parse(a)) / 864e5 > 366) { toast('Najwyżej rok naraz', 'warn'); return; }
     const lab = MECH.availLabel[sel] || sel;
     const n = pkUndo(`${id}: ${lab} od ${plDate(a)}${b ? ' do ' + plDate(b) : ' na stałe'}`, () => {
-      S.avail = S.avail || {}; const A = S.avail[id] = S.avail[id] || {};
+      S.avail = S.avail || {}; const A = S.avail[id] = S.avail[id] || {}; (S.locT = S.locT || {})[id] = Date.now(); /* Łatka 10.11 */
       { const LM = S.locMan = S.locMan || {}; const q = (LM[id] || []).filter(x => !(x.a === a && x.b === (b || ''))); q.push({ a, b: b || '' }); LM[id] = q.slice(-60); } /* ręczna zmiana w PK+PH ma pierwszeństwo przed położeniem z Sytuacji (w tym zakresie dni) */
       if (!b) { const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < a); MECH.setBase(id, sel, a); for (const d of Object.keys(A)) if (d >= a && A[d] === sel) delete A[d]; }
       else {
@@ -1305,14 +1305,17 @@ function sytuFleet(list) { const R = new Map(); (S.fleet || []).forEach((f, i) =
   return (list || S.fleet).slice().sort((a, b) => sytuGrp(a) - sytuGrp(b) || (+syFree(a.id) - +syFree(b.id)) || (syFree(a.id) && a.id.localeCompare(b.id)) || (sytuGrp(a) === 2 ? sytuSer(a.id).localeCompare(sytuSer(b.id)) : rk(a) - rk(b) || sytuSer(a.id).localeCompare(sytuSer(b.id))) || sytuNum(a.id) - sytuNum(b.id) || a.id.localeCompare(b.id)); }
 const SY_GRP_LBL = ['ELEKTRYCZNE ZESPOŁY TRAKCYJNE – EZT', 'HYBRYDOWE ZESPOŁY TRAKCYJNE – 36WEhb', 'SPALINOWE ZESPOŁY TRAKCYJNE – SA', 'WAGONY ROWEROWE – 120A'];
 let _syRC = null, _syRK = '';
+/* Łatka 10.11 – BEZBŁĘDNY MECHANIZM: usunięty wiersz pojazdu z Gdyni wraca sam, gdy pojazd jeździ w Pracy (D lub D+1)
+   albo gdy PO usunięciu zmieniono mu lokalizację w PK+PH (np. ponownie „Gdynia”). Stare usunięcia (bez czasu) nie ukrywają pojazdu z Gdyni. */
+function syHidOn(D, id, day) { if (syWorks(id, day)) return false; const t = D && D._hidT && +D._hidT[id]; if (!t) return false; return t > (+((S.locT || {})[id]) || 0); }
 function syWorks(id, day) { if (!day) return false; try { const u = fleetUsage().get(id) || {}; return !!(u[day] || u[addDays(day, 1)]); } catch (e) { return false; } }
 function sytuRows(day) {
   const D = (day && S.sytu[day]) || {};
-  const key = (day || '') + '|' + (MECH._rev || 0) + '|' + (typeof DATA_REV !== 'undefined' ? DATA_REV : 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y') + '|' + JSON.stringify([D._x, D._hn, D._lbl, D._hid]); if (_syRC && _syRK === key) return _syRC;
+  const key = (day || '') + '|' + (MECH._rev || 0) + '|' + (typeof DATA_REV !== 'undefined' ? DATA_REV : 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y') + '|' + JSON.stringify([D._x, D._hn, D._lbl, D._hid, D._hidT, D._xAt, (S.locT || {})]); if (_syRC && _syRK === key) return _syRC;
   const out = []; let lp = 0, g = -1;
-  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && MECH.isCH(f.id, addDays(day, 1)) && sytuGrp(f) >= 2) && /* Łatka 10.10: sytuacja D/D+1 – pojazd w Gdyni w dniu D albo D+1 (jak w PK+PH) jest w sytuacji */ !(sytuGrp(f) === 3 && !wagGD(f.id, day)) && !(day && f.od && day < f.od) && !(hid.has(f.id) && !syWorks(f.id, day))); /* Łatka 10.10: usunięty wiersz wraca sam, gdy pojazd jeździ w Pracy w dniu D lub D+1 */ /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
+  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && MECH.isCH(f.id, addDays(day, 1)) && sytuGrp(f) >= 2) && /* Łatka 10.10: sytuacja D/D+1 – pojazd w Gdyni w dniu D albo D+1 (jak w PK+PH) jest w sytuacji */ !(sytuGrp(f) === 3 && !wagGD(f.id, day)) && !(day && f.od && day < f.od) && !(hid.has(f.id) && syHidOn(D, f.id, day))); /* Łatka 10.10: usunięty wiersz wraca sam, gdy pojazd jeździ w Pracy w dniu D lub D+1 */ /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
   const ids = new Set(own.map(f => f.id)); const xs = syDayX(day).filter(id => !ids.has(id)).map(id => ({ id, _x: 1 }));
-  for (const f of sytuFleet(own.concat(xs))) { const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: syLblOf(D, String(gg), SY_GRP_LBL[gg]), grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg, ...(f._x ? { x: 1 } : {}) }); }
+  for (const f of syAtOrder(sytuFleet(own.concat(xs)), D)) { const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: syLblOf(D, String(gg), SY_GRP_LBL[gg]), grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg, ...(f._x ? { x: 1 } : {}) }); }
   for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: syLblOf(D, 'H' + hz, `${hz} RZUT – HALA`), grp: 'H' + hz }); for (let n = 1; n <= syHalaN(day, hz); n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
   _syRK = key; return (_syRC = syCollFilter('y', out));
 }
@@ -1354,11 +1357,18 @@ function syAddRow(day, ri) {
     const s = VR._sytuSheet; if (s) { const i = s.rows.findIndex(x => x.id === id); if (i >= 0) s.setSel(i, 3); }
     toast(`Dodano ${id} – wiersz jest też w kolejnych nowych dniach i w Licznikach (Ctrl+Z cofa)`, 'ok'); });
 }
+/* Łatka 10.11: pusty wiersz stoi tam, gdzie go wstawiono – NAD zaznaczonym wierszem (D._xAt: wiersz → wiersz pod nim), we wszystkich kolejnych dniach */
+function syAtOrder(L, D) { const at = D && D._xAt; if (!at || !L.some(f => at[f.id])) return L;
+  const out = L.filter(f => !at[f.id]); const pend = L.filter(f => at[f.id]);
+  for (let pass = 0; pass < 3 && pend.length; pass++) for (let i = pend.length - 1; i >= 0; i--) { const f = pend[i]; const j = out.findIndex(x => x.id === at[f.id] && sytuGrp(x) === sytuGrp(f)); if (j >= 0) { out.splice(j, 0, f); pend.splice(i, 1); } }
+  for (const f of pend) { const g = sytuGrp(f); let j = -1; out.forEach((x, k) => { if (sytuGrp(x) === g) j = k; }); out.splice(j + 1, 0, f); } /* wiersz pod nim zniknął – na koniec grupy */
+  return out; }
 function syAddFree(day, ri) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
   const sh = VR._sytuSheet; const r = sh && sh.rows[ri != null ? ri : sh.sel.r]; let g = r && typeof r.grp === 'number' ? r.grp : 2;
   const id = 'R~' + g + '~' + Date.now().toString(36);
-  sytuUndoable('Sytuacja: nowy pusty wiersz', () => { const D = S.sytu[day] = S.sytu[day] || {}; D._x = [...(Array.isArray(D._x) ? D._x : []), id]; });
+  let anc = r && !r.lbl && !r.hala && r.id ? r.id : ''; if (r && r.lbl && sh) { const nx = sh.rows.slice((ri != null ? ri : sh.sel.r) + 1).find(x => !x.lbl && !x.hala); if (nx && nx.grp === g) anc = nx.id; } /* nad zaznaczonym wierszem */
+  sytuUndoable('Sytuacja: nowy pusty wiersz', () => { const D = S.sytu[day] = S.sytu[day] || {}; D._x = [...(Array.isArray(D._x) ? D._x : []), id]; if (anc) D._xAt = { ...(D._xAt || {}), [id]: anc }; });
   const s = VR._sytuSheet; if (s) { const i = s.rows.findIndex(x => x.id === id); if (i >= 0) s.setSel(i, 1); }
   toast('Wstawiono pusty wiersz – wpisz Serię, Numer i resztę. Zostaje w kolejnych dniach; usuwanie: Ctrl+Delete (Ctrl+Z cofa)', 'ok');
 }
@@ -1390,7 +1400,7 @@ function syDelRow(day, r) {
       for (const k of Object.keys(st)) if (k.startsWith(pre(n))) delete st[k]; });
     toast('Usunięto wiersz w hali (Ctrl+Z cofa)', 'ok'); return; }
   uiConfirm(`Usunąć wiersz ${r.id} z tej sytuacji (i kolejnych nowych dni)?\nPojazd zostaje w taborze – wróci po „＋ Dodaj wiersz” i wpisaniu ${r.id}. Ctrl+Z cofa.`).then(ok => { if (!ok) return;
-    sytuUndoable(`Sytuacja: usunięto wiersz ${r.id}`, () => { const D = S.sytu[day] = S.sytu[day] || {}; D._hid = [...new Set([...(Array.isArray(D._hid) ? D._hid : []), r.id])]; delete D[r.id]; });
+    sytuUndoable(`Sytuacja: usunięto wiersz ${r.id}`, () => { const D = S.sytu[day] = S.sytu[day] || {}; D._hid = [...new Set([...(Array.isArray(D._hid) ? D._hid : []), r.id])]; D._hidT = { ...(D._hidT || {}), [r.id]: Date.now() }; delete D[r.id]; });
     toast(`Usunięto wiersz ${r.id} (Ctrl+Z cofa)`, 'ok'); });
 }
 function syRename(kind, day, r, initial) {
@@ -1435,13 +1445,22 @@ function sytuGet(day, r, k) {
   if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
   if (o && o._c && o._c[k]) return '';
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
-  if (v && !(o._s && o._s[k])) return v; /* wpis ręczny ma pierwszeństwo */
+  if (v && !(o._s && o._s[k]) && !syCopied(day, r.id, k, v)) return v; /* wpis ręczny ma pierwszeństwo (ale nie przepisana kopia z poprzedniego dnia) */
   const a = sytuAuto(day, r.id); if (a && a[k]) return a[k];
   if (a && !a._loc && k === 'pr' && /^\d{3,6}(\s*\/\s*\d+)?(\s*[-–,]\s*\d{3,6}(\s*\/\s*\d+)?)*$/.test(String(v).trim())) return ''; /* pojazd w Pracy, ale bez pociągu nazajutrz */
   return v;
 }
 /* skąd jest wartość: 'auto' (z Pracy), 'man' (wpis ręczny), '' */
-function sytuSrc(day, r, k) { if (r.lbl || r.hala) return ''; const D = S.sytu[day]; const o = D && D[r.id]; if (o && o._c && o._c[k]) return ''; const v = o && o[k]; if (v && !(o._s && o._s[k])) return 'man'; const a = (k === 'pr' || k === 'pol') && sytuAuto(day, r.id); return a && a[k] ? 'auto' : ''; }
+/* Łatka 10.11 – BEZBŁĘDNY MECHANIZM: wartość identyczna z poprzednim dniem (tego samego pojazdu) to kopia, nie wpis ręczny –
+   gdy Praca ma plan na ten dzień (pociąg nazajutrz / położenie), plan wygrywa. Sprawdzane zawsze, w każdym dniu, miesiącu i roku. */
+function syCopied(day, id, k, v) {
+  const nz = x => String(x || '').toUpperCase().replace(/\s+/g, ' ').trim(); const w = nz(v); if (!w) return false; const prev = addDays(day, 1 - 2);
+  { const o = S.sytu && S.sytu[day] && S.sytu[day][id]; if (o && o._m && o._m[k]) return false; } /* wpisane / wklejone przez dyspozytora – zawsze ręczne */
+  const po = S.sytu && S.sytu[prev] && S.sytu[prev][id]; if (po && po[k] && nz(po[k]) === w) return true;
+  try { const a = sytuAuto(prev, id); if (a && a[k] && nz(a[k]) === w) return true; } catch (e) { }
+  return false;
+}
+function sytuSrc(day, r, k) { if (r.lbl || r.hala) return ''; const D = S.sytu[day]; const o = D && D[r.id]; if (o && o._c && o._c[k]) return ''; const v = o && o[k]; if (v && !(o._s && o._s[k]) && !(((k === 'pr' || k === 'pol') && syCopied(day, r.id, k, v) && (sytuAuto(day, r.id) || {})[k]))) return 'man'; const a = (k === 'pr' || k === 'pol') && sytuAuto(day, r.id); return a && a[k] ? 'auto' : ''; }
 const SY_ST = [[/^GDYNIA CISOWA\b/, 'GDYNIA CIS.'], [/^GDYNIA CHYLONIA\b/, 'GDYNIA CHYL.'], [/^GDYNIA GŁÓWNA\b/, 'GDYNIA GŁ.'], [/^GDYNIA POSTOJOWA\b/, 'GDYNIA POST.'], [/^GDAŃSK GŁÓWNY\b/, 'GDAŃSK GŁ.']];
 function sytuSt(s) { let t = String(s || '').toUpperCase().replace(/\s+/g, ' ').trim(); for (const [re, v] of SY_ST) if (re.test(t)) return v; return t; }
 const syMin = t => { const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); if (!m) return 0; const x = +m[1] * 60 + +m[2]; return x < 120 ? x + 1440 : x; };
@@ -1468,7 +1487,8 @@ function sytuSet(day, r, k, v) {
   if (r.lbl) return;
   const D = S.sytu[day] = S.sytu[day] || {}; v = String(v ?? '').replace(/\s+/g, ' ').trim();
   let box, key; if (r.hala) { box = D._hala = D._hala || {}; key = `${r.hala}-${r.n}`; } else { box = D; key = r.id; }
-  delete D._auto; const o = box[key] = box[key] || {}; if (v) o[k] = v; else delete o[k]; if (k === 'pol' && !r.hala) MECH.invalidate(); /* położenie z Sytuacji od razu w PK+PH, Licznikach, PALIWIE */
+  delete D._auto; const o = box[key] = box[key] || {}; if (v) o[k] = v; else delete o[k];
+  if (!r.hala && (k === 'pr' || k === 'pol')) { if (v) o._m = { ...(o._m || {}), [k]: 1 }; else if (o._m) { delete o._m[k]; if (!Object.keys(o._m).length) delete o._m; } } /* Łatka 10.11: znacznik wpisu ręcznego */ if (k === 'pol' && !r.hala) MECH.invalidate(); /* położenie z Sytuacji od razu w PK+PH, Licznikach, PALIWIE */
   if (o._s) { delete o._s[k]; if (!Object.keys(o._s).length) delete o._s; }
   if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala;
 }
@@ -1821,7 +1841,7 @@ async function sytuParse(buf) {
     const dt = sytuDateFrom(ds); if (!dt) return; const day = dt.a; const D = {}; let hz = null;
     const MT = (ownFmt && ownFmt.__meta && ownFmt.__meta['y:' + day]) || {}; const xids = new Set(ids); for (const x of (Array.isArray(MT._x) ? MT._x : [])) xids.add(x);
     const lblHz = {}; for (const [k, v] of Object.entries(MT._lbl || {})) if (k[0] === 'H' && typeof v === 'string') lblHz[v.trim().toUpperCase()] = k.slice(1);
-    for (const k of ['_x', '_hn', '_lbl', '_hid']) if (MT[k]) D[k] = JSON.parse(JSON.stringify(MT[k])); let hmax = {}, hcnt = 0, glp = 0; const used = new Set(); const SHN = new Set(MT._hint || []); const OV = MT._ov || {}; const hLp = {}; for (const [k, o] of Object.entries(OV)) { const m = k.match(/^H:(I{1,3})-\d+$/); if (m && o && o.lp) (hLp[m[1]] = hLp[m[1]] || new Set()).add(String(o.lp).trim()); } const SOV = {}, SOVn = {}, SOVs = {}; for (const [id, o] of Object.entries(OV)) if (id.slice(0, 2) !== 'H:' && o) { SOV[(String(o.ser || syIdDef({ id }, 'ser')) + '|' + String(o.nr || syIdDef({ id }, 'nr'))).toUpperCase()] = id; if (o.nr) SOVn[String(o.nr).trim().toUpperCase()] = id; if (o.ser) SOVs[String(o.ser).trim().toUpperCase() + '|' + syIdDef({ id }, 'nr')] = id; }
+    for (const k of ['_x', '_hn', '_lbl', '_hid', '_hidT', '_xAt']) if (MT[k]) D[k] = JSON.parse(JSON.stringify(MT[k])); let hmax = {}, hcnt = 0, glp = 0; const used = new Set(); const SHN = new Set(MT._hint || []); const OV = MT._ov || {}; const hLp = {}; for (const [k, o] of Object.entries(OV)) { const m = k.match(/^H:(I{1,3})-\d+$/); if (m && o && o.lp) (hLp[m[1]] = hLp[m[1]] || new Set()).add(String(o.lp).trim()); } const SOV = {}, SOVn = {}, SOVs = {}; for (const [id, o] of Object.entries(OV)) if (id.slice(0, 2) !== 'H:' && o) { SOV[(String(o.ser || syIdDef({ id }, 'ser')) + '|' + String(o.nr || syIdDef({ id }, 'nr'))).toUpperCase()] = id; if (o.nr) SOVn[String(o.nr).trim().toUpperCase()] = id; if (o.ser) SOVs[String(o.ser).trim().toUpperCase() + '|' + syIdDef({ id }, 'nr')] = id; }
     for (let r = 4; r <= Math.min(ws.rowCount, 400); r++) {
       const a = String(sytuCellVal(ws.getCell(r, 1))), b = String(sytuCellVal(ws.getCell(r, 2))), c = String(sytuCellVal(ws.getCell(r, 3)));
       const hm = (lblHz[a.trim().toUpperCase()] ? [a, lblHz[a.trim().toUpperCase()]] : null) || a.match(/^(I{1,3})\s*RZUT/i); if (hm) { hz = hm[1].toUpperCase(); hcnt = 0; const fo = xlCellFmt(ws.getCell(r, 1), TH, true); if (fo) (fmt['SYTU ' + day] = fmt['SYTU ' + day] || {})[`H:${hz}-1|ser`] = fo; continue; }
@@ -1848,7 +1868,7 @@ async function sytuImport(file) {
   let res; try { res = await sytuParse(await file.arrayBuffer()); } catch (e) { toast('Nie udało się odczytać pliku: ' + (e.message || e), 'err'); return; }
   const a = Object.keys(res.sy).sort(), b = Object.keys(res.lk).sort(); if (!a.length && !b.length) { toast('W pliku nie ma arkuszy sytuacji taborowej ani liczników', 'warn'); return; }
   const last = a.length ? 'y:' + a[a.length - 1] : 'l:' + b[b.length - 1];
-  sytuUndoable(`Import sytuacji z Excela (${a.length} dni, ${b.length} liczn.)`, () => { sytuInit(); for (const d of a) { const old = S.sytu[d] || {}; const nw = res.sy[d]; for (const k of ['_x', '_hn', '_lbl', '_hid']) if (!(k in nw) && old[k]) nw[k] = old[k]; S.sytu[d] = nw; } for (const d of b) { const ol = S.lk[d]; if (ol) for (const k of ['_lbl', '_x', '_hid']) if (ol[k] && !res.lk[d][k]) res.lk[d][k] = ol[k]; { const nw = res.lk[d]; if (ol && ol.rows && nw.rows) for (const [id, o] of Object.entries(ol.rows)) if (!(id in nw.rows)) nw.rows[id] = o; /* pojazdy, których nie ma w pliku (np. w Chojnicach) – zostają */ } S.lk[d] = res.lk[d]; } const st = fmtStore(); for (const [sh, cells] of Object.entries(res.fmt || {})) { sytuFmtCopy(sh, null, true); for (const [k, v] of Object.entries(cells)) st['s|' + sh + '|' + k] = v; } S.tab = last; }, () => openTab(last));
+  sytuUndoable(`Import sytuacji z Excela (${a.length} dni, ${b.length} liczn.)`, () => { sytuInit(); for (const d of a) { const old = S.sytu[d] || {}; const nw = res.sy[d]; for (const k of ['_x', '_hn', '_lbl', '_hid', '_hidT', '_xAt']) if (!(k in nw) && old[k]) nw[k] = old[k]; S.sytu[d] = nw; } for (const d of b) { const ol = S.lk[d]; if (ol) for (const k of ['_lbl', '_x', '_hid']) if (ol[k] && !res.lk[d][k]) res.lk[d][k] = ol[k]; { const nw = res.lk[d]; if (ol && ol.rows && nw.rows) for (const [id, o] of Object.entries(ol.rows)) if (!(id in nw.rows)) nw.rows[id] = o; /* pojazdy, których nie ma w pliku (np. w Chojnicach) – zostają */ } S.lk[d] = res.lk[d]; } const st = fmtStore(); for (const [sh, cells] of Object.entries(res.fmt || {})) { sytuFmtCopy(sh, null, true); for (const [k, v] of Object.entries(cells)) st['s|' + sh + '|' + k] = v; } S.tab = last; }, () => openTab(last));
   syHalaWhite(); save(); renderSheet();
   logChange(`Import sytuacji taborowej: ${a.length} dni, liczniki: ${b.length}`);
   S.settings = S.settings || {}; S.settings.syImpLast = { t: new Date().toISOString(), f: String(file && file.name || '').slice(0, 120), n: a.length, l: b.length }; save(); try { renderSheet(); } catch (e) { }
@@ -2477,7 +2497,7 @@ async function sytuExport(m, only) {
       try { drukImgs.push(...await xlPageImgs(key, kind, d)); } catch (e) { console.warn('xlPageImgs', e); } /* Łatka 10.10: kartki A4 do arkusza DRUK */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
-      { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }
+      { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid', '_hidT', '_xAt']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }
       if (kind === 'y') { const M = {}; for (const [id, o] of Object.entries(S.sytu[d] || {})) { if (id.startsWith('_') || !o || typeof o !== 'object') continue; const ks = ['pr', 'pol'].filter(k => o[k] && !(o._s && o._s[k])); if (ks.length) M[id] = ks.join(','); } (fmtOut.__man = fmtOut.__man || {})[d] = M; }
     }
   } finally { if (curTabKey() !== back) openTab(back); }
@@ -2643,7 +2663,7 @@ function sytuCopyExact(prev, day) {
 }
 function sytuCopyEff(prev) {
   const D = JSON.parse(JSON.stringify(S.sytu[prev] || {}));
-  const noLp = B => { for (const [k, o] of Object.entries(B || {})) if (k[0] !== '_' && o && typeof o === 'object') { if ('lp' in o) delete o.lp; delete o._c; if (!Object.keys(o).length) delete B[k]; } }; noLp(D); if (D._hala) { noLp(D._hala); if (!Object.keys(D._hala).length) delete D._hala; } // Lp zależy od miejsca w tabeli – nie przechodzi na kolejny dzień
+  const noLp = B => { for (const [k, o] of Object.entries(B || {})) if (k[0] !== '_' && o && typeof o === 'object') { if ('lp' in o) delete o.lp; delete o._c; delete o._m; if (!Object.keys(o).length) delete B[k]; } }; noLp(D); if (D._hala) { noLp(D._hala); if (!Object.keys(D._hala).length) delete D._hala; } // Lp zależy od miejsca w tabeli – nie przechodzi na kolejny dzień
   for (const f of S.fleet) { const r = { id: f.id, f }; const pol = sytuGet(prev, r, 'pol'); if (pol) { const o = D[f.id] = D[f.id] || {}; o.pol = pol; } }
   return D;
 }

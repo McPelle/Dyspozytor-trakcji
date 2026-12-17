@@ -153,12 +153,12 @@ const MECH = {
   },
   isCH(id, date) { const o = S.avail && S.avail[id] && S.avail[id][date]; if (o === 'CH') return true; if (o === 'GD') return false; const f = MECH.veh(id); if (!f) return false; let b = f.baza || 'GD'; for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza; return b === 'CH'; },
   availLabel: new Proxy({ GD: 'Gdynia', CH: 'Chojnice', X: 'wyłączony', UTK: 'wyłączony decyzją UTK', NAPR: 'naprawa' }, { get: (t, k) => k in t ? t[k] : (typeof k === 'string' && S.locNames && S.locNames[k]) || undefined }), // + lokalizacje wpisane ręcznie (np. BYD = Bydgoszcz)
-  setBase(id, baza, od) {
+  setBase(id, baza, od) { try { (S.locT = S.locT || {})[id] = Date.now(); } catch (e) { } /* Łatka 10.11: czas zmiany lokalizacji – pojazd wraca do Sytuacji */
     const f = MECH.veh(id); if (!f.bazaHist || !f.bazaHist.length) f.bazaHist = [{ baza: f.baza || 'GD', od: '0000-01-01' }]; // wcześniejsze dni zostają przy starej bazie
     f.bazaHist = f.bazaHist.filter(h => h.od !== od); f.bazaHist.push({ baza, od }); f.bazaHist.sort((a, b) => a.od.localeCompare(b.od));
     f.bazaHist.sort((a, b) => a.od.localeCompare(b.od)); { const t = todayIso(); const cur = f.bazaHist.filter(h => h.od <= t).pop(); if (cur) f.baza = cur.baza; } MECH.invalidate(); save();
   },
-  setAvailDay(id, date, v) { S.avail = S.avail || {}; S.avail[id] = S.avail[id] || {}; if (v) S.avail[id][date] = v; else delete S.avail[id][date]; MECH.invalidate(); save(); },
+  setAvailDay(id, date, v) { try { (S.locT = S.locT || {})[id] = Date.now(); } catch (e) { } S.avail = S.avail || {}; S.avail[id] = S.avail[id] || {}; if (v) S.avail[id][date] = v; else delete S.avail[id][date]; MECH.invalidate(); save(); },
   dayCheck() { const t = todayIso(); if (MECH._day !== t) { if (MECH._day) MECH.invalidate(); MECH._day = t; } },
   invalidate() { if (typeof DATA_REV !== 'undefined') DATA_REV++; _usageCache = null; _resCache = null; MECH._st = {}; MECH._rev = (MECH._rev || 0) + 1; },
   _st: {},
@@ -220,7 +220,7 @@ const MECH = {
         /* zabezpieczenie km od P1: P1 z ewidencji (data X + licznik) = przegląd przed wyjazdem w dniu X – km dnia X się liczą;
            wynik z liczników ujemny / mniejszy niż km z kursów od P1 → km z kursów (para jadąca razem dostaje te same km) */
         if (typ === 'P1' && !last.man) { const kc = MECH.kmBetween(id, addDays(last.d, -1), at); if (!(used >= kc)) used = kc; } }
-      if (typ === 'P1' && S.kmpk && S.kmpk[id]) { const C = S.kmpk[id]; const cd = Object.keys(C).filter(d => d <= at && (!last || d > last.d || (!last.man && d === last.d))).sort().pop(); if (cd != null && isFinite(+C[cd])) used = +C[cd] + MECH.kmBetween(id, cd, at); } // korekta ręczna „km od PK” (arkusz KM PO PK)
+      if (typ === 'P1' && kmpkC(id)) { const C = kmpkC(id); const cd = Object.keys(C).filter(d => d <= at && (!last || d > last.d || (!last.man && d === last.d))).sort().pop(); if (cd != null && isFinite(+C[cd])) used = +C[cd] + MECH.kmBetween(id, cd, at); } // korekta ręczna „km od PK” (arkusz KM PO PK)
       if (used != null) {
         const lim = cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100));
         res.kmLeft = Math.round(cyc.km - used); res.kmLim = Math.round(lim - used);
@@ -243,7 +243,7 @@ const MECH = {
       } else { if (res.lv === 'ok') res.lv = 'unk'; res.parts.push(`brak daty ostatniego ${typ}`); }
     }
     // prognoza wg planowanych kilometrów
-    if (cyc.km && res.kmLeft != null) { let u = cyc.km - res.kmLeft; const U = fleetUsage().get(id) || {}; const Rf = new Set(MECH.events(id, typ).map(e => e.d)); const C = typ === 'P1' && S.kmpk && S.kmpk[id] || {}; for (let i = 1, d = at; i <= 60; i++) { d = addDays(d, 1); u += (U[d] && U[d].km) || 0; if (C[d] != null && isFinite(+C[d])) u = +C[d]; if (u >= cyc.km) { if (!res.due || d < res.due) res.due = d; break; } if (Rf.has(d)) break; } }
+    if (cyc.km && res.kmLeft != null) { let u = cyc.km - res.kmLeft; const U = fleetUsage().get(id) || {}; const Rf = new Set(MECH.events(id, typ).map(e => e.d)); const C = typ === 'P1' && kmpkC(id) || {}; for (let i = 1, d = at; i <= 60; i++) { d = addDays(d, 1); u += (U[d] && U[d].km) || 0; if (C[d] != null && isFinite(+C[d])) u = +C[d]; if (u >= cyc.km) { if (!res.due || d < res.due) res.due = d; break; } if (Rf.has(d)) break; } }
     return (MECH._st[k] = res);
   },
   /* PROGNOZA PRZEGLĄDÓW dzień po dniu (do 120 dni): wg km z obiegów w Pracy i wg dni cyklu.
@@ -257,7 +257,7 @@ const MECH = {
       const cyc0 = MECH.cycle(f)[typ]; if (!cyc0) continue;
       const st = MECH.status(id, typ, addDays(t0, -1));
       let used = cyc0.km && st && st.kmLeft != null ? cyc0.km - st.kmLeft : null; let last = st && st.last; const CY = () => cyc0.mies && last ? { ...cyc0, dni: MECH.dniFor(cyc0, last) } : cyc0; let cyc = CY();
-      const R = new Set(MECH.events(id, typ).map(e => e.d));
+      const R = new Set(MECH.events(id, typ).map(e => e.d)); const KC = typ === 'P1' ? kmpkC(id) : null;
       if (used == null && !(cyc.dni && last) && ![...R].some(d => d >= t0)) continue; /* przegląd wpisany dziś lub naprzód – prognoza liczy się od niego */
       out.left[typ] = { km: used != null ? Math.round(cyc.km - used) : null, dni: cyc.dni && last ? cyc.dni - daysBetween(last, t0) : null };
       const limKm = cyc.km ? cyc.km * (1 + (cyc.twardy ? 0 : (cyc.kmTol || 0) / 100)) : 0; const LD = () => cyc.dni ? cyc.dni + (cyc.tolDni || 0) + (cyc.tolH || 0) / 24 : 0;
@@ -283,7 +283,7 @@ const MECH = {
           used = cyc.km ? 0 : null; last = pd;
         }
         if (used != null) used += kmD;
-        if (typ === 'P1' && cyc.km && S.kmpk && S.kmpk[id] && S.kmpk[id][d] != null && isFinite(+S.kmpk[id][d])) used = +S.kmpk[id][d]; // korekta km od PK
+        if (typ === 'P1' && cyc.km && KC && KC[d] != null && isFinite(+KC[d])) used = +KC[d]; // korekta km od PK
         if (R.has(d)) { used = cyc.km ? 0 : null; last = d; } // przegląd po zjeździe w dniu d
       }
     }

@@ -21,7 +21,7 @@ require('../agF/t/h.js')(async (pg, ok) => {
 require('../agF/t/h.js')(async (pg, ok) => {
   const r = await pg.evaluate(async () => { showView('grid'); const k = sheetTabs().filter(t => t.key[0] === 'y').at(-1).key; const day = k.slice(2); openTab(k); await new Promise(r => setTimeout(r, 300));
     const n0 = XA.sh().rows.length; const ud = window.uiDialog; window.uiDialog = () => Promise.resolve(''); syAddRow(day); await new Promise(r => setTimeout(r, 400)); window.uiDialog = ud;
-    const ud2 = window.uiDialog; window.uiDialog = () => Promise.resolve('133-029'); const D = S.sytu[day] = S.sytu[day] || {}; D._hid = ['SA133-029']; renderSheet(); const h0 = XA.sh().rows.some(x => x.id === 'SA133-029'); syAddRow(day); await new Promise(r => setTimeout(r, 400)); window.uiDialog = ud2;
+    const ud2 = window.uiDialog; window.uiDialog = () => Promise.resolve('133-029'); const D = S.sytu[day] = S.sytu[day] || {}; D._hid = ['SA133-029']; D._hidT = { 'SA133-029': Date.now() + 1e7 }; renderSheet(); const h0 = XA.sh().rows.some(x => x.id === 'SA133-029'); syAddRow(day); await new Promise(r => setTimeout(r, 400)); window.uiDialog = ud2;
     return { add: XA.sh().rows.length - n0, h0, back: XA.sh().rows.some(x => x.id === 'SA133-029') }; });
   ok('„＋ Dodaj wiersz” z pustym polem = pusty wiersz', r.add >= 1, JSON.stringify(r));
   ok('„＋ Dodaj wiersz” 133-029 przywraca usunięty SA133-029', r.h0 === false && r.back === true, JSON.stringify(r));
