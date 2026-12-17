@@ -313,7 +313,7 @@ function resolveVeh2_(tok) {
   if (/^\d{3}-\d{3}$/.test(t)) { const m = S.fleet.filter(f => f.id.endsWith(t) || f.id.endsWith(t.slice(4)) && f.ser.endsWith(t.slice(0, 3))); if (m.length === 1) return m[0].id; }
   if (/^\d{3}B$/.test(t)) { const m = S.fleet.filter(f => isCoachVeh(f) && f.id.endsWith('-' + t.slice(0, 3))); if (m.length === 1) return m[0].id; } /* wagon rowerowy: „115B” (w Pracy „18+115b+19” / „18+115-+19”) */
   if (/^\d{4}$/.test(t)) { const m = S.fleet.filter(f => f.id.endsWith('-' + t)); if (m.length === 1) return m[0].id; }
-  if (/^\d{1,3}$/.test(t)) { const m = S.fleet.filter(f => /^(SA|36)/.test(f.ser) && +f.id.slice(-3) === +t && MECH.avail(f.id, todayIso()) !== 'CH'); if (m.length === 1) return m[0].id; const m2 = S.fleet.filter(f => +f.id.slice(-3) === +t && /^(SA|36)/.test(f.ser)); if (m2.length === 1) return m2[0].id; }
+  if (/^\d{1,3}$/.test(t)) { const on = f => !/^(X|UTK|NAPR)$/.test(MECH.avail(f.id, todayIso()) || ''); /* 10.13: krótki numer nigdy nie trafia w pojazd wyłączony */ const m = S.fleet.filter(f => /^(SA|36)/.test(f.ser) && +f.id.slice(-3) === +t && MECH.avail(f.id, todayIso()) !== 'CH' && on(f)); if (m.length === 1) return m[0].id; const m2 = S.fleet.filter(f => +f.id.slice(-3) === +t && /^(SA|36)/.test(f.ser) && on(f)); if (m2.length === 1) return m2[0].id; }
   return null;
 }
 

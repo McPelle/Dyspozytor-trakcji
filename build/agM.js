@@ -244,7 +244,7 @@ function agmHtmlRuns(html, X) {
     if (!own) { if (tg === 'B' || tg === 'STRONG') p.b = 1; if (tg === 'I' || tg === 'EM') p.i = 1; if (tg === 'U') p.u = 1; if (tg === 'S' || tg === 'STRIKE' || tg === 'DEL') p.s = 1; if (tg === 'FONT' && el.getAttribute('color')) { const c = col(el.getAttribute('color')); if (c) p.fc = c; } }
     const fw = d['font-weight']; if (fw) p.b = /^(bold|bolder|[6-9]00)$/.test(fw) ? 1 : 0; if (d['font-style']) p.i = /italic|oblique/.test(d['font-style']) ? 1 : 0;
     const tdc = d['text-decoration'] || d['text-decoration-line']; if (tdc) { p.u = /underline/.test(tdc) ? 1 : 0; p.s = /line-through/.test(tdc) ? 1 : 0; } if (/single|double/.test(d['text-underline-style'] || '')) p.u = 1;
-    if (d.color) { const c = col(d.color); if (c) p.fc = c; } const fs = /^([\d.]+)\s*(pt|px)?$/.exec(d['font-size'] || ''); if (fs) { const px = fs[2] === 'px' ? +fs[1] : +fs[1] * 4 / 3; if (px > 0) p.fs = Math.round(px); }
+    if (d.color) { const c = col(d.color); if (c) p.fc = c; } const fs = /^([\d.]+)\s*(pt|px)?$/.exec(d['font-size'] || ''); if (fs) { const px = fs[2] === 'px' ? +fs[1] : +fs[1] * 4 / 3; /* 10.13: bez rozmiaru z Excela */ }
     return p; };
   const V = []; [...tbl.rows].forEach((tr, i) => { const a = V[i] = V[i] || []; let j = 0; for (const td of tr.cells) { while (a[j] !== undefined) j++; const cs = Math.max(1, +td.colSpan || 1), rs = Math.max(1, +td.rowSpan || 1);
     for (let y = 0; y < rs; y++) for (let x = 0; x < cs; x++) { const A = V[i + y] = V[i + y] || []; A[j + x] = 1; }

@@ -180,7 +180,7 @@ function agfHtmlParse(html) {
       const f = {}; const fc = col(d.color); if (fc) f.fc = fc; const bg = bgc(d['background-color'] || d.background); if (bg) f.bg = bg;
       if (/^(bold|bolder|[6-9]00)$/.test(d['font-weight'] || '')) f.b = 1; if (/italic/.test(d['font-style'] || '')) f.i = 1;
       if (/underline/.test(d['text-decoration'] || '') || /single|double/.test(d['text-underline-style'] || '')) f.u = 1; if (/line-through/.test(d['text-decoration'] || '')) f.s = 1;
-      const fs = /^([\d.]+)\s*(pt|px)?$/.exec(d['font-size'] || ''); if (fs) { const px = fs[2] === 'px' ? +fs[1] : +fs[1] * 4 / 3; if (px > 0 && Math.abs(px - 14.67) > 0.2) f.fs = Math.round(px); }
+      const fs = /^([\d.]+)\s*(pt|px)?$/.exec(d['font-size'] || ''); if (fs) { const px = fs[2] === 'px' ? +fs[1] : +fs[1] * 4 / 3; /* 10.13: rozmiar z Excela nie jest przenoszony */ }
       const ff = String(d['font-family'] || '').split(',')[0].replace(/["']/g, '').trim(); if (ff && !/^(calibri|sans-serif|serif|arial)$/i.test(ff)) f.ff = ff;
       const al = String(d['text-align'] || el.getAttribute('align') || '').toLowerCase(); if (/^(center|right)$/.test(al)) f.al = al;
       return Object.keys(f).length ? f : null;

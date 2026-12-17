@@ -142,6 +142,7 @@ function agjCnt(a, b) { // liczba różniących się liści
   if (!isO(a) || !isO(b)) return 1; let n = 0; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) n += agjCnt(a[k], b[k]); return n;
 }
 /* porównanie: A, B = części z serwera (klucz → json) przed i po; wynik: lista zmian { loc, what, txt, tg } */
+const AGJ_ALL = false;
 function agjDiff(A, B) {
   const out = []; const add = (loc, what, tg, nom) => out.push({ loc, what, txt: (nom || loc) + (what ? ': ' + what : ''), tg });
   const keys = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter(k => A[k] !== B[k]);
@@ -167,6 +168,8 @@ function agjDiff(A, B) {
     // komórki wierszy spoza obiegów
     if (!agjSame(h0.cells, h1.cells)) { const n = agjCnt(h0.cells || {}, h1.cells || {}); if (n) add(`Praca ${pl}`, `zmiana wpisów (${n})`, { tab }); }
   }
+  /* Łatka 10.10: powiadomienia TYLKO z Prac z obiegami (D, C – każdy miesiąc i rok). Sytuacja, PK+PH, Liczniki, Paliwo, Tabor i inne zakładki – bez powiadomień. */
+  if (!AGJ_ALL) return out;
   /* --- pozostałe dane (c~…) --- */
   for (const k of keys) {
     if (!k.startsWith('c~') || k === 'c~praceIds') continue; const nm = k.slice(2); if (AGJ_SKIP.has(nm) || nm[0] === '_') continue;

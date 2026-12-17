@@ -38,7 +38,8 @@ function fmtCls(f) {
 // atrybuty dla <td>: dodatkowe klasy + styl (dokleja się do istniejącego left:…)
 /* Łatka 10.12: Sytuacja – P2 zawsze bordo, Mycie PUC4 zawsze granat; kolor z Excela (wczytany/wklejony/skopiowany) tego nie zmienia, tylko kolor wybrany ręcznie w programie */
 const SY_DEFC = { p2: '#7b0a1e', puc: '#1f3864' };
-function fmtEff(key, f) { if (!f || !f.fc || f.fcM) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
+/* Łatka 10.13: rozmiar czcionki wklejony/wczytany z Excela nie zmienia rozmiaru programu (te same liczby = ta sama wielkość w każdej zakładce); liczy się tylko rozmiar wybrany w programie (fsM) */
+function fmtEff(key, f) { if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc || f.fcM) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
 function fmtAttr(key) { const f = fmtEff(key, S.fmt && S.fmt[key]); return f ? { cls: fmtCls(f), css: fmtCss(f), nt: f.nt || '' } : null; }
 
 /* --- cel formatowania: zaznaczenie w głównym rozkładzie albo w arkuszu --- */
@@ -60,7 +61,7 @@ function fmtApply(label, fn) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { if (typeof liveRoWarn === 'function') liveRoWarn(); return; } 
   const t = fmtTarget(); if (!t || !t.keys.length) { toast('Zaznacz komórki do sformatowania'); return; }
   const st = fmtStore(); const olds = t.keys.map(k => st[k] ? { ...st[k] } : null);
-  const news = t.keys.map((k, i) => { const n = fn(olds[i] ? { ...olds[i] } : {}, t.pos ? t.pos[i] : null, t); if (!n) return null; if (n.fc && n.fc !== (olds[i] && olds[i].fc)) n.fcM = 1; else if (!n.fc) delete n.fcM; /* Łatka 10.12: kolor czcionki wybrany w programie = ręczny */ for (const x in n) if (n[x] == null || n[x] === '' || n[x] === false) delete n[x]; return Object.keys(n).length ? n : null; });
+  const news = t.keys.map((k, i) => { const n = fn(olds[i] ? { ...olds[i] } : {}, t.pos ? t.pos[i] : null, t); if (!n) return null; if (n.fc && n.fc !== (olds[i] && olds[i].fc)) n.fcM = 1; else if (!n.fc) delete n.fcM; if (n.fs && n.fs !== (olds[i] && olds[i].fs)) n.fsM = 1; else if (!n.fs) delete n.fsM; /* Łatka 10.12: kolor czcionki wybrany w programie = ręczny */ for (const x in n) if (n[x] == null || n[x] === '' || n[x] === false) delete n[x]; return Object.keys(n).length ? n : null; });
   const put = arr => { const st = fmtStore(); t.keys.forEach((k, i) => { if (arr[i]) st[k] = arr[i]; else delete st[k]; }); save(); t.refresh(); fmtSync(); };
   put(news);
   undoStack.push({ label: 'Formatowanie: ' + label, custom: true, snap: true, undo: () => put(olds), redo: () => put(news), view: S.view }); redoStack.length = 0;

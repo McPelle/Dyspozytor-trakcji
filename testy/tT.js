@@ -58,11 +58,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const day = await A.evaluate(() => sytuDays()[0]);
   await B.evaluate(day => openTab('y:' + day), day); await sleep(800);
   r = await change(day => { const o = S.sytu[day]; const id = Object.keys(o).find(k => k[0] !== '_' && o[k] && typeof o[k] === 'object'); o[id] = { ...o[id], uw: 'TEST PODKREŚLENIA' }; save(); }, day);
-  await sleep(800); M = await marks(B); ok('Sytuacja taborowa: powiadomienie jest, ale BEZ podkreślenia w tabeli', M.length === 0 && r.cards.length >= 1, JSON.stringify(M) + ' | ' + (r.cards[0] || '').slice(0, 160));
+  await sleep(800); M = await marks(B); ok('Sytuacja taborowa: 10.13 – brak powiadomienia (tylko z Prac) i BEZ podkreślenia', M.length === 0 && r.cards.length === 0, JSON.stringify(M) + ' | ' + (r.cards[0] || '').slice(0, 160));
   ok('Sytuacja: nic nie zapisane do podkreśleń', await B.evaluate(() => !JSON.parse(localStorage.getItem('pracaSA.agtMarks') || '[]').some(x => !String(x.tab).startsWith('p:'))));
   await B.screenshot({ path: process.env.S + '/shots/agt_sytuacja.png' });
   // 5. OK na karcie Sytuacji – znika tylko jej podkreślenie, Praca D zostaje
-  await B.evaluate(() => { const c = document.querySelector('.agjcard'); [...c.querySelectorAll('button')].find(b => b.textContent === 'OK').click(); }); await sleep(500);
+  await B.evaluate(() => { const c = document.querySelector('.agjcard'); if (c) [...c.querySelectorAll('button')].find(b => b.textContent === 'OK').click(); }); await sleep(500);
   ok('OK na karcie Sytuacji – nadal brak podkreśleń w Sytuacji', (await marks(B)).length === 0);
   await B.evaluate(D => openTab('p:' + D.p), D); await sleep(800); ok('…a podkreślenie w Pracy D (inne powiadomienie) zostaje', (await marks(B)).length >= 1);
   // 6. 🔔 → Usuń podkreślenia

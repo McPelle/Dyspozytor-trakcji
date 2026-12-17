@@ -8,4 +8,5 @@ echo -n "tU: "; timeout 900 node tU.js $H $PWD/shots 2>&1 | grep -E "ZLE|WYNIK|P
 echo -n "mL: "; node mL.js 2>&1 | tail -1; echo -n "mLd: "; node mLd.js 2>&1 | tail -1
 echo ODPORNOSC; SRC=$PWD/build TAG=_l10a sh agP/pwr/all.sh
 echo KONIEC10
-for t in t104 tSyLock tWag tWagSer tRows tXlPrn tPhShift tKmNote tSlCol tHalaRT tSyCp tSyFree tSyPlan tSyHid tSyPh tSyDup tE2E; do echo "tN/$t: $(S=$PWD timeout 900 node tN/$t.js 2>&1 | grep -E "ZLE|WYNIK" | tr "\n" " ")"; done
+for t in t104 tSyLock tWag tWagSer tRows tXlPrn tPhShift tKmNote tSlCol tHalaRT tSyCp tSyFree tSyPlan tSyHid tSyPh tSyDup tE2E tSyLater tSyFreeDup tOrd tSyLater2 tNewVeh; do echo "tN/$t: $(S=$PWD timeout 900 node tN/$t.js 2>&1 | grep -E "ZLE|WYNIK" | tr "\n" " ")"; done
+for t in tFs tFs2 tFuelSl tSyDel tSyDay; do echo "tN/$t: $(timeout 600 node tN/$t.js $PWD/build/Dyspozytor_Trakcji_PRS_Gdynia.html 2>&1 | grep -E "ZLE|WYNIK" | tr "\n" " ")"; done

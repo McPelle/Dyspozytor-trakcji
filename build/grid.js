@@ -204,7 +204,7 @@ function slColor(sl) {
 const slParts = s => String(s || '').split('/').map(x => x.trim()).filter(Boolean);
 function slSpanAll(sl) { return slParts(sl).map(x => `<span class="nm" style="color:${slColor(x)}">${esc(x)}</span>`).join('<b class="nsep">/</b>'); }
 function namesBySl(txt, sl) { const S_ = slParts(sl); return String(txt).split('/').map((n, i) => { n = n.trim(); if (!n || n === 'X') return esc(n); const s = S_[Math.min(i, S_.length - 1)]; return s ? `<span class="nm" style="color:${slColor(s)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
-/* „51-WYCIŃSKI” / „51 – Wyciński” w kolumnie Maszynista: inna służba (51) i maszynista tylko w tym kursie */
+/* „51-KOWALSKI” / „51 – Kowalski” w kolumnie Maszynista: inna służba (51) i maszynista tylko w tym kursie */
 const MX_SL_RE = /^(\d{1,4}[A-Z]?)\s*[-–—]\s*(\S.*)$/i;
 function mxSplit(n) { const m = MX_SL_RE.exec(String(n || '').trim()); return m ? { sl: m[1].toUpperCase(), name: m[2].trim() } : null; }
 function mxSpanAll(txt) { return String(txt).split('/').map(n => { n = n.trim(); const x = mxSplit(n); return x ? `<span class="nm" style="color:${slColor(x.sl)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
@@ -256,7 +256,7 @@ function sumDay(ob, d, p) {
 }
 // pojazd w komórce dnia: bez „kafelka”, tekst wypełnia komórkę, idealnie wyśrodkowany (1, 2 lub 3 jednostki); ręczny rozmiar czcionki ma pierwszeństwo
 function vcFit(inner, txt, col, p, row) {
-  let manual = false; try { const f = S.fmt && S.fmt[gridFmtKey(p, row, col)]; manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); } catch (e) { }
+  let manual = false; try { const k0 = gridFmtKey(p, row, col), f = fmtEff(k0, S.fmt && S.fmt[k0]); manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); } catch (e) { }
   if (manual) return `<span class="vc">${inner}</span>`;
   const g = +(S.settings.gfs || 1), w = Math.max(40, (col.w || 110) - 8 * g), n = Math.max(1, String(txt).length);
   let fs = Math.min(16 * g, w / (n * 0.63)), wrap = ''; /* Łatka 10.10: domyślnie Segoe UI 16 w komórkach jednostek (każda Praca D/C, dni robocze i nierobocze, każdy miesiąc); ręczny rozmiar ma pierwszeństwo */

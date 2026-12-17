@@ -104,7 +104,7 @@ async function exportExcel() {
     if (recs.length) {
       const ws = wb.addWorksheet(wsName(`PALIWO ${nm}${months().some(x => x !== m && x.slice(5) === m.slice(5)) ? ' ' + m.slice(0, 4) : ''}`));
       ws.addRow(['DZIEŃ', 'GODZ.', 'MIEJSCE', 'NUMER POJAZDU', 'SŁUŻBA', 'MASZYNISTA', 'DYSPOZYTOR', 'LITRY', 'UWAGI']).eachCell(c => { c.font = { bold: true }; c.fill = fill('FFD9A8'); c.border = B; });
-      for (const f of recs) { const cr = fuelCrew(f) || {}; { const rw = ws.addRow([+f.date.slice(8), f.time, f.place, f.veh, cr.sl || '', (f.masz || '').toUpperCase(), f.dysp, +f.l || 0, f.uw]); rw.eachCell(c => c.border = B); rw.getCell(6).font = { bold: true, color: { argb: 'FF111111' } }; if (f.dysp) rw.getCell(7).font = { bold: true, color: { argb: 'FF' + dyspColor(f.dysp).slice(1).toUpperCase() } }; ['day', 'time', 'place', 'veh', 'sl', 'masz', 'dysp', 'l', 'uw'].forEach((k, j) => xlFmt(rw.getCell(j + 1), `s|Paliwo ${monName(m)}|${f.id}|${k}`)); } }
+      for (const f of recs) { const cr = fuelCrew(f) || {}; { const rw = ws.addRow([+f.date.slice(8), f.time, f.place, f.veh, ((typeof fuelSlOv === 'function' && fuelSlOv(f)) || cr.sl || ''), (f.masz || '').toUpperCase(), f.dysp, +f.l || 0, f.uw]); rw.eachCell(c => c.border = B); rw.getCell(6).font = { bold: true, color: { argb: 'FF111111' } }; if (f.dysp) rw.getCell(7).font = { bold: true, color: { argb: 'FF' + dyspColor(f.dysp).slice(1).toUpperCase() } }; ['day', 'time', 'place', 'veh', 'sl', 'masz', 'dysp', 'l', 'uw'].forEach((k, j) => xlFmt(rw.getCell(j + 1), `s|Paliwo ${monName(m)}|${f.id}|${k}`)); } }
       ws.columns.forEach((c, i) => c.width = [7, 8, 14, 16, 8, 20, 14, 9, 30][i]);
     }
     if (await fromView('k:' + m, `PK+PH ${nm}${ySfx}`)) continue;

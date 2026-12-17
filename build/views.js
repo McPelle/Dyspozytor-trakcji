@@ -35,7 +35,7 @@ function dayNav(v, rerender) {
 const TV = { f: 'all', q: '', i: 0 };
 VR.tabor = function () {
   const el = $('#v-tabor'); el.innerHTML = ''; const at = viewDate(GV);
-  const fl = S.fleet;
+  const fl = fleetSorted();
   const cnt = { all: fl.length, GD: 0, CH: 0, X: 0, err: 0, warn: 0 };
   for (const f of fl) { const a = MECH.avail(f.id, at); if (a === 'CH') cnt.CH++; else if (a === 'X' || a === 'UTK') cnt.X++; else cnt.GD++; const w = MECH.worst(f.id, at); if (w === 'err') cnt.err++; if (w === 'warn') cnt.warn++; }
   const kpi = (k, v, c, f) => h('div', { class: 'kpi ' + (c || '') + (TV.f === f ? ' on' : ''), 'data-tilt': 1, onclick: () => { TV.f = f; VR.tabor(); } }, h('b', {}, String(v)), h('span', {}, k));
