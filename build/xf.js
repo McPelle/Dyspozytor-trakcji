@@ -352,7 +352,7 @@ function xfManual(on) { S.settings.xfManual = !!on; save(); toast(on ? 'Obliczan
 
 /* ---------- Śledź poprzedniki / zależności ---------- */
 function xfRefsOf(f) { const out = []; try { (function walk(n) { if (!n) return; if (n.sh != null) return; if (n.k === 'ref') out.push([n.a.r, n.a.c, n.a.r, n.a.c]); else if (n.k === 'rng') out.push([n.a.r, n.a.c, n.b.r, n.b.c]); ['a', 'b'].forEach(x => n[x] && typeof n[x] === 'object' && n[x].k && walk(n[x])); (n.args || []).forEach(walk); })(xfParse(f.slice(1))); } catch (e) { } const o = xfRowOff(); return out.map(([r0, c0, r1, c1]) => ({ r0: Math.min(r0, r1) - o, r1: Math.max(r0, r1) - o, c0: Math.min(c0, c1), c1: Math.max(c0, c1) })); }
-function xfClearHl() { XFM.hl.forEach(d => d.remove()); XFM.hl = []; }
+function xfClearHl(quiet) { const n = XFM.hl.length; XFM.hl.forEach(d => d.remove()); XFM.hl = []; if (quiet === 'btn' && typeof toast === 'function') toast(n ? 'Usunięto strzałki śledzenia' : 'Brak strzałek śledzenia do usunięcia', 'ok'); } /* 10.30: widoczna reakcja przycisku */
 function xfBox(R, color) {
   const a = xfTd(R.r0, R.c0), b = xfTd(Math.min(R.r1, XA.nR() - 1), Math.min(R.c1, XA.nC() - 1)); if (!a || !b) return;
   const A = a.getBoundingClientRect(), B2 = b.getBoundingClientRect();

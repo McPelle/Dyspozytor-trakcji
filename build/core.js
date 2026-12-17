@@ -580,7 +580,8 @@ function logChange(txt) { S.log.unshift({ t: new Date().toISOString(), who: S.se
 function setProp(ob, v, src, date) { if (ob.prop && ob.prop.date === date) { ob.prop.v = v; ob.prop.src = src; } else ob.prop = { v, src, date }; }
 const undoStack = [], redoStack = [];
 /* limit pamięci: maks. 300 kroków, w tym maks. 30 pełnych kopii (snapshotów) */
-undoStack.push = function (...a) { const n = Array.prototype.push.apply(this, a); while (this.length > 300) this.shift(); let s = 0; for (let i = this.length - 1; i >= 0; i--) if (this[i].snap || this[i].before) { if (++s > 30) { this.splice(0, i + 1); break; } } return this.length; };
+let undoTrimQ = false; function undoTrim() { undoTrimQ = false; const t = undoStack; if (t.length > 300) Array.prototype.splice.call(t, 0, t.length - 300); let s = 0; for (let i = t.length - 1; i >= 0; i--) if (t[i].snap || t[i].before) { if (++s > 30) { Array.prototype.splice.call(t, 0, i + 1); break; } } }
+undoStack.push = function (...a) { Array.prototype.push.apply(this, a); if (!undoTrimQ) { undoTrimQ = true; queueMicrotask(undoTrim); } return this.length; }; /* 10.30: przycinanie po zakończeniu operacji – łączenie kroków (np. Ctrl+przeciągnięcie kopii zakładki) nie gubi indeksów */
 function getCell(p, rowUid, date) { return (p.cells[rowUid] || {})[date] || ''; }
 function setCellRaw(p, rowUid, date, v) {
   if (!p.cells[rowUid]) p.cells[rowUid] = {};

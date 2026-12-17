@@ -501,6 +501,8 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.30 – Ctrl+Z po kopii zakładki, wstążka', ic: '🛠️', kw: 'cofnij ctrl+z kopia zakładki przeciąganie ctrl wstążka strzałki śledzenia formuły',
+      s: ['Kopia zakładki Pracy przeciągnięta z Ctrl: jedno Ctrl+Z zawsze usuwa całą kopię – także po długiej pracy (wcześniej czasem cofało tylko przesunięcie).', 'Formuły → „Usuń strzałki” pokazuje teraz komunikat. Sprawdzono każdy przycisk wstążki w każdej zakładce oraz klawiaturę i mysz (zaznaczanie, przeciąganie, wypełnianie, Ctrl+klik) na miesiącach 2026–2030.'] },
     { g: 'Nowości', t: 'Łatka 10.29 – pełny przegląd programu 2026–2030', ic: '🛠️', kw: 'przegląd test miesiąc rok rozkład obiegów ważny utworzyć miesiąc kwiecień',
       s: ['<b>Nowy miesiąc, gdy rozkład obiegów się kończy</b> – program mówi wprost, do kiedy ważny jest wczytany rozkład (np. do 13.03.2027) i że trzeba wczytać nowy rozkład (Rozkład / import). Wcześniej komunikat mylnie mówił o braku poprzedniego miesiąca.',
           '<b>Przegląd</b>: na kopii sprawdzono wszystkie zakładki wszystkich miesięcy do grudnia 2030 (542 zakładki), wpisy klawiaturą, Delete, Ctrl+Z/Y i kopiuj-wklej w każdej zakładce oraz zgodność Praca → Sytuacja → km → PK+PH → PALIWO (końce miesięcy, Nowy Rok, 29 lutego) – bez błędów.'] },
