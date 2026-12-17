@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="d4305fb9e156">
+<head><meta name="app-ver" content="7bfd4d055449">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1213,8 +1213,10 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss thead th .cykbtn.syimp .syimplast,#sheethost.lkhost .grid.ss thead th .cykbtn.syimp .syimplast,#sheethost.syhost .ssttlw th.title .cykbtn.syimp .syimplast,#sheethost.lkhost .ssttlw th.title .cykbtn.syimp .syimplast,#sheethost .cykbtn.syimp span.syimplast{font-size:11px!important;font-weight:600!important;font-family:inherit!important}
 @media (max-width: 1500px) { .top .dysp:has(#dyspName:empty) { display: none; } .top .logo > div { letter-spacing: 0 !important; font-size: 18px !important; } }
 /* 10.17: PK+PH – każdy wiersz pojazdu tej samej wysokości (tekst w jednej linii, całość w podpowiedzi po najechaniu) */
-#sheethost .grid.ss tbody tr.pkr > td:not(.dd){white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:0}
-#sheethost .grid.ss tbody tr.pkr > td:not(.dd) .small{white-space:nowrap!important}
+#sheethost.pkhost .grid.ss tbody tr.pkr:not(.syr) > td:not(.dd){white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:0}
+#sheethost.pkhost .grid.ss tbody tr.pkr:not(.syr) > td:not(.dd) .small{white-space:nowrap!important}
+/* 10.23: jak w Excelu – tekst, który nie mieści się w kratce, przechodzi do nowej linii, a wiersz rośnie (każda zakładka-arkusz; PK+PH – jedna wysokość wierszy + podpowiedź) */
+#sheethost:not(.pkhost) .grid.ss tbody td:not(.dd):not(.sylc):not(.syhl):not(.syhm):not(.pk120c){white-space:normal!important;overflow-wrap:anywhere;word-break:normal;text-overflow:clip!important}
 /* 10.20: kolor grupy pojazdów w Sytuacji – najniższy priorytet (km fioletowe, PK, kolory ręczne wygrywają) */
 .grid.ss tbody td.sygrp:not([style*="background"]){background-color:var(--sygrp)!important}
 /* =====================================================================
@@ -1709,7 +1711,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 18:03</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 18:25</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6344,6 +6346,7 @@ function rowStillRuns(r, from, to) {
   return true;
 }
 /* nowy miesiąc z wczytanego rozkładu (S.planFile) zamiast kopii poprzedniego – służby i maszyniści przechodzą po numerze pociągu */
+const GEN_EMPTY = () => { const o = {}; for (const f of (typeof GEN_FIELDS !== 'undefined' ? GEN_FIELDS : ['rodz', 'nr', 'linia', 'kurs', 'od', 'odj', 'do', 'prz', 'km', 'vmax', 'seria', 'ile', 'uwagi'])) if (!['vf', 'vt', 'nx', 'vd'].includes(f)) o[f] = ''; return o; }; /* 10.23: brak pustych pól (np. rodzaj) psuł widok zakładki */
 function planFillMonth(s, np, cal, m) {
   const P = (s.planFileCal && s.planFileCal[cal] && s.planFileCal[cal].to >= `${m}-01` && s.planFileCal[cal]) || s.planFile; if (!P || !P.obs || P.from > monLast(m) || P.to < `${m}-01`) return false;
   const dates = calDates(cal, np.from, np.to), nn = x => String(x || '').replace(/\D/g, '');
@@ -6351,7 +6354,7 @@ function planFillMonth(s, np, cal, m) {
   const obiegi = [];
   for (const [id, L] of P.obs) {
     const keep = L.filter(r => dates.some(d => runsOn(r, d))); if (!keep.length) continue;
-    obiegi.push({ id, rows: keep.map((r, i) => { const x = { ...r, uid: 'p' + fbkId(np.id + '|' + id + '|' + i + '|' + r.nr + '|' + r.odj), sl: '', m1: '', m2: '' }; x.uw = x.uw || (/paliw/i.test(x.uwagi || '') ? 'PALIWO' : ''); const c = crew.get(nn(r.nr)); if (c) { x.sl = c.sl; x.m1 = c.m1 || ''; x.m2 = c.m2 || ''; x.carry = true; } return x; }) });
+    obiegi.push({ id, rows: keep.map((r, i) => { const x = { ...GEN_EMPTY(), ...r, uid: 'p' + fbkId(np.id + '|' + id + '|' + i + '|' + r.nr + '|' + r.odj), sl: '', m1: '', m2: '' }; x.uw = x.uw || (/paliw/i.test(x.uwagi || '') ? 'PALIWO' : ''); const c = crew.get(nn(r.nr)); if (c) { x.sl = c.sl; x.m1 = c.m1 || ''; x.m2 = c.m2 || ''; x.carry = true; } return x; }) });
   }
   if (!obiegi.length) return false;
   np.obiegi = obiegi; np.source = 'Automatycznie z rozkładu: ' + (P.files || []).join(', ');
@@ -7058,7 +7061,7 @@ function sumDay(ob, d, p) {
 // pojazd w komórce dnia: bez „kafelka”, tekst wypełnia komórkę, idealnie wyśrodkowany (1, 2 lub 3 jednostki); ręczny rozmiar czcionki ma pierwszeństwo
 function vcFit(inner, txt, col, p, row) {
   let manual = false; try { const k0 = gridFmtKey(p, row, col), f = fmtEff(k0, S.fmt && S.fmt[k0]); manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); } catch (e) { }
-  if (manual) return `<span class="vc">${inner}</span>`;
+  if (manual) return `<span class="vc vcw">${String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: ręczny rozmiar czcionki też łamie się do nowej linii (wiersz rośnie), nic nie ucięte */
   const g = +(S.settings.gfs || 1), w = Math.max(40, (col.w || 110) - 8 * g), n = Math.max(1, String(txt).length);
   let fs = Math.min(16 * g, w / (n * 0.63)), wrap = ''; /* Łatka 10.10: domyślnie Segoe UI 16 w komórkach jednostek (każda Praca D/C, dni robocze i nierobocze, każdy miesiąc); ręczny rozmiar ma pierwszeństwo */
   /* 10.14: tekst się nie mieści (np. 1247+1450) → łamiemy po +, / lub spacji i wiersz rośnie, jak przy nazwiskach */
@@ -7239,7 +7242,7 @@ function renderGrid(keepScroll = true) {
   const _rk = []; const _hd = [html, fzh, FZ.length, fzW].join('\u0001'); // agI: zapamiętane części tabeli (do ponownego użycia przy tej samej budowie)
   G.rows.forEach((row, ri) => {
     if (row.first && ri > 0) { html += `<tr><td class="gap" colspan="${G.cols.length}"></td></tr>`; fzh += `<tr><td class="gap" colspan="${nfzc}"></td></tr>`; }
-    const rz = row.r.rodz.toUpperCase();
+    const rz = String(row.r.rodz || '').toUpperCase();
     const trc = (row.sum ? 'sumr ' : '') + (/^R/.test(rz) ? 'hand' : (/^PW|^PS/.test(rz) ? 'pw ' : /MAN/.test(rz) ? 'man ' : '') + depotCls(row.r)) + (row.zsep ? ' zsep' : '') + (row.r.strike ? ' strike' : '') + (row.first ? ' first' : '') + (row.last ? ' last' : '') + (p.obiegi.indexOf(row.ob) % 2 ? ' obB' : ' obA');
     const cells = G.cols.map((c, ci) => cellHTML(row, c, p, ci, ri)); _rk.push((row.first && ri > 0 ? 'g' : '') + trc); row._cs = cells;
     html += `<tr class="${trc}">` + cells.join('') + '</tr>';
@@ -12249,11 +12252,17 @@ function genStorePlan(R, later, only) {
   const obs = [...R.obs].map(([id, L]) => [id, L.filter(r => !r.vt || r.vt >= from).map(r => { const o = {}; for (const f of GEN_FIELDS) if (r[f] != null && r[f] !== '') o[f] = r[f]; return o; })]).filter(([, L]) => L.length);
   S.planFile = { files: R.files, from, to, at: new Date().toISOString(), obs };
 }
+/* 10.23: obiegi Chojnic bez dojazdu do Gdyni / na Hel nie należą do PRS Gdynia – nie wchodzą do Pracy (jak w naprawie po starym wczytaniu) */
+function genHomeR(R) {
+  const home = /gdyni|\bhel\b|w[łl]adys[łl]aw|wejherow|\breda\b|rumia|puck|jastarn|gda[nń]sk|sopot|kartuz|somonin|ko[śs]cierzyn|l[eę]bork|s[łl]upsk/i;
+  const obs = new Map(); for (const [id, L] of R.obs) { const st = L.map(r => (r.od || '') + ' ' + (r.do || '')).join(' '); if (/chojnic|krzy[zż]|pi[łl]a/i.test(st) && !home.test(st)) continue; obs.set(id, L); }
+  return { ...R, obs };
+}
 function genApplyAuto(opt) {
-  const R = GEN.res; const before = JSON.stringify(S.prace); const curBefore = S.cur;
+  const R = genHomeR(GEN.res); const before = JSON.stringify(S.prace); const curBefore = S.cur;
   const all0 = genPlanTabs(R, opt.from, opt.to), only = opt.only === 'D' || opt.only === 'C' ? opt.only : null; const all = only ? all0.filter(t => t.cal === only) : all0; if (!all.length) { if (only) { toast(`W pliku nie ma kursów kalendarza ${only} w tym okresie`, 'warn'); return; } toast('W tym okresie żaden kurs z pliku nie kursuje', 'warn'); return; }
   const removed = genDropEmptyFuture(all);
-  const tabs = genTabsNow(all), later = all.filter(t => !tabs.includes(t));
+  const tabs = all.slice(), later = []; /* 10.23: od razu cała Praca na wszystkie miesiące z pliku (np. 13.12–13.03 → grudzień, styczeń, luty, marzec) */
   genStorePlan(R, later, only); if (!only && S.planFileCal) delete S.planFileCal;
   const made = [], merged = [], doneH = new Set();
   for (const t of tabs) {
@@ -13587,6 +13596,10 @@ function prepState(s) {
       if (s.planFile && s.planFile.obs) for (const [, L] of s.planFile.obs) L.forEach(comp);
       if (n) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: `Zestawienia z planu obiegów (Liczba pojazdów): poprawiono ${n} kursów, np. EN57 → EN57+EN57` }); setTimeout(() => { try { save(); } catch (e) {} }, 300); } } catch (e) {} s.impFix2 = true; }
   if (!s.impFix1) { try { const r = repairImport1(s); if (r) { s._t = Date.now(); s._impFixMsg = r; setTimeout(() => { try { save(); toast('Naprawiono rozkład: ' + r, 'ok'); } catch (e) {} }, 300); } } catch (e) {} s.impFix1 = true; }
+  /* 10.23: każdy kurs ma wszystkie pola (brak „rodzaju” psuł widok); puste miesiące założone automatycznie ze złego planu (np. styczeń z podwójnymi kursami) – zbudowane od nowa z obiegów. Wpisy zostają nietknięte. */
+  try { for (const p of s.prace || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) for (const f of ['rodz', 'nr', 'kurs', 'od', 'odj', 'do', 'prz', 'seria', 'km']) if (r[f] == null) r[f] = ''; } catch (e) { }
+  if (!s.impFix5) { try { const used = q => Object.values(q.cells || {}).some(c => c && Object.keys(c).length); let n = []; for (const p of s.prace || []) if (p.auto && !used(p) && s.planFile && planFillMonth(s, p, p.cal, p.from.slice(0, 7))) n.push(p.name);
+      if (n.length) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: 'Odbudowano z obiegów puste miesiące: ' + n.join(', ') }); setTimeout(() => { try { save(); } catch (e) { } }, 300); } } catch (e) { } s.impFix5 = true; }
   s._newMonths = ensureMonths(s);
   if (s._newMonths.length) setTimeout(() => { try { save(); } catch (e) {} }, 0);
   return s;
@@ -22523,6 +22536,12 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.23 – Długi tekst przechodzi do nowej linii + obiegi na kilka miesięcy naraz', ic: '🛠️', kw: 'zawijanie tekst uwagi nowa linia ucięte obiegi import styczeń luty marzec rozkład miesiące',
+      s: ['<b>Długi tekst w kratce</b> (np. Uwagi w Sytuacji) sam przechodzi do nowej linii, a wiersz robi się wyższy – jak w Excelu. Działa w każdej zakładce (PK+PH zostaje w jednej linii).', '<b>Praca</b>: wpis typu „1185+1280/1185 …” także przy ręcznie ustawionej czcionce łamie się do nowej linii – nic nie jest ucięte.',
+          '<b>Wczytanie obiegów</b>: program od razu robi Pracę na wszystkie miesiące z pliku (np. od 13 grudnia do 13 marca → styczeń, luty, marzec). Bieżący miesiąc zostaje nietknięty.',
+          'Nowy plik obiegów (np. od 15 marca) poprawia miesiące od swojej daty i robi kolejne.',
+          'Obiegi Chojnice–Krzyż/Piła nie trafiają już do Pracy Gdyni.',
+          'Naprawiona Praca na styczeń zrobiona wcześniej z obiegów (puste pola, błąd zakładki) – odbudowuje się sama przy starcie.'] },
     { g: 'Nowości', t: 'Łatka 10.22 – Wydruk, PDF i Excel identyczne w każdej zakładce + kolor nazwiska służby', ic: '🛠️', kw: 'druk wydruk pdf excel paliwo pk ph oznaczenia parametry zmiany przekroczenia taśmy kartka służba kolor nazwisko',
       s: ['<b>Każda zakładka</b> (Paliwo, PK+PH, Oznaczenia, Parametry, Zmiany EZT, Przekroczenia, Taśmy i każda nowa): <b>wydruk z programu (Ctrl+P), PDF i Excel to te same kartki A4</b> – na całej kartce, nic nie ucięte. Szeroka tabela drukuje się poziomo, bardzo długa – na kolejnych kartkach.',
           '<b>PDF</b> z menu „⋯ Więcej” → „Pobierz PDF”; w PDF są zakładki (spis kartek).',
