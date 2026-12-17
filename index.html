@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="2fcd245d3945">
+<head><meta name="app-ver" content="96fe5f213b25">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1707,7 +1707,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 17:13</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 17:17</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -11367,7 +11367,7 @@ function xtTasPrint(o) { o = o || {}; const pg = xtTasPages(xtTasRecs(o.what), o
 
 /* PK+PH: kolor wpisu przeglądu (tekst, bez tła) */
 function pkColor(v, av) {
-  { const m = /^\s*(P2|PU2)\s*[-–]?\s*(g\w*\.?|ch\w*\.?|c\.?)?\s*$/i.exec(String(v)); if (m) { const ch = m[2] ? /^c/i.test(m[2]) : av === 'CH'; /* samo P2 – miejsce wg lokalizacji pojazdu */ return `<b class="pkw" style="color:${ch ? '#a34100' : '#0d3c8c'}">${esc(m[1].toUpperCase())}</b>`; } } // samo „P2” – bez dopisków miejsca // „P2 Gdynia” / „P2 Chojn.” – dwie linie, mieści się w kratce
+  { const m = /^\s*(P2|PU2)\s*[-–]?\s*(g\w*\.?|ch\w*\.?|c\.?)?\s*$/i.exec(String(v)); if (m) { const ch = m[2] ? /^c/i.test(m[2]) : av === 'CH'; /* samo P2 – miejsce wg lokalizacji pojazdu */ const col = ch ? '#a34100' : '#0d3c8c'; /* 10.18: zawsze „P2 - Gdynia” / „P2 - Chojnice” w barwach miejsca */ return `<b class="pkw pk2m" style="color:${col};white-space:nowrap">${esc(m[1].toUpperCase())}<span style="font-size:.7em;letter-spacing:-.2px"> - ${ch ? 'Chojnice' : 'Gdynia'}</span></b>`; } } // samo „P2” – bez dopisków miejsca // „P2 Gdynia” / „P2 Chojn.” – dwie linie, mieści się w kratce
   return String(v).toUpperCase().split(/(\+|\s+)/).map(t => { const u = t.toUpperCase(); const col = /^CH$/.test(u) ? '#d4001a' : /^(P1|PK|PM)$/.test(u) ? '#000' : /^PH$/.test(u) ? '#6d0019' : /^(P2|PU2)/.test(u) ? (av === 'CH' ? '#a34100' : '#0d3c8c') : ''; return col ? `<b class="pkw" style="color:${col}">${esc(t)}</b>` : esc(t); }).join(''); }
 
 /* dwie przykładowe sytuacje do wyboru wydruku: A = wszystko na 1 kartce, B = hala (I–III rzut) na 2. kartce; cały tabor (też z Chojnic), wszystko wypełnione.
@@ -17973,9 +17973,30 @@ slColor = function (sl) {
   if (slColor._st !== st) { _slCol.clear(); slColor._st = st; }
   slNightMap(); if (_slCol.has(k)) return _slCol.get(k);
   const ov = (st.slCol || {})[k]; if (ageOkHex(ov)) { _slCol.set(k, ov); return ov; }
+  const fx = slNbFix().get(k); if (fx) { _slCol.set(k, fx); return fx; } /* 10.19: sąsiednie służby w obiegu – kolory wyraźnie różne */
   const used = new Set([..._slCol.values()].map(x => String(x).toLowerCase())); let c = slAutoColor(k), t = 0; while (used.has(c.toLowerCase()) && t < 200) c = slAutoColor(k, ++t); /* zawsze unikalny */
   _slCol.set(k, c); return c;
 };
+/* Łatka 10.19 – BEZBŁĘDNY MECHANIZM: służby z tego samego obiegu (np. PKM 8: 212 i 213, PKM 9: 220 i 221) nigdy nie mają podobnych kolorów.
+   Służba, której kolor jest za bliski koloru innej służby z jej obiegu, dostaje kolor najbardziej odległy od wszystkich służb tego obiegu (i nadal unikalny).
+   Kolor ręczny (Ustawienia) wygrywa. Każda Praca, miesiąc i rok, także nowe obiegi i służby. */
+let _slNbC = null;
+function slNbFix() {
+  const st = S.settings || {}; const rev = (typeof DATA_REV !== 'undefined' ? DATA_REV : 0) + '|' + S.prace.length + '|' + JSON.stringify(st.slCol || {}) + '|' + Object.keys(st.slIdx || {}).length;
+  if (_slNbC && _slNbC.rev === rev) return _slNbC.map; const out = new Map(); _slNbC = { rev, map: out };
+  try {
+    const adj = new Map(); const add = (a, b) => { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); };
+    for (const P of S.prace) for (const o of P.obiegi || []) { const sl = [...new Set((o.rows || []).map(r => String(r.sl || '').trim()).filter(Boolean))]; for (const a of sl) { if (!adj.has(a)) adj.set(a, new Set()); for (const b of sl) if (a !== b) add(a, b); } }
+    const man = k => { const v = (st.slCol || {})[k]; return ageOkHex(v) ? v : null; };
+    const ix = st.slIdx || {}; const keys = [...adj.keys()].sort((a, b) => ((+ix[a] ?? 1e9) - (+ix[b] ?? 1e9)) || a.localeCompare(b));
+    const base = new Map(), used = new Set(); for (const k of keys) { let c = man(k); if (!c) { c = slAutoColor(k); let t = 0; while (used.has(c.toLowerCase()) && t < 200) c = slAutoColor(k, ++t); } base.set(k, c); used.add(c.toLowerCase()); }
+    const fin = new Map(); const col = k => fin.get(k) || base.get(k); const T = 250;
+    for (const k of keys) { const c = base.get(k); if (man(k)) { fin.set(k, c); continue; } const nb = [...adj.get(k)].filter(x => fin.has(x)); if (!nb.length || Math.min(...nb.map(x => colDist(c, col(x)))) >= T) { fin.set(k, c); continue; }
+      const all = [...adj.get(k)].map(col); let best = c, bd = -1; for (const cand of _slVivid) { if (used.has(cand.toLowerCase())) continue; const d = Math.min(...all.map(x => colDist(cand, x))); if (d > bd) { bd = d; best = cand; } }
+      used.delete(c.toLowerCase()); used.add(best.toLowerCase()); fin.set(k, best); out.set(k, best); }
+  } catch (e) { console.warn('slNbFix', e); }
+  return out;
+}
 const slColorOld = function (sl) {
   const k = String(sl || '').trim(); if (!k) return '#000';
   const st = S.settings || (S.settings = {});
@@ -22497,6 +22518,8 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.19 – PK+PH: P2 z miejscem („P2 - Gdynia”, „P2 - Chojnice”)', ic: '🛠️', kw: 'pk ph p2 gdynia chojnice miejsce kolor',
+      s: ['<b>P2 z miejscem:</b> wpisz „P2 Gdynia” (albo „P2 G”) – w kratce widać „P2 - Gdynia” na niebiesko; „P2 Chojnice” (albo „P2 CH”) – „P2 - Chojnice” na brązowo. Samo „P2” – miejsce wg lokalizacji pojazdu.'] },
     { g: 'Nowości', t: 'Łatka 10.18 – PK+PH równe wiersze, kolory grup w Sytuacji, druk: zakładki w PDF i Excel 1:1', ic: '🖨️', kw: 'pk ph wiersz wysokość sytuacja kolor grupa sa133 sa136 sa137 sa138 pdf zakładki excel druk',
       s: ['<b>PK+PH:</b> każdy wiersz pojazdu ma tę samą wysokość. Długi tekst (cykl, ile zostało) jest w jednej linii – całość po najechaniu myszą.',
         '<b>Sytuacja – kolory grup:</b> SA133-025…028, SA133-029…031, SA136-007…009, SA136-013…019, SA137-001…009, SA138 – każda grupa ma swój kolor. Pojazd bez własnego koloru (np. nowo dodany) dostaje kolor swojej grupy. Twój kolor komórki zawsze wygrywa.',
