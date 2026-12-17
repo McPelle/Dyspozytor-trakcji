@@ -325,6 +325,10 @@ function prepState(s) {
       if (s.planFile && s.planFile.obs) for (const [, L] of s.planFile.obs) L.forEach(comp);
       if (n) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: `Zestawienia z planu obiegów (Liczba pojazdów): poprawiono ${n} kursów, np. EN57 → EN57+EN57` }); setTimeout(() => { try { save(); } catch (e) {} }, 300); } } catch (e) {} s.impFix2 = true; }
   if (!s.impFix1) { try { const r = repairImport1(s); if (r) { s._t = Date.now(); s._impFixMsg = r; setTimeout(() => { try { save(); toast('Naprawiono rozkład: ' + r, 'ok'); } catch (e) {} }, 300); } } catch (e) {} s.impFix1 = true; }
+  /* 10.23: każdy kurs ma wszystkie pola (brak „rodzaju” psuł widok); puste miesiące założone automatycznie ze złego planu (np. styczeń z podwójnymi kursami) – zbudowane od nowa z obiegów. Wpisy zostają nietknięte. */
+  try { for (const p of s.prace || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) for (const f of ['rodz', 'nr', 'kurs', 'od', 'odj', 'do', 'prz', 'seria', 'km']) if (r[f] == null) r[f] = ''; } catch (e) { }
+  if (!s.impFix5) { try { const used = q => Object.values(q.cells || {}).some(c => c && Object.keys(c).length); let n = []; for (const p of s.prace || []) if (p.auto && !used(p) && s.planFile && planFillMonth(s, p, p.cal, p.from.slice(0, 7))) n.push(p.name);
+      if (n.length) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: 'Odbudowano z obiegów puste miesiące: ' + n.join(', ') }); setTimeout(() => { try { save(); } catch (e) { } }, 300); } } catch (e) { } s.impFix5 = true; }
   s._newMonths = ensureMonths(s);
   if (s._newMonths.length) setTimeout(() => { try { save(); } catch (e) {} }, 0);
   return s;

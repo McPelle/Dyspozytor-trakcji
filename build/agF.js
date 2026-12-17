@@ -434,7 +434,7 @@ document.addEventListener('mousemove', e => { if (!S || S.view !== 'grid' || e.b
 document.addEventListener('mousedown', e => {
   if (e.button !== 0 || e.shiftKey || !S || S.view !== 'grid' || !XA.ok()) return; const w = e.target.closest && e.target.closest('#gridwrap, .gridwrap.ss'); if (!w || !e.target.closest('td[data-r]') || !agfOnEdge(e)) return;
   const sh = XA.sh(); if (sh ? sh.ed : G.ed) return; e.preventDefault(); e.stopImmediatePropagation();
-  const R = XA.rect(); const td0 = e.target.closest('td[data-r]'); const r0 = +td0.dataset.r, c0 = +td0.dataset.c; const box = h('div', { class: 'agmvbox' }); document.body.append(box); let D = null;
+  const R = XA.rect(); const td0 = e.target.closest('td[data-r]'); const r0 = Math.min(Math.max(+td0.dataset.r, R.r0), R.r1), c0 = Math.min(Math.max(+td0.dataset.c, R.c0), R.c1); /* 10.25: chwyt na samej krawędzi (kratka obok) liczy się od zaznaczenia – wpis trafia dokładnie tam, gdzie puszczasz */ const box = h('div', { class: 'agmvbox' }); document.body.append(box); let D = null;
   const T = sh ? sh.tds : G.tds; const nR = XA.nR(), nC = XA.nC();
   const mv = ev => { const el = document.elementFromPoint(ev.clientX, ev.clientY); const td = el && el.closest && el.closest('td[data-r]'); if (!td || !w.contains(td)) return; let dr = +td.dataset.r - r0, dc = +td.dataset.c - c0;
     dr = Math.max(-R.r0, Math.min(nR - 1 - R.r1, dr)); dc = Math.max(-R.c0, Math.min(nC - 1 - R.c1, dc)); D = { r0: R.r0 + dr, r1: R.r1 + dr, c0: R.c0 + dc, c1: R.c1 + dc };

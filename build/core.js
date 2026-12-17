@@ -444,6 +444,7 @@ function rowStillRuns(r, from, to) {
   return true;
 }
 /* nowy miesiąc z wczytanego rozkładu (S.planFile) zamiast kopii poprzedniego – służby i maszyniści przechodzą po numerze pociągu */
+const GEN_EMPTY = () => { const o = {}; for (const f of (typeof GEN_FIELDS !== 'undefined' ? GEN_FIELDS : ['rodz', 'nr', 'linia', 'kurs', 'od', 'odj', 'do', 'prz', 'km', 'vmax', 'seria', 'ile', 'uwagi'])) if (!['vf', 'vt', 'nx', 'vd'].includes(f)) o[f] = ''; return o; }; /* 10.23: brak pustych pól (np. rodzaj) psuł widok zakładki */
 function planFillMonth(s, np, cal, m) {
   const P = (s.planFileCal && s.planFileCal[cal] && s.planFileCal[cal].to >= `${m}-01` && s.planFileCal[cal]) || s.planFile; if (!P || !P.obs || P.from > monLast(m) || P.to < `${m}-01`) return false;
   const dates = calDates(cal, np.from, np.to), nn = x => String(x || '').replace(/\D/g, '');
@@ -451,7 +452,7 @@ function planFillMonth(s, np, cal, m) {
   const obiegi = [];
   for (const [id, L] of P.obs) {
     const keep = L.filter(r => dates.some(d => runsOn(r, d))); if (!keep.length) continue;
-    obiegi.push({ id, rows: keep.map((r, i) => { const x = { ...r, uid: 'p' + fbkId(np.id + '|' + id + '|' + i + '|' + r.nr + '|' + r.odj), sl: '', m1: '', m2: '' }; x.uw = x.uw || (/paliw/i.test(x.uwagi || '') ? 'PALIWO' : ''); const c = crew.get(nn(r.nr)); if (c) { x.sl = c.sl; x.m1 = c.m1 || ''; x.m2 = c.m2 || ''; x.carry = true; } return x; }) });
+    obiegi.push({ id, rows: keep.map((r, i) => { const x = { ...GEN_EMPTY(), ...r, uid: 'p' + fbkId(np.id + '|' + id + '|' + i + '|' + r.nr + '|' + r.odj), sl: '', m1: '', m2: '' }; x.uw = x.uw || (/paliw/i.test(x.uwagi || '') ? 'PALIWO' : ''); const c = crew.get(nn(r.nr)); if (c) { x.sl = c.sl; x.m1 = c.m1 || ''; x.m2 = c.m2 || ''; x.carry = true; } return x; }) });
   }
   if (!obiegi.length) return false;
   np.obiegi = obiegi; np.source = 'Automatycznie z rozkładu: ' + (P.files || []).join(', ');
@@ -578,6 +579,7 @@ undoStack.push = function (...a) { const n = Array.prototype.push.apply(this, a)
 function getCell(p, rowUid, date) { return (p.cells[rowUid] || {})[date] || ''; }
 function setCellRaw(p, rowUid, date, v) {
   if (!p.cells[rowUid]) p.cells[rowUid] = {};
+  try { const old = p.cells[rowUid][date]; if (old !== v) { const T = S.vehT = S.vehT || {}, now = Date.now(); for (const x of [old, v]) if (x) for (const t of vehTokens(x)) T[resolveVeh2(t) || t] = now; } } catch (e) { } /* 10.16: czas zmiany pojazdu w Pracy – „wygrywa to, co później” w Sytuacji */
   if (v === '' || v == null) delete p.cells[rowUid][date]; else p.cells[rowUid][date] = v;
 }
 function findRow(p, rowUid) { for (const ob of p.obiegi) for (const r of ob.rows) if (r.uid === rowUid) return { ob, r }; return null; }

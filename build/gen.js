@@ -356,11 +356,17 @@ function genStorePlan(R, later, only) {
   const obs = [...R.obs].map(([id, L]) => [id, L.filter(r => !r.vt || r.vt >= from).map(r => { const o = {}; for (const f of GEN_FIELDS) if (r[f] != null && r[f] !== '') o[f] = r[f]; return o; })]).filter(([, L]) => L.length);
   S.planFile = { files: R.files, from, to, at: new Date().toISOString(), obs };
 }
+/* 10.23: obiegi Chojnic bez dojazdu do Gdyni / na Hel nie należą do PRS Gdynia – nie wchodzą do Pracy (jak w naprawie po starym wczytaniu) */
+function genHomeR(R) {
+  const home = /gdyni|\bhel\b|w[łl]adys[łl]aw|wejherow|\breda\b|rumia|puck|jastarn|gda[nń]sk|sopot|kartuz|somonin|ko[śs]cierzyn|l[eę]bork|s[łl]upsk/i;
+  const obs = new Map(); for (const [id, L] of R.obs) { const st = L.map(r => (r.od || '') + ' ' + (r.do || '')).join(' '); if (/chojnic|krzy[zż]|pi[łl]a/i.test(st) && !home.test(st)) continue; obs.set(id, L); }
+  return { ...R, obs };
+}
 function genApplyAuto(opt) {
-  const R = GEN.res; const before = JSON.stringify(S.prace); const curBefore = S.cur;
+  const R = genHomeR(GEN.res); const before = JSON.stringify(S.prace); const curBefore = S.cur;
   const all0 = genPlanTabs(R, opt.from, opt.to), only = opt.only === 'D' || opt.only === 'C' ? opt.only : null; const all = only ? all0.filter(t => t.cal === only) : all0; if (!all.length) { if (only) { toast(`W pliku nie ma kursów kalendarza ${only} w tym okresie`, 'warn'); return; } toast('W tym okresie żaden kurs z pliku nie kursuje', 'warn'); return; }
   const removed = genDropEmptyFuture(all);
-  const tabs = genTabsNow(all), later = all.filter(t => !tabs.includes(t));
+  const tabs = all.slice(), later = []; /* 10.23: od razu cała Praca na wszystkie miesiące z pliku (np. 13.12–13.03 → grudzień, styczeń, luty, marzec) */
   genStorePlan(R, later, only); if (!only && S.planFileCal) delete S.planFileCal;
   const made = [], merged = [], doneH = new Set();
   for (const t of tabs) {

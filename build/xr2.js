@@ -364,9 +364,11 @@ async function x2ExportSheet() {
   const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) { toast('Brak arkusza do zapisania', 'warn'); return; }
   const t = (sheetTabsAll().find(x => (x.key || x.k) === k) || {}).title || sh.cfg.name || 'Arkusz';
   const nm = String(t).replace(/<[^>]+>/g, ' ').replace(/[\\/*?:\[\]]/g, '.').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Arkusz';
+  let PRE = null; if (typeof pgPages === 'function' && pgKind(k) === 'gen') { try { PRE = await pgPages(k, true); } catch (e) { PRE = null; } } /* kartki z widoku PRZED budową arkusza Excela */
   const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date();
   XL_HINTS = []; let ws = null; try { ws = xlSheetFromView(wb, sh, nm, [{ t: xlTitleOf(sh) || String(sh.cfg.name || nm) }]); } finally { XL_HINTS = null; }
   if (!ws) { toast('Nie udało się utworzyć arkusza', 'err'); return; }
+  if (PRE && PRE.pages.length) xlPrintPages(wb, ws, PRE.pages, PRE.land); /* 10.22: druk z Excela = te same kartki co PDF i wydruk */
   if (typeof xlWmAll === "function") await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
   const mk = (typeof monthOfKey === 'function' && monthOfKey(k)) || todayIso().slice(0, 7); const tb = sheetTabsAll().find(x => (x.key || x.k) === k) || {};
   const MR = /(?<!\p{L})(STYCZE[ŃN]|LUTY|MARZEC|KWIECIE[ŃN]|MAJ|CZERWIEC|LIPIEC|SIERPIE[ŃN]|WRZESIE[ŃN]|PA[ŹZ]DZIERNIK|LISTOPAD|GRUDZIE[ŃN])(?!\p{L})|\b20\d\d\b/giu; const lb = String(tb.t || nm).replace(/<[^>]+>/g, ' ').replace(/\([^)]*\)?/g, ' ').replace(MR, ' ').replace(/\s+/g, ' ').trim() || 'Arkusz';
@@ -382,7 +384,7 @@ function x2SheetMore(ev) {
   showContext(r.left, r.bottom + 4, [
     { hd: 'Arkusz' },
     { t: 'Znajdź…', k: 'Ctrl+F', f: () => xrFind('find') }, { t: 'Zamień…', k: 'Ctrl+H', f: () => xrFind('rep') }, { t: 'Przejdź do…', k: 'Ctrl+G', f: () => xrFind('goto') },
-    { t: 'Zapisz do Excela', k: '', f: () => x2ExportSheet() }, { t: 'Drukuj / podgląd wydruku', k: 'Ctrl+P', f: () => xrPreview() },
+    { t: 'Zapisz do Excela', k: '', f: () => x2ExportSheet() }, { t: 'Pobierz PDF (te same kartki co wydruk)', k: '', f: () => (xtIs(curTabKey()) ? xtPdf(curTabKey()[0]) : pgPdf()) }, { t: 'Drukuj / podgląd wydruku', k: 'Ctrl+P', f: () => xrPreview() },
     { t: 'Kopie zapasowe…', k: '', f: () => showBackups() }]);
 }
 (() => {

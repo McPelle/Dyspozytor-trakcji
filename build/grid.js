@@ -256,9 +256,10 @@ function sumDay(ob, d, p) {
 }
 // pojazd w komórce dnia: bez „kafelka”, tekst wypełnia komórkę, idealnie wyśrodkowany (1, 2 lub 3 jednostki); ręczny rozmiar czcionki ma pierwszeństwo
 function vcFit(inner, txt, col, p, row) {
-  let manual = false; try { const k0 = gridFmtKey(p, row, col), f = fmtEff(k0, S.fmt && S.fmt[k0]); manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); } catch (e) { }
-  if (manual) return `<span class="vc">${inner}</span>`;
+  let manual = false, wrOn = false; try { const k0 = gridFmtKey(p, row, col), f = fmtEff(k0, S.fmt && S.fmt[k0]); manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); wrOn = !!(f && f.wr); } catch (e) { }
+  if (manual) return `<span class="vc vcw">${String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: ręczny rozmiar czcionki też łamie się do nowej linii (wiersz rośnie), nic nie ucięte */
   const g = +(S.settings.gfs || 1), w = Math.max(40, (col.w || 110) - 8 * g), n = Math.max(1, String(txt).length);
+  if (wrOn) return `<span class="vc vcw" style="font-size:${(16 * g).toFixed(1)}px">${String(inner).replace(/([+\/,\-])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: „Zawijaj tekst” w komórce pojazdu – pełna czcionka, tekst w kilku liniach zamiast pomniejszania */
   let fs = Math.min(16 * g, w / (n * 0.63)), wrap = ''; /* Łatka 10.10: domyślnie Segoe UI 16 w komórkach jednostek (każda Praca D/C, dni robocze i nierobocze, każdy miesiąc); ręczny rozmiar ma pierwszeństwo */
   /* 10.14: tekst się nie mieści (np. 1247+1450) → łamiemy po +, / lub spacji i wiersz rośnie, jak przy nazwiskach */
   const segs = String(txt).split(/(?<=[+\/ ,])/).filter(x => x.trim()), L = Math.max(1, ...segs.map(x => x.length));
@@ -302,7 +303,7 @@ function cellHTML(row, col, p, ci, ri) {
   } else if (['sl', 'm1', 'm2'].includes(col.k)) {
     if (r.carry && txt) { cls += ' carry'; title = r.inferred ? 'Uzupełnione wg ciągłości służby w obiegu – sprawdź' : 'Przeniesione z poprzedniej Pracy EZT + SA (wg nr pociągu)'; }
     if ((col.k === 'sl' && !r.sl) || (col.k === 'm1' && !r.m1 && !r.m2)) { cls += ' crewmiss'; inner = `<span class="obdash" style="color:${obColor(row.ob.id)}">—</span>`; title = 'Brak służby / maszynisty – uzupełnij'; }
-    else if ((col.k === 'm1' || col.k === 'm2') && txt) { inner = r.mx ? (String(txt).split('/').some(n => mxSplit(n)) ? mxSpanAll(txt) : `<span class="mxn">${esc(txt)}</span>`) : (String(r.sl || '').trim() ? namesBySl(txt, r.sl) : `<span style="color:${obColor(row.ob.id)}">${esc(txt)}</span>`); if (r.mx) title = 'Wyjątek – maszynista wpisany tylko w tym kursie (Alt+Enter). Zwykły Enter = znów wg służby.'; }
+    else if ((col.k === 'm1' || col.k === 'm2') && txt) { inner = r.mx ? (String(txt).split('/').some(n => mxSplit(n)) ? mxSpanAll(txt) : String(r.sl || '').trim() ? namesBySl(txt, r.sl) /* 10.22: nazwisko wpisane w kursie – zawsze w kolorze służby (jak w innych obiegach) */ : `<span class="mxn">${esc(txt)}</span>`) : (String(r.sl || '').trim() ? namesBySl(txt, r.sl) : `<span style="color:${obColor(row.ob.id)}">${esc(txt)}</span>`); if (r.mx) title = 'Wyjątek – maszynista wpisany tylko w tym kursie (Alt+Enter). Zwykły Enter = znów wg służby.'; }
     else if (col.k === 'sl' && txt) inner = slSpanAll(txt);
   } else if (col.plan && r.edited && r.edited[col.k]) { title = 'Zmieniono względem planu obiegów'; }
   if (col.k === 'uw') { // uwagi przejścia scalone w obrębie obiegu; wpis (np. PALIWO) jako osobna komórka między dwiema kreskami
@@ -438,7 +439,7 @@ function renderGrid(keepScroll = true) {
   const _rk = []; const _hd = [html, fzh, FZ.length, fzW].join('\u0001'); // agI: zapamiętane części tabeli (do ponownego użycia przy tej samej budowie)
   G.rows.forEach((row, ri) => {
     if (row.first && ri > 0) { html += `<tr><td class="gap" colspan="${G.cols.length}"></td></tr>`; fzh += `<tr><td class="gap" colspan="${nfzc}"></td></tr>`; }
-    const rz = row.r.rodz.toUpperCase();
+    const rz = String(row.r.rodz || '').toUpperCase();
     const trc = (row.sum ? 'sumr ' : '') + (/^R/.test(rz) ? 'hand' : (/^PW|^PS/.test(rz) ? 'pw ' : /MAN/.test(rz) ? 'man ' : '') + depotCls(row.r)) + (row.zsep ? ' zsep' : '') + (row.r.strike ? ' strike' : '') + (row.first ? ' first' : '') + (row.last ? ' last' : '') + (p.obiegi.indexOf(row.ob) % 2 ? ' obB' : ' obA');
     const cells = G.cols.map((c, ci) => cellHTML(row, c, p, ci, ri)); _rk.push((row.first && ri > 0 ? 'g' : '') + trc); row._cs = cells;
     html += `<tr class="${trc}">` + cells.join('') + '</tr>';

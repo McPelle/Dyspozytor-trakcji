@@ -275,6 +275,7 @@ class SimpleSheet {
         const dd = c.date ? ' sd' : '';
         const ddb = c.list && !ro && !row._sum ? '<i class="ddb" title="Wybierz z listy (Alt+↓)">▾</i>' : '';
         let fa = S.fmt && !row._new && !row._sum ? fmtAttr(this.fmtKey(row, c)) : null; const ff = fa && S.fmt[this.fmtKey(row, c)];
+        if (this.cfg.defBg && !row._new && !row._sum && !row.lbl && !(S.fmt && (S.fmt[this.fmtKey(row, c)] || {}).bg)) { const db = this.cfg.defBg(row, c); if (db) fa = { cls: (fa ? fa.cls : '') + ' sygrp', css: (fa ? fa.css : '') + `--sygrp:${db};` }; } /* tylko tło domyślne: fiolet „km” i inne kolory automatyczne oraz Twój kolor wygrywają */ /* 10.17: kolor grupy pojazdów (Sytuacja) */
         if (ff && ff.nt) x.title = (x.title ? x.title + '\n' : '') + '📝 ' + ff.nt;
         if (!row.lbl && typeof cfMatch === 'function' && S.settings.cf && S.settings.cf.length) { try { const cm = cfMatch(x.text != null ? x.text : String(x.html || '').replace(/<[^>]+>/g, ''), c, true); if (cm) fa = { cls: fa ? fa.cls : '', css: (fa ? fa.css : '') + cm }; } catch (e) { } }
         return `<td data-r="${ri}" data-c="${ci}"${spn > 1 ? ` colspan="${spn}"` : ''} class="${c.cls || ''} ${x.cls || ''}${dd}${ro ? ' ro' : ''}${c.fz ? ' fz' : ''}${c.list ? ' haslist' : ''}${fa ? fa.cls : ''}" ${c.fz || fa ? `style="${c.fz ? `left:${c.left}px;` : ''}${fa ? fa.css : ''}"` : ''} ${x.title ? `title="${esc(x.title)}"` : ''}>${x.html != null ? x.html : esc(x.text ?? '')}${ddb}</td>`;
@@ -1330,7 +1331,7 @@ function sytuRows(day) {
   const key = (day || '') + '|' + (MECH._rev || 0) + '|' + (typeof DATA_REV !== 'undefined' ? DATA_REV : 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y') + '|' + JSON.stringify([D._x, D._hn, D._lbl, D._hid, D._hidT, D._xAt, (S.locT || {})]); if (_syRC && _syRK === key) return _syRC;
   const out = []; let lp = 0, g = -1;
   const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && MECH.isCH(f.id, addDays(day, 1)) && sytuGrp(f) >= 2) && /* Łatka 10.10: sytuacja D/D+1 – pojazd w Gdyni w dniu D albo D+1 (jak w PK+PH) jest w sytuacji */ !(sytuGrp(f) === 3 && !wagGD(f.id, day)) && !(day && f.od && day < f.od) && !(hid.has(f.id) && syHidOn(D, f.id, day))); /* Łatka 10.10: usunięty wiersz wraca sam, gdy pojazd jeździ w Pracy w dniu D lub D+1 */ /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
-  syDedupe(own, D); const ids = new Set(own.map(f => f.id)); const vk = new Set(own.map(f => syVehKey(f.id))); const xs = syDayX(day).filter(id => !ids.has(id) && !vk.has(syVehKey(id)) && !(syFree(id) && (f => f && (ids.has(f.id) || vk.has(syVehKey(f.id))))(syFreeVeh(D[id])))).map(id => ({ id, _x: 1 }));
+  syDedupe(own, D); const ids = new Set(own.map(f => f.id)); const vk = new Set(own.map(f => syVehKey(f.id))); const xv = new Set(syDayX(day).filter(id => !syFree(id))); const xs = syDayX(day).filter(id => !ids.has(id) && !vk.has(syVehKey(id)) && !(syFree(id) && (f => f && (ids.has(f.id) || vk.has(syVehKey(f.id)) || xv.has(f.id)))(syFreeVeh(D[id])))).map(id => ({ id, _x: 1 }));
   for (const f of syAtOrder(sytuFleet(own.concat(xs)), D)) { const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: syLblOf(D, String(gg), SY_GRP_LBL[gg]), grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg, ...(f._x ? { x: 1 } : {}) }); }
   for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: syLblOf(D, 'H' + hz, `${hz} RZUT – HALA`), grp: 'H' + hz }); for (let n = 1; n <= syHalaN(day, hz); n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
   _syRK = key; return (_syRC = syCollFilter('y', out));
@@ -1460,11 +1461,11 @@ function syPkm(r) { return !!(r && !r.hala && /^SA133-0*(29|30|31)$/i.test(r.id 
 function syObj(day, r) { const D = S.sytu[day]; return D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null; }
 function syIsClr(day, r, k) { if (!r || r.lbl) return false; const o = syObj(day, r); return !!(o && o._c && o._c[k]); }
 function syClr(day, r, k, on) { if (!r || r.lbl) return; const D = S.sytu[day] = S.sytu[day] || {}; let box, key; if (r.hala) { box = D._hala = D._hala || {}; key = `${r.hala}-${r.n}`; } else { box = D; key = r.id; }
-  const o = box[key] = box[key] || {}; if (on) { o._c = o._c || {}; o._c[k] = 1; if (!r.hala && (k === 'pr' || k === 'pol')) { let a = null; try { a = sytuAuto(day, r.id); } catch (e) { } o._ca = { ...(o._ca || {}), [k]: (a && a[k]) || '' }; } } else if (o._c) { delete o._c[k]; if (!Object.keys(o._c).length) delete o._c; if (o._ca) { delete o._ca[k]; if (!Object.keys(o._ca).length) delete o._ca; } } /* 10.14: plan z chwili wyczyszczenia – nowszy plan z Pracy wygrywa */
+  const o = box[key] = box[key] || {}; if (on) { o._c = o._c || {}; o._c[k] = 1; if (!r.hala && (k === 'pr' || k === 'pol')) { let a = null; try { a = sytuAuto(day, r.id); } catch (e) { } o._ca = { ...(o._ca || {}), [k]: (a && a[k]) || '' }; o._cw = { ...(o._cw || {}), [k]: syWorkSig(r.id, day) }; o._ct = { ...(o._ct || {}), [k]: Date.now() }; } } else if (o._c) { delete o._c[k]; if (!Object.keys(o._c).length) delete o._c; if (o._ca) { delete o._ca[k]; if (!Object.keys(o._ca).length) delete o._ca; } if (o._cw) { delete o._cw[k]; if (!Object.keys(o._cw).length) delete o._cw; } if (o._ct) { delete o._ct[k]; if (!Object.keys(o._ct).length) delete o._ct; } } /* 10.14: plan z chwili wyczyszczenia – nowszy plan z Pracy wygrywa */
   if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala; }
 function sytuGet(day, r, k) {
   if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
-  if (o && o._c && o._c[k]) { if (!r.hala && (k === 'pr' || k === 'pol') && o._ca && k in o._ca) { const a = sytuAuto(day, r.id); const av = (a && a[k]) || ''; if (av && av !== o._ca[k]) return k === 'pr' ? syPrSp(av) : av; } return ''; } /* 10.14: wyczyszczone, potem nowy plan w Pracy → plan */
+  if (o && o._c && o._c[k]) { if (!r.hala && (k === 'pr' || k === 'pol')) { const a = sytuAuto(day, r.id); const av = (a && a[k]) || ''; /* 10.16: wyczyszczone, a potem zmiana planu w Pracy (inny plan LUB inne kursy) → plan; stare wyczyszczenie bez zapisu planu → plan */ const ct = o._ct && +o._ct[k]; if (av && (!ct || av !== (o._ca || {})[k] || (+((S.vehT || {})[r.id]) || 0) > ct || (o._cw && k in o._cw && o._cw[k] !== syWorkSig(r.id, day)))) return k === 'pr' ? syPrSp(av) : av; } return ''; } /* 10.14: wyczyszczone, potem nowy plan w Pracy → plan */
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
   if (k === 'pr' && v) { const a0 = sytuAuto(day, r.id); if (a0 && a0.pr) { const sp = syPrSplit(v); /* Łatka 10.12: „PH” + plan 9404 → „9404-PH” */
       if (!sp.tr) { if (o && o._noTr && syTrEq(o._noTr, a0.pr)) return sp.note; if (o && o._s && o._s.pr) return syPrSp(a0.pr); /* 10.14: kopia z poprzedniego dnia (np. REZERWA) – plan wygrywa w całości */ return syPrJoin(a0.pr, sp.note); } /* 10.13: numer usunięty ręcznie (Backspace) nie wraca – wraca dopiero przy zmianie planu */ if (syTrEq(sp.tr, a0.pr)) return syPrJoin(sp.tr, sp.note);
@@ -1565,11 +1566,11 @@ function syMapChanges(day, ch, label, sh) {
     const cur = k => { const x = ids.find(y => y.col.k === k); const v = x ? String(x.v ?? '').replace(/\s+/g, ' ').trim() : ''; if (x) return v; return String(sytuGet(day, row, k) || '').trim() || syIdDef(row, k); };
     const ser = cur('ser'), nr = cur('nr'); let t = null; if (ser && nr) { try { t = vehFindOwn(ser + '-' + nr) || vehFindOwn(ser + nr); } catch (e) { } }
     const rest = xs.filter(x => !ids.includes(x));
-    if (free) { if (!t) { out.push(...xs); continue; } const tr = syRowVeh(day, sh, t); if (sh && sh._redir) sh._redir.set(row, tr); out.push(...rest.map(x => ({ ...x, row: tr }))); drop.push(row.id); continue; }
+    if (free) { if (!t) { out.push(...xs); continue; } const tr = syRowVeh(day, sh, t); if (sh && sh._redir) sh._redir.set(row, tr); out.push(...rest.map(x => ({ ...x, row: tr }))); drop.push([row.id, t]); continue; }
     if (!t || t.id === row.id) { if (!t && (ser || nr)) warn = true; out.push(...rest); continue; } /* własny pojazd albo nieznany numer – seria/numer z taboru zostają */
     { const tr = syRowVeh(day, sh, t); if (sh && sh._redir) sh._redir.set(row, tr); out.push(...rest.map(x => ({ ...x, row: tr }))); }
   }
-  if (drop.length) { const D = S.sytu[day]; for (const id of drop) { const o = D && D[id]; if (o && Object.keys(o).some(k => !k.startsWith('_') && k !== 'ser' && k !== 'nr')) continue; if (D) { delete D[id]; if (Array.isArray(D._x)) D._x = D._x.filter(x => x !== id); if (D._xAt) delete D._xAt[id]; } } _syRC = null; }
+  if (drop.length) { const D = S.sytu[day]; for (const [id, t] of drop) { if (!D) break; try { syFreeMerge(day, id, t); } catch (e) { } if (D) { delete D[id]; if (Array.isArray(D._x)) D._x = D._x.filter(x => x !== id); if (D._xAt) delete D._xAt[id]; } } _syRC = null; } /* 10.25: pusty wiersz z serią i numerem pojazdu z taboru – jego wpisy (np. uwaga) przechodzą do pojazdu, pusty wiersz znika (bez dubla) */
   if (paste) for (const x of out) if (x.col && (x.col.k === 'pr' || x.col.k === 'pol') && (x.v === '' || x.v == null)) x.v = '\u0002';
   if (warn) toast('Seria i numer pojazdu z taboru są stałe – inny pojazd dodasz przez „＋ Dodaj wiersz” albo wklejając go w pusty wiersz', 'warn');
   return out;
@@ -1604,8 +1605,8 @@ function syFixIds(force) {
 /* Łatka 10.13: w pusty wiersz wpisano serię i numer pojazdu z taboru (np. SA138 / 005) – to ten pojazd, nie drugi wiersz:
    wiersze łączą się w jeden (wpisy z pustego wiersza przechodzą do pojazdu, gdy tam puste); pojazd niewidoczny – zostaje dodany */
 function syFreeVeh(o) { if (!o || !o.ser || !o.nr || typeof vehFindOwn !== 'function') return null; try { return vehFindOwn(o.ser + '-' + o.nr); } catch (e) { return null; } }
-function syFreeMerge(day, fid) {
-  const D = S.sytu[day]; const o = D && D[fid]; const f = syFreeVeh(o); if (!f) return false;
+function syFreeMerge(day, fid, f0) {
+  const D = S.sytu[day]; if (!D) return false; const o = D[fid] || {}; const f = f0 || syFreeVeh(o); if (!f) return false; /* 10.25: f0 – pojazd wskazany przy wpisie/wklejeniu */
   const V = D[f.id] = D[f.id] || {}; for (const k of ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw']) if (o[k] && !V[k]) { V[k] = o[k]; if (k === 'pr' || k === 'pol') V._m = { ...(V._m || {}), [k]: 1 }; }
   if (!Object.keys(V).length) delete D[f.id];
   try { const st = fmtStore(), pa = 's|SYTU ' + day + '|' + fid + '|', pb = 's|SYTU ' + day + '|' + f.id + '|'; for (const k of Object.keys(st)) if (k.startsWith(pa)) { const c = k.slice(pa.length); if (!st[pb + c]) st[pb + c] = st[k]; delete st[k]; } } catch (e) { } /* 10.14: kolory idą za danymi */
@@ -1793,7 +1794,7 @@ function renderSytuSheet(day) {
   let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
   const key = 'y:' + day;
   const sheet = new SimpleSheet(host, {
-    name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
+    name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, defBg: (row, c) => row.hala || !row.id ? null : syGrpBg(day, row.id), fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
     title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(day.slice(0, 7)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>${syIsSample(day) ? '<span class="sysample" title="Przykładowa zakładka do wyboru wyglądu wydruku – zmyślone dane. Usuń ją przyciskiem „Usuń zakładkę”.">PRZYKŁAD – NIE JEST TO STAN TABORU</span>' : ''}
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz szare podpowiedzi</button>
@@ -2402,7 +2403,10 @@ function pdfFromJpegs(pages, title) {
   const obj = (n, body) => { off[n] = len; put(`${n} 0 obj\n`); for (const b of [].concat(body)) put(b); put('\nendobj\n'); };
   put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
   const N = pages.length, kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
-  obj(1, `<< /Type /Catalog /Pages 2 0 R >>`);
+  /* 10.17: zakładki PDF (jak arkusze w Excelu) – jedna na każdy dzień / liczniki */
+  const bms = pages.map((p, i) => [p.bm, i]).filter(x => x[0]); const info0 = 3 + N * 3, olR = info0 + 1;
+  const u16 = t => '<FEFF' + Array.from(String(t), c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('').toUpperCase() + '>';
+  obj(1, bms.length ? `<< /Type /Catalog /Pages 2 0 R /Outlines ${olR} 0 R /PageMode /UseOutlines >>` : `<< /Type /Catalog /Pages 2 0 R >>`);
   obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${N} >>`);
   pages.forEach((p, i) => { const pn = 3 + i * 3, cn = pn + 1, im = pn + 2; const cs = `q 595.28 0 0 841.89 0 0 cm /Im0 Do Q`;
     obj(pn, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${cn} 0 R >>`);
@@ -2412,8 +2416,12 @@ function pdfFromJpegs(pages, title) {
       : `<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`, p.bytes, '\nendstream']); });
   const info = 3 + N * 3; const tt = String(title || '').replace(/[()\\]/g, '').replace(/[^\x20-\x7e]/g, c => ({ 'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z', 'Ą': 'A', 'Ć': 'C', 'Ę': 'E', 'Ł': 'L', 'Ń': 'N', 'Ó': 'O', 'Ś': 'S', 'Ź': 'Z', 'Ż': 'Z' }[c] || ''));
   obj(info, `<< /Title (${tt}) /Producer (Dyspozytor Trakcji PRS Gdynia) >>`);
-  const xref = len; let x = `xref\n0 ${info + 1}\n0000000000 65535 f \n`; for (let n = 1; n <= info; n++) x += String(off[n]).padStart(10, '0') + ' 00000 n \n';
-  put(x + `trailer\n<< /Size ${info + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  let last = info;
+  if (bms.length) { const K = bms.length; obj(olR, `<< /Type /Outlines /First ${olR + 1} 0 R /Last ${olR + K} 0 R /Count ${K} >>`);
+    bms.forEach(([t, pi], j) => { const n = olR + 1 + j; obj(n, `<< /Title ${u16(t)} /Parent ${olR} 0 R${j ? ` /Prev ${n - 1} 0 R` : ''}${j < K - 1 ? ` /Next ${n + 1} 0 R` : ''} /Dest [${3 + pi * 3} 0 R /Fit] >>`); });
+    last = olR + K; }
+  const xref = len; let x = `xref\n0 ${last + 1}\n0000000000 65535 f \n`; for (let n = 1; n <= last; n++) x += String(off[n]).padStart(10, '0') + ' 00000 n \n';
+  put(x + `trailer\n<< /Size ${last + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts, { type: 'application/pdf' });
 }
 /* nazwa dokumentu (plik PDF/Excel, tytuł wydruku): „Sytuacja taborowa grudzień 2026 – 09-10” / „Liczniki grudzień 2026 – 01.12” */
@@ -2426,7 +2434,7 @@ async function sytuPdf(keys, name) {
       if (slow) toast(`PDF: strona ${i + 1} z ${keys.length}…`);
       await syTabReady(keys[i]); const split = keys[i][0] === 'y' && (S.sytu[keys[i].slice(2)] || {})._prn === 'split';
       const parts = split ? ['veh', 'hala'] : ['one']; let okK = false;
-      for (const part of parts) { const html = sytuSnapHtml(keys[i], part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2); if (!pj || !pj.bytes) throw new Error('nie udało się przygotować strony ' + (i + 1)); pages.push(pj); okK = true; }
+      for (const part of parts) { const html = sytuSnapHtml(keys[i], part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2); if (!pj || !pj.bytes) throw new Error('nie udało się przygotować strony ' + (i + 1)); { const k0 = keys[i], d0 = k0.slice(2); pj.bm = part === 'hala' ? '' : (k0[0] === 'l' ? 'LICZNIKI ' + lkLabel(d0) : 'SYTUACJA ' + sytuLabel(d0)); } pages.push(pj); okK = true; }
       if (okK) doneK.push(keys[i]); else missK.push(keys[i]); await new Promise(r => setTimeout(r, 0));
     }
   } catch (e) { toast('Nie udało się utworzyć PDF: ' + (e && e.message || e) + ' – użyj „🖨 Drukuj A4” → Zapisz jako PDF', 'err'); return; }
@@ -2554,10 +2562,11 @@ async function xlPrintImg(wb, ws, key, kind, d) {
   let last = top0;
   imgs.forEach((img, i) => { const top = top0 + i * NR; for (let r = top; r < top + NR; r++) ws.getRow(r).height = 21; /* 28 px × 40 = 1120 px */
     const im = wb.addImage({ base64: img.png.split(',')[1], extension: 'png' }); const hh = 1117, ww = Math.min(790, Math.round(hh * 794 / 1123));
-    ws.addImage(im, { tl: { col: c0 - 1, row: top - 1 }, ext: { width: ww, height: hh }, editAs: 'oneCell' });
+    ws.addImage(im, { tl: { col: c0 - 1, row: top - 1 }, ext: { width: ww, height: hh }, editAs: 'oneCell' }); /* 1117 px < 1120 px obszaru; „dopasuj do strony” → nic nie ucięte */
     last = top + NR - 1; if (i < imgs.length - 1) ws.getRow(last).addPageBreak(); });
   const ps = { ...(ws.pageSetup || {}) }; delete ps.fitToWidth; delete ps.fitToHeight;
-  ws.pageSetup = { ...ps, paperSize: 9, orientation: 'portrait', fitToPage: false, scale: 100, horizontalCentered: true, verticalCentered: true,
+  /* Łatka 10.21: „dopasuj do 1 strony” – Excel sam dopasowuje obraz do kartki (każda drukarka, A4/Letter, marginesy sprzętowe) → cała kartka, nic nie ucięte */
+  ws.pageSetup = { ...ps, paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: imgs.length, horizontalCentered: true, verticalCentered: true,
     margins: { left: 0, right: 0, top: 0, bottom: 0, header: 0, footer: 0 }, printArea: `${colL(c0)}$${top0}:${colL(c0 + NC - 1)}$${last}` };
   return true;
 }
@@ -2598,7 +2607,7 @@ async function sytuExport(m, only) {
     const at = (arr, px) => { let s = 0; for (let i = 0; i < arr.length; i++) { if (s + arr[i] > px) return [i, Math.round((px - s) * 9525)]; s += arr[i]; } return [arr.length, 0]; };
     const [c0, co] = at(cw, x0), [r0, ro] = at(rh, y0);
     ws.addImage(wmId, { tl: { nativeCol: c0, nativeColOff: co, nativeRow: r0, nativeRowOff: ro }, ext: { width: Math.round(ww), height: Math.round(hh) }, editAs: 'absolute' }); };
-  let n = 0; const druk = wb.addWorksheet('DRUK', { properties: { tabColor: { argb: 'FF16A34A' } } }); const drukImgs = [];
+  let n = 0; /* 10.17: bez arkusza DRUK – każdy arkusz dnia drukuje się sam jako kartka A4 1:1 z programem */
   try {
     for (const key of keys) {
       const kind = key[0], d = key.slice(2); if (curTabKey() !== key) openTab(key);
@@ -2618,7 +2627,7 @@ async function sytuExport(m, only) {
       if (kind === 'y' && (S.sytu[d] || {})._prn === 'split') try { for (let rr = 3; rr <= ws.rowCount; rr++) { const txt = (ws.getRow(rr).values || []).map(v => v && v.richText ? v.richText.map(x => x.text).join('') : String(v ?? '')).join(' '); if (/RZUT\s*[–-]\s*HALA/i.test(txt)) { ws.getRow(rr - 1).addPageBreak(); ws.pageSetup.fitToHeight = 2; break; } } } catch (e) { } /* wybrana wersja: hala na 2. kartce */
       
       try { ws.headerFooter = { oddHeader: '', oddFooter: '' }; } catch (e) { } /* bez dopisku na dole kartki */
-      try { drukImgs.push(...await xlPageImgs(key, kind, d)); } catch (e) { console.warn('xlPageImgs', e); } /* Łatka 10.10: kartki A4 do arkusza DRUK */
+      try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* 10.17: obszar wydruku arkusza = ta sama kartka A4 co w programie i PDF */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
       { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid', '_hidT', '_xAt']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }
@@ -2626,7 +2635,7 @@ async function sytuExport(m, only) {
     }
   } finally { if (curTabKey() !== back) openTab(back); }
   if (!n) { toast('Brak zakładek do zapisania', 'warn'); return; }
-  if (drukImgs.length) { xlDrukSheet(wb, druk, drukImgs); wb.views = [{ x: 0, y: 0, width: 20000, height: 12000, firstSheet: 0, activeTab: 0, visibility: 'visible' }]; } else wb.removeWorksheet(druk.id);
+  wb.views = [{ x: 0, y: 0, width: 20000, height: 12000, firstSheet: 0, activeTab: 0, visibility: 'visible' }];
   // ukryty arkusz z formatowaniem programu (ponowny import 1:1)
   const hid = wb.addWorksheet('_dyspozytor', { state: 'veryHidden' }); const js = JSON.stringify(fmtOut); for (let i = 0, r = 1; i < js.length; i += 30000, r++) hid.getCell(r, 1).value = js.slice(i, i + 30000);
   await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
@@ -3312,7 +3321,7 @@ function xtXlBook(k) {
 }
 async function xtExcel(k) {
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return null; }
-  const wb = xtXlBook(k); try { await xlWmAll(wb); } catch (e) { }
+  const wb = xtXlBook(k); if (typeof pgXlAdd === 'function') { const ck = curTabKey(); await pgXlAdd(wb, wb.worksheets[0], xtIs(ck) && ck[0] === k ? ck : k + ':' + (monthOfKey(ck) || curMonth())); } try { await xlWmAll(wb); } catch (e) { }
   const buf = await wb.xlsx.writeBuffer(); const name = xtDocName(k);
   const ok = await saveBlob(dlName(name, 'xlsx'), new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   if (ok) { toast('Zapisano do Excela: ' + name, 'ok'); if (typeof logChange === 'function') logChange('Excel: ' + name); }
@@ -3394,7 +3403,7 @@ function xtTasPrint(o) { o = o || {}; const pg = xtTasPages(xtTasRecs(o.what), o
 
 /* PK+PH: kolor wpisu przeglądu (tekst, bez tła) */
 function pkColor(v, av) {
-  { const m = /^\s*(P2|PU2)\s*[-–]?\s*(g\w*\.?|ch\w*\.?|c\.?)?\s*$/i.exec(String(v)); if (m) { const ch = m[2] ? /^c/i.test(m[2]) : av === 'CH'; /* samo P2 – miejsce wg lokalizacji pojazdu */ return `<b class="pkw" style="color:${ch ? '#a34100' : '#0d3c8c'}">${esc(m[1].toUpperCase())}</b>`; } } // samo „P2” – bez dopisków miejsca // „P2 Gdynia” / „P2 Chojn.” – dwie linie, mieści się w kratce
+  { const m = /^\s*(P2|PU2)\s*[-–]?\s*(g\w*\.?|ch\w*\.?|c\.?)?\s*$/i.exec(String(v)); if (m) { const ch = m[2] ? /^c/i.test(m[2]) : av === 'CH'; /* samo P2 – miejsce wg lokalizacji pojazdu */ const col = ch ? '#a34100' : '#0d3c8c'; /* 10.18: zawsze „P2 - Gdynia” / „P2 - Chojnice” w barwach miejsca */ return `<b class="pkw pk2m" style="color:${col};white-space:nowrap">${esc(m[1].toUpperCase())}<span style="font-size:.7em;letter-spacing:-.2px"> - ${ch ? 'Chojnice' : 'Gdynia'}</span></b>`; } } // samo „P2” – bez dopisków miejsca // „P2 Gdynia” / „P2 Chojn.” – dwie linie, mieści się w kratce
   return String(v).toUpperCase().split(/(\+|\s+)/).map(t => { const u = t.toUpperCase(); const col = /^CH$/.test(u) ? '#d4001a' : /^(P1|PK|PM)$/.test(u) ? '#000' : /^PH$/.test(u) ? '#6d0019' : /^(P2|PU2)/.test(u) ? (av === 'CH' ? '#a34100' : '#0d3c8c') : ''; return col ? `<b class="pkw" style="color:${col}">${esc(t)}</b>` : esc(t); }).join(''); }
 
 /* dwie przykładowe sytuacje do wyboru wydruku: A = wszystko na 1 kartce, B = hala (I–III rzut) na 2. kartce; cały tabor (też z Chojnic), wszystko wypełnione.
@@ -3430,3 +3439,20 @@ function syMakeSample() {
     save(); if (days.length) { if (typeof logChange === 'function') logChange('Przykładowe sytuacje do wyboru wydruku: ' + days.join(', ')); try { renderAll(); } catch (e) { } toast(`Dodano przykładowe SYTUACJE TABOROWE do wydruku: ${days.map((d, i) => sytuLabel(d) + (i ? ' (hala na 2. kartce)' : ' (wszystko na 1 kartce)')).join(' oraz ')} – zobacz w Sytuacji taborowej, grudzień`, 'ok'); }
   } catch (e) { console.warn('syMakeSample', e); }
 }
+/* 10.17: PK+PH – skrócony tekst (jedna linia) pokazuje całość po najechaniu myszą */
+document.addEventListener('mouseover', e => { const td = e.target && e.target.closest && e.target.closest('tr.pkr > td:not(.dd)'); if (!td || td.title) return; if (td.scrollWidth > td.clientWidth + 1) td.title = td.textContent.replace(/\s+/g, ' ').trim(); }, true);
+
+/* 10.17 – BEZBŁĘDNY MECHANIZM: grupy pojazdów w Sytuacji mają swój kolor. Pojazd bez własnego koloru (np. nowo dodany SA133-031)
+   dostaje kolor swojej grupy – taki, jaki mają pozostałe pojazdy tej grupy w tym dniu (Twoje kolory), a gdy grupa nie ma jeszcze koloru – domyślny, inny dla każdej grupy.
+   Własny kolor komórki zawsze wygrywa. Każdy dzień, miesiąc, rok; nowy pojazd serii bez grupy – kolor serii. */
+const SY_GRP = [['SA133', 25, 28, '#e2efda'], ['SA133', 29, 31, '#deebf7'], ['SA136', 13, 19, '#ffffff'], ['SA136', 7, 9, '#fce4d6'], ['SA137', 1, 9, '#e4dfec'], ['SA138', 1, 999, '#ffe699']];
+const SY_GRP_PAL = ['#e2efda', '#fce4d6', '#e4dfec', '#ddebf7', '#fff2cc', '#d9f2f2', '#f2dcdb', '#ededed'];
+function syGrpOf(id) { const m = String(id || '').match(/^([A-Z]+\d+[A-Z]*)-0*(\d+)$/i); if (!m) return null; const ser = m[1].toUpperCase(), n = +m[2];
+  for (let i = 0; i < SY_GRP.length; i++) { const g = SY_GRP[i]; if (g[0] === ser && n >= g[1] && n <= g[2]) return { key: i, ser, def: g[3], has: x => { const q = String(x).match(/^([A-Z]+\d+[A-Z]*)-0*(\d+)$/i); return !!q && q[1].toUpperCase() === ser && +q[2] >= g[1] && +q[2] <= g[2]; } }; }
+  if (!SY_GRP.some(g => g[0] === ser)) return null; /* inne serie (EN57 itd.) – bez koloru grupy */
+  let h = 0; for (const ch of ser) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return { key: 'S' + ser, ser, def: SY_GRP_PAL[h % SY_GRP_PAL.length], has: x => { const q = String(x).match(/^([A-Z]+\d+[A-Z]*)-0*(\d+)$/i); return !!q && q[1].toUpperCase() === ser && !syGrpOf(x).key.toString().match(/^\d/); } }; }
+let _syGrpC = { t: 0, m: new Map() };
+function syGrpBg(day, id) { const g = syGrpOf(id); if (!g) return null; const now = Date.now(); if (now - _syGrpC.t > 400) _syGrpC = { t: now, m: new Map() };
+  const ck = day + '|' + g.key; if (_syGrpC.m.has(ck)) return _syGrpC.m.get(ck);
+  const pre = 's|SYTU ' + day + '|', votes = {}; for (const [k, v] of Object.entries(S.fmt || {})) { if (!k.startsWith(pre) || !v || !v.bg) continue; const rid = k.slice(pre.length).split('|')[0]; if (!g.has(rid)) continue; const bg = String(v.bg).toLowerCase(); if (bg === '#ffff00' || bg === '#bfbfbf') continue; votes[bg] = (votes[bg] || 0) + 1; }
+  const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]; const res = best ? best[0] : g.def; _syGrpC.m.set(ck, res); return res; }

@@ -54,9 +54,30 @@ slColor = function (sl) {
   if (slColor._st !== st) { _slCol.clear(); slColor._st = st; }
   slNightMap(); if (_slCol.has(k)) return _slCol.get(k);
   const ov = (st.slCol || {})[k]; if (ageOkHex(ov)) { _slCol.set(k, ov); return ov; }
+  const fx = slNbFix().get(k); if (fx) { _slCol.set(k, fx); return fx; } /* 10.19: sąsiednie służby w obiegu – kolory wyraźnie różne */
   const used = new Set([..._slCol.values()].map(x => String(x).toLowerCase())); let c = slAutoColor(k), t = 0; while (used.has(c.toLowerCase()) && t < 200) c = slAutoColor(k, ++t); /* zawsze unikalny */
   _slCol.set(k, c); return c;
 };
+/* Łatka 10.19 – BEZBŁĘDNY MECHANIZM: służby z tego samego obiegu (np. PKM 8: 212 i 213, PKM 9: 220 i 221) nigdy nie mają podobnych kolorów.
+   Służba, której kolor jest za bliski koloru innej służby z jej obiegu, dostaje kolor najbardziej odległy od wszystkich służb tego obiegu (i nadal unikalny).
+   Kolor ręczny (Ustawienia) wygrywa. Każda Praca, miesiąc i rok, także nowe obiegi i służby. */
+let _slNbC = null;
+function slNbFix() {
+  const st = S.settings || {}; const rev = (typeof DATA_REV !== 'undefined' ? DATA_REV : 0) + '|' + S.prace.length + '|' + JSON.stringify(st.slCol || {}) + '|' + Object.keys(st.slIdx || {}).length;
+  if (_slNbC && _slNbC.rev === rev) return _slNbC.map; const out = new Map(); _slNbC = { rev, map: out };
+  try {
+    const adj = new Map(); const add = (a, b) => { if (!adj.has(a)) adj.set(a, new Set()); adj.get(a).add(b); };
+    for (const P of S.prace) for (const o of P.obiegi || []) { const sl = [...new Set((o.rows || []).map(r => String(r.sl || '').trim()).filter(Boolean))]; for (const a of sl) { if (!adj.has(a)) adj.set(a, new Set()); for (const b of sl) if (a !== b) add(a, b); } }
+    const man = k => { const v = (st.slCol || {})[k]; return ageOkHex(v) ? v : null; };
+    const ix = st.slIdx || {}; const keys = [...adj.keys()].sort((a, b) => ((+ix[a] ?? 1e9) - (+ix[b] ?? 1e9)) || a.localeCompare(b));
+    const base = new Map(), used = new Set(); for (const k of keys) { let c = man(k); if (!c) { c = slAutoColor(k); let t = 0; while (used.has(c.toLowerCase()) && t < 200) c = slAutoColor(k, ++t); } base.set(k, c); used.add(c.toLowerCase()); }
+    const fin = new Map(); const col = k => fin.get(k) || base.get(k); const T = 250;
+    for (const k of keys) { const c = base.get(k); if (man(k)) { fin.set(k, c); continue; } const nb = [...adj.get(k)].filter(x => fin.has(x)); if (!nb.length || Math.min(...nb.map(x => colDist(c, col(x)))) >= T) { fin.set(k, c); continue; }
+      const all = [...adj.get(k)].map(col); let best = c, bd = -1; for (const cand of _slVivid) { if (used.has(cand.toLowerCase())) continue; const d = Math.min(...all.map(x => colDist(cand, x))); if (d > bd) { bd = d; best = cand; } }
+      used.delete(c.toLowerCase()); used.add(best.toLowerCase()); fin.set(k, best); out.set(k, best); }
+  } catch (e) { console.warn('slNbFix', e); }
+  return out;
+}
 const slColorOld = function (sl) {
   const k = String(sl || '').trim(); if (!k) return '#000';
   const st = S.settings || (S.settings = {});
