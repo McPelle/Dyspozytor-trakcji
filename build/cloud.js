@@ -112,8 +112,34 @@ const SAVE_TYPES = { pdf: ['Dokument PDF', 'application/pdf'], xlsx: ['Skoroszyt
 async function pickSaveTarget(name) {
   if (hasPlatform() || typeof window.showSaveFilePicker !== 'function') return null; // brak okna → zwykłe pobieranie
   const ext = (String(name).match(/\.([a-z0-9]+)$/i) || [])[1] || ''; const t = SAVE_TYPES[ext.toLowerCase()];
-  try { return await window.showSaveFilePicker({ suggestedName: name, startIn: 'desktop', id: 'dyspozytor-' + (ext || 'plik'), types: t ? [{ description: t[0], accept: { [t[1]]: ['.' + ext] } }] : undefined }); }
+  let fh; try { fh = await window.showSaveFilePicker({ suggestedName: name, startIn: 'desktop', id: 'dyspozytor-' + (ext || 'plik'), types: t ? [{ description: t[0], accept: { [t[1]]: ['.' + ext] } }] : undefined }); }
   catch (e) { if (e && e.name === 'AbortError') return 'cancel'; return null; }
+  /* Łatka 10.10: od razu poprawny plik „w trakcie tworzenia” – nigdy pusty (pusty PDF/Excel = „plik uszkodzony”) */
+  try { const b = await placeholderBlob(ext, false); if (b && fh && typeof fh.createWritable === 'function') { const w = await fh.createWritable(); await w.write(b); await w.close(); } } catch (e) { }
+  return fh;
+}
+/* mały, poprawny plik z informacją (PDF albo Excel) – zanim gotowy plik zastąpi go w tym samym miejscu */
+async function placeholderBlob(ext, failed) {
+  ext = String(ext || '').toLowerCase();
+  const L = failed ? ['Nie udalo sie utworzyc tego pliku.', 'Pobierz go jeszcze raz w programie Dyspozytor Trakcji PRS Gdynia', '(przycisk: Pobierz PDF / Excel).']
+    : ['Ten plik jest jeszcze tworzony w programie Dyspozytor Trakcji PRS Gdynia.', 'Zamknij go i otworz ponownie, gdy w programie pojawi sie napis „Zapisano”.', 'Caly miesiac moze potrwac okolo minuty.'];
+  if (ext === 'pdf') {
+    const txt = L.map(x => x.replace(/[„”]/g, '"').replace(/[()\\]/g, '').replace(/[^\x20-\x7e]/g, '')); const cs = 'BT /F1 13 Tf 50 780 Td 18 TL ' + txt.map(x => `(${x}) Tj T*`).join(' ') + ' ET';
+    const enc = new TextEncoder(); let out = '%PDF-1.4\n'; const off = []; const ob = (n, b) => { off[n] = enc.encode(out).length; out += `${n} 0 obj\n${b}\nendobj\n`; };
+    ob(1, '<< /Type /Catalog /Pages 2 0 R >>'); ob(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    ob(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>');
+    ob(4, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`); ob(5, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    const xr = enc.encode(out).length; out += 'xref\n0 6\n0000000000 65535 f \n' + [1, 2, 3, 4, 5].map(n => String(off[n]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+    return new Blob([out], { type: 'application/pdf' });
+  }
+  if (ext === 'xlsx' && window.ExcelJS) { const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet(failed ? 'BLAD' : 'TRWA'); L.forEach((x, i) => { const c = ws.getCell(i + 1, 1); c.value = x; c.font = { name: 'Calibri', size: 14, bold: i === 0 }; }); ws.getColumn(1).width = 90;
+    return new Blob([await wb.xlsx.writeBuffer()], { type: SAVE_TYPES.xlsx[1] }); }
+  return null;
+}
+/* plik wybrany w „Zapisz jako”, ale nie zapisany (błąd / anulowanie): usuń go, a gdy się nie da – zostaw jasną informację */
+async function saveTargetLeft(fh, name) {
+  if (!fh) return; try { if (typeof fh.remove === 'function') { await fh.remove(); return; } } catch (e) { }
+  try { const ext = (String(name || fh.name || '').match(/\.([a-z0-9]+)$/i) || [])[1]; const b = await placeholderBlob(ext, true); if (b) { const w = await fh.createWritable(); await w.write(b); await w.close(); } } catch (e) { }
 }
 async function saveBlob(name, blob) {
   let tgt = null; if (SAVE_TARGET && (!SAVE_TARGET.__for || SAVE_TARGET.__for === name)) { tgt = SAVE_TARGET; SAVE_TARGET = null; } // cel z okna „Zapisz jako” – tylko dla tego pliku
@@ -121,7 +147,7 @@ async function saveBlob(name, blob) {
   if (tgt === 'cancel') { toast('Anulowano zapis pliku', 'warn'); return false; }
   if (tgt && typeof tgt.createWritable === 'function') {
     try { const w = await tgt.createWritable(); await w.write(blob); await w.close(); return true; }
-    catch (e) { toast('Nie udało się zapisać w wybranym miejscu – zapisuję do Pobranych', 'warn'); }
+    catch (e) { toast('Nie udało się zapisać w wybranym miejscu (plik może być otwarty w innym programie, np. Acrobat albo Excel – zamknij go) – zapisuję do Pobranych', 'warn'); }
   }
   if (hasPlatform()) {
     let dl = null; try { dl = await claude.use('downloads'); } catch (e) { }

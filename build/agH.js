@@ -327,7 +327,7 @@ if (typeof mapTick === 'function') (function () { const o = mapTick; mapTick = f
 /* karta w Ustawieniach: zapis, „Sprawdź klucz”, stan pobierania */
 function plkCard() {
   const c = plkCfg();
-  const inp = h('input', { class: 'inp', type: 'password', autocomplete: 'off', placeholder: c.key ? '•••••••• (zapisany)' : 'wklej klucz z maila od PKP PLK' });
+  const inp = h('input', { class: 'inp', type: 'text', autocomplete: 'off', spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other', style: '-webkit-text-security:disc;text-security:disc', /* Łatka 10.10: zwykłe pole (zakryte kropkami) – przeglądarka nie pyta „Zapisać hasło?” przy pracy w arkuszach */ placeholder: c.key ? '•••••••• (zapisany)' : 'wklej klucz z maila od PKP PLK' });
   const st = h('div', { class: 'muted', style: 'margin-top:6px' });
   const res = h('div', { class: 'plkres', style: 'display:none' });
   const show = (ok, msg) => { res.style.display = ''; res.className = 'plkres ' + (ok ? 'ok' : 'err'); res.textContent = msg; };

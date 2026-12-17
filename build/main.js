@@ -714,7 +714,7 @@ const TUT = [
     s: ['Kliknij w menu <b>Ustawienia</b>.',
       'Tu wpiszesz dyspozytorów i ich kolory, zrobisz kopię zapasową do pliku, ustawisz cykle przeglądów.',
       'Klucz <b>Opóźnienia PKP PLK</b> wpisuje się tylko tutaj – nigdy nie wysyłaj go nikomu.',
-      '<b>🎨 Generuj kolory od nowa</b> – nadaje służbom nowe kolory. <b>💾 Zapisz kopię do pliku</b> – zapisuje całą pracę do jednego pliku (program sam przypomina raz na dobę, gdy coś zmieniłeś). <b>📂 Wczytaj kopię z pliku</b> – przywraca pracę z takiego pliku.',
+      '<b>🎨 Generuj kolory od nowa</b> – nadaje służbom nowe kolory. <b>💾 Zapisz kopię do pliku</b> – zapisuje całą pracę do jednego pliku (kiedy chcesz – program nie przypomina). <b>📂 Wczytaj kopię z pliku</b> – przywraca pracę z takiego pliku.',
       'Przejście między widokami, logo, czasy pracy i <b>Reset danych</b> są widoczne po wyłączeniu trybu prostego. Reset kasuje wszystko w tym komputerze – używaj tylko, gdy ktoś każe, i najpierw zrób kopię zapasową.'],
     show: { view: 'ust', sel: '#nav' } },
   { g: 'Gdy coś pójdzie nie tak', t: 'Coś poszło nie tak – co robić?', ic: '🆘', kw: 'problem nie działa zawiesił błąd pomoc ratunku zniknęło odśwież',

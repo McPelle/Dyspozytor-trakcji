@@ -126,6 +126,7 @@ async function draftBootCheck() {
 /* ---------- C: przypomnienie o kopii do pliku ---------- */
 function fileBkMark() { try { localStorage.setItem(FILEBK_KEY, JSON.stringify({ t: Date.now(), e: S._e || 0 })); } catch (e) { } }
 function fileBkCheck() {
+  return; /* Łatka 10.10: bez przypomnień o kopii – program sam robi kopie w tle (Zapisano … → lista kopii); kopia do pliku tylko ręcznie */
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return;
   if ($('#bkNote')) return;
   let f = null; try { f = JSON.parse(localStorage.getItem(FILEBK_KEY) || 'null'); } catch (e) { }

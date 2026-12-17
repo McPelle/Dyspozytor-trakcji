@@ -375,7 +375,7 @@ const plkCfg = () => { try { return JSON.parse(localStorage.getItem(PLK_KEY) || 
 const plkCfgSet = c => { try { localStorage.setItem(PLK_KEY, JSON.stringify(c)); } catch (e) { } };
 function plkCard() {
   const c = plkCfg();
-  const inp = h('input', { class: 'inp', type: 'password', autocomplete: 'off', placeholder: c.key ? '•••••••• (zapisany)' : 'wklej klucz z maila od PKP PLK' });
+  const inp = h('input', { class: 'inp', type: 'text', autocomplete: 'off', spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-form-type': 'other', style: '-webkit-text-security:disc;text-security:disc', /* Łatka 10.10: zwykłe pole (zakryte kropkami) – przeglądarka nie pyta „Zapisać hasło?” przy pracy w arkuszach */ placeholder: c.key ? '•••••••• (zapisany)' : 'wklej klucz z maila od PKP PLK' });
   const st = h('div', { class: 'muted', style: 'margin-top:6px' }, c.key ? '✓ Klucz zapisany na tym komputerze (' + fmtWhen(c.t || Date.now()) + ').' : 'Brak klucza.');
   return h('div', { class: 'dcard' }, h('h3', {}, 'Opóźnienia PKP PLK'),
     h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'Klucz do „API Otwarte Dane” PKP PLK (darmowy – formularz na stronie PLK). Klucz zostaje wyłącznie w tej przeglądarce: nie jest wysyłany w pracy na żywo, nie trafia do kopii ani eksportu. Nie wklejaj go nigdzie indziej.'),

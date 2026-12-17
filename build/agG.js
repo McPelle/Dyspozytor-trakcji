@@ -76,7 +76,8 @@ function vehFormDlg(ser, nr, typ, head) {
     iS.addEventListener('input', upd); iT.addEventListener('change', () => { iT._user = 1; });
     const ok = h('button', { class: 'btn pri', onclick: () => {
       const s = iS.value.replace(/\s+/g, '').replace(/-+$/, ''), n = iN.value.replace(/\D/g, '');
-      if (!/[A-Za-z]/.test(s) || s.length > 20 || /[|:]/.test(s)) { msg.textContent = 'Wpisz serię (litery i cyfry), np. SA134'; iS.focus(); return; }
+      { const fo = n && typeof vehFindOwn === 'function' ? vehFindOwn(s + '-' + n) : null; if (fo) { close({ id: fo.id, typ: fo.typ || iT.value || vehTypGuess(fo.ser || fo.id), own: true }); return; } } /* Łatka 10.10: „133” + „029” = SA133-029 z taboru */
+      if (!/[A-Za-z]/.test(s) || s.length > 20 || /[|:]/.test(s)) { msg.textContent = 'Wpisz serię (litery i cyfry), np. SA134 (pojazdu „' + s + '-' + n + '” nie ma w taborze)'; iS.focus(); return; }
       if (!n) { msg.textContent = 'Wpisz numer pojazdu (cyfry), np. 012'; iN.focus(); return; }
       if (!iT.value) { msg.textContent = 'Wybierz typ pojazdu'; iT.focus(); return; }
       close({ id: syNormVeh(s + '-' + n), typ: iT.value });
@@ -91,9 +92,16 @@ function vehFormDlg(ser, nr, typ, head) {
     document.body.append(ov); upd(); setTimeout(() => (!iS.value ? iS : !iN.value ? iN : !iT.value ? iT : ok).focus(), 0);
   });
 }
+/* pojazd z taboru po skrócie: seria bez liter (133 = SA133), numer bez zer (29 = 029), dowolne odstępy i kreski */
+function vehFindOwn(t) {
+  const tk = String(t || '').trim().split(/[\s\-–_\/.]+/).filter(Boolean); if (tk.length !== 2 || !/^\d{1,5}$/.test(tk[1])) return null; const s = tk[0].toLowerCase(), n = +tk[1];
+  const hit = (S.fleet || []).filter(f => { const fs = sytuSer(f.id).toLowerCase(), fn = f.id.replace(/^.*-/, ''); if (!/^\d+$/.test(fn) || +fn !== n) return false; return fs === s || (fs.endsWith(s) && /^[a-z]+$/.test(fs.slice(0, fs.length - s.length))); });
+  return hit.length === 1 ? hit[0] : null;
+}
 /* jedno pytanie o nowy pojazd dla Sytuacji, Liczników, Taboru i PK+PH: { id, typ, own } albo null */
-async function vehAsk(msg) {
-  const v = await uiDialog(msg, true, ''); if (v == null) return null; const t = String(v).trim(); if (!t) return null;
+async function vehAsk(msg, allowEmpty) {
+  const v = await uiDialog(msg, true, ''); if (v == null) return null; const t = String(v).trim(); if (!t) return allowEmpty ? { empty: true } : null;
+  { const fo = vehFindOwn(t); if (fo) return { id: fo.id, typ: fo.typ || vehTypGuess(fo.ser || fo.id), own: true }; } /* Łatka 10.10: „133-029”, „133 29”, „sa133-29” → SA133-029 z taboru */
   const id = syNormVeh(t); const ok = !!id && /[A-Za-z]/.test(id) && /-\d+$/.test(id) && !/[|:]/.test(id) && id.length <= 30;
   if (ok) { const own = S.fleet.find(f => f.id.toLowerCase() === id.toLowerCase()); if (own) return { id: own.id, typ: own.typ || vehTypGuess(own.ser || own.id), own: true }; }
   const ser = ok ? sytuSer(id) : t.replace(/[\s-]*\d+\s*$/, '').trim(), nr = ok ? id.replace(/^.*-/, '') : ((t.match(/\d+\s*$/) || [''])[0].trim());
@@ -109,8 +117,8 @@ syAddRow = (orig => function (day, ri) {
   const sh = VR._sytuSheet; const r = sh && sh.rows[ri != null ? ri : sh.sel.r];
   const hz = r && (r.hala || (r.lbl && String(r.grp).startsWith('H') ? String(r.grp).slice(1) : null));
   if (hz) return orig.apply(this, arguments);
-  return vehAsk('Dodaj pojazd do sytuacji taborowej (np. jednostka z innego zakładu albo nowa seria).\nWpisz serię i numer, np. SA134-012, EN57-1234, 36WEhb-010.\nPojazd trafi do taboru (PK+PH, Liczniki, Paliwo, Praca) i zostaje w kolejnych dniach. Usuwanie wiersza: Ctrl+Delete.').then(res => {
-    if (!res) return; const id = res.id, lc = id.toLowerCase();
+  return vehAsk('Dodaj pojazd do sytuacji taborowej (np. jednostka z innego zakładu albo nowa seria).\nWpisz serię i numer, np. SA134-012, EN57-1234, 36WEhb-010.\nPojazd trafi do taboru (PK+PH, Liczniki, Paliwo, Praca) i zostaje w kolejnych dniach. Usuwanie wiersza: Ctrl+Delete.\n\nZostaw PUSTE i kliknij OK = pusty wiersz, który wypełnisz sam.', true).then(res => {
+    if (!res) return; if (res.empty) return syAddFree(day, ri); const id = res.id, lc = id.toLowerCase();
     const hidId = [...syDayHid(S.sytu[day])].find(x => x.toLowerCase() === lc);
     if (hidId) { sytuUndoable(`Sytuacja: przywrócono ${hidId}`, () => { const D = S.sytu[day]; D._hid = D._hid.filter(x => x !== hidId); if (!D._hid.length) delete D._hid; }); toast(`Przywrócono wiersz ${hidId}`, 'ok'); return; }
     const sel = () => { const s = VR._sytuSheet; if (s) { const i = s.rows.findIndex(x => x.id === id); if (i >= 0) s.setSel(i, 3); } };

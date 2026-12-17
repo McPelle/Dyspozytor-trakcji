@@ -204,6 +204,10 @@ function slColor(sl) {
 const slParts = s => String(s || '').split('/').map(x => x.trim()).filter(Boolean);
 function slSpanAll(sl) { return slParts(sl).map(x => `<span class="nm" style="color:${slColor(x)}">${esc(x)}</span>`).join('<b class="nsep">/</b>'); }
 function namesBySl(txt, sl) { const S_ = slParts(sl); return String(txt).split('/').map((n, i) => { n = n.trim(); if (!n || n === 'X') return esc(n); const s = S_[Math.min(i, S_.length - 1)]; return s ? `<span class="nm" style="color:${slColor(s)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
+/* „51-WYCIŃSKI” / „51 – Wyciński” w kolumnie Maszynista: inna służba (51) i maszynista tylko w tym kursie */
+const MX_SL_RE = /^(\d{1,4}[A-Z]?)\s*[-–—]\s*(\S.*)$/i;
+function mxSplit(n) { const m = MX_SL_RE.exec(String(n || '').trim()); return m ? { sl: m[1].toUpperCase(), name: m[2].trim() } : null; }
+function mxSpanAll(txt) { return String(txt).split('/').map(n => { n = n.trim(); const x = mxSplit(n); return x ? `<span class="nm" style="color:${slColor(x.sl)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
 function slSpan(sl, m) { if (!sl) return ''; const n = String(m || '').split('/')[0].trim(); if (!n || n === 'X') return esc(sl); return `<span class="nm" style="color:${slColor(slParts(sl)[0])}">${esc(sl)}</span>`; }
 /* zjazdy/wyjazdy: Gdynia Postojowa = niebieski, Gdynia Cisowa = fioletowy (cały wiersz) */
 function depotCls(r) { if (/połud|polud/i.test((r.od || '') + ' ' + (r.do || ''))) return 'zgdp'; const t = x => /cis/i.test(x || '') ? 'zcis' : /post|\bGP\b/i.test(x || '') ? 'zpost' : ''; return t(r.do) || t(r.od); }
@@ -218,7 +222,7 @@ function vehRunKm(id, d) {
   try { for (const e of MECH.veh(id) ? MECH.events(id, 'P1') : []) if (e.d < d && e.d >= reset && !e.praca) reset = addDays(e.d, 1); } catch (e) {}
   for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const ds = `${mon}-${pad(+day)}`; if (/\bPK\b|\bP1\b/i.test(String(v)) && ds < d && addDays(ds, 1) > reset) reset = addDays(ds, 1); } }
   let cum = 0, days = 0, first = null; for (const [dd, x] of Object.entries(U).sort((a, b) => a[0].localeCompare(b[0]))) if (dd >= reset && dd <= d) { cum += x.km; days++; if (!first) first = dd; }
-  const C = S.kmpk && S.kmpk[id]; if (C) { const cd = Object.keys(C).filter(x => x >= reset && x <= d && isFinite(+C[x])).sort().pop(); if (cd) { cum = +C[cd]; for (const [dd, x] of Object.entries(U)) if (dd > cd && dd <= d) cum += x.km; } }
+  const C = kmpkC(id); if (C) { const cd = Object.keys(C).filter(x => x >= reset && x <= d && isFinite(+C[x])).sort().pop(); if (cd) { cum = +C[cd]; for (const [dd, x] of Object.entries(U)) if (dd > cd && dd <= d) cum += x.km; } }
   return { cum, days, from: first, reset };
 }
 function runSv(t, dk, R, note) {
@@ -255,7 +259,7 @@ function vcFit(inner, txt, col, p, row) {
   let manual = false; try { const f = S.fmt && S.fmt[gridFmtKey(p, row, col)]; manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); } catch (e) { }
   if (manual) return `<span class="vc">${inner}</span>`;
   const g = +(S.settings.gfs || 1), w = Math.max(40, (col.w || 110) - 8 * g), n = Math.max(1, String(txt).length);
-  let fs = Math.min(25 * g, w / (n * 0.63)), wrap = '';
+  let fs = Math.min(16 * g, w / (n * 0.63)), wrap = ''; /* Łatka 10.10: domyślnie Segoe UI 16 w komórkach jednostek (każda Praca D/C, dni robocze i nierobocze, każdy miesiąc); ręczny rozmiar ma pierwszeństwo */
   if (fs < 12.5 * g) { const per = Math.ceil(n / 2); fs = Math.max(10 * g, Math.min(13 * g, w / (per * 0.63))); wrap = ' vcw'; }
   return `<span class="vc${wrap}" style="font-size:${fs.toFixed(1)}px">${inner}</span>`;
 }
@@ -295,7 +299,7 @@ function cellHTML(row, col, p, ci, ri) {
   } else if (['sl', 'm1', 'm2'].includes(col.k)) {
     if (r.carry && txt) { cls += ' carry'; title = r.inferred ? 'Uzupełnione wg ciągłości służby w obiegu – sprawdź' : 'Przeniesione z poprzedniej Pracy EZT + SA (wg nr pociągu)'; }
     if ((col.k === 'sl' && !r.sl) || (col.k === 'm1' && !r.m1 && !r.m2)) { cls += ' crewmiss'; inner = `<span class="obdash" style="color:${obColor(row.ob.id)}">—</span>`; title = 'Brak służby / maszynisty – uzupełnij'; }
-    else if ((col.k === 'm1' || col.k === 'm2') && txt) { inner = r.mx ? `<span class="mxn">${esc(txt)}</span>` : (String(r.sl || '').trim() ? namesBySl(txt, r.sl) : `<span style="color:${obColor(row.ob.id)}">${esc(txt)}</span>`); if (r.mx) title = 'Wyjątek – maszynista wpisany tylko w tym kursie (Alt+Enter). Zwykły Enter = znów wg służby.'; }
+    else if ((col.k === 'm1' || col.k === 'm2') && txt) { inner = r.mx ? (String(txt).split('/').some(n => mxSplit(n)) ? mxSpanAll(txt) : `<span class="mxn">${esc(txt)}</span>`) : (String(r.sl || '').trim() ? namesBySl(txt, r.sl) : `<span style="color:${obColor(row.ob.id)}">${esc(txt)}</span>`); if (r.mx) title = 'Wyjątek – maszynista wpisany tylko w tym kursie (Alt+Enter). Zwykły Enter = znów wg służby.'; }
     else if (col.k === 'sl' && txt) inner = slSpanAll(txt);
   } else if (col.plan && r.edited && r.edited[col.k]) { title = 'Zmieniono względem planu obiegów'; }
   if (col.k === 'uw') { // uwagi przejścia scalone w obrębie obiegu; wpis (np. PALIWO) jako osobna komórka między dwiema kreskami
@@ -626,13 +630,14 @@ function commitEdit0(move, single) {
     G.lastEntry = { v, date: !!e.col.date, k: e.col.k };
     const ch = [{ u: e.row.r.uid, f, v: e.col.k === 'km' ? (parseFloat(v) || 0) : v }];
     const isM = e.col.k === 'm1' || e.col.k === 'm2';
+    if (isM && v && v.split('/').some(n => mxSplit(n))) single = true; /* „51-NAZWISKO” = tylko ten kurs, kolor służby 51 */
     if (isM && single) ch.push({ u: e.row.r.uid, f: 'mx', v: v ? 1 : '' }); // tylko ten kurs (Alt+Enter)
     else { if (isM && e.row.r.mx) ch.push({ u: e.row.r.uid, f: 'mx', v: '' }); ch.push(...crewChanges(e.row.r, e.col.k, v)); }
     const nOth = ch.filter(c => c.f !== 'mx' && c.u !== e.row.r.uid).length + ch.filter(c => c.u === e.row.r.uid && c.f !== f && c.f !== 'mx').length;
     applyChanges(ch, `Edycja ${e.row.ob.id} ${e.row.r.nr} ${e.col.date ? shortDate(e.col.date) : e.col.t}` + (isM && single ? ' (tylko ten kurs)' : nOth ? ` (+${nOth} kursów służby)` : ''));
     if (isM && single && v) toast(`${v} – wpisano tylko w kursie ${e.row.r.nr} (wyjątek, Alt+Enter)`, 'ok');
     else if (nOth) toast((e.col.k === 'sl' ? `Sł. ${v}: dociągnięto maszynistę` : `Sł. ${e.row.r.sl}: ${v} – wpisano automatycznie w ${nOth} innych kursach tej służby`), 'ok');
-    if (e.col.k === 'm1' || e.col.k === 'm2') for (const n of v.split('/').map(s => s.trim())) if (n && n !== 'X' && !S.drivers.includes(n)) { S.drivers.push(n); S.drivers.sort(); }
+    if (e.col.k === 'm1' || e.col.k === 'm2') for (let n of v.split('/').map(s => s.trim())) { const x = mxSplit(n); if (x) n = x.name.toUpperCase(); if (n && n !== 'X' && !S.drivers.includes(n)) { S.drivers.push(n); S.drivers.sort(); } }
   }
   $('#gridwrap').focus({ preventScroll: true });
   if (move) moveCursor(move[0], move[1]);
@@ -809,7 +814,8 @@ function copyTSV(cut) {
   // jak w Excelu: kopiujemy też formatowanie (kolory, pogrubienie…)
   const fm = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) { const row = G.rows[r], col = G.cols[c]; const f = row && !row.sum && row.r && S.fmt ? S.fmt[gridFmtKey(p, row, col)] : null; a.push(f ? { ...f } : null); } fm.push(a); }
   const sumIdx = []; for (let r = r0; r <= r1; r++) if (G.rows[r] && G.rows[r].sum) sumIdx.push(r - r0);
-  G.clip = { tsv: lines.join('\n'), fmt: fm, sumIdx, t: Date.now() };
+  const nrun = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const row = G.rows[r], col = G.cols[c]; if (col && col.date && row && !row.sum && row.r && !runsOn(row.r, col.date)) nrun.push((r - r0) + ',' + (c - c0)); } /* „X” = dzień bez kursu (nie wpis) */
+  G.clip = { tsv: lines.join('\n'), fmt: fm, sumIdx, nrun, t: Date.now() };
   if (cut) setTimeout(() => clearSel(true), 0);
   toast(`${cut ? 'Wycięto' : 'Skopiowano'} ${(r1 - r0 + 1) * (c1 - c0 + 1)} kom.`);
   return G.clip.tsv;
@@ -820,21 +826,23 @@ function pasteTSV(text, mode) { // mode: undefined = wszystko, 'values' = tylko 
   const rows = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
   const { r0, r1, c0, c1 } = selRect(); const ch = []; let skipped = 0;
   const single = rows.length === 1 && rows[0].length === 1;
-  const sumSkip = new Set(G.clip && G.clip.tsv && G.clip.tsv.replace(/\r/g, '').replace(/\n$/, '') === text.replace(/\r/g, '').replace(/\n$/, '') ? G.clip.sumIdx || [] : []);
+  const ownClip = !!(G.clip && G.clip.tsv && G.clip.tsv.replace(/\r/g, '').replace(/\n$/, '') === text.replace(/\r/g, '').replace(/\n$/, ''));
+  const sumSkip = new Set(ownClip ? G.clip.sumIdx || [] : []); const nrun = new Set(ownClip ? G.clip.nrun || [] : []);
   const R = single ? r1 - r0 + 1 : rows.length, C = single ? c1 - c0 + 1 : rows[0].length;
   for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
     const r = r0 + i, c = c0 + j; if (r >= G.rows.length || c >= G.cols.length) continue;
     const row = G.rows[r], col = G.cols[c]; let v = single ? rows[0][0] : (rows[i] || [])[j];
     if (v == null || mode === 'formats' || sumSkip.has(i)) continue; v = v.trim();
     if (isSumTxt(v) || /^stan na koniec/i.test(v)) continue;
-    if (col.date && (v === 'X' || v === 'x' || isSumTxt(v))) { continue; }
+    if (col.date && isSumTxt(v)) continue;
+    if (col.date && /^x$/i.test(v) && nrun.has(single ? '0,0' : i + ',' + j)) continue; /* „X” = nie kursuje w źródle – nie wklejamy */
     if (!isEditable(row, col)) { if (v && v !== 'X') skipped++; continue; }
     if (col.date && /^x$/i.test(v)) v = 'X';
     if (col.k === 'm1' || col.k === 'm2') { v = v.toUpperCase(); for (const n of v.split('/').map(s => s.trim())) if (n && n !== 'X' && !S.drivers.includes(n)) { S.drivers.push(n); S.drivers.sort(); } }
     ch.push({ u: row.r.uid, f: fieldOf(col), v: col.k === 'km' ? (parseFloat(v.replace(',', '.')) || 0) : v });
   }
   // jak w Excelu: blok wkleja się dokładnie w zaznaczone komórki; tylko pojedyncza wartość w jedną komórkę rozchodzi się na całą służbę (jak przy wpisaniu)
-  if (single && r0 === r1 && c0 === c1) addCrewProp(ch);
+  if (single && r0 === r1 && c0 === c1) { const mxc = ch.filter(c => (c.f === 'm1' || c.f === 'm2') && String(c.v).split('/').some(n => mxSplit(n))); if (mxc.length) mxc.forEach(c => ch.push({ u: c.u, f: 'mx', v: 1 })); else addCrewProp(ch); }
   // formatowanie z własnego schowka
   let fop = null;
   const norm = t => String(t || '').replace(/\r/g, '').replace(/\n$/, '');
