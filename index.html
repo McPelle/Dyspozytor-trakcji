@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="fb8362e49e4d">
+<head><meta name="app-ver" content="ace5f27de188">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1704,7 +1704,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 16:55</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 17:02</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6473,6 +6473,7 @@ undoStack.push = function (...a) { const n = Array.prototype.push.apply(this, a)
 function getCell(p, rowUid, date) { return (p.cells[rowUid] || {})[date] || ''; }
 function setCellRaw(p, rowUid, date, v) {
   if (!p.cells[rowUid]) p.cells[rowUid] = {};
+  try { const old = p.cells[rowUid][date]; if (old !== v) { const T = S.vehT = S.vehT || {}, now = Date.now(); for (const x of [old, v]) if (x) for (const t of vehTokens(x)) T[resolveVeh2(t) || t] = now; } } catch (e) { } /* 10.16: czas zmiany pojazdu w Pracy – „wygrywa to, co później” w Sytuacji */
   if (v === '' || v == null) delete p.cells[rowUid][date]; else p.cells[rowUid][date] = v;
 }
 function findRow(p, rowUid) { for (const ob of p.obiegi) for (const r of ob.rows) if (r.uid === rowUid) return { ob, r }; return null; }
@@ -9421,11 +9422,11 @@ function syPkm(r) { return !!(r && !r.hala && /^SA133-0*(29|30|31)$/i.test(r.id 
 function syObj(day, r) { const D = S.sytu[day]; return D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null; }
 function syIsClr(day, r, k) { if (!r || r.lbl) return false; const o = syObj(day, r); return !!(o && o._c && o._c[k]); }
 function syClr(day, r, k, on) { if (!r || r.lbl) return; const D = S.sytu[day] = S.sytu[day] || {}; let box, key; if (r.hala) { box = D._hala = D._hala || {}; key = `${r.hala}-${r.n}`; } else { box = D; key = r.id; }
-  const o = box[key] = box[key] || {}; if (on) { o._c = o._c || {}; o._c[k] = 1; if (!r.hala && (k === 'pr' || k === 'pol')) { let a = null; try { a = sytuAuto(day, r.id); } catch (e) { } o._ca = { ...(o._ca || {}), [k]: (a && a[k]) || '' }; o._cw = { ...(o._cw || {}), [k]: syWorkSig(r.id, day) }; } } else if (o._c) { delete o._c[k]; if (!Object.keys(o._c).length) delete o._c; if (o._ca) { delete o._ca[k]; if (!Object.keys(o._ca).length) delete o._ca; } if (o._cw) { delete o._cw[k]; if (!Object.keys(o._cw).length) delete o._cw; } } /* 10.14: plan z chwili wyczyszczenia – nowszy plan z Pracy wygrywa */
+  const o = box[key] = box[key] || {}; if (on) { o._c = o._c || {}; o._c[k] = 1; if (!r.hala && (k === 'pr' || k === 'pol')) { let a = null; try { a = sytuAuto(day, r.id); } catch (e) { } o._ca = { ...(o._ca || {}), [k]: (a && a[k]) || '' }; o._cw = { ...(o._cw || {}), [k]: syWorkSig(r.id, day) }; o._ct = { ...(o._ct || {}), [k]: Date.now() }; } } else if (o._c) { delete o._c[k]; if (!Object.keys(o._c).length) delete o._c; if (o._ca) { delete o._ca[k]; if (!Object.keys(o._ca).length) delete o._ca; } if (o._cw) { delete o._cw[k]; if (!Object.keys(o._cw).length) delete o._cw; } if (o._ct) { delete o._ct[k]; if (!Object.keys(o._ct).length) delete o._ct; } } /* 10.14: plan z chwili wyczyszczenia – nowszy plan z Pracy wygrywa */
   if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala; }
 function sytuGet(day, r, k) {
   if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
-  if (o && o._c && o._c[k]) { if (!r.hala && (k === 'pr' || k === 'pol')) { const a = sytuAuto(day, r.id); const av = (a && a[k]) || ''; /* 10.16: wyczyszczone, a potem zmiana planu w Pracy (inny plan LUB inne kursy) → plan; stare wyczyszczenie bez zapisu planu → plan */ if (av && (!o._ca || !(k in o._ca) || av !== o._ca[k] || (o._cw && k in o._cw && o._cw[k] !== syWorkSig(r.id, day)))) return k === 'pr' ? syPrSp(av) : av; } return ''; } /* 10.14: wyczyszczone, potem nowy plan w Pracy → plan */
+  if (o && o._c && o._c[k]) { if (!r.hala && (k === 'pr' || k === 'pol')) { const a = sytuAuto(day, r.id); const av = (a && a[k]) || ''; /* 10.16: wyczyszczone, a potem zmiana planu w Pracy (inny plan LUB inne kursy) → plan; stare wyczyszczenie bez zapisu planu → plan */ const ct = o._ct && +o._ct[k]; if (av && (!ct || av !== (o._ca || {})[k] || (+((S.vehT || {})[r.id]) || 0) > ct || (o._cw && k in o._cw && o._cw[k] !== syWorkSig(r.id, day)))) return k === 'pr' ? syPrSp(av) : av; } return ''; } /* 10.14: wyczyszczone, potem nowy plan w Pracy → plan */
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
   if (k === 'pr' && v) { const a0 = sytuAuto(day, r.id); if (a0 && a0.pr) { const sp = syPrSplit(v); /* Łatka 10.12: „PH” + plan 9404 → „9404-PH” */
       if (!sp.tr) { if (o && o._noTr && syTrEq(o._noTr, a0.pr)) return sp.note; if (o && o._s && o._s.pr) return syPrSp(a0.pr); /* 10.14: kopia z poprzedniego dnia (np. REZERWA) – plan wygrywa w całości */ return syPrJoin(a0.pr, sp.note); } /* 10.13: numer usunięty ręcznie (Backspace) nie wraca – wraca dopiero przy zmianie planu */ if (syTrEq(sp.tr, a0.pr)) return syPrJoin(sp.tr, sp.note);
@@ -22468,6 +22469,9 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.17 – Sytuacja: ponowne wpisanie pojazdu w Pracy przywraca plan', ic: '🛠️', kw: 'sytuacja wyczyść praca plan ponownie wpisz położenie',
+      s: ['<b>Wpisałeś pojazd w Pracy na nowo (albo zmieniłeś go) po wyczyszczeniu pól w Sytuacji</b> – Sytuacja pokazuje plan i położenie. Wygrywa to, co zrobione później.',
+        '<b>Pola wyczyszczone w starszych wersjach</b> pokazują teraz plan z Pracy.'] },
     { g: 'Nowości', t: 'Łatka 10.16 – Sytuacja: plan z Pracy po wyczyszczeniu, lokalizacja bez planu', ic: '🛠️', kw: 'sytuacja wyczyść praca plan położenie lokalizacja gdynia cisowa pusto',
       s: ['<b>Plan z Pracy wygrywa nad wyczyszczeniem:</b> wyczyściłeś kiedyś PRACA albo Położenie, a potem zaplanowałeś pojazd w Pracy (np. 1185+1280 na 512) – Sytuacja pokaże pociąg i położenie, np. „556084 - 50512”, GDYNIA CIS.',
         '<b>Bez planu jest lokalizacja:</b> EZT niezaplanowany pokazuje GDYNIA CIS. zwykłym tekstem.',
