@@ -260,6 +260,9 @@ function vcFit(inner, txt, col, p, row) {
   if (manual) return `<span class="vc">${inner}</span>`;
   const g = +(S.settings.gfs || 1), w = Math.max(40, (col.w || 110) - 8 * g), n = Math.max(1, String(txt).length);
   let fs = Math.min(16 * g, w / (n * 0.63)), wrap = ''; /* Łatka 10.10: domyślnie Segoe UI 16 w komórkach jednostek (każda Praca D/C, dni robocze i nierobocze, każdy miesiąc); ręczny rozmiar ma pierwszeństwo */
+  /* 10.14: tekst się nie mieści (np. 1247+1450) → łamiemy po +, / lub spacji i wiersz rośnie, jak przy nazwiskach */
+  const segs = String(txt).split(/(?<=[+\/ ,])/).filter(x => x.trim()), L = Math.max(1, ...segs.map(x => x.length));
+  if (fs < 14 * g && segs.length > 1) { fs = Math.max(12 * g, Math.min(16 * g, w / (L * 0.63))); inner = String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>'); return `<span class="vc vcw" style="font-size:${fs.toFixed(1)}px">${inner}</span>`; }
   if (fs < 12.5 * g) { const per = Math.ceil(n / 2); fs = Math.max(10 * g, Math.min(13 * g, w / (per * 0.63))); wrap = ' vcw'; }
   return `<span class="vc${wrap}" style="font-size:${fs.toFixed(1)}px">${inner}</span>`;
 }

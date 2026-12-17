@@ -430,6 +430,7 @@ body.offline #offBadge{display:block}
 /* Praca – pojazd w komórce bez „kafelka”: czysty, duży tekst wypełniający komórkę, wyśrodkowany */
 .grid tbody td.d .vc,.grid tbody td.d.prop .vc,.grid tbody td.d.tag .vc,.grid tbody td.d.conf .vc,.grid td.insel .vc,.grid td.insel.cur .vc{display:block!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;margin:0 auto;text-align:center;white-space:nowrap;line-height:1.15!important;letter-spacing:0;overflow:hidden;text-overflow:clip}
 .grid tbody td.d .vc.vcw{white-space:normal;word-break:break-word;line-height:1.05!important}
+.grid tbody td.d .vc.vcw{line-height:1.18!important;padding-top:3px!important;padding-bottom:3px!important;word-break:normal;overflow-wrap:anywhere} /* 10.14: zawinięty pojazd – wiersz rośnie */
 .grid tbody td.d{padding-left:2px!important;padding-right:2px!important;text-align:center}
 .grid td.d .swp{display:none!important}
 .grid.ss tbody td.syp2:not([style*="color"]){color:#7b0a1e!important} /* Sytuacja: P2 domyślnie bordo (ręczny kolor ma pierwszeństwo) */

@@ -23,7 +23,41 @@ function ageGenSlColor(used) { // used: Set kolorów (małe litery) – wynik za
 }
 const ageOkHex = v => /^#[0-9a-f]{3,8}$/i.test(String(v || ''));
 function ageSlSaveSoon() { clearTimeout(ageSlSaveSoon._t); ageSlSaveSoon._t = setTimeout(() => { try { save(); } catch (e) { } }, 400); }
+/* KOLOR SŁUŻBY (wspólny mechanizm, każda Praca, miesiąc i rok): stały dla numeru służby.
+   Barwa = numer × złoty kąt (137,5°) → kolejne numery (np. 206 i 207) mają barwy maksymalnie odległe, każdy numer inny.
+   DNIÓWKA = ciemne, głębokie kolory; NOCKA = jasne, żywe kolory (wyraźnie inne). Kolor ręczny (Ustawienia) wygrywa. */
+function slNightMap() {
+  const rev = typeof DATA_REV !== 'undefined' ? DATA_REV : 0; if (slNightMap._m && slNightMap._r === rev && slNightMap._n === S.prace.length) return slNightMap._m;
+  const m = new Map();
+  try { const idx = ageSlIndex(); for (const p of S.prace) { const M = idx(p); const ds = pracaDates(p);
+    for (const [s, rows] of M) { if (m.get(s)) continue; let night = false; for (const d of ds) if (rows.some(r => !r.strike && runsOn(r, d))) { night = ageIsNight(rows, d); break; } m.set(s, night); } } } catch (e) { }
+  if (slNightMap._m && [...m].some(([k, v]) => slNightMap._m.get(k) !== v)) _slCol.clear();
+  slNightMap._m = m; slNightMap._r = rev; slNightMap._n = S.prace.length; return m;
+}
+/* Łatka 10.14: ŻYWE, WYRAŹNE KOLORY – bez „prawie czarnych”. Barwa = kolejny numer służby × złoty kąt (kolejne służby, np. 53 i 54, 206 i 207 – barwy
+   maksymalnie odległe), do tego 3 poziomy jasności/nasycenia. Zawsze czytelne na białym (kontrast ≥ 4,5:1, nocka jaśniejsza ≥ 3:1). Numer służby
+   dostaje stały numer koloru (S.settings.slIdx) – ten sam kolor w każdej Pracy, PALIWIE, miesiącu i roku; nowa służba = następny kolor. */
+const _slVivid = (() => { const o = [], cr = x => 1.05 / (lumi(x) + 0.05); for (let h = 0; h < 360; h += 4) { if (h > 46 && h < 74) continue; for (const [sa, l0, need] of [[100, 46, 4.5], [90, 40, 5.2], [100, 55, 3.4]]) { let l = l0, c = hslHex(h, sa, l); while (cr(c) < need && l > 18) { l--; c = hslHex(h, sa, l); } if (cr(c) <= 7.5 && !o.includes(c)) o.push(c); } /* bez prawie czarnych (kontrast ≤ 7,5) */ } return o; })();
+const _slByIx = [];
+function slIxColor(i) { /* kolor nr i: najbardziej różny od kolorów nr 0…i-1 (stały – nowe służby nie zmieniają starych) */
+  while (_slByIx.length <= i) { const n = _slByIx.length; if (!n) { _slByIx.push('#e00000'); continue; } let best = null, bd = -1; for (const c of _slVivid) { if (_slByIx.includes(c)) continue; let m = 1e9; for (const u of _slByIx) { const d = colDist(c, u); if (d < m) m = d; } if (m > bd) { bd = m; best = c; } } _slByIx.push(best || hslHex((n * 137.508) % 360, 90, 40)); }
+  return _slByIx[i];
+}
+function slAutoColor(k, t) {
+  const st = S.settings || (S.settings = {}); const ix = st.slIdx || (st.slIdx = {});
+  if (ix[k] == null) { ix[k] = Object.values(ix).reduce((m, v) => Math.max(m, +v + 1 || 0), 0); ageSlSaveSoon(); }
+  return slIxColor(+ix[k] + (t || 0) * 50);
+}
 slColor = function (sl) {
+  const k = String(sl || '').trim(); if (!k) return '#000';
+  const st = S.settings || (S.settings = {});
+  if (slColor._st !== st) { _slCol.clear(); slColor._st = st; }
+  slNightMap(); if (_slCol.has(k)) return _slCol.get(k);
+  const ov = (st.slCol || {})[k]; if (ageOkHex(ov)) { _slCol.set(k, ov); return ov; }
+  const used = new Set([..._slCol.values()].map(x => String(x).toLowerCase())); let c = slAutoColor(k), t = 0; while (used.has(c.toLowerCase()) && t < 200) c = slAutoColor(k, ++t); /* zawsze unikalny */
+  _slCol.set(k, c); return c;
+};
+const slColorOld = function (sl) {
   const k = String(sl || '').trim(); if (!k) return '#000';
   const st = S.settings || (S.settings = {});
   if (slColor._st !== st) { _slCol.clear(); slColor._st = st; } // wczytano inne ustawienia (chmura / import)
@@ -60,7 +94,7 @@ if (typeof kmpkSeries === 'function') kmpkSeries = function (id, days) {
   const st = cyc.km ? MECH.status(id, 'P1', addDays(days[0], -1)) : null;
   let used = st && st.kmLeft != null ? cyc.km - st.kmLeft : null;
   const EV = MECH.events(id, 'P1'); const R = new Set(EV.map(e => e.d)), Rafter = new Set(EV.filter(e => e.man).map(e => e.d)), Rbefore = new Set(EV.filter(e => !e.man).map(e => e.d));
-  const C = (S.kmpk && S.kmpk[id]) || {}; const U = fleetUsage().get(id) || {};
+  const C = kmpkC(id) || {}; const U = fleetUsage().get(id) || {};
   for (const d of days) {
     const u = U[d]; const kmD = (u && u.km) || 0;
     if (Rbefore.has(d) && !Rafter.has(addDays(d, -1))) used = cyc.km ? 0 : used;
@@ -86,7 +120,9 @@ const ageNm = s => String(s || '').trim().toUpperCase();
 const ageIsName = n => n && n !== 'X' && !/^[-—–]+$/.test(n);
 function ageRowPairs(r) { // [[służba, nazwisko]] dla kursu
   const ids = slParts(r.sl); if (!ids.length) return [];
-  const names = [r.m1, r.m2].join('/').split('/').map(ageNm).filter(ageIsName);
+  const raw = [r.m1, r.m2].join('/').split('/').map(ageNm).filter(ageIsName);
+  if (raw.some(n => typeof mxSplit === 'function' && mxSplit(n))) return raw.map((n, i) => { const x = mxSplit(n); return x ? [x.sl, ageNm(x.name)] : [ids[Math.min(i, ids.length - 1)], n]; }); /* „51-NAZWISKO” – tylko ten kurs w służbie 51 */
+  const names = raw;
   if (ids.length === 1) return names.map(n => [ids[0], n]);
   const out = []; ids.forEach((id, i) => { if (names[i]) out.push([id, names[i]]); }); return out;
 }

@@ -250,7 +250,7 @@ class SimpleSheet {
     this.wrap.addEventListener('mouseover', e => { if (!drag) return; const td = e.target.closest('td[data-r]'); if (td) { this.sel.r = +td.dataset.r; this.sel.c = +td.dataset.c; this.paint(); } });
     if (SimpleSheet._mu) window.removeEventListener('mouseup', SimpleSheet._mu); SimpleSheet._mu = () => drag = false; window.addEventListener('mouseup', SimpleSheet._mu);
     this.wrap.addEventListener('dblclick', e => { const td = e.target.closest('td[data-r]'); if (td) { this.setSel(+td.dataset.r, +td.dataset.c); this.edit(); } });
-    this.wrap.addEventListener('contextmenu', e => { e.preventDefault(); const td = e.target.closest('td[data-r]'); if (td) this.setSel(+td.dataset.r, +td.dataset.c); this.ctx(e.clientX, e.clientY); });
+    this.wrap.addEventListener('contextmenu', e => { e.preventDefault(); const td = e.target.closest('td[data-r]'); if (td) { const r = +td.dataset.r, c = +td.dataset.c, q = this.rect(); /* 10.14: prawy przycisk w zaznaczeniu NIE zmienia zaznaczenia (jak w Excelu) – Kopiuj bierze całość */ if (!(r >= q.r0 && r <= q.r1 && c >= q.c0 && c <= q.c1) && !td.classList.contains('insel')) this.setSel(r, c); } this.ctx(e.clientX, e.clientY); });
     this.wrap.addEventListener('copy', e => { if (this.ed) return; e.preventDefault(); e.clipboardData.setData('text/plain', this.tsv()); this.clipKeep(); toast('Skopiowano'); });
     this.wrap.addEventListener('cut', e => { if (this.ed) return; e.preventDefault(); e.clipboardData.setData('text/plain', this.tsv()); this.clipKeep(); const n = this.set(this.cells().map(x => ({ ...x, v: '' })), this.cfg.name + ': wycięcie'); toast(`Wycięto ${n} kom.`); });
     this.wrap.addEventListener('paste', e => { if (this.ed) return; e.preventDefault(); this.paste(e.clipboardData.getData('text/plain')); });
@@ -317,7 +317,7 @@ class SimpleSheet {
   set(changes, label) { // changes: [{row, col, v}]
     changes = (changes || []).filter(x => x && x.row && x.col);
     if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return 0; } 
-    let ch = changes.filter(x => this.canEdit(x.row, x.col) && !(x.row._new && (x.v === '' || x.v == null))); if (ch.length > 1 && this.cfg.noBulk) ch = ch.filter(x => !this.cfg.noBulk(x.row, x.col)); if (!ch.length) return 0;
+    let ch = changes.filter(x => this.canEdit(x.row, x.col) && !(x.row._new && (x.v === '' || x.v == null))); if (ch.length > 1 && this.cfg.noBulk) ch = ch.filter(x => !this.cfg.noBulk(x.row, x.col)); if (!ch.length) return 0; if (this.cfg.mapChanges) { ch = this.cfg.mapChanges(ch, label, this) || ch; if (!ch.length) { this._paint(); return 0; } }
     // wpis w wierszu „+” tworzy nowy rekord (jeden na każdy wiersz nowego wpisu)
     const created = []; const nmap = new Map();
     if (this.cfg.newRow) ch = ch.map(x => { if (!x.row._new) return x; const k = x.row._k ?? 0; if (!nmap.has(k)) { const r = this.cfg.newRow(); nmap.set(k, r); created.push(r); } return { ...x, row: nmap.get(k) }; });
@@ -1272,7 +1272,7 @@ function wagNrFull(id) { if (!isCoachVeh(id)) return ''; const n = String(id).re
 function lkIdDef(r, k) { if (!r || r.lbl) return ''; if (k === 'lp') return r.lp + '.'; if (syFree(r.id)) return ''; if (k === 'veh') return sytuSer(r.id) + ' - ' + r.id.replace(/^.*-/, ''); return ''; }
 const SYTU_HALA = ['I', 'II', 'III'];
 function sytuInit() {
-  if (!S.sytu) S.sytu = {}; if (!S.lk) S.lk = {};
+  if (!S.sytu) S.sytu = {}; if (!S.lk) S.lk = {}; try { syFixIds(); } catch (e) { console.warn('syFixIds', e); }
   if (S.settings && !S.settings.sySoft2) { S.settings.sySoft2 = 1; try { syCopySoften(); } catch (e) { console.warn('sySoft2', e); } }
   if (!S.sytuInit) { S.sytuInit = 1; if (typeof SYTU_SEED !== 'undefined') { for (const [d, v] of Object.entries(SYTU_SEED.sy)) if (!S.sytu[d]) { S.sytu[d] = JSON.parse(JSON.stringify(v)); for (const [id, o] of Object.entries(S.sytu[d])) { if (id.startsWith('_') || !o || typeof o !== 'object') continue; const x = {}; if (o.pr) x.pr = 1; if (o.pol) x.pol = 1; if (Object.keys(x).length) o._s = x; } } for (const [d, v] of Object.entries(SYTU_SEED.lk)) if (!S.lk[d]) S.lk[d] = JSON.parse(JSON.stringify(v)); }
     if (typeof SYTU_FMT !== 'undefined') { const st = fmtStore(); for (const [k, v] of Object.entries(SYTU_FMT)) if (!st[k]) st[k] = { ...v }; } }
@@ -1539,6 +1539,55 @@ function sytuSet(day, r, k, v) {
   if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala;
   if (!r.hala && syFree(r.id) && (k === 'ser' || k === 'nr')) syFreeMerge(day, r.id);
 }
+/* Łatka 10.14 – NIEZAWODNY MECHANIZM: seria i numer = tożsamość wiersza.
+   Wklejenie / wpis serii i numeru innego pojazdu NIE przemianowuje wiersza – cały wklejany wiersz trafia do pojazdu o tej serii i numerze
+   (pojazd ukryty albo niewidoczny – zostaje pokazany; pusty wiersz-zastępca znika). Wklejona pusta komórka PRACA/Położenie nie blokuje planu z Pracy. */
+function syRowVeh(day, sh, f) { let r = sh && sh.rows.find(x => x.id === f.id && !x.lbl && !x.hala); if (r) return r;
+  const D = S.sytu[day] = S.sytu[day] || {}; if (Array.isArray(D._hid)) { D._hid = D._hid.filter(x => x !== f.id); if (!D._hid.length) delete D._hid; } if (D._hidT) delete D._hidT[f.id];
+  if (!sytuRows(day).some(x => x.id === f.id)) D._x = [...new Set([...(Array.isArray(D._x) ? D._x : []), f.id])]; _syRC = null;
+  return { id: f.id, f, grp: sytuGrp(f) }; }
+function syMapChanges(day, ch, label, sh) {
+  const paste = /wklej|wypełn/i.test(String(label || '')); const by = new Map(); for (const x of ch) { if (!by.has(x.row)) by.set(x.row, []); by.get(x.row).push(x); }
+  const out = [], drop = []; let warn = false;
+  for (const [row, xs] of by) {
+    const ids = xs.filter(x => x.col && (x.col.k === 'ser' || x.col.k === 'nr'));
+    if (!row || row.lbl || row.hala || !ids.length) { out.push(...xs); continue; }
+    const isF = S.fleet.some(f => f.id === row.id), free = syFree(row.id); if (!isF && !free) { out.push(...xs); continue; }
+    const cur = k => { const x = ids.find(y => y.col.k === k); const v = x ? String(x.v ?? '').replace(/\s+/g, ' ').trim() : ''; if (x) return v; return String(sytuGet(day, row, k) || '').trim() || syIdDef(row, k); };
+    const ser = cur('ser'), nr = cur('nr'); let t = null; if (ser && nr) { try { t = vehFindOwn(ser + '-' + nr) || vehFindOwn(ser + nr); } catch (e) { } }
+    const rest = xs.filter(x => !ids.includes(x));
+    if (free) { if (!t) { out.push(...xs); continue; } const tr = syRowVeh(day, sh, t); out.push(...rest.map(x => ({ ...x, row: tr }))); drop.push(row.id); continue; }
+    if (!t || t.id === row.id) { if (!t && (ser || nr)) warn = true; out.push(...rest); continue; } /* własny pojazd albo nieznany numer – seria/numer z taboru zostają */
+    out.push(...rest.map(x => ({ ...x, row: syRowVeh(day, sh, t) })));
+  }
+  if (drop.length) { const D = S.sytu[day]; for (const id of drop) { const o = D && D[id]; if (o && Object.keys(o).some(k => !k.startsWith('_') && k !== 'ser' && k !== 'nr')) continue; if (D) { delete D[id]; if (Array.isArray(D._x)) D._x = D._x.filter(x => x !== id); if (D._xAt) delete D._xAt[id]; } } _syRC = null; }
+  if (paste) for (const x of out) if (x.col && (x.col.k === 'pr' || x.col.k === 'pol') && (x.v === '' || x.v == null)) x.v = '\u0002';
+  if (warn) toast('Seria i numer pojazdu z taboru są stałe – inny pojazd dodasz przez „＋ Dodaj wiersz” albo wklejając go w pusty wiersz', 'warn');
+  return out;
+}
+/* naprawa danych: wiersz pojazdu z wpisaną serią/numerem INNEGO pojazdu (np. przesunięte wklejenie) – wpisy przechodzą do tego pojazdu,
+   tak jak widział je dyspozytor; jednorazowo zdjęte masowe „wyczyszczenia” PRACA/Położenie z takiego wklejenia */
+let _syFixT = 0;
+function syFixIds(force) {
+  if (!force && Date.now() - _syFixT < 1500) return; _syFixT = Date.now(); if (!S.sytu || !S.fleet) return; let any = false;
+  const fl = new Map(S.fleet.map(f => [f.id, f]));
+  for (const [day, D] of Object.entries(S.sytu)) { if (!/^\d{4}-\d\d-\d\d$/.test(day) || !D || typeof D !== 'object') continue;
+    const mv = [];
+    for (const [id, o] of Object.entries(D)) { if (id[0] === '_' || !fl.has(id) || !o || typeof o !== 'object' || !(o.ser || o.nr)) continue;
+      const r = { id }; const ser = String(o.ser || '').trim() || syIdDef(r, 'ser'), nr = String(o.nr || '').trim() || syIdDef(r, 'nr');
+      let t = null; try { t = vehFindOwn(ser + '-' + nr) || vehFindOwn(ser + nr); } catch (e) { }
+      if (t && t.id === id) { delete o.ser; delete o.nr; any = true; if (!Object.keys(o).length) delete D[id]; continue; }
+      if (t && fl.has(t.id)) mv.push([id, t.id]); }
+    if (!mv.length) continue; any = true;
+    const src = new Map(mv.map(([a]) => [a, D[a]])); for (const [a] of mv) delete D[a];
+    for (const [a, b] of mv) { const o = { ...src.get(a) }; delete o.ser; delete o.nr; const T = D[b]; if (!T) D[b] = o; else { for (const [k, v] of Object.entries(o)) { if (k[0] === '_' && v && typeof v === 'object') T[k] = { ...v, ...(T[k] || {}) }; else if (T[k] == null || T[k] === '') T[k] = v; } }
+      if (Array.isArray(D._hid)) { D._hid = D._hid.filter(x => x !== b); if (!D._hid.length) delete D._hid; } if (D._hidT) delete D._hidT[b]; }
+    _syRC = null; for (const [, b] of mv) { try { if (!sytuRows(day).some(x => x.id === b)) D._x = [...new Set([...(Array.isArray(D._x) ? D._x : []), b])]; } catch (e) { } } /* wiersz, który dyspozytor widział, zostaje widoczny */
+    if (S.settings && !(S.settings.syFix14 || {})[day]) { const ws = Object.entries(D).filter(([k, o]) => k[0] !== '_' && o && o._c && (o._c.pr || o._c.pol) && !o.pr && !o.pol); if (ws.length >= 5) for (const [, o] of ws) { delete o._c.pr; delete o._c.pol; if (!Object.keys(o._c).length) delete o._c; } }
+  }
+  if (S.settings) { const F = S.settings.syFix14 = S.settings.syFix14 || {}; for (const d of Object.keys(S.sytu)) if (/^\d{4}-/.test(d)) F[d] = 1; }
+  if (any) { _syRC = null; try { MECH.invalidate(); } catch (e) { } try { save(); } catch (e) { } }
+}
 /* Łatka 10.13: w pusty wiersz wpisano serię i numer pojazdu z taboru (np. SA138 / 005) – to ten pojazd, nie drugi wiersz:
    wiersze łączą się w jeden (wpisy z pustego wiersza przechodzą do pojazdu, gdy tam puste); pojazd niewidoczny – zostaje dodany */
 function syFreeVeh(o) { if (!o || !o.ser || !o.nr || typeof vehFindOwn !== 'function') return null; try { return vehFindOwn(o.ser + '-' + o.nr); } catch (e) { return null; } }
@@ -1710,6 +1759,8 @@ function sytuTitleBtns(key, extra) {
     <button class="btn sm cykbtn ssimple" data-act="sy-more" data-key="${key}" title="Pozostałe polecenia: wczytaj z Excela, nowa zakładka, usuń">⋯ Więcej</button>`;
 }
 function renderSytuSheet(day) {
+  /* 10.14: kolumna PRACA/USTERKA/REZERWA/PO w Sytuacji = czcionka 20 (raz, też wcześniejsze ręczne rozmiary) */
+  if (!(S.settings || {}).syPr20) { S.settings = S.settings || {}; for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && /\|pr$/.test(k) && v && v.fs) { delete v.fs; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syPr20 = 1; }
   if (!(S.settings || {}).syBold1) { S.settings = S.settings || {}; for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && !/\|pr$/.test(k) && v && 'b' in v) { delete v.b; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syBold1 = 1; } if (!S.settings.syHw1) { syHalaWhite(); S.settings.syHw1 = 1; } if (!S.settings.syFs1) { for (const [k, v] of Object.entries(S.fmt || {})) if (/^s\|SYTU /.test(k) && v) { delete v.fs; delete v.ff; delete v.b; if (!Object.keys(v).length) delete S.fmt[k]; } S.settings.syFs1 = 1; } /* raz: rozmiar/czcionka/pogrubienie z importu → domyślne Calibri 22/20 */ /* raz: pogrubienie tylko w PRACA / USTERKA (zasada domyślna) */
   const host = $('#sheethost'); host.innerHTML = ''; const prev = sytuPrev(day); const nd = addDays(day, 1);
   const COLS = [
@@ -1720,7 +1771,7 @@ function renderSytuSheet(day) {
     { k: 'pg', t: '„PK”<br>Godz.', w: 88, cls: 'c' },
     { k: 'p2', t: '„P2”', w: 144, cls: 'c' },
     { k: 'puc', t: 'Mycie<br>„PUC4”', w: 144, cls: 'c' },
-    { k: 'pr', t: 'PRACA / USTERKA /<br>REZERWA / PO', w: 402, cls: 'c sywr', htitle: 'Pociąg / usterka / rezerwa / przegląd. Pierwszy pociąg nazajutrz wpisuje się sam z Pracy; wpis ręczny ma pierwszeństwo' },
+    { k: 'pr', t: 'PRACA / USTERKA /<br>REZERWA / PO', w: 402, cls: 'c sywr sypr', htitle: 'Pociąg / usterka / rezerwa / przegląd. Pierwszy pociąg nazajutrz wpisuje się sam z Pracy; wpis ręczny ma pierwszeństwo' },
     { k: 'pol', t: 'Położenie', w: 214, cls: 'c', htitle: 'Gdzie pojazd nocuje – wpisuje się samo z Pracy (stacja końcowa ostatniego kursu); wpis ręczny ma pierwszeństwo' },
     { k: 'uw', t: 'UWAGI', w: 856, cls: 'sywr' },
   ];
@@ -1758,7 +1809,8 @@ function renderSytuSheet(day) {
     },
     oldVal: (r, c) => { if (r.lbl || (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k))) return null; const o = syObj(day, r) || {}; return '\u0001SY' + JSON.stringify({ v: o[c.k] || '', s: !!(o._s && o._s[c.k]), c: !!(o._c && o._c[c.k]) }); },
     setVal: (r, c, v) => { if (r.lbl) return; if (r.hala && c.k !== 'lp' && !(typeof v === 'string' && v.startsWith('\u0001SY'))) { for (const k of ['ser', 'nr', ...SYTU_F]) if (k !== 'pr') sytuSet(day, r, k, ''); sytuSet(day, r, 'pr', String(v ?? '')); syClr(day, r, 'pr', false); return; } if (!r.hala && (c.k === 'pd' || c.k === 'pg') && typeof v === 'string') { const t = v.trim(); if ((c.k === 'pd' && /^km$/i.test(t)) || (c.k === 'pg' && /^(…+|\.{2,})$/.test(t))) { sySetKm(r.id, 1); v = ''; } else if (!t && syKmCell(day, r) && !String(sytuGet(day, r, c.k) || '').trim()) { sySetKm(r.id, 0); } } if (typeof v === 'string' && v.startsWith('\u0001SY')) { if (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k)) return; const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s && !r.hala) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } syClr(day, r, c.k, !!x.c); return; }
-      if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === '' && c.k === 'lp'); return; } if (!SYTU_F.includes(c.k)) return; sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); },
+      if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === '' && c.k === 'lp'); return; } if (!SYTU_F.includes(c.k)) return; if (v === '\u0002') { sytuSet(day, r, c.k, ''); return; } sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); },
+    mapChanges: (ch, label, sh) => syMapChanges(day, ch, label, sh),
     altKeys: { p: s => sytuFill(s, day) },
     delRow: r => syDelRow(day, r),
     ctxExtra: s => [{ t: 'Wpisz podpowiedzi w zaznaczeniu', k: 'Alt+P', f: () => sytuFill(s, day) }, { sep: 1 },
