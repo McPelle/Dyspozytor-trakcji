@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="27cce98ed52d">
+<head><meta name="app-ver" content="851c76abd5e9">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1702,7 +1702,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 16.12.2026 23:48</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 04:48</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -5800,7 +5800,9 @@ const MECH = {
         if (byKm || byDni) {
           const pd = addDays(d, -1);
           const why = byKm ? `${NF0.format(Math.round(used))} km od ${typ} + ${NF0.format(Math.round(kmD))} km w dniu ${plDate(d)} > ${NF0.format(cyc.km)} km` : `termin ${typ}: ${typ} ${plDate(last)} → najpóźniej ${plDate(addDays(last, cyc.dni))}`;
-          if (pd >= t0) add(pd, { k: 'due', run: d, txt: `${typ} najpóźniej po zjeździe ${plDate(pd)} (przed wyjazdem ${plDate(d)}) – ${why}` });
+          const mv = pd >= t0 && [...R].some(x => x > pd && x <= addDays(pd, 1 + (cyc.tolDni || 0))); /* przegląd przesunięty ręcznie na kolejny dzień (np. 8. doba) – liczy się od niego */
+          if (mv) { /* nic – nowy cykl zacznie się w dniu wpisu */ }
+          else if (pd >= t0) add(pd, { k: 'due', run: d, txt: `${typ} najpóźniej po zjeździe ${plDate(pd)} (przed wyjazdem ${plDate(d)}) – ${why}` });
           else { /* termin już minął: zaznacz go w DNIU TERMINU – wcześniejszy z: ostatni przegląd + cykl dni, albo dzień, po którym km z Pracy przekroczyły limit; dalej co cykl od tego dnia */
             let dd = null; if (last) { const c1 = cyc.dni ? addDays(last, cyc.dni) : null; let c2 = null; if (cyc.km) { let sum = 0; for (let x = addDays(last, 1); x <= d; x = addDays(x, 1)) { sum += (U[x] && U[x].km) || 0; if (sum > cyc.km) { c2 = addDays(x, -1); break; } } } dd = [c1, c2].filter(Boolean).sort()[0] || null; if (dd && dd >= t0) dd = null; }
             const isLate = (cyc.km && used != null && used + kmD > limKm) || (cyc.dni && last && daysBetween(last, d) > LD());
@@ -9375,7 +9377,11 @@ function pkNxMark(id, d, v) {
   const t = todayIso(); if (d < t) return ''; const out = [];
   for (const typ of ['P1', 'P2', 'PH']) {
     if (new RegExp('\\b' + typ + '\\b').test(String(v).toUpperCase().replace(/\bPK\b/, 'P1'))) continue;
-    const st = MECH.status(id, typ, t); if (!st || !st.due || !st.last) continue;
+    let st = MECH.status(id, typ, t); if (!st || !st.due || !st.last) continue;
+    { const fut = MECH.events(id, typ).filter(e => e.d > t).map(e => e.d); /* przegląd wpisany naprzód (np. jutro – 8. doba): prognoza liczy się od niego */
+      if (fut.length) { const tolD = 1 + ((st.cyc && st.cyc.tolDni) || 0);
+        if (fut[0] <= addDays(st.due, tolD) && d < fut[0]) continue;
+        const b = fut.filter(x => x < d).pop(); if (b) { const s2 = MECH.status(id, typ, b); if (s2 && s2.due) st = s2; } } }
     if (st.due === d && st.due >= t) out.push(`<span class="pknx" title="${typ} wg cyklu (${esc(st.cyc.opis || '')}) – ostatni ${plDate(st.last)}. To prognoza: gdy przegląd zrobiony, wpisz ${typ} (Alt+P).">${typ}?</span>`);
     else if (st.due < t && d === t) out.push(`<span class="pknx late" title="${typ} po terminie: wg cyklu był ${plDate(st.due)} (ostatni ${plDate(st.last)}). Wpisz ${typ}, gdy wykonany.">${typ}!</span>`);
   }
@@ -22137,6 +22143,19 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.8 – przegląd przesunięty na następny dzień (PH, P1)', ic: '✨', kw: 'ph p1 pk przesunięcie 8 doba 7 doba przegląd hamulca jutro prognoza następny cykl ręcznie',
+      s: ['Przykład: SA133-029 ma dziś 7. dobę PH, ale nie zjedzie – zjedzie jutro. Wpisz <b>PH w jutrzejszym dniu</b> (możesz już dziś, z wyprzedzeniem).',
+        'Program od razu: <b>znika</b> stara prognoza „PH?” z dzisiaj, a następne PH liczy <b>od jutra + 7 dób</b>.',
+        'Tak samo P1/PK w autobusach (np. SA138 zjechał wieczorem w 6. dniu, przegląd zrobiony 7. dnia – wpisz P1 w 7. dniu, następny = 7. dzień + 6 dni).',
+        'Jeśli wpiszesz przegląd dużo później niż pozwala termin, program dalej pokaże ostrzeżenie „po terminie” – przesunięcie działa tylko o dzień (albo w tolerancji).'] },
+    { g: 'Nowości', t: 'Klucz PKP PLK – skąd go wziąć (krok po kroku)', ic: '🔑', kw: 'klucz pkp plk skąd wziąć zdobyć rejestracja formularz api otwarte dane opóźnienia mail',
+      s: ['Klucz jest <b>darmowy</b>. Wydaje go PKP PLK w programie „API Otwarte Dane”.',
+        '<b>1.</b> W przeglądarce wejdź na stronę <b>pdp-api.plk-sa.pl</b> (link jest też na plk-sa.pl → Nasze otoczenie → API Otwarte Dane).',
+        '<b>2.</b> Wypełnij tam <b>formularz rejestracji</b> (najlepiej służbowym e-mailem) i wyślij.',
+        '<b>3.</b> Odbierz e-mail od PKP PLK (sprawdź też folder Spam). W mailu jest <b>klucz</b> – długi ciąg znaków.',
+        '<b>4.</b> W programie: <b>Ustawienia</b> → karta <b>Opóźnienia PKP PLK</b> → wklej klucz → <b>Zapisz klucz</b> → <b>🔌 Sprawdź klucz</b>.',
+        '<b>5.</b> Gotowe: na mapie pojawią się opóźnienia z PKP PLK. Klucz zostaje tylko w tej przeglądarce – na innym komputerze wklej go jeszcze raz.',
+        '<b>Ważne:</b> klucza nie wysyłaj nikomu i nie wklejaj go w czat ani do plików – tylko w Ustawieniach programu.'] },
     { g: 'Nowości', t: 'Łatka 10.7 – wydruk z programu = PDF = Excel (1:1, cała kartka)', ic: '✨', kw: 'wydruk pdf excel identyczny 1:1 cała kartka a4 sytuacja liczniki pobierz drukuj',
       s: ['<b>Jeden wygląd wszędzie:</b> Sytuacja taborowa i Liczniki drukują się <b>dosłownie tak samo</b> – z programu (🖨 Drukuj), z pobranego PDF i z pobranego Excela. Te same kreski, kolory, czcionki, herb, na <b>całą kartkę A4</b> – w każdym dniu, miesiącu i roku, przy każdej liczbie pojazdów (także w sezonie z wagonami).',
         '<b>Excel:</b> po lewej są dane (można je poprawiać i wczytać z powrotem do programu), a do druku Excel bierze gotową kartkę A4 – tę samą co PDF. Drukuj normalnie: Plik → Drukuj.',
