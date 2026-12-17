@@ -188,8 +188,11 @@ function pkLocDlg(id, pre, s, at) {
       else {
         /* zakres „od–do” poza Gdynią: poza zakresem pojazd jest w Gdyni (w tym miesiącu i dalej), np. CH 11–27 → 1–10 Gdynia, 11–27 Chojnice, od 28 Gdynia */
         if (sel !== 'GD') { const m0 = a.slice(0, 8) + '01'; const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < m0); if (pkBaseAt(id, m0) !== 'GD') MECH.setBase(id, 'GD', m0); } /* wcześniejsze zakresy zostają */
-        for (let d = a; d <= b; d = addDays(d, 1)) { if (pkBaseAt(id, d) === sel) delete A[d]; else A[d] = sel; }
-        for (const d of Object.keys(A)) if (A[d] === 'GD' && pkBaseAt(id, d) === 'GD' && !isCoachVeh(id)) delete A[d]; /* wagon 120A: „Gdynia” zostaje zapisana – tylko wtedy wagon jest w Sytuacji */ /* zbędne wpisy „Gdynia” */
+        const carryW = d => { const v = A[d]; delete A[d]; const c = MECH.availCarry(id, d); if (v !== undefined) A[d] = v; return c; }; /* 10.28: Chojnice z końca miesiąca przechodzą dalej – „Gdynia” w zakresie musi zostać zapisana */
+        const b1 = addDays(b, 1), after = MECH.avail(id, b1); /* 10.28: po zakresie „Gdynia” pojazd wraca tam, gdzie był (np. Chojnice) */
+        for (let d = a; d <= b; d = addDays(d, 1)) { if (pkBaseAt(id, d) === sel && !(sel === 'GD' && carryW(d))) delete A[d]; else A[d] = sel; }
+        if (sel === 'GD' && after !== 'GD' && !A[b1] && !/^(X|UTK)$/.test(after)) { for (let d = b1; d.slice(0, 7) === b1.slice(0, 7); d = addDays(d, 1)) if (!A[d]) A[d] = after; }
+        for (const d of Object.keys(A).sort().reverse()) if (A[d] === 'GD' && pkBaseAt(id, d) === 'GD' && !isCoachVeh(id) && !carryW(d)) delete A[d]; /* wagon 120A: „Gdynia” zostaje zapisana – tylko wtedy wagon jest w Sytuacji */ /* zbędne wpisy „Gdynia” */
       }
       if (!Object.keys(A).length) delete S.avail[id];
       MECH.invalidate(); save();

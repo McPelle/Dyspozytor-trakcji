@@ -110,10 +110,17 @@ const MECH = {
     return o;
   },
   /* dostępność: GD (Gdynia), CH (Chojnice), X (wyłączony), UTK; nadpisania dzienne w S.avail */
+  /* 10.28: ostatni wpis kalendarza przed `date`; gdy to ostatni dzień miesiąca i nie Gdynia – lokalizacja przechodzi na kolejne dni (miesiące, lata). Zakres kończący się w środku miesiąca – po nim Gdynia (jak dotąd). */
+  availCarry(id, date) { const A = S.avail && S.avail[id]; if (!A) return null; const C = MECH._acC || (MECH._acC = new Map()); let e = C.get(id); const n = Object.keys(A).length;
+    if (!e || e.A !== A || e.n !== n) { e = { A, n, ks: Object.keys(A).filter(k => /^\d{4}-\d\d-\d\d$/.test(k)).sort() }; C.set(id, e); }
+    const ks = e.ks; if (!ks.length || date <= ks[0]) return null; let lo = 0, hi = ks.length - 1, L = null; while (lo <= hi) { const m = (lo + hi) >> 1; if (ks[m] < date) { L = ks[m]; lo = m + 1; } else hi = m - 1; }
+    if (!L) return null; const v = A[L]; if (!v || v === 'GD') return null; const nx = new Date(Date.parse(L + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10); if (nx.slice(8) !== '01') return null; /* tylko gdy wpis sięga końca miesiąca */
+    const f = MECH.veh(id); if (f) { for (const h of f.bazaHist || []) if (h.od > L && h.od <= date) return null; } /* późniejsza zmiana bazy („na stałe”) wygrywa */ return v; },
   avail(id, date) {
     const f = MECH.veh(id); if (!f) return 'GD';
     const ok = v => /^[A-Za-z0-9_-]{1,8}$/.test(String(v)) ? v : 'GD'; // wartość trafia do klas CSS / HTML
     const o = S.avail && S.avail[id] && S.avail[id][date]; if (o) return ok(o);
+    { const cf = MECH.availCarry(id, date); if (cf) return ok(cf); } /* 10.28: lokalizacja wpisana do końca miesiąca (np. Chojnice 1–31.12) trwa dalej – także po Nowym Roku – aż ją zmienisz */
     // baza od daty (zmiana bazy z historią)
     let b = f.baza || 'GD';
     for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza;
@@ -126,7 +133,9 @@ const MECH = {
   sytuPol(id, date) {
     const ck = '_syp' + id; let L = MECH._st && MECH._st[ck];
     if (!L) { L = []; for (const [d, o] of Object.entries(S.sytu || {})) { if (o && o._sample) continue; const p = o && o[id] && o[id].pol; if (!p) continue; const u = String(p).toUpperCase(); const c = /CHOJNIC/.test(u) ? 'CH' : /GDYNIA|GDY\b/.test(u) ? 'GD' : (typeof locFind === 'function' && locFind(p)) || null; if (c) L.push([d, c]); } L.sort((a, b) => a[0].localeCompare(b[0])); if (MECH._st) MECH._st[ck] = L; }
-    if (!L.length) return null; let r = L[0][1]; for (const [d, c] of L) if (d <= date) r = c; return r === 'GD' ? null : r;
+    if (!L.length) return null; let r = L[0][1], rd = ''; for (const [d, c] of L) if (d <= date) { r = c; rd = d; } if (r === 'GD') return null;
+    const M = (S.locMan && S.locMan[id]) || []; for (const x of M) { if (x.b && x.a <= date && date <= x.b) return null; const e = x.b ? addDays(x.b, 1) : x.a; if (!x.b && x.a <= date && x.a > rd) return null; if (x.b && e <= date && e > rd) return null; } /* 10.28: wyłączony (UTK) – zmiana w oknie „Lokalizacja” (PK+PH) wygrywa ze starszym położeniem z Sytuacji */
+    return r;
   },
   ezHyb(f) { return !!f && ((typeof isElecVeh === 'function' && isElecVeh(f.id)) || /^36WE/i.test(f.id) || (typeof vehTypX === 'function' && /^(EZT|HYB)$/.test(vehTypX(f.id) || ''))); },
   /* EZT / hybryda: miejscowość z Sytuacji (dzień D, noc D→D+1) obowiązuje od D+1, aż do innego położenia w Sytuacji; jazda w Pracy = Gdynia */
@@ -151,7 +160,7 @@ const MECH = {
     try { const U = typeof fleetUsage === 'function' && fleetUsage().get(id); if (U) for (const [d, u] of Object.entries(U)) if (d >= rd && d <= date && u && (u.rows || []).some(x => x.r && !x.r.strike)) return null; } catch (e) { } /* po wpisie jeździ już w Pracy – wrócił, jest w Gdyni */
     return r;
   },
-  isCH(id, date) { const o = S.avail && S.avail[id] && S.avail[id][date]; if (o === 'CH') return true; if (o === 'GD') return false; const f = MECH.veh(id); if (!f) return false; let b = f.baza || 'GD'; for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza; return b === 'CH'; },
+  isCH(id, date) { const o = S.avail && S.avail[id] && S.avail[id][date]; if (o === 'CH') return true; if (o === 'GD') return false; if (!o) { const cf = MECH.availCarry(id, date); if (cf) return cf === 'CH'; } const f = MECH.veh(id); if (!f) return false; let b = f.baza || 'GD'; for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza; return b === 'CH'; },
   availLabel: new Proxy({ GD: 'Gdynia', CH: 'Chojnice', X: 'wyłączony', UTK: 'wyłączony decyzją UTK', NAPR: 'naprawa' }, { get: (t, k) => k in t ? t[k] : (typeof k === 'string' && S.locNames && S.locNames[k]) || undefined }), // + lokalizacje wpisane ręcznie (np. BYD = Bydgoszcz)
   setBase(id, baza, od) { try { (S.locT = S.locT || {})[id] = Date.now(); } catch (e) { } /* Łatka 10.11: czas zmiany lokalizacji – pojazd wraca do Sytuacji */
     const f = MECH.veh(id); if (!f.bazaHist || !f.bazaHist.length) f.bazaHist = [{ baza: f.baza || 'GD', od: '0000-01-01' }]; // wcześniejsze dni zostają przy starej bazie
