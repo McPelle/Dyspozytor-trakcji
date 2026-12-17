@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="7bfd4d055449">
+<head><meta name="app-ver" content="1a75a9251951">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1711,7 +1711,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 18:25</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 18:39</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -7060,9 +7060,10 @@ function sumDay(ob, d, p) {
 }
 // pojazd w komórce dnia: bez „kafelka”, tekst wypełnia komórkę, idealnie wyśrodkowany (1, 2 lub 3 jednostki); ręczny rozmiar czcionki ma pierwszeństwo
 function vcFit(inner, txt, col, p, row) {
-  let manual = false; try { const k0 = gridFmtKey(p, row, col), f = fmtEff(k0, S.fmt && S.fmt[k0]); manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); } catch (e) { }
+  let manual = false, wrOn = false; try { const k0 = gridFmtKey(p, row, col), f = fmtEff(k0, S.fmt && S.fmt[k0]); manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); wrOn = !!(f && f.wr); } catch (e) { }
   if (manual) return `<span class="vc vcw">${String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: ręczny rozmiar czcionki też łamie się do nowej linii (wiersz rośnie), nic nie ucięte */
   const g = +(S.settings.gfs || 1), w = Math.max(40, (col.w || 110) - 8 * g), n = Math.max(1, String(txt).length);
+  if (wrOn) return `<span class="vc vcw" style="font-size:${(16 * g).toFixed(1)}px">${String(inner).replace(/([+\/,\-])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: „Zawijaj tekst” w komórce pojazdu – pełna czcionka, tekst w kilku liniach zamiast pomniejszania */
   let fs = Math.min(16 * g, w / (n * 0.63)), wrap = ''; /* Łatka 10.10: domyślnie Segoe UI 16 w komórkach jednostek (każda Praca D/C, dni robocze i nierobocze, każdy miesiąc); ręczny rozmiar ma pierwszeństwo */
   /* 10.14: tekst się nie mieści (np. 1247+1450) → łamiemy po +, / lub spacji i wiersz rośnie, jak przy nazwiskach */
   const segs = String(txt).split(/(?<=[+\/ ,])/).filter(x => x.trim()), L = Math.max(1, ...segs.map(x => x.length));
@@ -22536,6 +22537,9 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.24 – Przycisk „Zawijaj tekst” w każdej zakładce', ic: '🛠️', kw: 'zawijaj tekst zawijanie przycisk formatowanie praca pk oba pk',
+      s: ['Przycisk <b>„Zawijaj tekst”</b> (Formatowanie) działa w Pracy, Sytuacji, PK+PH, Licznikach, Paliwie i każdej innej zakładce – każdy miesiąc i rok.',
+          '<b>Praca</b>: wpis typu „1250+1367-OBA PK” z zawijaniem ma pełną czcionkę i przechodzi do nowej linii zamiast się zmniejszać.'] },
     { g: 'Nowości', t: 'Łatka 10.23 – Długi tekst przechodzi do nowej linii + obiegi na kilka miesięcy naraz', ic: '🛠️', kw: 'zawijanie tekst uwagi nowa linia ucięte obiegi import styczeń luty marzec rozkład miesiące',
       s: ['<b>Długi tekst w kratce</b> (np. Uwagi w Sytuacji) sam przechodzi do nowej linii, a wiersz robi się wyższy – jak w Excelu. Działa w każdej zakładce (PK+PH zostaje w jednej linii).', '<b>Praca</b>: wpis typu „1185+1280/1185 …” także przy ręcznie ustawionej czcionce łamie się do nowej linii – nic nie jest ucięte.',
           '<b>Wczytanie obiegów</b>: program od razu robi Pracę na wszystkie miesiące z pliku (np. od 13 grudnia do 13 marca → styczeń, luty, marzec). Bieżący miesiąc zostaje nietknięty.',
