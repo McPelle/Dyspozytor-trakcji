@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="a0920c766717">
+<head><meta name="app-ver" content="8455428e00fd">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1711,7 +1711,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 20:33</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 21:28</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -21777,7 +21777,7 @@ async function ymPick(m) {
   if (!ok) return;
   const before = JSON.stringify({ prace: S.prace, fmt: S.fmt || {} }), cur0 = S.cur, tab0 = S.tab;
   const made = ensureMonths(S, null, true, m);
-  if (!months().includes(m)) { toast('Nie udało się utworzyć ' + nm(m) + ' (brak pełnego poprzedniego miesiąca do skopiowania)', 'warn'); if (made.length) { MECH.invalidate(); save(); renderAll(); } return; }
+  if (!months().includes(m)) { const P = S.planFile, pe = P && P.to && P.to < `${m}-01` ? ` – rozkład obiegów jest ważny tylko do ${plDate(P.to)}. Wczytaj nowy rozkład obiegów (Rozkład / import), wtedy miesiąc powstanie` : ' (brak pełnego poprzedniego miesiąca do skopiowania)'; toast('Nie udało się utworzyć ' + (made.length ? nm(m) + ' – utworzono tylko: ' + made.join(', ') : nm(m)) + pe, 'warn'); if (made.length) { MECH.invalidate(); save(); renderAll(); } return; }
   const after = JSON.stringify({ prace: S.prace, fmt: S.fmt || {} });
   const put = (js, c, t) => { const o = JSON.parse(js); S.prace = o.prace; S.fmt = o.fmt; S.cur = S.prace.some(p => p.id === c) ? c : S.prace[0].id; S.tab = t && monthOfKey(t) ? t : 'p:' + S.cur; save(); MECH.invalidate(); renderAll(); if (S.view === 'grid') openTab(S.tab); };
   MECH.invalidate(); save();
@@ -22560,6 +22560,9 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.29 – pełny przegląd programu 2026–2030', ic: '🛠️', kw: 'przegląd test miesiąc rok rozkład obiegów ważny utworzyć miesiąc kwiecień',
+      s: ['<b>Nowy miesiąc, gdy rozkład obiegów się kończy</b> – program mówi wprost, do kiedy ważny jest wczytany rozkład (np. do 13.03.2027) i że trzeba wczytać nowy rozkład (Rozkład / import). Wcześniej komunikat mylnie mówił o braku poprzedniego miesiąca.',
+          '<b>Przegląd</b>: na kopii sprawdzono wszystkie zakładki wszystkich miesięcy do grudnia 2030 (542 zakładki), wpisy klawiaturą, Delete, Ctrl+Z/Y i kopiuj-wklej w każdej zakładce oraz zgodność Praca → Sytuacja → km → PK+PH → PALIWO (końce miesięcy, Nowy Rok, 29 lutego) – bez błędów.'] },
     { g: 'Nowości', t: 'Łatka 10.28 – Chojnice ↔ Gdynia: lokalizacja trwa po Nowym Roku', ic: '🛠️', kw: 'chojnice gdynia lokalizacja oddanie naprawa nowy rok sytuacja liczniki ostatni dzień miesiąca autobus',
       s: ['<b>Autobus w Chojnicach do końca miesiąca</b> (np. wpisane Chojnice 1–31.12) zostaje w Chojnicach także w kolejnych miesiącach i latach – nie pojawia się sam w Sytuacji 31.12/01.01 ani w Licznikach, dopóki nie zmienisz mu lokalizacji. Zakres kończący się w środku miesiąca (np. 11–20) – po nim jak dotąd Gdynia.',
           '<b>Gdynia na kilka dni</b> dla autobusu z Chojnic (okno „Lokalizacja”, od–do) – po tym zakresie autobus sam wraca do Chojnic.',

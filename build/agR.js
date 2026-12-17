@@ -77,7 +77,7 @@ async function ymPick(m) {
   if (!ok) return;
   const before = JSON.stringify({ prace: S.prace, fmt: S.fmt || {} }), cur0 = S.cur, tab0 = S.tab;
   const made = ensureMonths(S, null, true, m);
-  if (!months().includes(m)) { toast('Nie udało się utworzyć ' + nm(m) + ' (brak pełnego poprzedniego miesiąca do skopiowania)', 'warn'); if (made.length) { MECH.invalidate(); save(); renderAll(); } return; }
+  if (!months().includes(m)) { const P = S.planFile, pe = P && P.to && P.to < `${m}-01` ? ` – rozkład obiegów jest ważny tylko do ${plDate(P.to)}. Wczytaj nowy rozkład obiegów (Rozkład / import), wtedy miesiąc powstanie` : ' (brak pełnego poprzedniego miesiąca do skopiowania)'; toast('Nie udało się utworzyć ' + (made.length ? nm(m) + ' – utworzono tylko: ' + made.join(', ') : nm(m)) + pe, 'warn'); if (made.length) { MECH.invalidate(); save(); renderAll(); } return; }
   const after = JSON.stringify({ prace: S.prace, fmt: S.fmt || {} });
   const put = (js, c, t) => { const o = JSON.parse(js); S.prace = o.prace; S.fmt = o.fmt; S.cur = S.prace.some(p => p.id === c) ? c : S.prace[0].id; S.tab = t && monthOfKey(t) ? t : 'p:' + S.cur; save(); MECH.invalidate(); renderAll(); if (S.view === 'grid') openTab(S.tab); };
   MECH.invalidate(); save();
