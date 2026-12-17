@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="96fe5f213b25">
+<head><meta name="app-ver" content="5292dda024ab">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1215,6 +1215,8 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 /* 10.17: PK+PH – każdy wiersz pojazdu tej samej wysokości (tekst w jednej linii, całość w podpowiedzi po najechaniu) */
 #sheethost .grid.ss tbody tr.pkr > td:not(.dd){white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:0}
 #sheethost .grid.ss tbody tr.pkr > td:not(.dd) .small{white-space:nowrap!important}
+/* 10.20: kolor grupy pojazdów w Sytuacji – najniższy priorytet (km fioletowe, PK, kolory ręczne wygrywają) */
+.grid.ss tbody td.sygrp:not([style*="background"]){background-color:var(--sygrp)!important}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1707,7 +1709,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 17:17</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 17:34</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8240,7 +8242,7 @@ class SimpleSheet {
         const dd = c.date ? ' sd' : '';
         const ddb = c.list && !ro && !row._sum ? '<i class="ddb" title="Wybierz z listy (Alt+↓)">▾</i>' : '';
         let fa = S.fmt && !row._new && !row._sum ? fmtAttr(this.fmtKey(row, c)) : null; const ff = fa && S.fmt[this.fmtKey(row, c)];
-        if (this.cfg.defBg && !row._new && !row._sum && !row.lbl && !(S.fmt && (S.fmt[this.fmtKey(row, c)] || {}).bg)) { const db = this.cfg.defBg(row, c); if (db) fa = { cls: (fa ? fa.cls : '') + ' fmtbg sygrp', css: (fa ? fa.css : '') + `background-color:${db}!important;` }; } /* 10.17: kolor grupy pojazdów (Sytuacja) */
+        if (this.cfg.defBg && !row._new && !row._sum && !row.lbl && !(S.fmt && (S.fmt[this.fmtKey(row, c)] || {}).bg)) { const db = this.cfg.defBg(row, c); if (db) fa = { cls: (fa ? fa.cls : '') + ' sygrp', css: (fa ? fa.css : '') + `--sygrp:${db};` }; } /* tylko tło domyślne: fiolet „km” i inne kolory automatyczne oraz Twój kolor wygrywają */ /* 10.17: kolor grupy pojazdów (Sytuacja) */
         if (ff && ff.nt) x.title = (x.title ? x.title + '\n' : '') + '📝 ' + ff.nt;
         if (!row.lbl && typeof cfMatch === 'function' && S.settings.cf && S.settings.cf.length) { try { const cm = cfMatch(x.text != null ? x.text : String(x.html || '').replace(/<[^>]+>/g, ''), c, true); if (cm) fa = { cls: fa ? fa.cls : '', css: (fa ? fa.css : '') + cm }; } catch (e) { } }
         return `<td data-r="${ri}" data-c="${ci}"${spn > 1 ? ` colspan="${spn}"` : ''} class="${c.cls || ''} ${x.cls || ''}${dd}${ro ? ' ro' : ''}${c.fz ? ' fz' : ''}${c.list ? ' haslist' : ''}${fa ? fa.cls : ''}" ${c.fz || fa ? `style="${c.fz ? `left:${c.left}px;` : ''}${fa ? fa.css : ''}"` : ''} ${x.title ? `title="${esc(x.title)}"` : ''}>${x.html != null ? x.html : esc(x.text ?? '')}${ddb}</td>`;
@@ -22518,6 +22520,8 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.20 – Sytuacja: pole „km” znów fioletowe (SA i hybrydy)', ic: '🛠️', kw: 'sytuacja km fiolet kolor grupa',
+      s: ['<b>Pole „km”</b> (Termin PK) jest zawsze fioletowe – przy SA133, SA136, SA137, SA138 i hybrydach. Kolor grupy pojazdów to tylko tło domyślne: fiolet „km”, inne kolory automatyczne i Twój kolor zawsze wygrywają.'] },
     { g: 'Nowości', t: 'Łatka 10.19 – PK+PH: P2 z miejscem („P2 - Gdynia”, „P2 - Chojnice”)', ic: '🛠️', kw: 'pk ph p2 gdynia chojnice miejsce kolor',
       s: ['<b>P2 z miejscem:</b> wpisz „P2 Gdynia” (albo „P2 G”) – w kratce widać „P2 - Gdynia” na niebiesko; „P2 Chojnice” (albo „P2 CH”) – „P2 - Chojnice” na brązowo. Samo „P2” – miejsce wg lokalizacji pojazdu.'] },
     { g: 'Nowości', t: 'Łatka 10.18 – PK+PH równe wiersze, kolory grup w Sytuacji, druk: zakładki w PDF i Excel 1:1', ic: '🖨️', kw: 'pk ph wiersz wysokość sytuacja kolor grupa sa133 sa136 sa137 sa138 pdf zakładki excel druk',
