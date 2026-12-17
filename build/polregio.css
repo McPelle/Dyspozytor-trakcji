@@ -248,6 +248,7 @@ select.inp,input.inp,.inp{background:#fff;color:var(--ink);border:1px solid var(
 /* bardzo wyraźne: nazwiska (każde innym kolorem), służby, pojazdy w dniach */
 .grid td.m{font:900 14px "Segoe UI",Arial!important;letter-spacing:.2px}
 .grid td.m .nsep{margin:0 3px;color:#555}
+.nsep.sls{margin:0!important;white-space:pre} /* 10.27: „12 / 13” */
 .grid td.slc{font:900 16px "Segoe UI",Arial!important;color:#663300!important}
 .grid td.d{font:900 16px "Segoe UI",Arial!important;color:#000!important;letter-spacing:.3px}
 .grid td.d.x{font:600 12px "Segoe UI",Arial!important;color:#a3adba!important}

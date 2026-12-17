@@ -49,7 +49,7 @@ async function exportExcel() {
     p.obiegi.forEach((ob, oi) => {
       const dO = depotOrder(ob.rows);
       dO.rows.forEach((r, i) => {
-        const vals = [i === 0 ? ob.id : '', r.sl || '', [r.m1, r.m2].filter(x => x && x !== 'X').join(' / '), r.rodz, r.nr, r.kurs, r.km ? Math.round(r.km * 1000) / 1000 : '', r.seria, r.od, r.odj, r.do, r.prz, r.uw || ''];
+        const vals = [i === 0 ? ob.id : '', slFmt(r.sl || ''), [r.m1, r.m2].filter(x => x && x !== 'X').join(' / '), r.rodz, r.nr, r.kurs, r.km ? Math.round(r.km * 1000) / 1000 : '', r.seria, r.od, r.odj, r.do, r.prz, r.uw || ''];
         const row = ws.getRow(rn);
         vals.forEach((v, j) => { const c = row.getCell(j + 1); c.value = v; c.border = B; c.fill = fill('FFFFFF'); });
         const pw = /^PW|^PS/i.test(r.rodz);

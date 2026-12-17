@@ -202,7 +202,7 @@ function slColor(sl) {
   const c = paletteColor(SL_PAL, i, _slGen); _slCol.set(k, c); return c;
 }
 const slParts = s => String(s || '').split('/').map(x => x.trim()).filter(Boolean);
-function slSpanAll(sl) { return slParts(sl).map(x => `<span class="nm" style="color:${slColor(x)}">${esc(x)}</span>`).join('<b class="nsep">/</b>'); }
+function slSpanAll(sl) { return slParts(sl).map(x => `<span class="nm" style="color:${slColor(x)}">${esc(x)}</span>`).join('<b class="nsep sls"> / </b>'); } /* 10.27: „12 / 13” */
 function namesBySl(txt, sl) { const S_ = slParts(sl); return String(txt).split('/').map((n, i) => { n = n.trim(); if (!n || n === 'X') return esc(n); const s = S_[Math.min(i, S_.length - 1)]; return s ? `<span class="nm" style="color:${slColor(s)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
 /* „51-KOWALSKI” / „51 – Kowalski” w kolumnie Maszynista: inna służba (51) i maszynista tylko w tym kursie */
 const MX_SL_RE = /^(\d{1,4}[A-Z]?)\s*[-–—]\s*(\S.*)$/i;

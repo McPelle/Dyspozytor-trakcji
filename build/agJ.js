@@ -126,6 +126,8 @@ const agjQ = v => { const s = v == null ? '' : typeof v === 'object' ? JSON.stri
 const agjJ = s => { try { return s == null ? null : JSON.parse(s); } catch (e) { return null; } };
 const agjSame = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const agjDep = od => ({ GP: ' z GP', CIS: ' z Cisowej' })[stDep(od)] || '';
+/* 10.27: powiadomienia TYLKO o zmianach pociągowych – który pojazd jedzie którym pociągiem (komórki dni: było X z GP, jest Y z Cisowej), dodany / usunięty pociąg, zmiana numeru pociągu. Służby, maszyniści, godziny, relacje, uwagi, km, nazwy i dni Prac – bez powiadomień. */
+const AGJ_TRF = ['nr'];
 const AGJ_ROWF = { sl: 'nr służby', rodz: 'rodzaj pociągu', nr: 'nr pociągu', kurs: 'kursuje', km: 'km', seria: 'seria taboru', od: 'relacja – od', odj: 'odjazd', do: 'relacja – do', prz: 'przyjazd', uw: 'uwagi przejścia', uwagi: 'uwagi', linia: 'linia', ile: 'liczba jednostek', m1: 'maszynista 1', m2: 'maszynista 2' };
 const AGJ_SYF = { pd: 'termin PK (dzień)', pg: 'PK – godz.', p2: 'P2', puc: 'mycie PUC4', pr: 'praca / usterka / rezerwa', pol: 'położenie', uw: 'uwagi', lp: 'Lp', ser: 'seria', nr: 'numer' };
 const AGJ_LKF = { pol: 'położenie', km: 'kilometry', ma: 'motogodz. człon A', mb: 'motogodz. człon B', uw: 'uwagi', veh: 'pojazd' };
@@ -151,14 +153,14 @@ function agjDiff(A, B) {
   const ids0 = agjJ(A['c~praceIds']) || [], ids1 = agjJ(B['c~praceIds']) || [];
   const heads = (M, pk) => agjJ(M['p~' + pk]);
   const idOf = pk => [...ids1, ...ids0].find(id => fbk(id) === pk);
-  for (const id of ids1) if (!ids0.includes(id)) { const hd = heads(B, fbk(id)); add('nowa Praca ' + agjPracaLbl(id, hd), '', { tab: 'p:' + id }); }
-  for (const id of ids0) if (!ids1.includes(id)) { const hd = heads(A, fbk(id)); add('usunięto Pracę ' + agjPracaLbl(id, hd), '', null); }
+  if (AGJ_ALL) for (const id of ids1) if (!ids0.includes(id)) { const hd = heads(B, fbk(id)); add('nowa Praca ' + agjPracaLbl(id, hd), '', { tab: 'p:' + id }); }
+  if (AGJ_ALL) for (const id of ids0) if (!ids1.includes(id)) { const hd = heads(A, fbk(id)); add('usunięto Pracę ' + agjPracaLbl(id, hd), '', null); }
   const pks = new Set(); for (const k of keys) { const m = /^([op])~([^~]+)/.exec(k); if (m) pks.add(m[2]); }
   for (const pk of pks) {
     const id = idOf(pk); if (!id || !ids1.includes(id) || !ids0.includes(id)) continue; // nowa / usunięta Praca – wyżej
     const h0 = heads(A, pk) || {}, h1 = heads(B, pk) || {}; const pl = agjPracaLbl(id, h1); const tab = 'p:' + id;
-    if (h0.name !== h1.name && h0.name && h1.name) add(`Praca ${pl}`, `nowa nazwa ${agjQ(h1.name)} (było ${agjQ(h0.name)})`, { tab });
-    for (const f of ['dAdd', 'dDel']) { const a = new Set(h0[f] || []), b = new Set(h1[f] || []); const pl1 = [...b].filter(x => !a.has(x)), mi = [...a].filter(x => !b.has(x));
+    if (AGJ_ALL && h0.name !== h1.name && h0.name && h1.name) add(`Praca ${pl}`, `nowa nazwa ${agjQ(h1.name)} (było ${agjQ(h0.name)})`, { tab });
+    if (AGJ_ALL) for (const f of ['dAdd', 'dDel']) { const a = new Set(h0[f] || []), b = new Set(h1[f] || []); const pl1 = [...b].filter(x => !a.has(x)), mi = [...a].filter(x => !b.has(x));
       if (pl1.length) add(`Praca ${pl}`, (f === 'dAdd' ? 'dodano dzień ' : 'usunięto dzień ') + pl1.map(agjDd).join(', '), { tab, date: pl1[0] });
       if (mi.length) add(`Praca ${pl}`, (f === 'dAdd' ? 'usunięto dodany dzień ' : 'przywrócono dzień ') + mi.map(agjDd).join(', '), { tab, date: mi[0] }); }
     // obiegi tej Pracy: wszystkie zmienione części, dopasowane po numerze obiegu
@@ -199,7 +201,7 @@ function agjDiffOb(add, pl, tab, oid, a, b) {
   const rl = r => (r.nr ? `${/^P|MAN/i.test(r.rodz || '') ? (r.rodz || '') + ' ' : 'pociąg '}${r.nr}` : 'wiersz') + (r.od ? ` (${r.od} ${r.odj || ''})`.replace(/ \)$/, ')') : '');
   for (const r of R1) if (!m0.has(r.uid)) ad('dodano ' + rl(r), { tab, uid: r.uid });
   for (const r of R0) if (!m1.has(r.uid)) ad('usunięto ' + rl(r), { tab });
-  for (const r of R1) { const o = m0.get(r.uid); if (!o) continue; for (const f in AGJ_ROWF) { const x = o[f] ?? '', y = r[f] ?? ''; if (String(x) === String(y)) continue;
+  for (const r of R1) { const o = m0.get(r.uid); if (!o) continue; for (const f of AGJ_TRF) { const x = o[f] ?? '', y = r[f] ?? ''; if (String(x) === String(y)) continue;
     const pr = (r.nr || o.nr) ? `pociąg ${o.nr || r.nr}` : 'wiersz';
     ad(/^m[12]$/.test(f) ? `${pr} – zmieniono obsadę (${AGJ_ROWF[f]})` : `${pr} – ${AGJ_ROWF[f]}: było ${agjQ(x)}, jest ${agjQ(y)}`, { tab, uid: r.uid, f, was: /^m[12]$/.test(f) ? '' : String(x), now: /^m[12]$/.test(f) ? '' : String(y), what: /^m[12]$/.test(f) ? `zmieniono obsadę (${AGJ_ROWF[f]})` : '' }); } }
   // komórki dni

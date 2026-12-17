@@ -191,6 +191,9 @@ function defaultSettings() {
     dyspozytorzy: ['CIEMIŃSKI', 'GÓRSKI', 'MISZTALEWSKA', 'ROPELA', 'ROSADA'], p1Dni: 3, phDni: 7, kontrolaCiaglosci: true, ukryte: [], firstRun: true,
   };
 }
+/* 10.27: łamana służba zawsze „12 / 13” (spacja, kreska, spacja) – w całym programie */
+function slFmt(v) { const s = String(v ?? ''); if (!s.includes('/')) return s; return s.split('/').map(x => x.trim()).filter(Boolean).join(' / '); }
+function slNormAll(prace) { for (const p of prace || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) if (r.sl && String(r.sl).includes('/')) { const n = slFmt(r.sl); if (n !== r.sl) r.sl = n; } }
 function normNr(nr) { return String(nr || '').replace(/[^0-9/]/g, '').split('/')[0]; }
 function makePracaFromPlan(name, sources, from, to, cal, opts = {}) {
   const obiegi = [];
@@ -357,6 +360,7 @@ function load(raw, strict) {
       }
       if (!s.errata1) { applyErrata(s.prace); s.errata1 = true; }
       if (!s.seria4) { normSeria(s.prace); s.seria2 = s.seria3 = s.seria4 = true; }
+      slNormAll(s.prace); /* 10.27 */
       if (!s.seria5) { fixPwSeria(s.prace); s.seria5 = true; }
       if (!s.rebuild3) { rebuildPrace(s); s.rebuild3 = s.errata1 = s.errata2 = true; }
       if (!s.errata2) { for (const p of s.prace) for (const ob of p.obiegi) for (const r of ob.rows) if (r.nr === '?' && /90402/.test(r.fix || '')) r.nr = '90402*)'; applyErrata(s.prace); s.errata2 = true; }
@@ -375,6 +379,7 @@ let userActed = false;
 let saveT = null, lastSaved = null, saveRunT = 0;
 let DATA_REV = 0, _viewSave = false;
 function save(now) {
+  if (typeof S !== 'undefined' && S && S.prace) slNormAll(S.prace); /* 10.27: „12 / 13” */
   if (!_viewSave) DATA_REV++;
   if (typeof _rv2C !== 'undefined') _rv2C = null; _roC = null;
   clearTimeout(saveT);
@@ -588,6 +593,7 @@ function applyChanges(changes, label) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { if (typeof liveRoWarn === 'function') liveRoWarn(); return 0; } // podgląd na żywo – tylko odczyt
   const p = curPraca(); const batch = [];
   for (const c of changes) {
+    if (c.f === 'sl' && typeof c.v === 'string') c.v = slFmt(c.v); /* 10.27 */
     let old, fl = null;
     if (c.f.startsWith('d:')) { const d = c.f.slice(2); old = getCell(p, c.u, d); if (old === c.v) continue; setCellRaw(p, c.u, d, c.v); }
 
