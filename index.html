@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="b902cf9429f9">
+<head><meta name="app-ver" content="68d4b4e94951">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1712,7 +1712,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 20:07</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 20:33</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -5650,10 +5650,17 @@ const MECH = {
     return o;
   },
   /* dostępność: GD (Gdynia), CH (Chojnice), X (wyłączony), UTK; nadpisania dzienne w S.avail */
+  /* 10.28: ostatni wpis kalendarza przed `date`; gdy to ostatni dzień miesiąca i nie Gdynia – lokalizacja przechodzi na kolejne dni (miesiące, lata). Zakres kończący się w środku miesiąca – po nim Gdynia (jak dotąd). */
+  availCarry(id, date) { const A = S.avail && S.avail[id]; if (!A) return null; const C = MECH._acC || (MECH._acC = new Map()); let e = C.get(id); const n = Object.keys(A).length;
+    if (!e || e.A !== A || e.n !== n) { e = { A, n, ks: Object.keys(A).filter(k => /^\d{4}-\d\d-\d\d$/.test(k)).sort() }; C.set(id, e); }
+    const ks = e.ks; if (!ks.length || date <= ks[0]) return null; let lo = 0, hi = ks.length - 1, L = null; while (lo <= hi) { const m = (lo + hi) >> 1; if (ks[m] < date) { L = ks[m]; lo = m + 1; } else hi = m - 1; }
+    if (!L) return null; const v = A[L]; if (!v || v === 'GD') return null; const nx = new Date(Date.parse(L + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10); if (nx.slice(8) !== '01') return null; /* tylko gdy wpis sięga końca miesiąca */
+    const f = MECH.veh(id); if (f) { for (const h of f.bazaHist || []) if (h.od > L && h.od <= date) return null; } /* późniejsza zmiana bazy („na stałe”) wygrywa */ return v; },
   avail(id, date) {
     const f = MECH.veh(id); if (!f) return 'GD';
     const ok = v => /^[A-Za-z0-9_-]{1,8}$/.test(String(v)) ? v : 'GD'; // wartość trafia do klas CSS / HTML
     const o = S.avail && S.avail[id] && S.avail[id][date]; if (o) return ok(o);
+    { const cf = MECH.availCarry(id, date); if (cf) return ok(cf); } /* 10.28: lokalizacja wpisana do końca miesiąca (np. Chojnice 1–31.12) trwa dalej – także po Nowym Roku – aż ją zmienisz */
     // baza od daty (zmiana bazy z historią)
     let b = f.baza || 'GD';
     for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza;
@@ -5666,7 +5673,9 @@ const MECH = {
   sytuPol(id, date) {
     const ck = '_syp' + id; let L = MECH._st && MECH._st[ck];
     if (!L) { L = []; for (const [d, o] of Object.entries(S.sytu || {})) { if (o && o._sample) continue; const p = o && o[id] && o[id].pol; if (!p) continue; const u = String(p).toUpperCase(); const c = /CHOJNIC/.test(u) ? 'CH' : /GDYNIA|GDY\b/.test(u) ? 'GD' : (typeof locFind === 'function' && locFind(p)) || null; if (c) L.push([d, c]); } L.sort((a, b) => a[0].localeCompare(b[0])); if (MECH._st) MECH._st[ck] = L; }
-    if (!L.length) return null; let r = L[0][1]; for (const [d, c] of L) if (d <= date) r = c; return r === 'GD' ? null : r;
+    if (!L.length) return null; let r = L[0][1], rd = ''; for (const [d, c] of L) if (d <= date) { r = c; rd = d; } if (r === 'GD') return null;
+    const M = (S.locMan && S.locMan[id]) || []; for (const x of M) { if (x.b && x.a <= date && date <= x.b) return null; const e = x.b ? addDays(x.b, 1) : x.a; if (!x.b && x.a <= date && x.a > rd) return null; if (x.b && e <= date && e > rd) return null; } /* 10.28: wyłączony (UTK) – zmiana w oknie „Lokalizacja” (PK+PH) wygrywa ze starszym położeniem z Sytuacji */
+    return r;
   },
   ezHyb(f) { return !!f && ((typeof isElecVeh === 'function' && isElecVeh(f.id)) || /^36WE/i.test(f.id) || (typeof vehTypX === 'function' && /^(EZT|HYB)$/.test(vehTypX(f.id) || ''))); },
   /* EZT / hybryda: miejscowość z Sytuacji (dzień D, noc D→D+1) obowiązuje od D+1, aż do innego położenia w Sytuacji; jazda w Pracy = Gdynia */
@@ -5691,7 +5700,7 @@ const MECH = {
     try { const U = typeof fleetUsage === 'function' && fleetUsage().get(id); if (U) for (const [d, u] of Object.entries(U)) if (d >= rd && d <= date && u && (u.rows || []).some(x => x.r && !x.r.strike)) return null; } catch (e) { } /* po wpisie jeździ już w Pracy – wrócił, jest w Gdyni */
     return r;
   },
-  isCH(id, date) { const o = S.avail && S.avail[id] && S.avail[id][date]; if (o === 'CH') return true; if (o === 'GD') return false; const f = MECH.veh(id); if (!f) return false; let b = f.baza || 'GD'; for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza; return b === 'CH'; },
+  isCH(id, date) { const o = S.avail && S.avail[id] && S.avail[id][date]; if (o === 'CH') return true; if (o === 'GD') return false; if (!o) { const cf = MECH.availCarry(id, date); if (cf) return cf === 'CH'; } const f = MECH.veh(id); if (!f) return false; let b = f.baza || 'GD'; for (const h of f.bazaHist || []) if (h.od <= date) b = h.baza; return b === 'CH'; },
   availLabel: new Proxy({ GD: 'Gdynia', CH: 'Chojnice', X: 'wyłączony', UTK: 'wyłączony decyzją UTK', NAPR: 'naprawa' }, { get: (t, k) => k in t ? t[k] : (typeof k === 'string' && S.locNames && S.locNames[k]) || undefined }), // + lokalizacje wpisane ręcznie (np. BYD = Bydgoszcz)
   setBase(id, baza, od) { try { (S.locT = S.locT || {})[id] = Date.now(); } catch (e) { } /* Łatka 10.11: czas zmiany lokalizacji – pojazd wraca do Sytuacji */
     const f = MECH.veh(id); if (!f.bazaHist || !f.bazaHist.length) f.bazaHist = [{ baza: f.baza || 'GD', od: '0000-01-01' }]; // wcześniejsze dni zostają przy starej bazie
@@ -8165,8 +8174,11 @@ function pkLocDlg(id, pre, s, at) {
       else {
         /* zakres „od–do” poza Gdynią: poza zakresem pojazd jest w Gdyni (w tym miesiącu i dalej), np. CH 11–27 → 1–10 Gdynia, 11–27 Chojnice, od 28 Gdynia */
         if (sel !== 'GD') { const m0 = a.slice(0, 8) + '01'; const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < m0); if (pkBaseAt(id, m0) !== 'GD') MECH.setBase(id, 'GD', m0); } /* wcześniejsze zakresy zostają */
-        for (let d = a; d <= b; d = addDays(d, 1)) { if (pkBaseAt(id, d) === sel) delete A[d]; else A[d] = sel; }
-        for (const d of Object.keys(A)) if (A[d] === 'GD' && pkBaseAt(id, d) === 'GD' && !isCoachVeh(id)) delete A[d]; /* wagon 120A: „Gdynia” zostaje zapisana – tylko wtedy wagon jest w Sytuacji */ /* zbędne wpisy „Gdynia” */
+        const carryW = d => { const v = A[d]; delete A[d]; const c = MECH.availCarry(id, d); if (v !== undefined) A[d] = v; return c; }; /* 10.28: Chojnice z końca miesiąca przechodzą dalej – „Gdynia” w zakresie musi zostać zapisana */
+        const b1 = addDays(b, 1), after = MECH.avail(id, b1); /* 10.28: po zakresie „Gdynia” pojazd wraca tam, gdzie był (np. Chojnice) */
+        for (let d = a; d <= b; d = addDays(d, 1)) { if (pkBaseAt(id, d) === sel && !(sel === 'GD' && carryW(d))) delete A[d]; else A[d] = sel; }
+        if (sel === 'GD' && after !== 'GD' && !A[b1] && !/^(X|UTK)$/.test(after)) { for (let d = b1; d.slice(0, 7) === b1.slice(0, 7); d = addDays(d, 1)) if (!A[d]) A[d] = after; }
+        for (const d of Object.keys(A).sort().reverse()) if (A[d] === 'GD' && pkBaseAt(id, d) === 'GD' && !isCoachVeh(id) && !carryW(d)) delete A[d]; /* wagon 120A: „Gdynia” zostaje zapisana – tylko wtedy wagon jest w Sytuacji */ /* zbędne wpisy „Gdynia” */
       }
       if (!Object.keys(A).length) delete S.avail[id];
       MECH.invalidate(); save();
@@ -22549,6 +22561,11 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.28 – Chojnice ↔ Gdynia: lokalizacja trwa po Nowym Roku', ic: '🛠️', kw: 'chojnice gdynia lokalizacja oddanie naprawa nowy rok sytuacja liczniki ostatni dzień miesiąca autobus',
+      s: ['<b>Autobus w Chojnicach do końca miesiąca</b> (np. wpisane Chojnice 1–31.12) zostaje w Chojnicach także w kolejnych miesiącach i latach – nie pojawia się sam w Sytuacji 31.12/01.01 ani w Licznikach, dopóki nie zmienisz mu lokalizacji. Zakres kończący się w środku miesiąca (np. 11–20) – po nim jak dotąd Gdynia.',
+          '<b>Gdynia na kilka dni</b> dla autobusu z Chojnic (okno „Lokalizacja”, od–do) – po tym zakresie autobus sam wraca do Chojnic.',
+          '<b>Wyłączony decyzją UTK</b> (np. stojący w Chojnicach): zmiana lokalizacji w oknie „Lokalizacja” wygrywa ze starszym położeniem wpisanym w Sytuacji – także w Licznikach.',
+          'Sprawdzone na kopii, lata 2026–2031 (ponad 900 przypadków): oddanie do Chojnic na stałe i na zakres, naprawa w Chojnicach, powrót do Gdyni, tam i z powrotem; pojazd znika / wraca w Sytuacji we właściwą noc, stoi we właściwym miejscu (seria, potem numer); Liczniki biorą położenie z Sytuacji z ostatniego dnia miesiąca (także 31.12/01.01 i 29.02 w roku przestępnym).'] },
     { g: 'Nowości', t: 'Łatka 10.27 – Łamana służba „12 / 13”, „km” tylko przy pojazdach na km, powiadomienia tylko o pociągach', ic: '🛠️', kw: 'powiadomienia podgląd zmiana pociągowa łamana służba 12/13 kreska spacja km termin pk ald hybryda sa133 sa136 daty',
       s: ['<b>Łamana służba</b> zawsze wygląda tak: <b>12 / 13</b> (spacja, kreska, spacja). Wpisz „12/13” albo „12 / 13” – program sam zapisze „12 / 13”. Tak samo we wszystkich Pracach, w PALIWIE, w wydruku i w Excelu, także w starych wpisach i po wczytaniu obiegów.',
           '<b>Sytuacja – Termin „PK” Dzień:</b> fioletowe „km” jest tylko przy pojazdach, które jeżdżą wyłącznie na kilometry (wg wpisu przeglądowego): EN57ALd, hybrydy 36WEhb, SA133-029…031, SA136-013…019. Reszta (EN57, SA133/SA134/SA137/SA138 i inne) ma daty – tak jak było.',
