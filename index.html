@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="2222d2e4c842">
+<head><meta name="app-ver" content="24bcf76ef7d4">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1121,7 +1121,7 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 /* Sytuacja taborowa – domyślnie Calibri; Lp…Mycie, PRACA, Położenie 22, UWAGI 20; pogrubiona tylko PRACA / USTERKA (formatowanie użytkownika ma pierwszeństwo) */
 #sheethost.syhost .grid.ss,#sheethost.syhost .grid.ss th,#sheethost.syhost .grid.ss td,#sheethost.syhost .grid.ss td *,#sheethost.syhost .grid.ss .sylt,#sheethost.syhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td[data-c].sypr{font-size:20px!important} /* 10.14: PRACA/USTERKA/REZERWA/PO = 20 */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td[data-c].sypr{font-size:calc(20px * var(--gfs,1))!important} /* 10.14: PRACA/USTERKA/REZERWA/PO = 20 */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(20px * var(--gfs,1))!important}
 /* pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA (nr pociągu); zwykłe: Lp, Położenie, UWAGI */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:400!important}
@@ -1704,7 +1704,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 16:16</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 17.12.2026 16:43</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8362,10 +8362,11 @@ class SimpleSheet {
   tsv() { const { r0, r1, c0, c1 } = this.rect(); const L = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) a.push(this.val(this.rows[r], this.cols[c])); L.push(a.join('\t')); } return L.join('\n'); }
   /* schowek wewnętrzny: wartości + formatowanie (kolor, tło, pole „km”) – jak w Excelu, na każdej zakładce */
   clipKeep() { const { r0, r1, c0, c1 } = this.rect(); const F = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) { const row = this.rows[r], col = this.cols[c]; const f = row && col && !row._new && !row._sum && !row.lbl && S.fmt ? S.fmt[this.fmtKey(row, col)] : null; a.push(f ? JSON.parse(JSON.stringify(f)) : null); } F.push(a); } SimpleSheet._clip = { t: this.tsv(), f: F }; }
-  clipFmt(t) { const C = SimpleSheet._clip; const n = x => String(x ?? '').replace(/\r/g, '').replace(/\n+$/, ''); if (!C || n(C.t) !== n(t) || !C.f.some(a => a.some(Boolean))) return null; const { r0, c0 } = this.rect(); const keys = [], news = [];
+  clipFmt(t, dry) { const C = SimpleSheet._clip; const n = x => String(x ?? '').replace(/\r/g, '').replace(/\n+$/, ''); if (!C || n(C.t) !== n(t) || !C.f.some(a => a.some(Boolean))) return null; const { r0, c0 } = this.rect(); const keys = [], news = [];
     const one = C.f.length === 1 && C.f[0].length === 1; const add = (row, col, f) => { if (!row || !col || row._new || row._sum || row.lbl) return; keys.push(this.fmtKey(row, col)); news.push(f ? JSON.parse(JSON.stringify(f)) : null); };
-    if (one) for (const x of this.cells()) add(x.row, x.col, C.f[0][0]); else C.f.forEach((a, i) => a.forEach((f, j) => add(this.rows[r0 + i], this.cols[c0 + j], f)));
-    if (!keys.length) return null; const st = S.fmt || (S.fmt = {}); const olds = keys.map(k => st[k] ? JSON.parse(JSON.stringify(st[k])) : null);
+    const rd = r => (this._redir && r && this._redir.get(r)) || r; /* 10.14: format idzie za danymi – do tego samego pojazdu co wartości */
+    if (one) for (const x of this.cells()) add(rd(x.row), x.col, C.f[0][0]); else C.f.forEach((a, i) => a.forEach((f, j) => add(rd((this._pline && this._pline[i]) || this.rows[r0 + i]), this.cols[c0 + j], f)));
+    if (!keys.length) return null; if (dry) return true; const st = S.fmt || (S.fmt = {}); const olds = keys.map(k => st[k] ? JSON.parse(JSON.stringify(st[k])) : null);
     const put = arr => { const st = S.fmt || (S.fmt = {}); keys.forEach((k, i) => { if (arr[i]) st[k] = arr[i]; else delete st[k]; }); save(); };
     put(news); return { olds, news, put }; }
   /* całe wiersze z innej zakładki dnia (Sytuacja / Liczniki): wiersz trafia do TEGO SAMEGO pojazdu (seria + numer), a nie „na ślepo” w to samo miejsce
@@ -8379,8 +8380,8 @@ class SimpleSheet {
     const isLbl = l => { const v = [...new Set(l.map(x => String(x || '').trim()).filter(Boolean))]; return v.length === 1 && !/^\d+\.?$/.test(v[0]) && !keyL(l); };
     const hits = data.filter(l => tgt.has(keyL(l))).length; if (!hits) return false;
     let pos = r0; let skipped = 0;
-    data.forEach(l => { const k = keyL(l); const row = k && tgt.get(k);
-      if (row) { l.forEach((v, j) => { const col = this.cols[j]; if (col && j !== iS && j !== iN && j !== iV && col.k !== 'lp') ch.push({ row, col, v: v.trim() }); }); pos = this.rows.indexOf(row) + 1; return; }
+    this._pline = []; data.forEach((l, li) => { const k = keyL(l); const row = k && tgt.get(k);
+      if (row) { this._pline[li] = row; l.forEach((v, j) => { const col = this.cols[j]; if (col && j !== iS && j !== iN && j !== iV && col.k !== 'lp') ch.push({ row, col, v: v.trim() }); }); pos = this.rows.indexOf(row) + 1; return; }
       if (isLbl(l) || !l.some(x => String(x || '').trim())) return;
       while (pos < this.rows.length && this.rows[pos].lbl) pos++; const r = this.rows[pos];
       if (r && (r.hala || r._new) ) { l.forEach((v, j) => { const col = this.cols[j]; if (col) ch.push({ row: r, col, v: v.trim() }); }); pos++; } else skipped++; });
@@ -8388,16 +8389,17 @@ class SimpleSheet {
     return true;
   }
   paste(t) {
-    const before = undoStack.length; const fx = this.clipFmt(t);
-    const emptyT = t == null || !String(t).replace(/[\r\n\t]/g, '').trim(); if (fx && emptyT) t = String(t ?? ''); /* pusta komórka z formatem (np. pole „km”) – wkleja format i czyści wartość jak w Excelu */
-    if (fx) { const s0 = this; setTimeout(() => { const E = undoStack.length > before ? undoStack.pop() : null; undoStack.push({ label: this.cfg.name + ': wklejenie (z formatem)', custom: true, snap: true, undo: () => { fx.put(fx.olds); E && E.undo(); s0.render(); }, redo: () => { E && E.redo(); fx.put(fx.news); s0.render(); }, view: S.view }); redoStack.length = 0; s0.render(); }, 0); }
-    if (emptyT && !fx) { toast('Schowek jest pusty – nic nie wklejono', 'warn'); return; }
+    const before = undoStack.length; this._pline = null; this._redir = null; const hasFx = this.clipFmt(t, true);
+    const emptyT = t == null || !String(t).replace(/[\r\n\t]/g, '').trim(); if (hasFx && emptyT) t = String(t ?? ''); /* pusta komórka z formatem (np. pole „km”) – wkleja format i czyści wartość jak w Excelu */
+    const fxLater = () => { const fx = this.clipFmt(t); this._pline = null; this._redir = null; if (fx) { const s0 = this; setTimeout(() => { const E = undoStack.length > before ? undoStack.pop() : null; undoStack.push({ label: this.cfg.name + ': wklejenie (z formatem)', custom: true, snap: true, undo: () => { fx.put(fx.olds); E && E.undo(); s0.render(); }, redo: () => { E && E.redo(); fx.put(fx.news); s0.render(); }, view: S.view }); redoStack.length = 0; s0.render(); }, 0); } };
+    if (emptyT && !hasFx) { toast('Schowek jest pusty – nic nie wklejono', 'warn'); return; }
     const data = ssParseTsv(String(t)); const { r0, c0 } = this.rect(); const ch = [];
     if (data.length === 1 && data[0].length === 1) for (const x of this.cells()) ch.push({ row: x.row, col: x.col, v: data[0][0].trim() });
     else if (this.syVehPaste && this.syVehPaste(data, r0, c0, ch)) { /* Łatka 10.10: całe wiersze Sytuacji / Liczników – każdy do tego samego pojazdu */ }
     else { const R0 = this.rows; data.forEach((line, i) => line.forEach((v, j) => { let row = R0[r0 + i]; const col = this.cols[c0 + j]; if (this.cfg.newRow && (!row || row._new)) row = { _new: true, _k: i }; if (row && col) ch.push({ row, col, v: v.trim() }); })); }
     const lost = ch.filter(x => x.row && x.row.lbl).length; const ch2 = ch.filter(x => !(x.row && x.row.lbl));
-    toast(`Wklejono ${this.set(ch2, this.cfg.name + ': wklejenie')} kom.${lost ? ` (pominięto ${lost} na pasku grupy – wklej poniżej)` : ''}`);
+    this._redir = new Map(); const nSet = this.set(ch2, this.cfg.name + ': wklejenie'); fxLater();
+    toast(`Wklejono ${nSet} kom.${lost ? ` (pominięto ${lost} na pasku grupy – wklej poniżej)` : ''}`);
   }
   key(e) {
     if (this.ed || uiModalOpen()) return; const k = e.key, ctrl = e.ctrlKey || e.metaKey, sh = e.shiftKey;
@@ -9280,7 +9282,9 @@ const SY_GRP_LBL = ['ELEKTRYCZNE ZESPOŁY TRAKCYJNE – EZT', 'HYBRYDOWE ZESPOŁ
 let _syRC = null, _syRK = '';
 /* Łatka 10.11 – BEZBŁĘDNY MECHANIZM: usunięty wiersz pojazdu z Gdyni wraca sam, gdy pojazd jeździ w Pracy (D lub D+1)
    albo gdy PO usunięciu zmieniono mu lokalizację w PK+PH (np. ponownie „Gdynia”). Stare usunięcia (bez czasu) nie ukrywają pojazdu z Gdyni. */
-function syHidOn(D, id, day) { if (syWorks(id, day)) return false; const t = D && D._hidT && +D._hidT[id]; if (!t) return false; return t > (+((S.locT || {})[id]) || 0); }
+function syHidOn(D, id, day) { const t = D && D._hidT && +D._hidT[id]; if (!t) return false; if (t <= (+((S.locT || {})[id]) || 0)) return false; /* później zmieniona lokalizacja w PK+PH – pojazd wraca */
+  if (syWorks(id, day)) { const w = D._hidW && D._hidW[id]; return w != null && w === syWorkSig(id, day); } /* 10.14: usunięty zostaje usunięty; wraca, gdy POTEM zmienisz mu plan w Pracy na D / D+1 */ return true; }
+function syWorkSig(id, day) { try { const u = fleetUsage().get(id) || {}; return [day, addDays(day, 1)].map(d => ((u[d] || {}).rows || []).map(x => (x.ob && x.ob.id) + ':' + (x.r && (x.r.uid || x.r.nr))).join(',')).join('|'); } catch (e) { return ''; } }
 function syWorks(id, day) { if (!day) return false; try { const u = fleetUsage().get(id) || {}; return !!(u[day] || u[addDays(day, 1)]); } catch (e) { return false; } }
 function sytuRows(day) {
   const D = (day && S.sytu[day]) || {};
@@ -9378,7 +9382,7 @@ function syDelRow(day, r) {
       for (const k of Object.keys(st)) if (k.startsWith(pre(n))) delete st[k]; });
     toast('Usunięto wiersz w hali (Ctrl+Z cofa)', 'ok'); return; }
   uiConfirm(`Usunąć wiersz ${r.id} z tej sytuacji (i kolejnych nowych dni)?\nPojazd zostaje w taborze – wróci po „＋ Dodaj wiersz” i wpisaniu ${r.id}. Ctrl+Z cofa.`).then(ok => { if (!ok) return;
-    sytuUndoable(`Sytuacja: usunięto wiersz ${r.id}`, () => { const D = S.sytu[day] = S.sytu[day] || {}; D._hid = [...new Set([...(Array.isArray(D._hid) ? D._hid : []), r.id])]; D._hidT = { ...(D._hidT || {}), [r.id]: Date.now() }; delete D[r.id]; });
+    sytuUndoable(`Sytuacja: usunięto wiersz ${r.id}`, () => { const D = S.sytu[day] = S.sytu[day] || {}; D._hid = [...new Set([...(Array.isArray(D._hid) ? D._hid : []), r.id])]; D._hidT = { ...(D._hidT || {}), [r.id]: Date.now() }; D._hidW = { ...(D._hidW || {}), [r.id]: syWorkSig(r.id, day) }; delete D[r.id]; });
     toast(`Usunięto wiersz ${r.id} (Ctrl+Z cofa)`, 'ok'); });
 }
 function syRename(kind, day, r, initial) {
@@ -9417,14 +9421,14 @@ function syPkm(r) { return !!(r && !r.hala && /^SA133-0*(29|30|31)$/i.test(r.id 
 function syObj(day, r) { const D = S.sytu[day]; return D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null; }
 function syIsClr(day, r, k) { if (!r || r.lbl) return false; const o = syObj(day, r); return !!(o && o._c && o._c[k]); }
 function syClr(day, r, k, on) { if (!r || r.lbl) return; const D = S.sytu[day] = S.sytu[day] || {}; let box, key; if (r.hala) { box = D._hala = D._hala || {}; key = `${r.hala}-${r.n}`; } else { box = D; key = r.id; }
-  const o = box[key] = box[key] || {}; if (on) { o._c = o._c || {}; o._c[k] = 1; } else if (o._c) { delete o._c[k]; if (!Object.keys(o._c).length) delete o._c; }
+  const o = box[key] = box[key] || {}; if (on) { o._c = o._c || {}; o._c[k] = 1; if (!r.hala && (k === 'pr' || k === 'pol')) { let a = null; try { a = sytuAuto(day, r.id); } catch (e) { } o._ca = { ...(o._ca || {}), [k]: (a && a[k]) || '' }; } } else if (o._c) { delete o._c[k]; if (!Object.keys(o._c).length) delete o._c; if (o._ca) { delete o._ca[k]; if (!Object.keys(o._ca).length) delete o._ca; } } /* 10.14: plan z chwili wyczyszczenia – nowszy plan z Pracy wygrywa */
   if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala; }
 function sytuGet(day, r, k) {
   if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
-  if (o && o._c && o._c[k]) return '';
+  if (o && o._c && o._c[k]) { if (!r.hala && (k === 'pr' || k === 'pol') && o._ca && k in o._ca) { const a = sytuAuto(day, r.id); const av = (a && a[k]) || ''; if (av && av !== o._ca[k]) return k === 'pr' ? syPrSp(av) : av; } return ''; } /* 10.14: wyczyszczone, potem nowy plan w Pracy → plan */
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
   if (k === 'pr' && v) { const a0 = sytuAuto(day, r.id); if (a0 && a0.pr) { const sp = syPrSplit(v); /* Łatka 10.12: „PH” + plan 9404 → „9404-PH” */
-      if (!sp.tr) { if (o && o._noTr && syTrEq(o._noTr, a0.pr)) return sp.note; return syPrJoin(a0.pr, sp.note); } /* 10.13: numer usunięty ręcznie (Backspace) nie wraca – wraca dopiero przy zmianie planu */ if (syTrEq(sp.tr, a0.pr)) return syPrJoin(sp.tr, sp.note);
+      if (!sp.tr) { if (o && o._noTr && syTrEq(o._noTr, a0.pr)) return sp.note; if (o && o._s && o._s.pr) return syPrSp(a0.pr); /* 10.14: kopia z poprzedniego dnia (np. REZERWA) – plan wygrywa w całości */ return syPrJoin(a0.pr, sp.note); } /* 10.13: numer usunięty ręcznie (Backspace) nie wraca – wraca dopiero przy zmianie planu */ if (syTrEq(sp.tr, a0.pr)) return syPrJoin(sp.tr, sp.note);
       if (syManWins(day, r.id, k, o, a0)) return syPrJoin(sp.tr, sp.note); return syPrJoin(a0.pr, sp.note); } }
   if (v && syManWins(day, r.id, k, o)) return v; /* wpis ręczny ma pierwszeństwo (ale nie przepisana kopia z poprzedniego dnia) */
   const a = sytuAuto(day, r.id); if (a && a[k]) return k === 'pr' ? syPrSp(a[k]) : a[k];
@@ -9477,14 +9481,19 @@ function sytuAuto(day, id) {
   const Dm0 = S.sytu && S.sytu[day] && S.sytu[day][id]; const ck = day + '|' + id + '|' + (Dm0 && Dm0.pol && !(Dm0._s && Dm0._s.pol) ? Dm0.pol : ''); if (_syAC.has(ck)) return _syAC.get(ck); /* położenie wpisane ręcznie zmienia numer wyjazdowy */
   const o = U.get(id) || {}; const srt = L => (L || []).filter(x => x.r && !x.r.strike).slice().sort((a, b) => syMin(a.r.odj) - syMin(b.r.odj));
   const A = srt((o[day] || {}).rows), B = srt((o[addDays(day, 1)] || {}).rows); let res = null;
+  if (!A.length && !B.length && isElecVeh(id) && !MECH.isCH(id, day) && !/^(X|UTK)$/.test(MECH.avail(id, day) || '')) res = { pr: '', pol: 'GDYNIA CIS.', src: ['brak pociągów w Pracy na ' + plDate(day) + ' i ' + plDate(addDays(day, 1)) + ' – EZT stoi na Cisowej'] }; /* 10.14: EZT bez planu – Gdynia Cis., bez szarych podpowiedzi */
   if (A.length || B.length) {
     res = { pr: '', pol: '', src: [] };
     if (A.length) { const l = A[A.length - 1].r; res.pol = sytuSt(l.do); res.src.push(`${plDate(day)}: ostatni kurs ${l.nr || ''} → ${l.do || ''} (obieg ${A[A.length - 1].ob.id})`); }
-    if (B.length) { const tr = B.find(x => x.r.nr && /^R/i.test(x.r.rodz || '')) || B.find(x => x.r.nr && !/MAN|^P/i.test(x.r.rodz || '')) || B.find(x => x.r.nr) || B[0]; res.pr = String(tr.r.nr || ''); { const i = B.indexOf(tr), dep = stDep;
+    if (B.length) { const tr = B.find(x => x.r.nr && /^R/i.test(x.r.rodz || '')) || B.find(x => x.r.nr && !/MAN|^P/i.test(x.r.rodz || '')) || B.find(x => x.r.nr) || B[0]; res.pr = String(tr.r.nr || ''); { const i = B.indexOf(tr), dep = x => stDep(x) || String(x || '').toLowerCase().replace(/[.\s]+/g, ' ').trim(); /* 10.14: wyjazd z każdej stacji (GP, Cisowa, Kartuzy…), nie tylko z bazy */
         const cand = B.slice(0, i).filter(x => x.r.nr && /^P/i.test(x.r.rodz || '') && dep(x.r.od) && normNr(x.r.nr) && normNr(x.r.nr) !== normNr(tr.r.nr));
-        const Dm = S.sytu && S.sytu[day] && S.sytu[day][id], man = Dm && Dm.pol && !(Dm._s && Dm._s.pol) ? Dm.pol : '', pos = man || (A.length && !(typeof syZjAmb === 'function' && syZjAmb(A)) ? A[A.length - 1].r.do : ''); /* wpis ręczny położenia; zjazd do GP albo Cisowej (oba kursy z pojazdem) – nieznane */
+        const Dm = S.sytu && S.sytu[day] && S.sytu[day][id], man = Dm && Dm.pol && !(Dm._s && Dm._s.pol) ? Dm.pol : '';
+        /* 10.14: plan na D+1 zaczyna się wyjazdem z GP / Cisowej (np. 556162 Gdynia Post. → Gdynia Gł.) – pojazd stoi TAM: położenie = GP/Cisowa, numer wyjazdowy przed pociągiem (wpis ręczny położenia ma pierwszeństwo) */
+        const f0 = B[0] && B[0].r, d0 = !man && f0 && f0.nr && /^P/i.test(f0.rodz || '') && dep(f0.od) && B.indexOf(tr) > 0 ? f0.od : '';
+        const pos = man || d0 || (A.length && !(typeof syZjAmb === 'function' && syZjAmb(A)) ? A[A.length - 1].r.do : '');
+        if (d0) { res.pol = sytuSt(d0); res.dep0 = 1; } /* wpis ręczny położenia; zjazd do GP albo Cisowej (oba kursy z pojazdem) – nieznane */
         let wy = null; if (cand.length) { if (pos) wy = cand.filter(x => dep(x.r.od) === dep(pos)).pop() || null; else if (new Set(cand.map(x => dep(x.r.od))).size === 1) wy = cand[cand.length - 1]; else res.src.push('wyjazd z GP albo z Cisowej – wpisz położenie, a program dobierze numer wyjazdowy'); }
-        if (wy && res.pr) res.pr = `${wy.r.nr} - ${res.pr}`; } /* wyjazd z GP / Cisowej: numer wyjazdowy - numer handlowy */ if (!A.length) res.pol = sytuSt(B[0].r.od); res.src.push(`${plDate(addDays(day, 1))}: pierwszy pociąg ${tr.r.nr || ''} ${tr.r.od || ''} ${tr.r.odj || ''} (obieg ${tr.ob.id})`); }
+        if (wy && res.pr) res.pr = `${wy.r.nr} - ${res.pr}`; } /* wyjazd z GP / Cisowej: numer wyjazdowy - numer handlowy */ if (!A.length && !res.dep0) res.pol = sytuSt(B[0].r.od); delete res.dep0; res.src.push(`${plDate(addDays(day, 1))}: pierwszy pociąg ${tr.r.nr || ''} ${tr.r.od || ''} ${tr.r.odj || ''} (obieg ${tr.ob.id})`); }
   }
   _syAC.set(ck, res); return res;
 }
@@ -9517,9 +9526,9 @@ function syMapChanges(day, ch, label, sh) {
     const cur = k => { const x = ids.find(y => y.col.k === k); const v = x ? String(x.v ?? '').replace(/\s+/g, ' ').trim() : ''; if (x) return v; return String(sytuGet(day, row, k) || '').trim() || syIdDef(row, k); };
     const ser = cur('ser'), nr = cur('nr'); let t = null; if (ser && nr) { try { t = vehFindOwn(ser + '-' + nr) || vehFindOwn(ser + nr); } catch (e) { } }
     const rest = xs.filter(x => !ids.includes(x));
-    if (free) { if (!t) { out.push(...xs); continue; } const tr = syRowVeh(day, sh, t); out.push(...rest.map(x => ({ ...x, row: tr }))); drop.push(row.id); continue; }
+    if (free) { if (!t) { out.push(...xs); continue; } const tr = syRowVeh(day, sh, t); if (sh && sh._redir) sh._redir.set(row, tr); out.push(...rest.map(x => ({ ...x, row: tr }))); drop.push(row.id); continue; }
     if (!t || t.id === row.id) { if (!t && (ser || nr)) warn = true; out.push(...rest); continue; } /* własny pojazd albo nieznany numer – seria/numer z taboru zostają */
-    out.push(...rest.map(x => ({ ...x, row: syRowVeh(day, sh, t) })));
+    { const tr = syRowVeh(day, sh, t); if (sh && sh._redir) sh._redir.set(row, tr); out.push(...rest.map(x => ({ ...x, row: tr }))); }
   }
   if (drop.length) { const D = S.sytu[day]; for (const id of drop) { const o = D && D[id]; if (o && Object.keys(o).some(k => !k.startsWith('_') && k !== 'ser' && k !== 'nr')) continue; if (D) { delete D[id]; if (Array.isArray(D._x)) D._x = D._x.filter(x => x !== id); if (D._xAt) delete D._xAt[id]; } } _syRC = null; }
   if (paste) for (const x of out) if (x.col && (x.col.k === 'pr' || x.col.k === 'pol') && (x.v === '' || x.v == null)) x.v = '\u0002';
@@ -9539,14 +9548,18 @@ function syFixIds(force) {
       let t = null; try { t = vehFindOwn(ser + '-' + nr) || vehFindOwn(ser + nr); } catch (e) { }
       if (t && t.id === id) { delete o.ser; delete o.nr; any = true; if (!Object.keys(o).length) delete D[id]; continue; }
       if (t && fl.has(t.id)) mv.push([id, t.id]); }
+    if (S.settings && !(S.settings.syC14 || {})[day]) { for (const [id, o] of Object.entries(D)) { if (id[0] === '_' || !o || !o._c || o._ca) continue; for (const k of ['pr', 'pol']) if (o._c[k]) { let a = null; try { a = sytuAuto(day, id); } catch (e) { } if (a && a[k]) { delete o._c[k]; any = true; } } if (o._c && !Object.keys(o._c).length) delete o._c; } }
     if (!mv.length) continue; any = true;
     const src = new Map(mv.map(([a]) => [a, D[a]])); for (const [a] of mv) delete D[a];
+    try { const st = fmtStore(), pre = id => 's|SYTU ' + day + '|' + id + '|', fo = new Map(); /* 10.14: kolory/format wiersza idą za danymi do właściwego pojazdu */
+      for (const [a] of mv) { const o = {}; for (const k of Object.keys(st)) if (k.startsWith(pre(a))) { o[k.slice(pre(a).length)] = st[k]; delete st[k]; } fo.set(a, o); }
+      for (const [a, b] of mv) { const o = fo.get(a) || {}; if (!Object.keys(o).length) continue; if (!mv.some(([x]) => x === b)) for (const k of Object.keys(st)) if (k.startsWith(pre(b))) delete st[k]; for (const [c, f] of Object.entries(o)) st[pre(b) + c] = f; } } catch (e) { }
     for (const [a, b] of mv) { const o = { ...src.get(a) }; delete o.ser; delete o.nr; const T = D[b]; if (!T) D[b] = o; else { for (const [k, v] of Object.entries(o)) { if (k[0] === '_' && v && typeof v === 'object') T[k] = { ...v, ...(T[k] || {}) }; else if (T[k] == null || T[k] === '') T[k] = v; } }
       if (Array.isArray(D._hid)) { D._hid = D._hid.filter(x => x !== b); if (!D._hid.length) delete D._hid; } if (D._hidT) delete D._hidT[b]; }
     _syRC = null; for (const [, b] of mv) { try { if (!sytuRows(day).some(x => x.id === b)) D._x = [...new Set([...(Array.isArray(D._x) ? D._x : []), b])]; } catch (e) { } } /* wiersz, który dyspozytor widział, zostaje widoczny */
     if (S.settings && !(S.settings.syFix14 || {})[day]) { const ws = Object.entries(D).filter(([k, o]) => k[0] !== '_' && o && o._c && (o._c.pr || o._c.pol) && !o.pr && !o.pol); if (ws.length >= 5) for (const [, o] of ws) { delete o._c.pr; delete o._c.pol; if (!Object.keys(o._c).length) delete o._c; } }
   }
-  if (S.settings) { const F = S.settings.syFix14 = S.settings.syFix14 || {}; for (const d of Object.keys(S.sytu)) if (/^\d{4}-/.test(d)) F[d] = 1; }
+  if (S.settings) { const F = S.settings.syFix14 = S.settings.syFix14 || {}, F2 = S.settings.syC14 = S.settings.syC14 || {}; for (const d of Object.keys(S.sytu)) if (/^\d{4}-/.test(d)) { F[d] = 1; F2[d] = 1; } }
   if (any) { _syRC = null; try { MECH.invalidate(); } catch (e) { } try { save(); } catch (e) { } }
 }
 /* Łatka 10.13: w pusty wiersz wpisano serię i numer pojazdu z taboru (np. SA138 / 005) – to ten pojazd, nie drugi wiersz:
@@ -9556,6 +9569,7 @@ function syFreeMerge(day, fid) {
   const D = S.sytu[day]; const o = D && D[fid]; const f = syFreeVeh(o); if (!f) return false;
   const V = D[f.id] = D[f.id] || {}; for (const k of ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw']) if (o[k] && !V[k]) { V[k] = o[k]; if (k === 'pr' || k === 'pol') V._m = { ...(V._m || {}), [k]: 1 }; }
   if (!Object.keys(V).length) delete D[f.id];
+  try { const st = fmtStore(), pa = 's|SYTU ' + day + '|' + fid + '|', pb = 's|SYTU ' + day + '|' + f.id + '|'; for (const k of Object.keys(st)) if (k.startsWith(pa)) { const c = k.slice(pa.length); if (!st[pb + c]) st[pb + c] = st[k]; delete st[k]; } } catch (e) { } /* 10.14: kolory idą za danymi */
   delete D[fid]; if (Array.isArray(D._x)) D._x = D._x.filter(x => x !== fid); if (D._xAt) delete D._xAt[fid];
   const vis = sytuRows(day).some(x => x.id === f.id); if (!vis) { D._x = [...(D._x || []), f.id]; if (D._hidT) delete D._hidT[f.id]; if (Array.isArray(D._hid)) D._hid = D._hid.filter(x => x !== f.id); }
   setTimeout(() => { try { toast(`${f.id} – połączono z wierszem pojazdu (bez dubla)`, 'ok'); renderSheet(); } catch (e) { } }, 0); return true;
@@ -9644,7 +9658,7 @@ function sytuHint(day, r, k, prev) {
     return null;
   };
   const pv = prev ? sytuGet(prev, r, k) : '';
-  if (k === 'pr') return calc() || (pv ? { v: pv, src: 'z sytuacji ' + sytuLabel(prev) } : null);
+  if (k === 'pr') return calc() || (pv && (r.x || !MECH.veh(r.id)) ? { v: pv, src: 'z sytuacji ' + sytuLabel(prev) } : null); /* 10.14: pojazd z taboru – PRACA nie przechodzi z wczorajszej sytuacji (stary pociąg / PK); jest tylko to, co z Pracy albo wpisane */
   if (k === 'pol' && av === 'CH') return calc();
   return pv ? { v: pv, src: 'z sytuacji ' + sytuLabel(prev) } : calc();
 }
@@ -22454,6 +22468,13 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.15 – Sytuacja: wygrywa to, co zrobione później; numery wyjazdowe; usuwanie wierszy; kolory', ic: '🛠️', kw: 'sytuacja usuń wiersz plan praca wyjazd pwj gp cisowa kartuzy rezerwa podpowiedź szare kolory czcionka 20',
+      s: ['<b>Usuwanie wiersza działa:</b> usunięty pojazd zostaje usunięty (także gdy jeździ w Pracy). Wraca sam dopiero wtedy, gdy POTEM zmienisz mu plan w Pracy albo lokalizację w PK+PH.',
+        '<b>Późniejszy plan wygrywa:</b> wyczyściłeś pole PRACA, a potem zaplanowałeś pojazd w Pracy – Sytuacja pokaże pociąg. Przepisane z wczoraj „REZERWA” nie dokleja się do pociągu.',
+        '<b>Numer wyjazdowy z każdej stacji:</b> gdy dzień zaczyna się wyjazdem (GP, Cisowa, Kartuzy…), w Sytuacji jest np. „556162 - 50214”, „556170 - 96553/2”, a położenie to stacja wyjazdu.',
+        '<b>Bez szarych podpowiedzi w PRACA:</b> wczorajsze pociągi i PK nie przechodzą na szaro. EZT bez pociągów w Pracy – pole puste, położenie GDYNIA CIS.',
+        '<b>Kolory idą za pojazdem:</b> przy naprawie przesuniętych wierszy i przy wklejaniu kolory trafiają do tego samego pojazdu co dane.',
+        '<b>Czcionka 20</b> w kolumnie PRACA / USTERKA / REZERWA / PO – okienko rozmiaru pokazuje 20 przy każdym powiększeniu.'] },
     { g: 'Nowości', t: 'Łatka 10.14 – Sytuacja naprawiona: właściwe pojazdy, kopiowanie, prawy przycisk, kolory', ic: '🛠️', kw: 'sytuacja dubel przesunięcie sa133 029 030 sa138 005 kopiuj wklej inny dzień prawy przycisk zaznaczenie kolory służb paliwo praca',
       s: ['<b>Sytuacja sama się naprawia:</b> gdy wklejenie przesunęło numery (np. wiersz SA133 029 pokazywał SA136 013), program przenosi dane do właściwych pojazdów. Znikają duble (np. dwa SA138 005), wracają SA133 029 i 030, a pociągi i położenia z Pracy znów wchodzą.',
         '<b>Kopiowanie z innego dnia:</b> skopiuj wiersze np. z 14/15 i wklej w 17/18 – każdy pojazd dostaje swoje dane, nawet gdy kolejność wierszy jest inna.',
