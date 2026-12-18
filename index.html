@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="a21cf1a5c203">
+<head><meta name="app-ver" content="2b715a22f480">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1433,6 +1433,40 @@ body:has(.twov){overflow:hidden}
 .twov .tw-foot .tw-news{font:600 13.5px/1.2 inherit;color:#fff;background:rgba(24,27,30,.78);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:6px 14px;cursor:pointer;backdrop-filter:blur(4px)}
 .twov .tw-foot .tw-news:hover{background:rgba(229,0,0,.85)}
 .twov .tw-foot .tw-news.fresh{background:#e50000;border-color:#fff;box-shadow:0 0 0 3px rgba(243,140,51,.55)}
+/* 10.36: telefon – górny pasek mieści się w ekranie (pełna nazwa, zawijanie do 2. linii) */
+@media (max-width: 760px) {
+  .top{flex-wrap:wrap!important;row-gap:6px!important;height:auto!important;min-height:0!important}
+  .top .logo{flex:1 1 100%!important;min-width:0!important}
+  .top .logo>div{white-space:normal!important;font-size:17px!important;line-height:1.15!important}
+  .top #pracaInfo{flex:1 1 100%!important;min-width:0!important}
+}
+/* 10.36: pasek stanu na dole – tekst nigdy nie układa się pionowo (litera pod literą) */
+.status{flex-wrap:wrap!important;row-gap:2px}
+.status .info{flex:1 1 240px!important;min-width:min(240px,100%)!important}
+/* Łatka 10.36 – duży tryb (tylko paski, przyciski, okna; arkusze i wydruki bez zmian) */
+body.bigui .btn,body.bigui .rbtn,body.bigui .stab,body.bigui .mbtn,body.bigui .top button,body.bigui .modal button,body.bigui .ribbon button{min-height:40px!important;font-size:15px!important}
+body.bigui .modal,body.bigui .modal .inp,body.bigui .modal label,body.bigui .modal p{font-size:16px!important}
+body.bigui .toast{font-size:16px!important;padding:12px 16px!important}
+body.bigui .ufield span{font-size:15px}
+.bigtip{position:fixed;z-index:99999;max-width:290px;background:#1d2b3e;color:#fff;padding:8px 10px;border-radius:8px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none;pointer-events:none}
+/* kosz zakładek */
+.koszl{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto}
+.koszr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:6px 8px;border:1px solid #d5dbe3;border-radius:8px}
+.koszr .muted{grid-column:1;font-size:12px}.koszr .btn{grid-row:1/3;grid-column:2}
+/* szukaj wszędzie */
+.kksq{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.kksq .inp{flex:1 1 260px}
+.kksc label{margin-right:10px;white-space:nowrap}
+.kkres{margin-top:10px;max-height:55vh;overflow:auto}.kkg{margin:6px 0;padding:6px;border:1px solid #d5dbe3;border-radius:8px}
+.kkl{font-size:13px;margin:4px 0 0 6px}.kkl mark{background:#ffe08a;padding:0 1px}
+td.kkflash{outline:3px solid #d4001a!important;outline-offset:-3px}
+/* 10.36: ekran startowy i menu tytułowe – ten sam wjazd z boku co zakładki */
+@keyframes kkSlIn{from{opacity:0;transform:translateX(6%) rotateY(10deg) translateZ(-80px)}to{opacity:1;transform:none}}
+@keyframes kkSlOut{to{opacity:0;transform:translateX(-6%) rotateY(-10deg) translateZ(-80px)}}
+.twov{animation:kkSlIn .32s cubic-bezier(.2,.8,.2,1)}
+.twov.out{animation:kkSlOut .3s ease-in forwards}
+.twload{transition:opacity .26s ease-in,transform .26s ease-in}
+.twload.out{opacity:0;transform:translateX(-6%) rotateY(-10deg) translateZ(-80px)}
+@media (prefers-reduced-motion:reduce){.twov,.twov.out{animation:none}.twload{transition:none}}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1925,7 +1959,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 13:53</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 17:37</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -9672,7 +9706,7 @@ function sytuGet(day, r, k) {
   if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
   if (o && o._c && o._c[k]) { if (!r.hala && (k === 'pr' || k === 'pol')) { const a = sytuAuto(day, r.id); const av = (a && a[k]) || ''; /* 10.16: wyczyszczone, a potem zmiana planu w Pracy (inny plan LUB inne kursy) → plan; stare wyczyszczenie bez zapisu planu → plan */ const ct = o._ct && +o._ct[k]; if (av && (!ct || av !== (o._ca || {})[k] || (+((S.vehT || {})[r.id]) || 0) > ct || (o._cw && k in o._cw && o._cw[k] !== syWorkSig(r.id, day)))) return k === 'pr' ? syPrSp(av) : av; } return ''; } /* 10.14: wyczyszczone, potem nowy plan w Pracy → plan */
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
-  if (k === 'pr' && v) { const a0 = sytuAuto(day, r.id); if (a0 && a0.pr) { const sp = syPrSplit(v); /* Łatka 10.12: „PH” + plan 9404 → „9404-PH” */
+  if (k === 'pr' && v) { const a0 = sytuAuto(day, r.id); if (a0 && a0.pr) { const sp = syPrSplit(v); /* Łatka 10.12: „PH” + plan 90404 → „90404-PH” */
       if (!sp.tr) { if (o && o._noTr && syTrEq(o._noTr, a0.pr)) return sp.note; if (o && o._s && o._s.pr) return syPrSp(a0.pr); /* 10.14: kopia z poprzedniego dnia (np. REZERWA) – plan wygrywa w całości */ return syPrJoin(a0.pr, sp.note); } /* 10.13: numer usunięty ręcznie (Backspace) nie wraca – wraca dopiero przy zmianie planu */ if (syTrEq(sp.tr, a0.pr)) return syPrJoin(sp.tr, sp.note);
       if (syManWins(day, r.id, k, o, a0)) return syPrJoin(sp.tr, sp.note); return syPrJoin(a0.pr, sp.note); } }
   if (v && syManWins(day, r.id, k, o)) return v; /* wpis ręczny ma pierwszeństwo (ale nie przepisana kopia z poprzedniego dnia) */
@@ -9684,16 +9718,16 @@ function sytuGet(day, r, k) {
 /* Łatka 10.11 – BEZBŁĘDNY MECHANIZM: wartość identyczna z poprzednim dniem (tego samego pojazdu) to kopia, nie wpis ręczny –
    gdy Praca ma plan na ten dzień (pociąg nazajutrz / położenie), plan wygrywa. Sprawdzane zawsze, w każdym dniu, miesiącu i roku. */
 /* Łatka 10.12 – BEZBŁĘDNY MECHANIZM: numer pociągu z Pracy (D+1) zawsze z przodu, a dotychczasowy wpis (PH, P2, usterka, rezerwa…) zostaje za nim:
-   „PH” → „9404-PH”. Wpis z innym numerem pociągu wpisany ręcznie wygrywa; przepisany z poprzedniego dnia – numer z Pracy + dopisek. */
+   „PH” → „90404-PH”. Wpis z innym numerem pociągu wpisany ręcznie wygrywa; przepisany z poprzedniego dnia – numer z Pracy + dopisek. */
 const SY_TR_RE = /^\s*(\d{3,6}(?:\s*\/\s*\d+)?(?:\s*[-–,]\s*\d{3,6}(?:\s*\/\s*\d+)?)*)(?:\s*[-–,:]\s*|\s+|$)/;
 function syPrSplit(v) { const t = String(v || '').trim(); const m = t.match(SY_TR_RE); return m ? { tr: m[1].trim(), note: t.slice(m[0].length).trim() } : { tr: '', note: t }; }
 const syTrNums = t => (String(t || '').match(/\d{3,6}/g) || []).join('|');
 function syTrEq(a, b) { return syTrNums(a) === syTrNums(b); }
-/* Łatka 10.13: zawsze odstęp przy kresce: „9404 - PH”, „wyjazdowy - handlowy”, „9404 - PH + PK” – nic się nie zlewa */
+/* Łatka 10.13: zawsze odstęp przy kresce: „90404 - PH”, „wyjazdowy - handlowy”, „90404 - PH + PK” – nic się nie zlewa */
 function syPrSp(t) { return String(t || '').replace(/\s*[-–—]\s*/g, ' - ').replace(/\s*\+\s*/g, ' + ').replace(/\s+/g, ' ').trim(); }
 function syPrJoin(tr, note) { tr = syPrSp(tr); note = String(note || '').replace(/^[-–—:,\s]+/, ''); return note ? `${tr} - ${syPrSp(note)}` : tr; }
 /* Łatka 10.13 – WYGRYWA TO, CO ZROBIONE PÓŹNIEJ: wpis ręczny (wpisany / wklejony) zostaje, dopóki plan z Pracy dla tego pojazdu
-   jest taki sam jak w chwili wpisu. Gdy później zmienisz plan w Pracy (np. 9404 → 9400, inne położenie) – pokazuje się plan z Pracy.
+   jest taki sam jak w chwili wpisu. Gdy później zmienisz plan w Pracy (np. 90404 → 9400, inne położenie) – pokazuje się plan z Pracy.
    Wartości bez znacznika (stare kopie, wczytane z Excela) – plan z Pracy, jeśli jest. */
 function syManWins(day, id, k, o, a0) {
   if (!o || !o._m || !o._m[k]) return !syHasPlan(day, id, k, a0);
@@ -10159,8 +10193,8 @@ async function sytuParse(buf) {
   const ids = new Set(S.fleet.map(f => f.id)); const sy = {}, lk = {}, fmt = {}; const skipped = new Set(); const TH = xlTheme(wb);
   const own = wb.getWorksheet('_dyspozytor'); let ownFmt = null; if (own) { try { let js = ''; for (let r = 1; r <= own.rowCount; r++) js += String(own.getCell(r, 1).value || ''); ownFmt = JSON.parse(js || '{}'); } catch (e) { ownFmt = null; } }
   wb.eachSheet(ws => {
-    if (ws.name === '_dyspozytor') return;
-    const t = String(sytuCellVal(ws.getCell(1, 1)));
+    if (ws.name === '_dyspozytor') return; if (typeof kkIsCopy === 'function' && kkIsCopy(wb, ws)) return; /* 10.36: kopia kartki – dane w „_d …” */
+    let t = ''; { const seen = new Set(); for (let c = 1; c <= Math.max(1, Math.min(ws.columnCount, 40)); c++) { const x = ws.getCell(1, c); const m = x.isMerged ? x.master : x; if (seen.has(m.address)) continue; seen.add(m.address); t += String(sytuCellVal(m) ?? ''); } } /* 10.36: tytuł i data mogą być w osobnych komórkach */
     if (/PRZYPISANEGO/i.test(t)) { // liczniki
       const dt = sytuDateFrom(t.replace(/^[^0-9]*6:00/, '')); if (!dt) return; const d = dt.b || addDays(dt.a, 1); const rows = {}; const LM = (ownFmt && ownFmt.__meta && ownFmt.__meta['l:' + d]) || {}; const LOV = {}; for (const [id, o] of Object.entries(LM._ov || {})) if (o && o.veh) LOV[String(o.veh).trim().toUpperCase()] = id; const lkUsed = new Set(); let lkLp = 0;
       const hdr = {}; for (let c = 1; c <= 30; c++) { const x = String(sytuCellVal(ws.getCell(2, c))).toUpperCase(); if (/KILOMETRY/.test(x)) hdr.km = c; else if (/CZŁON A/.test(x)) hdr.ma = c; else if (/CZŁON B/.test(x)) hdr.mb = c; else if (/UWAGI/.test(x)) hdr.uw = c; else if (/POŁOŻENIE/.test(x)) hdr.pol = c; }
@@ -10406,7 +10440,7 @@ function ssPrintSnapshot(sheet, titleHtml, docTitle, prnMode) {
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html,body{margin:0;padding:0;background:#fff}
 #pg{width:196mm;border:2.4px solid #1d2b3e;border-radius:2mm;padding:1.6mm 1.6mm 0}
-table{outline:1.8px solid #1d2b3e;outline-offset:-1px}
+table{border:2.2px solid #33435a} /* 10.36: wewnętrzna ramka jednolita – ta sama gruba kreska co nad nagłówkiem */
 .tw{position:relative}
 ${wmCss}
 h1{margin:0 0 2.2mm;text-align:center;font:800 13pt "Segoe UI",Arial,sans-serif;color:#006600;letter-spacing:.2px}
@@ -10419,7 +10453,7 @@ td>.x{display:flex;align-items:center;justify-content:center;text-align:center;o
 td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
 .foot{margin-top:1.5mm;font:6.5pt "Segoe UI",Arial,sans-serif;color:#777;text-align:right}
 thead tr:first-child th{border-top:2.2px solid #33435a!important}
-tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:1.4px solid #33435a!important;border-bottom:none!important;box-shadow:inset 0 1.2px #33435a,inset 0 -1.2px #33435a;background-clip:padding-box} /* Łatka 10.4: kreska zamykająca ostatni pojazd każdej grupy (EZT, hybrydy, SA, hala – także nowe grupy) */
+tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:2.2px solid #33435a!important;border-bottom:2.2px solid #33435a!important;box-shadow:none!important;background-clip:padding-box} /* 10.36: kreski grup jednolite (góra = dół = kreska nad nagłówkiem) */ /* Łatka 10.4: kreska zamykająca ostatni pojazd każdej grupy (EZT, hybrydy, SA, hala – także nowe grupy) */
 ${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}h1{background:#e2efda;border:2px solid #a9d08e;border-radius:2mm;padding:.8mm 0;color:#006600}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
 <script>(function(){var MODE=${JSON.stringify(String(prnMode || ''))},SY=${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? 1 : 0},K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
 function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
@@ -10673,6 +10707,30 @@ function xlTight(ws) {
       let lines = 1; if (t) lines = t.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(tw(l, f) / Math.max(20, colPx - 10))), 0); h = Math.max(h, lines * sz * 1.28 + 6); }
     if (h) row.height = Math.round(Math.max(h, 15)); }
 }
+/* Łatka 10.36 – pasek tytułu w Excelu jak w programie i PDF: zielony napis na jasnozielonym tle + data w czerwonej „plakietce” (białe litery), granatowa ramka kartki */
+function xlTitlePill(ws) {
+  const t = ws.getCell(1, 1); const rt = t.value && t.value.richText; if (!rt) return false; const iR = rt.findIndex(x => x.font && /D4001A/i.test((x.font.color || {}).argb || '')); if (iR < 0) return false;
+  const N = ws.columnCount; if (N < 3) return false; const ttl = rt.slice(0, iR).map(x => x.text).join('').trimEnd(), dat = rt.slice(iR).map(x => x.text).join('').trim(); const f0 = rt[0].font || t.font || { size: 14 };
+  const cv = xlTight.cv || (xlTight.cv = document.createElement('canvas')); const cx = cv.getContext('2d'); cx.font = `700 ${f0.size || 14}pt "${f0.name || 'Calibri'}", Calibri, Carlito, Arial`;
+  const px = s => cx.measureText(s).width; /* px */
+  const CW = []; let W = 0; for (let c = 1; c <= N; c++) { CW[c] = (ws.getColumn(c).width || 9) * 7 + 5; W += CW[c]; }
+  const tw = px(ttl), dw = px(dat) + 30, gap = 16; const x0 = Math.max(0, (W - tw - gap - dw) / 2); const want = x0 + tw + gap;
+  let acc = 0, c1 = 2; for (let c = 1; c <= N; c++) { if (acc + CW[c] / 2 >= want) { c1 = c; break; } acc += CW[c]; c1 = c + 1; } c1 = Math.max(2, Math.min(N - 1, c1));
+  let c2 = c1, dwid = CW[c1]; while (dwid < dw && c2 < N - 1) { c2++; dwid += CW[c2]; }
+  const fill = t.fill, bd = t.border; try { ws.unMergeCells(1, 1, 1, N); } catch (e) { }
+  const g = { style: 'medium', color: { argb: 'FFA9D08E' } };
+  for (let c = 1; c <= N; c++) { const x = ws.getCell(1, c); x.value = null; x.fill = fill; x.border = { top: g, bottom: g, left: c === 1 ? g : undefined, right: c === N ? g : undefined }; }
+  ws.mergeCells(1, 1, 1, c1 - 1); const a = ws.getCell(1, 1); a.value = { richText: [{ text: ttl + '  ', font: { ...f0, bold: true, color: { argb: 'FF006600' } } }] }; a.alignment = { horizontal: 'right', vertical: 'middle' };
+  ws.mergeCells(1, c1, 1, c2); const d = ws.getCell(1, c1); const red = { style: 'thick', color: { argb: 'FFFFFFFF' } };
+  d.value = { richText: [{ text: dat, font: { ...f0, bold: true, color: { argb: 'FFFFFFFF' } } }] }; d.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD4001A' } }; d.alignment = { horizontal: 'center', vertical: 'middle', shrinkToFit: true };
+  d.border = { top: red, bottom: red, left: red, right: red };
+  if (c2 < N) { ws.mergeCells(1, c2 + 1, 1, N); }
+  /* granatowa ramka całej kartki – jak w programie */
+  const R = ws.rowCount, nv = { style: 'medium', color: { argb: 'FF1D2B3E' } };
+  for (let r = 1; r <= R; r++) for (const c of (N > 1 ? [1, N] : [1])) { const x = ws.getCell(r, c); const b = { ...(x.border || {}) }; if (c === 1) b.left = nv; if (c === N) b.right = nv; if (r === 1) b.top = nv; x.border = b; }
+  for (let c = 1; c <= N; c++) { const x = ws.getCell(R, c); x.border = { ...(x.border || {}), bottom: nv }; const y = ws.getCell(1, c); y.border = { ...(y.border || {}), top: nv }; }
+  return true;
+}
 /* Sytuacja do Excela – wydruk z Excela na CAŁĄ szerokość kartki A4 (jak wydruk z programu): jeśli tabela jest za wysoka względem kartki,
    litery zmniejszają się równo (wszystkie komórki), a wiersze dostają dopasowaną wysokość – kolumny bez zmian, treść 1:1 */
 function xlFitA4(ws) {
@@ -10680,15 +10738,16 @@ function xlFitA4(ws) {
   const tw = (t, f, sz) => { cx.font = `${f && f.italic ? 'italic ' : ''}${f && f.bold ? '700 ' : ''}${sz}pt "${(f && f.name) || 'Calibri'}", Calibri, Carlito, Arial`; return cx.measureText(t).width; };
   const txt = c => { const v = c.value; if (v == null) return ''; if (typeof v === 'object' && v.richText) return v.richText.map(x => x.text).join(''); if (v instanceof Date) return '00.00.0000'; return String(v); };
   const N = ws.columnCount, R = ws.rowCount; const span = {}; for (const m of ((ws.model && ws.model.merges) || [])) { const [a, b] = m.split(':'); const ca = ws.getCell(a), cb = ws.getCell(b); span[ca.row + ':' + ca.col] = cb.col; }
-  const WR = []; let Wpx = 0; for (let c = 1; c <= N; c++) { WR[c] = (ws.getColumn(c).width || 9) * 7; Wpx += WR[c]; }
+  const WR = []; let Wpx = 0; for (let c = 1; c <= N; c++) { WR[c] = (ws.getColumn(c).width || 9) * 7; Wpx += WR[c] + 5; }
   const M = (ws.pageSetup && ws.pageSetup.margins) || {}; const ratio = (11.69 - (M.top || 0.3) - (M.bottom || 0.3)) / (8.27 - (M.left || 0.25) - (M.right || 0.25));
   const cells = []; for (let r = 1; r <= R; r++) for (let c = 1; c <= N; c++) { const cell = ws.getCell(r, c); if (cell.isMerged && cell.master !== cell) continue; const t = txt(cell); if (!t) continue; const rt = cell.value && cell.value.richText; const f = rt ? (rt.map(x => x.font || {}).sort((x, y) => (y.size || 0) - (x.size || 0))[0] || {}) : (cell.font || {}); let colPx = WR[c]; const e = span[r + ':' + c]; if (e) { colPx = 0; for (let k = c; k <= e; k++) colPx += WR[k]; } cells.push({ r, t, f, sz: f.size || 11, colPx }); }
   const heights = k => { const H = Array(R + 1).fill(0); for (const x of cells) { const sz = x.sz * k; const lines = x.t.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(tw(l, x.f, sz) / Math.max(20, x.colPx - 10))), 0); H[x.r] = Math.max(H[x.r], lines * sz * 1.28 + 4); } for (let r = 1; r <= R; r++) H[r] = Math.max(H[r] || 0, 15 * k, 8); return H; };
   const tot = H => H.reduce((a, b) => a + b, 0), lim = Wpx * 0.75 * ratio; /* pt */
-  if (tot(heights(1)) <= lim) return 1; /* mieści się – bez zmian */
-  let lo = 0.25, hi = 1; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (tot(heights(mid)) <= lim) lo = mid; else hi = mid; }
+  /* 10.36: tekst za mały → powiększ (do 1,6×), za duży → zmniejsz; potem wiersze rozciągnięte na całą kartkę A4 (bez pustego paska na dole) */
+  const up = tot(heights(1)) <= lim; let lo = up ? 1 : 0.25, hi = up ? 1.6 : 1; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (tot(heights(mid)) <= lim) lo = mid; else hi = mid; }
   const k = lo, H = heights(k); const sc = f => f && f.size ? { ...f, size: Math.max(4, Math.round(f.size * k * 2) / 2) } : f;
   for (let r = 1; r <= R; r++) { for (let c = 1; c <= N; c++) { const cell = ws.getCell(r, c); if (cell.isMerged && cell.master !== cell) continue; if (cell.font) cell.font = sc(cell.font); if (cell.value && cell.value.richText) cell.value = { richText: cell.value.richText.map(x => ({ ...x, font: sc(x.font) })) }; } ws.getRow(r).height = Math.round(H[r] * 10) / 10; }
+  { const T = tot(H), f = lim * 0.99 / T; if (T > 0 && f > 1.005) for (let r = 1; r <= R; r++) ws.getRow(r).height = Math.floor(H[r] * f * 10) / 10; }
   return k;
 }
 /* czcionka 1:1 z programu do Excela: krój (nazwa jak w Excelu), rozmiar = rozmiar z programu (jak na wstążce), pogrubienie, kursywa */
@@ -10802,6 +10861,7 @@ function xlDrukSheet(wb, ws, imgs) {
 async function sytuExport(m, only) {
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
   const keys = only ? [only[0] + ':' + only[1]] : sytuMonthKeys(m); if (!keys.length) { toast('Brak zakładek sytuacji / liczników w tym miesiącu', 'warn'); return; }
+  toast(keys.length > 1 ? `⏳ Przygotowuję Excel – ${plN(keys.length, 'kartka', 'kartki', 'kartek')} 1:1, chwilę to potrwa…` : '⏳ Przygotowuję Excel…', 'ok');
   const back = curTabKey(), cur0 = S.cur; const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date(); const used = new Set(); const fmtOut = {}; const doneK = [], missK = [];
   // znak wodny jak w programie (tło arkusza w Excelu – widoczne na ekranie)
   let wmId = null, wmAR = 1; try { const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').match(/url\(\s*["']?(data:image\/[^"')]+)/); if (wm) { const im = new Image(); im.src = wm[1]; await im.decode(); wmAR = (im.naturalHeight / im.naturalWidth) || 1;
@@ -10829,11 +10889,13 @@ async function sytuExport(m, only) {
       } catch (e) { }
       if (kind === 'y') try { for (let cc = 1; cc <= ws.columnCount; cc++) { const c = ws.getCell(2, cc); if (c.font) c.font = { ...c.font, size: 22, bold: true }; } const t1 = ws.getCell(1, 1); if (t1.value && t1.value.richText) t1.value = { richText: t1.value.richText.map(x => ({ ...x, font: { ...(x.font || {}), size: 22 } })) }; if (t1.font) t1.font = { ...t1.font, size: 22 }; } catch (e) { } /* nagłówki i tytuł = rozmiar pasków grup (22) */
       try { xlTight(ws); } catch (e) { } /* kolumny i wiersze dopasowane do tekstu – wydruk z Excela wygląda jak wydruk z programu */
-      if (kind === 'y' && (S.sytu[d] || {})._prn !== 'split') try { xlFitA4(ws); } catch (e) { } /* jedna kartka A4 na całą szerokość – pojazdy i hala razem */
+      if (kind === 'y' && (S.sytu[d] || {})._prn !== 'split') try { xlFitA4(ws); } catch (e) { }
+      try { xlTitlePill(ws); } catch (e) { console.warn('xlTitlePill', e); } /* 10.36 */ /* jedna kartka A4 na całą szerokość – pojazdy i hala razem */
       if (kind === 'y' && (S.sytu[d] || {})._prn === 'split') try { for (let rr = 3; rr <= ws.rowCount; rr++) { const txt = (ws.getRow(rr).values || []).map(v => v && v.richText ? v.richText.map(x => x.text).join('') : String(v ?? '')).join(' '); if (/RZUT\s*[–-]\s*HALA/i.test(txt)) { ws.getRow(rr - 1).addPageBreak(); ws.pageSetup.fitToHeight = 2; break; } } } catch (e) { } /* wybrana wersja: hala na 2. kartce */
       
       try { ws.headerFooter = { oddHeader: '', oddFooter: '' }; } catch (e) { } /* bez dopisku na dole kartki */
-      try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* 10.17: obszar wydruku arkusza = ta sama kartka A4 co w programie i PDF */
+      let xrOk = false; if (typeof kkSwap === 'function') try { const parts = kind === 'y' && (S.sytu[d] || {})._prn === 'split' ? ['veh', 'hala'] : ['one']; xrOk = !!(await kkSwap(wb, ws, parts.map(pp => sytuSnapHtml(key, pp)), false)); } catch (e) { console.warn('kkSwap', e); } /* 10.36: arkusz = kopia kartki 1:1 */
+      if (!xrOk) try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* 10.17: obszar wydruku arkusza = ta sama kartka A4 co w programie i PDF */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
       { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid', '_hidT', '_xAt']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }
@@ -12251,11 +12313,11 @@ async function genReadFile(file) {
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
     const WS = []; wb.eachSheet(ws => WS.push(ws)); /* 10.26: arkusz po arkuszu z przerwą – okno nie zamarza („Strona nie odpowiada”) */
     for (const ws of WS) { await new Promise(r => setTimeout(r, 0));
-      if (ws.state && ws.state !== 'visible') { (GEN.skipped ||= []).push(ws.name); continue; } // ukryte arkusze = stare plany, nie wczytujemy
+      if (typeof kkIsCopy === 'function' && kkIsCopy(wb, ws)) continue; /* 10.36: widoczna kopia kartki – dane są w ukrytym „_d …” */ if (ws.state && ws.state !== 'visible' && !/^_d /.test(ws.name)) { (GEN.skipped ||= []).push(ws.name); continue; } // ukryte arkusze = stare plany, nie wczytujemy
       const cells = []; const nCol = Math.min(ws.actualColumnCount || ws.columnCount || 60, 60); /* 10.26: liczone raz na arkusz (wcześniej przy każdej komórce – 20 s) */
       ws.eachRow({ includeEmpty: true }, (row, rn) => { const a = []; for (let c = 1; c <= nCol; c++) { let v = row.getCell(c).value; if (v && typeof v === 'object' && !(v instanceof Date)) v = v.result ?? v.text ?? (v.richText ? v.richText.map(x => x.text).join('') : ''); a.push(v == null ? '' : v); } cells[rn - 1] = a; });
       for (let i = 0; i < cells.length; i++) cells[i] = cells[i] || [];
-      grids.push({ name: ws.name, cells });
+      grids.push({ name: ws.name.replace(/^_d /, ''), cells });
     }
   }
   return { kind: 'table', name, sheets: grids.map(genParseGrid).filter(s => s.rows.length) };
@@ -17634,11 +17696,12 @@ async function x2ExportSheet() {
   const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) { toast('Brak arkusza do zapisania', 'warn'); return; }
   const t = (sheetTabsAll().find(x => (x.key || x.k) === k) || {}).title || sh.cfg.name || 'Arkusz';
   const nm = String(t).replace(/<[^>]+>/g, ' ').replace(/[\\/*?:\[\]]/g, '.').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Arkusz';
-  let PRE = null; if (typeof pgPages === 'function' && pgKind(k) === 'gen') { try { PRE = await pgPages(k, true); } catch (e) { PRE = null; } } /* kartki z widoku PRZED budową arkusza Excela */
+  let PRE = null; if (typeof pgPages === 'function' && (pgKind(k) === 'gen' || pgKind(k) === 'xt')) { /* 10.36: także Zmiany, Przekroczenia, Taśmy */ try { PRE = await pgPages(k, true); } catch (e) { PRE = null; } } /* kartki z widoku PRZED budową arkusza Excela */
   const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date();
   XL_HINTS = []; let ws = null; try { ws = xlSheetFromView(wb, sh, nm, [{ t: xlTitleOf(sh) || String(sh.cfg.name || nm) }]); } finally { XL_HINTS = null; }
   if (!ws) { toast('Nie udało się utworzyć arkusza', 'err'); return; }
-  if (PRE && PRE.pages.length) xlPrintPages(wb, ws, PRE.pages, PRE.land); /* 10.22: druk z Excela = te same kartki co PDF i wydruk */
+  let xrOk = false; if (PRE && PRE.pages.length && typeof kkSwap === 'function') try { xrOk = !!(await kkSwap(wb, ws, PRE.pages.map(p => p.html), PRE.land)); } catch (e) { } /* 10.36: kopia kartki 1:1 */
+  if (!xrOk && PRE && PRE.pages.length) xlPrintPages(wb, ws, PRE.pages, PRE.land); /* 10.22: druk z Excela = te same kartki co PDF i wydruk */
   if (typeof xlWmAll === "function") await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
   const mk = (typeof monthOfKey === 'function' && monthOfKey(k)) || todayIso().slice(0, 7); const tb = sheetTabsAll().find(x => (x.key || x.k) === k) || {};
   const MR = /(?<!\p{L})(STYCZE[ŃN]|LUTY|MARZEC|KWIECIE[ŃN]|MAJ|CZERWIEC|LIPIEC|SIERPIE[ŃN]|WRZESIE[ŃN]|PA[ŹZ]DZIERNIK|LISTOPAD|GRUDZIE[ŃN])(?!\p{L})|\b20\d\d\b/giu; const lb = String(tb.t || nm).replace(/<[^>]+>/g, ' ').replace(/\([^)]*\)?/g, ' ').replace(MR, ' ').replace(/\s+/g, ' ').trim() || 'Arkusz';
@@ -22907,26 +22970,26 @@ try {
     { g: 'Nowości', t: 'Łatka 10.13 – powiadomienia tylko o zmianach w Pracach', ic: '🔔', kw: 'powiadomienia podgląd dzwonek zmiany praca obiegi d c sytuacja pk+ph tylko',
       s: ['<b>Powiadomienia tylko z Prac:</b> w podglądzie powiadomienia (🔔) przychodzą wyłącznie o zmianach w Pracach z obiegami – D i C, w każdym miesiącu i roku.',
         'Zmiany w Sytuacji taborowej, PK+PH, Licznikach, Paliwie, Taborze i innych zakładkach nie dają powiadomień – dane i tak odświeżają się same.'] },
-    { g: 'Nowości', t: 'Łatka 10.13 – Sytuacja: wygrywa to, co zrobione później; bez dubli; pojazdy po kolei', ic: '✨', kw: 'sytuacja plan praca 9400 9404 położenie władysławowo wpis ręczny później dubel pusty wiersz kolejność seria numer pk+ph tabor liczniki',
-      s: ['<b>Plan z Pracy a wpis w Sytuacji – wygrywa to, co później:</b> wpisałeś (albo wkleiłeś) w Sytuacji np. 9404 i położenie, a potem w Pracy zaplanowałeś pojazd inaczej (np. 9400 we Władysławowie) – Sytuacja pokaże 9400 i WŁADYSŁAWOWO. Gdy wpiszesz coś ręcznie PO zaplanowaniu – zostaje Twój wpis.',
+    { g: 'Nowości', t: 'Łatka 10.13 – Sytuacja: wygrywa to, co zrobione później; bez dubli; pojazdy po kolei', ic: '✨', kw: 'sytuacja plan praca 9400 90404 położenie władysławowo wpis ręczny później dubel pusty wiersz kolejność seria numer pk+ph tabor liczniki',
+      s: ['<b>Plan z Pracy a wpis w Sytuacji – wygrywa to, co później:</b> wpisałeś (albo wkleiłeś) w Sytuacji np. 90404 i położenie, a potem w Pracy zaplanowałeś pojazd inaczej (np. 9400 we Władysławowie) – Sytuacja pokaże 9400 i WŁADYSŁAWOWO. Gdy wpiszesz coś ręcznie PO zaplanowaniu – zostaje Twój wpis.',
         '<b>Bez dubli z pustego wiersza:</b> gdy w pusty wiersz wpiszesz serię i numer pojazdu, który już jest (np. SA138 / 005), program łączy to w jeden wiersz – Twoje wpisy przechodzą do pojazdu. Stare duble znikają same. Pojazd, którego nie było widać, zostaje dodany.',
-        '<b>Odstępy jak w Sytuacji:</b> numer pociągu i dopisek zawsze ze spacją, myślnikiem i spacją – np. „9404 - PH”, „9404 - PH + PK”, numer wyjazdowy z GP/Cisowej, potem „ - ” i numer handlowy. Bez względu na to, jak wpiszesz (9404-PH, 9404 -PH) – program pokaże równo.',
+        '<b>Odstępy jak w Sytuacji:</b> numer pociągu i dopisek zawsze ze spacją, myślnikiem i spacją – np. „90404 - PH”, „90404 - PH + PK”, numer wyjazdowy z GP/Cisowej, potem „ - ” i numer handlowy. Bez względu na to, jak wpiszesz (90404-PH, 90404 -PH) – program pokaże równo.',
         '<b>Sytuacja – Delete i Backspace zawsze działają:</b> usuniesz numer pociągu z Pracy (np. „556328 - 96517/6”) i zostawisz dopisek – numer już nie wraca. Wróci tylko wtedy, gdy później zmienisz plan tego pojazdu w Pracy.',
         '<b>Pojazd wyłączony nie dostaje planu:</b> wyłączony decyzją UTK, wyłączony albo w naprawie (PK+PH → Lokalizacja) albo z dopiskiem „WYŁĄCZONY” w Sytuacji – nie dostaje z Pracy ani pociągu, ani położenia; stoi tam, gdzie stał (np. Chojnice). Krótki numer w Pracy (np. „4”) nigdy nie trafia w pojazd wyłączony.',
         '<b>Plan na dany dzień zmienia tylko ten dzień:</b> pojazd wpisany w Pracy na 18 uzupełnia Sytuację 17/18 – wcześniejsze dni (16/17 i starsze) zostają nietknięte. Sprawdzone na każdym obiegu D i C.',
         '<b>PALIWO – służba maszynisty:</b> wpisz maszynistę przy tankowaniu, a program sam znajdzie w Pracy JEGO służbę z tego dnia i godziny (np. 53) – także gdy w Pracy jest „52 / 53” z dwoma nazwiskami albo „53-NAZWISKO”, i gdy pojazd był zaplanowany w innej służbie. Kolor służby taki sam jak w Pracy. Służbę wpisaną ręcznie też widać w jej kolorze; Delete przywraca służbę z Pracy.',
         '<b>Jednakowa wielkość czcionki:</b> liczby wklejone z Excela (np. pomarańczowe „51”) mają teraz ten sam rozmiar co wpisane w programie („50”) – w Pracy i w każdej zakładce. Rozmiar wybrany ręcznie z menu (Narzędzia główne → rozmiar) dalej działa.',
         '<b>Pojazdy po kolei:</b> w PK+PH, Sytuacji, Licznikach i Taborze pojazdy stoją po kolei – seria, potem numer (SA136, SA137, SA138; 137-001 przed 137-006). Tak samo każdy pojazd dodany później.'] },
-    { g: 'Nowości', t: 'Łatka 10.12 – „9404-PH”: numer pociągu z Pracy przed wpisem w Sytuacji; bez czerwonych ramek w Pracy', ic: '✨', kw: 'sytuacja praca usterka rezerwa ph przegląd hamulca numer pociągu dopisek 9404 ramka czerwona kontrola konflikt',
-      s: ['<b>Numer pociągu przed wpisem:</b> gdy w Sytuacji w kolumnie PRACA / USTERKA / REZERWA jest wpis (np. „PH” – przegląd hamulca), a pojazd ma w Pracy pociąg nazajutrz (np. 9404), program pokazuje „9404-PH” – wpis zostaje, numer pociągu jest z przodu. Działa przy każdym wpisie, pojeździe i dniu.',
+    { g: 'Nowości', t: 'Łatka 10.12 – „90404-PH”: numer pociągu z Pracy przed wpisem w Sytuacji; bez czerwonych ramek w Pracy', ic: '✨', kw: 'sytuacja praca usterka rezerwa ph przegląd hamulca numer pociągu dopisek 90404 ramka czerwona kontrola konflikt',
+      s: ['<b>Numer pociągu przed wpisem:</b> gdy w Sytuacji w kolumnie PRACA / USTERKA / REZERWA jest wpis (np. „PH” – przegląd hamulca), a pojazd ma w Pracy pociąg nazajutrz (np. 90404), program pokazuje „90404-PH” – wpis zostaje, numer pociągu jest z przodu. Działa przy każdym wpisie, pojeździe i dniu.',
         'Gdy sam wpiszesz inny numer pociągu (np. „9999-PH”), Twój wpis wygrywa. Położenie dalej przychodzi z Pracy.',
         '<b>Kolory w Sytuacji:</b> data w kolumnie „P2” zawsze bordowa, w kolumnie „Mycie PUC4” zawsze granatowa – także gdy wkleisz lub wczytasz z Excela inny kolor. Kolor, który sam wybierzesz w programie (A – kolor czcionki), ma pierwszeństwo.',
         '<b>Bez dubli:</b> ten sam pojazd jest w Sytuacji i w Licznikach tylko raz, nawet jeśli w taborze był zapisany dwa razy (np. „SA138-005” i „SA 138-5”). Zostaje wiersz z Twoimi wpisami.',
         '<b>Pojazd zawsze da się dodać do Sytuacji:</b> „＋ Dodaj wiersz” i wpisz np. 133-029 – jeśli pojazdu nie widać w tym dniu (z jakiegokolwiek powodu), program go dodaje i zostaje w kolejnych dniach.',
         '<b>PK+PH – zmiana lokalizacji „na stałe”:</b> np. Gdynia na stałe od 17 – usuwa stare wpisy Chojnic (i innych miejscowości) w kolejnych dniach, więc pojazd od razu wraca do Sytuacji.',
         '<b>Bez czerwonych ramek w Pracy:</b> ramki wokół komórek (pojazd w dwóch obiegach naraz, pojazd na PK / poza Gdynią) zniknęły. Te same ostrzeżenia są dalej w przycisku <b>⚠ Kontrola</b> u góry.'] },
-    { g: 'Nowości', t: 'Łatka 10.11 – Sytuacja: plan z Pracy na jutro, pojazdy z Gdyni zawsze widoczne, wiersz wstawia się w miejscu', ic: '✨', kw: 'sytuacja plan praca jutro 9404 pociąg położenie pk+ph gdynia brak pojazdu 133-029 wstaw wiersz nad usunięty wraca',
-      s: ['<b>Plan z Pracy na jutro zawsze w Sytuacji:</b> zaplanujesz pojazd w Pracy np. na 18 (np. 136-013 jako 9404) – Sytuacja 17/18 pokazuje numer pociągu i położenie. Stare wartości przepisane z poprzedniego dnia już tego nie blokują. Twój własny, inny wpis zawsze wygrywa.',
+    { g: 'Nowości', t: 'Łatka 10.11 – Sytuacja: plan z Pracy na jutro, pojazdy z Gdyni zawsze widoczne, wiersz wstawia się w miejscu', ic: '✨', kw: 'sytuacja plan praca jutro 90404 pociąg położenie pk+ph gdynia brak pojazdu 133-029 wstaw wiersz nad usunięty wraca',
+      s: ['<b>Plan z Pracy na jutro zawsze w Sytuacji:</b> zaplanujesz pojazd w Pracy np. na 18 (np. 136-013 jako 90404) – Sytuacja 17/18 pokazuje numer pociągu i położenie. Stare wartości przepisane z poprzedniego dnia już tego nie blokują. Twój własny, inny wpis zawsze wygrywa.',
         '<b>Pojazd z Gdyni zawsze w Sytuacji:</b> pojazd, który według PK+PH jest w Gdyni (np. SA133-029, SA133-030), jest w Sytuacji. Wiersze usunięte wcześniej wróciły. Gdy usuniesz wiersz teraz, zostaje usunięty – dopóki nie zmienisz pojazdowi lokalizacji w PK+PH albo nie zaplanujesz go w Pracy.',
         '<b>Wstawianie wiersza w miejscu:</b> kliknij wiersz (np. SA133-013), Wstaw → Cały wiersz (albo Ctrl+Shift++), zostaw pole puste i OK – pusty wiersz pojawia się NAD klikniętym wierszem, nie na dole. Zostaje w tym miejscu w kolejnych dniach.'] },
     { g: 'Nowości', t: 'Łatka 10.10 – Sytuacja taborowa: druk z Excela jak z programu, PDF zawsze się otwiera, kopiowanie wierszy, brakujący pojazd', ic: '✨', kw: 'kopiuj wiersze ctrl+c ctrl+v dzień sa133 brak pojazdu dodaj wiersz excel wydruk druk pdf uszkodzony nie można otworzyć acrobat sytuacja taborowa arkusz druk 1:1 pobierz',
@@ -23125,7 +23188,7 @@ async function pgPages(k, png) {
   k = k || curTabKey(); let land = false, htmls = [], name = pgName(k);
   if (xtIs(k)) { const x = k[0]; if (x === 't') { const pg = xtTasPages(xtTasRecs(), 6); land = pg.land; htmls = pg.pages; } else { const h1 = xtSnapHtml(x); if (h1) htmls = [h1]; land = !!XT[x].land; } }
   else { const g = pgGenHtmls(k); if (g) { land = g.land; htmls = g.htmls; } }
-  const pages = []; for (let i = 0; i < htmls.length; i++) { const p = await pgImg(htmls[i], land, 2.2, png); p.bm = htmls.length > 1 ? `${name} – kartka ${i + 1}` : name; pages.push(p); }
+  const pages = []; for (let i = 0; i < htmls.length; i++) { const p = await pgImg(htmls[i], land, 2.2, png); p.html = htmls[i]; p.bm = htmls.length > 1 ? `${name} – kartka ${i + 1}` : name; pages.push(p); }
   return { land, pages, name };
 }
 async function pgImg(html, land, scale, png) {
@@ -23159,7 +23222,7 @@ function xlPrintPages(wb, ws, imgs, land) {
   ws.headerFooter = { oddHeader: '', oddFooter: '' };
   return true;
 }
-async function pgXlAdd(wb, ws, k) { try { const r = await pgPages(k, true); return xlPrintPages(wb, ws, r.pages, r.land); } catch (e) { console.warn('pgXlAdd', e); return false; } }
+async function pgXlAdd(wb, ws, k) { try { const r = await pgPages(k, true); if (typeof kkSwap === 'function') { try { if (await kkSwap(wb, ws, r.pages.map(p => p.html), r.land)) return true; } catch (e) { } } return xlPrintPages(wb, ws, r.pages, r.land); } catch (e) { console.warn('pgXlAdd', e); return false; } }
 /* wydruk z programu = te same obrazy kartek co PDF i Excel */
 async function pgPrint(k) {
   k = k || curTabKey(); if (xtIs(k)) return xtPrint(k[0]);
@@ -23568,7 +23631,7 @@ if (typeof TUT !== 'undefined') {
   const N35 =
     { g: 'Nowości', t: 'Łatka 10.35 – kto dyżuruje, sprawdzenie przed drukiem, „Co nowego”', ic: '🆕', kw: 'dyspozytor nazwisko dyżur paliwo drukuj szare położenie co nowego pierwszy dzień samouczek',
       s: ['<b>Kto dziś dyżuruje?</b> – przy pierwszym wejściu program pyta o nazwisko dyspozytora. Pokazuje się ono na górnym pasku; kliknij je, żeby zmienić.', 'W <b>PALIWIE</b> nazwisko wpisuje się samo w kolumnie DYSPOZYTOR przy nowym tankowaniu (możesz je zmienić ręcznie).', '<b>🖨 Drukuj A4</b> w Sytuacji: jeśli zostały szare podpowiedzi albo pojazd bez położenia, program o tym powie. Do wyboru: <b>Wpisz szare i drukuj</b> albo <b>Drukuj tak jak jest</b>.', 'Nowa łatka pobiera się na czerwonym ekranie startowym. Na dole <b>menu</b> jest przycisk <b>📰 Co nowego w łatce…</b> – otwiera opis zmian (zaraz po instalacji jest czerwony).', 'W Samouczku na samej górze: <b>Pierwszy dzień – krok po kroku</b> (7 kroków).'] };
-  const put = () => { const j = TUT.indexOf(N35); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-9]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N35); };
+  const put = () => { const j = TUT.indexOf(N35); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-5]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N35); };
   put(); window.tutN35put = put;
   const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); };
 }
@@ -23596,6 +23659,309 @@ function twSplashDone(ov) {
     setTimeout(() => fin(-1), 9000);
   });
 }
+
+/* ===== Łatka 10.36 – EXCEL = KOPIA KARTKI 1:1 (każda zakładka, także przyszłe) =====
+   Arkusz, który widać i drukuje się w Excelu, jest budowany komórka po komórce z TEJ SAMEJ kartki A4,
+   co wydruk z programu i PDF: te same położenia, szerokości, wysokości, czcionki, kolory, ramki, plakietka daty.
+   Dane do ponownego wczytania zostają w ukrytym arkuszu „_d …” (import działa jak dotąd). */
+const KK = { tol: 3 };
+async function kkLayout(html, land) {
+  const W = land ? 1123 : 794, H = land ? 794 : 1123; const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true');
+  fr.style.cssText = `position:fixed;left:-4000px;top:0;width:${W}px;height:${H}px;border:0;opacity:0;pointer-events:none`; document.body.append(fr);
+  try {
+    const doc = fr.contentDocument; doc.open(); doc.write(html.replace('<body>', `<body style="padding:7mm;width:${land ? 297 : 210}mm;height:${land ? 210 : 297}mm;overflow:hidden">`)); doc.close();
+    await new Promise(r => setTimeout(r, 60)); try { await doc.fonts.ready; } catch (e) { } if (!/fit\(\);one\(\);window\.addEventListener\('beforeprint'/.test(html)) try { fr.contentWindow.dispatchEvent(new Event('beforeprint')); } catch (e) { } /* Sytuacja/Liczniki: kartka już dopasowana przy wczytaniu – drugi raz to samo (sprawdzone), tylko wolniej */
+    await new Promise(r => setTimeout(r, 30));
+    const win = fr.contentWindow, gcs = el => win.getComputedStyle(el);
+    const fontOf = cs => ({ name: xlFam(cs.fontFamily), size: Math.max(4, Math.round(parseFloat(cs.fontSize) * 0.75 * 2) / 2), bold: +cs.fontWeight >= 600, italic: cs.fontStyle === 'italic', color: { argb: cssArgb(cs.webkitTextFillColor && cs.webkitTextFillColor !== cs.color && !/rgba?\(0, 0, 0, 0\)/.test(cs.webkitTextFillColor) ? cs.webkitTextFillColor : cs.color) || 'FF000000' }, strike: /line-through/.test(cs.textDecorationLine) || undefined, underline: /underline/.test(cs.textDecorationLine) || undefined });
+    const side = (cs, s) => { const w = parseFloat(cs['border' + s + 'Width']) || 0; if (!w || cs['border' + s + 'Style'] === 'none' || cs['border' + s + 'Style'] === 'hidden') return null; const col = cssArgb(cs['border' + s + 'Color']); if (!col) return null; return { style: w >= 2.6 ? 'thick' : w >= 1.6 ? 'medium' : cs['border' + s + 'Style'] === 'dashed' ? 'dashed' : cs['border' + s + 'Style'] === 'dotted' ? 'dotted' : 'thin', color: { argb: col } }; };
+    /* kreski rysowane cieniem (box-shadow inset, np. wiersze grup „ELEKTRYCZNE…”, „I RZUT – HALA”) → ramka Excela */
+    const shadowB = (cs, B) => { const sh = cs.boxShadow; if (!sh || sh === 'none') return B; for (const part of sh.split(/,(?![^(]*\))/)) { if (!/inset/.test(part)) continue; const col = cssArgb(part); const nums = (part.replace(/rgba?\([^)]*\)/, '').match(/-?[\d.]+px/g) || []).map(parseFloat); if (!col || nums.length < 2) continue; const [x, y] = nums; const w = Math.max(Math.abs(x), Math.abs(y)); const st = { style: w >= 2.6 ? 'thick' : w >= 1 ? 'medium' : 'thin', color: { argb: col } };
+      if (y > 0) B.top = st; else if (y < 0) B.bottom = st; if (x > 0) B.left = st; else if (x < 0) B.right = st; } return B; };
+    const bgOf = el => { for (let e = el; e && e !== doc.body; e = e.parentElement) { const b = cssArgb(gcs(e).backgroundColor); if (b) return b; if (/^(TD|TH)$/.test(e.tagName)) return null; } return null; };
+    const R = (el, pad) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+    const pills = el => [...el.querySelectorAll('span,b,i,em,strong,div')].filter(s => { const cs = gcs(s); return cs.display !== 'none' && cssArgb(cs.backgroundColor) && s.getBoundingClientRect().width > 8 && s.textContent.trim(); });
+    const runsOf = (root, skip) => { const out = []; const tw = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT); let n; const rg = doc.createRange(); let lastTop = null, lastH = 0;
+      const push = (text, font) => out.push({ text, font });
+      while ((n = tw.nextNode())) { if (skip && skip.some(s => s === n || s.contains(n))) continue; if (n.nodeType === 1) { if (n.tagName === 'BR') { push('\n', null); lastTop = null; } continue; }
+        const p = n.parentElement; const cs = gcs(p); if (cs.display === 'none' || cs.visibility === 'hidden') continue; const f = fontOf(cs); const up = cs.textTransform === 'uppercase'; const v = n.nodeValue; let buf = '';
+        /* szybko: cały tekst w jednej linii (i ta sama linia co poprzedni) → bez mierzenia każdej litery (spacje dalej mierzone) */
+        rg.selectNodeContents(n); const R1 = rg.getClientRects(); const one = R1.length === 1 && R1[0].width > 0 && (lastTop == null || Math.abs(R1[0].top - lastTop) <= Math.max(2, Math.min(R1[0].height || lastH, lastH || R1[0].height) * 0.5));
+        for (let k = 0; k < v.length; k++) { let ch = v[k]; if (/\s/.test(ch)) ch = ' '; let rs; if (one && ch !== ' ') rs = R1; else { rg.setStart(n, k); rg.setEnd(n, k + 1); rs = rg.getClientRects(); }
+          if (!rs.length || !rs[0].width && ch === ' ') { if (ch === ' ' && buf && !/[ \n]$/.test(buf)) { /* zwinięta spacja */ } continue; }
+          const tp = rs[0].top, hh = rs[0].height || lastH; /* nowa linia na kartce → „\n” w komórce (te same łamania co w programie) */
+          if (lastTop != null && tp > lastTop + Math.max(2, Math.min(hh, lastH || hh) * 0.5)) { const all = out.map(x => x.text).join('') + buf; if (all.trim()) { buf = buf.replace(/ +$/, ''); if (!buf && out.length) out[out.length - 1].text = out[out.length - 1].text.replace(/ +$/, ''); buf += '\n'; } if (ch === ' ') { lastTop = tp; lastH = hh; continue; } }
+          lastTop = tp; lastH = hh; if (ch === ' ' && /[ \n]$/.test(buf)) continue; buf += up ? ch.toUpperCase() : ch; }
+        if (buf) push(buf, f); }
+      const m = []; for (const x of out) { const L = m[m.length - 1]; if (L && (x.font == null || (L.font && JSON.stringify(L.font) === JSON.stringify(x.font)))) L.text += x.text; else m.push({ ...x, font: x.font || (L && L.font) || null }); }
+      if (m.length) { m[0].text = m[0].text.replace(/^\s+/, ''); const z = m[m.length - 1]; z.text = z.text.replace(/\s+$/, ''); }
+      return m.filter(x => x.text); };
+    const regs = [];
+    const add = (rc, el, runs, extra) => { if (rc.r - rc.l < 1 || rc.b - rc.t < 1 || rc.t >= H || rc.l >= W) return; rc.b = Math.min(rc.b, H); rc.r = Math.min(rc.r, W); regs.push({ ...rc, el, runs, ...extra }); };
+    const alignH = cs => cs.textAlign === 'right' || cs.textAlign === 'end' ? 'right' : cs.textAlign === 'center' || cs.textAlign === '-webkit-center' ? 'center' : 'left';
+    /* jeden element z tekstem (komórka tabeli, tytuł, stopka…): tło, ramka, wyrównanie, „plakietki” */
+    const emit = (el, isCell) => { const cs = gcs(el); if (cs.display === 'none' || cs.visibility === 'hidden') return; const rc = R(el); if (rc.r - rc.l < 1 || rc.b - rc.t < 1) return;
+      const ha = alignH(cs), va = isCell ? (cs.verticalAlign === 'top' ? 'top' : cs.verticalAlign === 'bottom' ? 'bottom' : 'middle') : 'middle';
+      const B = { top: side(cs, 'Top'), bottom: side(cs, 'Bottom'), left: side(cs, 'Left'), right: side(cs, 'Right') }; const bg = isCell ? bgOf(el) : cssArgb(cs.backgroundColor);
+      shadowB(cs, B);
+      const loose = !isCell && !bg && !B.top && !B.bottom && !B.left && !B.right;
+      const P0 = pills(el); const P = P0.filter(p => !P0.some(q => q !== p && q.contains(p)));
+      if (!P.length) { add(rc, el, runsOf(el), { bg, B, ha, va, loose }); return; }
+      /* „plakietka” (np. data na czerwonym tle): tekst przed | plakietka | reszta – osobne komórki */
+      const pr = P.map(p => ({ p, rc: R(p) })).sort((a, b) => a.rc.l - b.rc.l);
+      add({ l: rc.l, t: rc.t, r: pr[0].rc.l, b: rc.b }, el, runsOf(el, P), { bg, B: { top: B.top, bottom: B.bottom, left: B.left }, ha: 'right', va });
+      pr.forEach((q, i) => { const nx = i < pr.length - 1 ? pr[i + 1].rc.l : rc.r; const vt = Math.max(rc.t, q.rc.t), vb = Math.min(rc.b, q.rc.b);
+        add({ l: q.rc.l, t: vt, r: q.rc.r, b: vb }, q.p, runsOf(q.p), { bg: cssArgb(gcs(q.p).backgroundColor), B: {}, ha: 'center', va: 'middle', pill: 1, host: rc });
+        /* nad i pod plakietką – tło i ramka paska (bez białych przerw) */
+        if (vt - rc.t >= 1) add({ l: q.rc.l, t: rc.t, r: q.rc.r, b: vt }, el, [], { bg, B: { top: B.top }, ha: 'left', va });
+        if (rc.b - vb >= 1) add({ l: q.rc.l, t: vb, r: q.rc.r, b: rc.b }, el, [], { bg, B: { bottom: B.bottom }, ha: 'left', va });
+        add({ l: q.rc.r, t: rc.t, r: nx, b: rc.b }, el, [], { bg, B: { top: B.top, bottom: B.bottom, right: i === pr.length - 1 ? B.right : null }, ha: 'left', va }); }); };
+    for (const cell of doc.querySelectorAll('td,th')) emit(cell, true);
+    /* tekst poza tabelami (tytuł, „Wydruk: …” na dole kartki) */
+    for (const el of doc.body.querySelectorAll('*')) { if (el.closest('td,th') || /^(TABLE|TBODY|THEAD|TR|COL|COLGROUP|STYLE|SCRIPT|svg|IMG)$/i.test(el.tagName)) continue; if (el.parentElement && el.parentElement !== doc.body && el.parentElement.closest('h1,h2,h3,p,.foot')) continue;
+      const own = [...el.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim()); if (!own || el.querySelector('table')) continue; emit(el, false); }
+    /* ramki-pudełka (np. granatowa ramka kartki, ramka tytułu) */
+    const boxes = []; for (const el of doc.body.querySelectorAll('div,table,section')) { const cs = gcs(el); const B = { top: side(cs, 'Top'), bottom: side(cs, 'Bottom'), left: side(cs, 'Left'), right: side(cs, 'Right') }; if (!B.top && !B.bottom && !B.left && !B.right) continue; if (el.tagName === 'TABLE' && cs.borderCollapse === 'collapse') { /* tabela – ramka zewnętrzna */ }
+      const rc = R(el); if (rc.r - rc.l < 20 || rc.b - rc.t < 10) continue; boxes.push({ ...rc, B, bg: cssArgb(cs.backgroundColor) }); }
+    /* zaokrąglone rogi (ramka kartki, pasek tytułu, plakietka daty) – Excel ich nie ma w komórkach → nakładka-obraz w tym samym miejscu */
+    const rounds = []; for (const el of doc.body.querySelectorAll('*')) { const cs = gcs(el); if (cs.display === 'none') continue; const rad = parseFloat(cs.borderTopLeftRadius) || 0; if (rad < 1) continue;
+      const hasB = (parseFloat(cs.borderTopWidth) || 0) > 0 && cssArgb(cs.borderTopColor); const hasBg = cssArgb(cs.backgroundColor); if (!hasB && !hasBg) continue; const rc = R(el); if (rc.r - rc.l < 4 || rc.b - rc.t < 4) continue;
+      rounds.push({ ...rc, rad, bw: hasB ? parseFloat(cs.borderTopWidth) : 0, bc: hasB ? cs.borderTopColor : null, el }); }
+    const big = r => (r.b - r.t) > 90; const out = []; for (const r of rounds) { if (big(r)) { out.push({ ...r, kind: 'stroke' }); continue; } if (rounds.some(q => q !== r && !big(q) && q.el.contains(r.el))) continue; out.push({ ...r, kind: 'crop' }); }
+    for (const b of boxes) b.round = out.some(r => r.kind === 'stroke' && Math.abs(r.l - b.l) < 2 && Math.abs(r.t - b.t) < 2);
+    /* kartka już dopasowana (skrypt A4 policzony) – obrazek zaokrągleń robimy z niej, bez ponownego liczenia */
+    let frozen = null; try { const bi = html.indexOf('<body>'); if (bi > 0 && out.some(r => r.kind === 'crop')) frozen = (html.slice(0, bi) + '<body>' + doc.body.innerHTML + '</body></html>').replace(/<script\b[\s\S]*?<\/script>/gi, ''); } catch (e) { frozen = null; }
+    return { W, H, regs, boxes, rounds: out.map(({ el, ...r }) => r), frozen };
+  } finally { fr.remove(); }
+}
+/* krawędzie → siatka kolumn/wierszy Excela */
+function kkSnap(vals, tol) { const s = [...vals].sort((a, b) => a - b); const out = []; for (const v of s) { if (out.length && v - out[out.length - 1] <= tol) continue; out.push(v); } return out; }
+function kkIdx(edges, v) { let bi = 0, bd = Infinity; for (let i = 0; i < edges.length; i++) { const d = Math.abs(edges[i] - v); if (d < bd) { bd = d; bi = i; } } return bi; }
+async function kkBuildSheet(ws, htmls, land, wb) {
+  const pages = []; for (const h of htmls) { if (!h) continue; try { { const L = await kkLayout(h, land); L.html = L.frozen || h; pages.push(L); } } catch (e) { console.warn('kkLayout', e); } }
+  if (!pages.length) return false;
+  const W = pages[0].W, H = pages[0].H, tol = KK.tol;
+  /* wspólne kolumny dla wszystkich kartek (te same szerokości na każdej) */
+  const xs = new Set([0, W]); for (const p of pages) { for (const g of p.regs) { if (g.loose) continue; xs.add(Math.round(g.l)); xs.add(Math.round(g.r)); } for (const b of p.boxes) { xs.add(Math.round(b.l)); xs.add(Math.round(b.r)); } }
+  const X = kkSnap(xs, tol); X[0] = 0; X[X.length - 1] = W;
+  for (let c = 1; c < X.length; c++) { const px = X[c] - X[c - 1]; ws.getColumn(c).width = px < 12 ? Math.max(0.05, Math.round(px / 12 * 1000) / 1000) : Math.round(px / 7 * 1000) / 1000; } /* Excel: kolumna < 1 znaku = 12 px na jednostkę, szersza = 7 px (Calibri 11) */ /* szerokość zapisana w pliku × 7 = piksele (Calibri 11) */
+  const NC = X.length - 1; let row0 = 0; const breaks = [];
+  for (const p of pages) {
+    const ys = new Set([0, H]); for (const g of p.regs) { ys.add(Math.round(g.t)); ys.add(Math.round(g.b)); } for (const b of p.boxes) { ys.add(Math.round(b.t)); ys.add(Math.round(b.b)); }
+    const Y = kkSnap(ys, 2); Y[0] = 0; Y[Y.length - 1] = H;
+    for (let r = 1; r < Y.length; r++) { const row = ws.getRow(row0 + r); row.height = Math.max(0.75, Math.round((Y[r] - Y[r - 1]) * 0.75 * 100) / 100); }
+    const NR = Y.length - 1; const used = new Set();
+    const order = p.regs.slice().sort((a, b) => (a.pill ? 1 : 0) - (b.pill ? 1 : 0));
+    for (const g of order) {
+      let c1 = kkIdx(X, g.l) + 1, c2 = kkIdx(X, g.r), r1 = kkIdx(Y, g.t) + 1, r2 = kkIdx(Y, g.b);
+      if (g.loose) { c1 = Math.max(1, Math.min(NC, c1)); c2 = Math.max(c1, Math.min(NC, c2)); }
+      if (c2 < c1 || r2 < r1) continue; let clash = false; for (let r = r1; r <= r2 && !clash; r++) for (let c = c1; c <= c2; c++) if (used.has(r + ':' + c)) { clash = true; break; }
+      if (clash) { if (g.loose) continue; /* nakładanie – zostaje pierwsza */ continue; }
+      for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) used.add(r + ':' + c);
+      const R1 = row0 + r1, R2 = row0 + r2; if (R2 > R1 || c2 > c1) { try { ws.mergeCells(R1, c1, R2, c2); } catch (e) { } }
+      const cell = ws.getCell(R1, c1); const runs = g.runs || [];
+      if (runs.length) { /* zapas: tekst w kilku liniach musi zmieścić się w wysokości komórki (Excel ma większy odstęp między liniami) */
+        let hpt = 0; for (let r = R1; r <= R2; r++) hpt += ws.getRow(r).height || 15; const nl = runs.map(x => x.text).join('').split('\n').length; const mx = Math.max(...runs.map(x => (x.font && x.font.size) || 11));
+        const k = nl > 1 && nl * mx * 1.3 > hpt - 1 ? Math.max(0.6, (hpt - 1) / (nl * mx * 1.3)) : 1; const fz = f => f && k < 1 ? { ...f, size: Math.max(4, Math.floor(f.size * k * 2) / 2) } : f;
+        const f0 = fz(runs[0].font || { name: 'Calibri', size: 11 }); cell.value = runs.length === 1 ? runs[0].text : { richText: runs.map(x => ({ text: x.text, font: fz(x.font) || f0 })) }; cell.font = f0; }
+      const multi = runs.some(x => /\n/.test(x.text)); /* łamania linii jak na kartce; jedna linia – nigdy nie łamana (najwyżej lekko zmniejszona) */
+      cell.alignment = { horizontal: g.ha || 'left', vertical: g.va === 'top' ? 'top' : g.va === 'bottom' ? 'bottom' : 'middle', wrapText: multi || undefined, shrinkToFit: !multi || undefined, indent: 0 };
+      const fill = g.bg ? { type: 'pattern', pattern: 'solid', fgColor: { argb: g.bg } } : null;
+      for (let r = R1; r <= R2; r++) for (let c = c1; c <= c2; c++) { const x = ws.getCell(r, c); if (fill) x.fill = fill; const b = { ...(x.border || {}) };
+        if (r === R1 && g.B.top) b.top = g.B.top; if (r === R2 && g.B.bottom) b.bottom = g.B.bottom; if (c === c1 && g.B.left) b.left = g.B.left; if (c === c2 && g.B.right) b.right = g.B.right; x.border = b; }
+    }
+    /* pudełka: ramka po obwodzie + tło pustych komórek wewnątrz */
+    for (const bx of p.boxes) { if (bx.round) continue; const c1 = kkIdx(X, bx.l) + 1, c2 = kkIdx(X, bx.r), r1 = row0 + kkIdx(Y, bx.t) + 1, r2 = row0 + kkIdx(Y, bx.b); if (c2 < c1 || r2 < r1) continue;
+      const setB = (r, c, k, v) => { if (r < 1 || c < 1 || c > NC) return; const x = ws.getCell(r, c); x.border = { ...(x.border || {}), [k]: v }; };
+      if (bx.bg) for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) { const x = ws.getCell(r, c); if (!x.fill) x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bx.bg } }; }
+      /* ramka pudełka wygrywa i jest wpisana po obu stronach krawędzi – jednakowa z każdej strony */
+      for (let c = c1; c <= c2; c++) { if (bx.B.top) { setB(r1, c, 'top', bx.B.top); if (r1 > row0 + 1) setB(r1 - 1, c, 'bottom', bx.B.top); } if (bx.B.bottom) { setB(r2, c, 'bottom', bx.B.bottom); setB(r2 + 1, c, 'top', bx.B.bottom); } }
+      for (let r = r1; r <= r2; r++) { if (bx.B.left) { setB(r, c1, 'left', bx.B.left); setB(r, c1 - 1, 'right', bx.B.left); } if (bx.B.right) { setB(r, c2, 'right', bx.B.right); setB(r, c2 + 1, 'left', bx.B.right); } } }
+    try { await kkRounds(wb, ws, p, X, Y, row0, land); } catch (e) { console.warn('kkRounds', e); }
+    row0 += NR; breaks.push(row0);
+  }
+  breaks.slice(0, -1).forEach(r => { try { ws.getRow(r).addPageBreak(); } catch (e) { } });
+  const colL = n => { let t = ''; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
+  ws.pageSetup = { paperSize: 9, orientation: land ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: pages.length, horizontalCentered: true, verticalCentered: true,
+    margins: { left: 0, right: 0, top: 0, bottom: 0, header: 0, footer: 0 }, printArea: `A1:${colL(NC)}${row0}` };
+  ws.headerFooter = { oddHeader: '', oddFooter: '' }; ws.views = [{ showGridLines: false, zoomScale: 100 }]; ws.__xr = { pages: pages.length, cols: NC, rows: row0 };
+  return true;
+}
+/* podmiana: widoczny arkusz = kopia kartki, dane → ukryty „_d …” zaraz za nim */
+async function kkSwap(wb, ws, htmls, land) {
+  if (!ws || !htmls || !htmls.filter(Boolean).length) return false;
+  const name = ws.name; const tmp = wb.addWorksheet(('~' + name).slice(0, 31) + '_' + ws.id);
+  let ok = false; try { ok = await kkBuildSheet(tmp, htmls, land, wb); } catch (e) { console.warn('kkBuildSheet', e); ok = false; }
+  if (!ok) { wb.removeWorksheet(tmp.id); return false; }
+  let dn = ('_d ' + name).slice(0, 31); while (wb.getWorksheet(dn)) dn = dn.slice(0, 30) + '_';
+  ws.name = dn; ws.state = 'hidden'; tmp.name = name; try { tmp.properties.tabColor = ws.properties.tabColor; } catch (e) { }
+  const o = ws.orderNo; ws.orderNo = tmp.orderNo; tmp.orderNo = o; tmp.__xrData = dn; return tmp;
+}
+/* import: gdy jest ukryty „_d X”, czytamy go zamiast widocznej kopii kartki X */
+function kkIsCopy(wb, ws) { return !!(ws && !/^_d /.test(ws.name) && wb.getWorksheet(('_d ' + ws.name).slice(0, 31))); }
+
+/* nakładki: obraz wycięty z tej samej kartki (mały element) albo sama zaokrąglona ramka (duży) */
+async function kkRounds(wb, ws, p, X, Y, row0, land) {
+  if (!wb || !p.rounds || !p.rounds.length) return;
+  const SC = 2; let page = null;
+  if (p.rounds.some(r => r.kind === 'crop')) { const pj = land && typeof pgImg === 'function' ? await pgImg(p.html, true, SC, true) : await a4PageJpeg(p.html, SC, true); if (pj && pj.png) { page = new Image(); page.src = pj.png; await page.decode(); } }
+  const at = (E, v) => { let i = 0; while (i < E.length - 2 && E[i + 1] <= v) i++; return [i, Math.max(0, Math.round((v - E[i]) * 9525))]; };
+  for (const r of p.rounds) { const pad = r.kind === 'crop' ? 4 : 0; /* zapas = tolerancja siatki – bez resztek kresek komórek przy zaokrągleniu */ const l = Math.max(0, r.l - pad), t = Math.max(0, r.t - pad), w = Math.min(p.W, r.r + pad) - l, h = Math.min(p.H, r.b + pad) - t; if (w < 2 || h < 2) continue;
+    const cv = document.createElement('canvas'); cv.width = Math.round(w * SC); cv.height = Math.round(h * SC); const cx = cv.getContext('2d');
+    if (r.kind === 'crop') { if (!page) continue; cx.drawImage(page, l * SC, t * SC, w * SC, h * SC, 0, 0, cv.width, cv.height); }
+    else { const bw = Math.max(1, r.bw) * SC; cx.strokeStyle = r.bc || '#1d2b3e'; cx.lineWidth = bw; cx.beginPath(); const x0 = bw / 2, y0 = bw / 2, ww = cv.width - bw, hh = cv.height - bw, rr = Math.min(r.rad * SC, ww / 2, hh / 2);
+      if (cx.roundRect) cx.roundRect(x0, y0, ww, hh, rr); else { cx.moveTo(x0 + rr, y0); cx.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, rr); cx.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, rr); cx.arcTo(x0, y0 + hh, x0, y0, rr); cx.arcTo(x0, y0, x0 + ww, y0, rr); cx.closePath(); } cx.stroke(); }
+    const id = wb.addImage({ base64: cv.toDataURL('image/png').split(',')[1], extension: 'png' });
+    const [c0, co] = at(X, l), [ri, ro] = at(Y, t);
+    ws.addImage(id, { tl: { nativeCol: c0, nativeColOff: co, nativeRow: row0 + ri, nativeRowOff: ro }, ext: { width: Math.round(w), height: Math.round(h) }, editAs: 'oneCell' }); }
+}
+
+/* ===== Łatka 10.36 – 43 duży tryb · 47 kosz zakładek · 42 szukaj we wszystkich zakładkach ===== */
+/* ---------- 43. DUŻY TRYB (tylko paski, przyciski i okna – arkusze i wydruki bez zmian) ---------- */
+function bigUiOn() { return !!((S && S.settings) || {}).bigUi; }
+function bigUiApply() { try { document.body.classList.toggle('bigui', bigUiOn()); } catch (e) { } }
+(function () {
+  try { if (typeof LIVE_KEEP_SET !== 'undefined' && !LIVE_KEEP_SET.includes('bigUi')) LIVE_KEEP_SET.push('bigUi'); } catch (e) { }
+  const oT = toast; toast = function (msg, kind) { if (!bigUiOn()) return oT.apply(this, arguments); const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, (+ms || 0) + 5000, ...a); try { return oT.apply(this, arguments); } finally { window.setTimeout = st; } };
+  if (typeof renderAll === 'function') { const oR = renderAll; renderAll = function () { const r = oR.apply(this, arguments); bigUiApply(); return r; }; }
+  setTimeout(bigUiApply, 0); setTimeout(bigUiApply, 1500);
+  /* podpowiedź w dymku także po dotknięciu (telefon/tablet) */
+  let tip = null, tm = 0;
+  document.addEventListener('pointerdown', e => { if (!bigUiOn() || e.pointerType !== 'touch') return; const el = e.target.closest && e.target.closest('[title]'); if (!el || !el.title) return;
+    if (!tip) { tip = document.createElement('div'); tip.className = 'bigtip'; document.body.append(tip); } tip.textContent = el.title; const r = el.getBoundingClientRect();
+    tip.style.left = Math.max(6, Math.min(innerWidth - 300, r.left)) + 'px'; tip.style.top = Math.min(innerHeight - 60, r.bottom + 6) + 'px'; tip.style.display = 'block'; clearTimeout(tm); tm = setTimeout(() => { if (tip) tip.style.display = 'none'; }, 4000); }, true);
+  if (typeof VR !== 'undefined' && VR.ust) { const oU = VR.ust; VR.ust = function () { const r = oU.apply(this, arguments); try { const box = document.querySelector('#v-ust .ust'); if (box && !box.querySelector('.bigcard')) {
+    const card = h('div', { class: 'dcard bigcard' }, h('h3', {}, '👓 Duży tryb'), h('label', { class: 'ufield' }, h('span', {}, 'Większe przyciski i okna, dłuższe komunikaty (dla słabszego wzroku). Arkusze i wydruki bez zmian.'),
+      h('input', { type: 'checkbox', checked: bigUiOn(), onchange: e => { S.settings.bigUi = e.target.checked; if (!S.settings.bigUi) delete S.settings.bigUi; save(); bigUiApply(); toast(e.target.checked ? 'Duży tryb włączony' : 'Duży tryb wyłączony', 'ok'); } })));
+    box.prepend(card); } } catch (e) { } return r; }; }
+})();
+
+/* ---------- 47. KOSZ ZAKŁADEK (30 dni, także po odświeżeniu strony) ---------- */
+const KOSZ_K = 'dtKosz', KOSZ_DNI = 30;
+function koszList() { try { const a = JSON.parse(localStorage.getItem(KOSZ_K) || '[]'); const lim = Date.now() - KOSZ_DNI * 864e5; return Array.isArray(a) ? a.filter(x => x && x.t > lim) : []; } catch (e) { return []; } }
+function koszSave(a) { a = a.slice(-40); for (;;) { try { localStorage.setItem(KOSZ_K, JSON.stringify(a)); return true; } catch (e) { if (!a.length) return false; a.shift(); } } }
+function koszFmt(pre) { const o = {}; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) o[k] = v; return o; }
+function koszGrab(key) {
+  const k0 = key[0], id = key.slice(2), cp = x => x == null ? x : JSON.parse(JSON.stringify(x));
+  if (k0 === 'p') { const p = S.prace.find(x => x.id === id); return p ? { p: cp(p), fmt: koszFmt('g|' + id + '|') } : null; }
+  if (k0 === 'f') { const f = (S.fuel || []).filter(x => String(x.date).startsWith(id)); return { fuel: cp(f) }; }
+  if (k0 === 'k') { const km = {}; for (const [veh, v] of Object.entries(S.kmpk || {})) for (const [d, x] of Object.entries(v || {})) if (d.startsWith(id)) (km[veh] ||= {})[d] = x; return { pkph: cp((S.pkph || {})[id]), kmpk: cp(km) }; }
+  if (k0 === 'y') return S.sytu && S.sytu[id] ? { sytu: cp(S.sytu[id]), fmt: koszFmt('s|SYTU ' + id + '|') } : null;
+  if (k0 === 'l') return S.lk && S.lk[id] ? { lk: cp(S.lk[id]), fmt: koszFmt('s|LK ' + id + '|') } : null;
+  return null;
+}
+let KOSZ_PEND = null;
+(function () {
+  const oD = tabDelete; tabDelete = function (key) { try { const g = koszGrab(key); KOSZ_PEND = g ? { key, name: String(tabTitle(key) || key).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), d: g } : null; } catch (e) { KOSZ_PEND = null; } return oD.apply(this, arguments); };
+  const wrap = f => function (label) { const r = f.apply(this, arguments); try { if (r && KOSZ_PEND && /^Usunięcie zakładki/.test(String(label || ''))) { const a = koszList(); a.push({ ...KOSZ_PEND, t: Date.now() }); koszSave(a); KOSZ_PEND = null; } } catch (e) { } return r; };
+  tabUndoable = wrap(tabUndoable); sytuUndoable = wrap(sytuUndoable);
+  const oM = tabMenu; tabMenu = function (e, key) { const oS = showContext; showContext = function (x, y, items) { showContext = oS; const n = koszList().length; items.push({ sep: 1 }, { t: `🗑 Kosz zakładek${n ? ' (' + n + ')' : ''}`, k: '', f: () => koszOpen() }, { t: '🔎 Szukaj we wszystkich zakładkach', k: 'Ctrl+Shift+F', f: () => kkSearch() }); return oS.call(this, x, y, items); }; try { return oM.apply(this, arguments); } finally { showContext = oS; } };
+})();
+function koszRestore(i) {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
+  const a = koszList(); const x = a[i]; if (!x) return; const k0 = x.key[0], id = x.key.slice(2), D = x.d || {}; let ok = false;
+  const done = () => { a.splice(i, 1); koszSave(a); closeModal(); toast('Przywrócono zakładkę ' + x.name, 'ok'); };
+  if (k0 === 'y' || k0 === 'l') { const box = k0 === 'y' ? S.sytu : S.lk; if (box[id]) { toast('Ta zakładka już istnieje – nie nadpisuję', 'warn'); return; }
+    ok = sytuUndoable('Przywrócenie z kosza ' + x.name, () => { box[id] = D[k0 === 'y' ? 'sytu' : 'lk']; Object.assign(S.fmt ||= {}, D.fmt || {}); const na = S.sytu._noAuto; if (Array.isArray(na)) S.sytu._noAuto = na.filter(m => m !== id.slice(0, 7)); S.tab = x.key; }, () => { renderAll(); openTab(x.key); });
+  } else {
+    if (k0 === 'p' && S.prace.some(p => p.id === id)) { toast('Ta zakładka już istnieje – nie nadpisuję', 'warn'); return; }
+    if (k0 === 'k' && S.pkph && S.pkph[id]) { toast('Ta zakładka już istnieje – nie nadpisuję', 'warn'); return; }
+    ok = tabUndoable('Przywrócenie z kosza ' + x.name, () => {
+      if (k0 === 'p') { S.prace.push(D.p); Object.assign(S.fmt ||= {}, D.fmt || {}); S.noAuto = (S.noAuto || []).filter(n => n !== D.p.from.slice(0, 7) + '|' + D.p.cal); S.cur = id; }
+      if (k0 === 'f') { const have = new Set((S.fuel || []).map(f => JSON.stringify(f))); for (const f of D.fuel || []) if (!have.has(JSON.stringify(f))) S.fuel.push(f); }
+      if (k0 === 'k') { if (D.pkph) (S.pkph ||= {})[id] = D.pkph; for (const [veh, v] of Object.entries(D.kmpk || {})) Object.assign(((S.kmpk ||= {})[veh] ||= {}), v); }
+      S.hidTabs = (S.hidTabs || []).filter(k => k !== x.key); if (!S.hidTabs.length) delete S.hidTabs; S.tab = x.key; }, () => { renderAll(); openTab(x.key); });
+  }
+  if (ok) done(); else toast('Nie udało się przywrócić', 'warn');
+}
+function kkH(html) { const d = document.createElement('div'); d.innerHTML = html; return d; }
+function koszOpen() {
+  const a = koszList(); const dt = t => { const d = new Date(t); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const left = t => Math.max(0, Math.ceil((t + KOSZ_DNI * 864e5 - Date.now()) / 864e5));
+  const body = a.length ? `<div class="koszl">${a.map((x, i) => `<div class="koszr"><b>${esc(x.name)}</b><span class="muted">usunięta ${dt(x.t)} · zostanie jeszcze ${left(x.t)} ${plN(left(x.t), 'dzień', 'dni', 'dni')}</span><button class="btn pri" data-ki="${i}">↺ Przywróć</button></div>`).reverse().join('')}</div>` : '<p class="muted">Kosz jest pusty. Usunięte zakładki czekają tu 30 dni.</p>';
+  modal('🗑 Kosz zakładek', kkH(body + '<p class="muted" style="margin-top:8px">Przywrócenie wstawia zakładkę z powrotem – nic innego nie zmienia (Ctrl+Z cofa).</p>'), h('button', { class: 'btn', onclick: () => closeModal() }, 'Zamknij'));
+  document.querySelectorAll('.koszl [data-ki]').forEach(b => b.onclick = () => koszRestore(+b.dataset.ki));
+}
+
+/* ---------- 42. SZUKAJ WE WSZYSTKICH ZAKŁADKACH (zakres: ta zakładka / ten miesiąc / wszystko) ---------- */
+function kkTxtWalk(o, out, ctx) { if (o == null) return; if (typeof o === 'string' || typeof o === 'number') { const s = String(o).trim(); if (s) out.push({ s, ctx }); return; } if (Array.isArray(o)) { o.forEach(x => kkTxtWalk(x, out, ctx)); return; } if (typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (/^(_|id$|uid$|t$|ts$|at$)/.test(k)) continue; kkTxtWalk(v, out, ctx); } }
+async function kkTabTexts(key) {
+  const k0 = key[0], id = key.slice(2), out = [];
+  if (k0 === 'p') { const p = S.prace.find(x => x.id === id); if (p) for (const ob of p.obiegi || []) for (const r of ob.rows || []) kkTxtWalk(r, out, 'obieg ' + (ob.name || ob.nr || ob.id || '')); return out; }
+  if (k0 === 'y') { for (const [vid, o] of Object.entries(S.sytu[id] || {})) if (!vid.startsWith('_')) kkTxtWalk(o, out, vid); return out; }
+  if (k0 === 'l') { kkTxtWalk((S.lk[id] || {}).rows, out, ''); return out; }
+  if (k0 === 'f') { for (const f of (S.fuel || []).filter(x => String(x.date).startsWith(id))) kkTxtWalk(f, out, plDate(f.date)); return out; }
+  /* pozostałe zakładki: tekst z arkusza na ekranie */
+  try { if (curTabKey() !== key) openTab(key); await new Promise(r => setTimeout(r, 60)); for (const td of document.querySelectorAll('#sheethost table.grid tbody td')) { const s = td.textContent.trim(); if (s) out.push({ s, ctx: '' }); } } catch (e) { }
+  return out;
+}
+async function kkSearch(q0) {
+  const sc0 = localStorage.getItem('dtSzukajZ') || 'all';
+  modal('🔎 Szukaj we wszystkich zakładkach', kkH(`<div class="kksq"><input class="inp" id="kkq" placeholder="np. 90404, SA136-015, GDYNIA…" value="${esc(q0 || '')}">
+    <div class="kksc">${[['tab', 'ta zakładka'], ['month', 'ten miesiąc'], ['all', 'wszystkie miesiące']].map(([v, t]) => `<label><input type="radio" name="kksc" value="${v}"${v === sc0 ? ' checked' : ''}> ${t}</label>`).join(' ')}</div>
+    <button class="btn pri" id="kkgo">Szukaj</button></div><div id="kkres" class="kkres"><p class="muted">Wpisz tekst i naciśnij Enter. Wynik pokazuje zakładkę – kliknij, żeby ją otworzyć.</p></div>`), h('button', { class: 'btn', onclick: () => closeModal() }, 'Zamknij'));
+  const inp = document.getElementById('kkq'); setTimeout(() => inp && inp.focus(), 30);
+  const go = async () => { const q = inp.value.trim(); if (!q) return; const sc = (document.querySelector('input[name=kksc]:checked') || {}).value || 'all'; localStorage.setItem('dtSzukajZ', sc);
+    const back = curTabKey(), m = curMonth(); let keys = sheetTabsAll().map(t => t.key || t.k).filter(Boolean); if (sc === 'tab') keys = [back]; else if (sc === 'month') keys = keys.filter(k => monthOfKey(k) === m);
+    const res = document.getElementById('kkres'); res.innerHTML = '<p class="muted">Szukam…</p>'; const Q = q.toUpperCase(); const hits = [];
+    try { for (const k of keys) { const T = await kkTabTexts(k); const seen = new Set(); for (const x of T) { if (!x.s.toUpperCase().includes(Q) || seen.has(x.s)) continue; seen.add(x.s); hits.push({ k, s: x.s, ctx: x.ctx }); if (hits.length > 300) break; } if (hits.length > 300) break; } }
+    finally { if (curTabKey() !== back) openTab(back); }
+    const box = document.getElementById('kkres'); if (!box) return;
+    if (!hits.length) { box.innerHTML = `<p class="muted">Nie znaleziono „${esc(q)}”.</p>`; return; }
+    const by = {}; for (const x of hits) (by[x.k] ||= []).push(x);
+    box.innerHTML = `<p class="muted">Znaleziono: ${hits.length}${hits.length > 300 ? '+' : ''} w ${Object.keys(by).length} ${plN(Object.keys(by).length, 'zakładce', 'zakładkach', 'zakładkach')}</p>` + Object.entries(by).map(([k, L]) => `<div class="kkg"><button class="btn kkt" data-k="${esc(k)}">📄 ${esc(String(tabTitle(k)).replace(/<[^>]+>/g, ' '))}</button><div class="kkl">${L.slice(0, 12).map(x => `<div>${esc(x.s).replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&/g, '&amp;').replace(/</g, '&lt;'), 'gi'), s => `<mark>${s}</mark>`)}${x.ctx ? ` <span class="muted">· ${esc(x.ctx)}</span>` : ''}</div>`).join('')}${L.length > 12 ? `<div class="muted">…i jeszcze ${L.length - 12}</div>` : ''}</div></div>`).join('');
+    box.querySelectorAll('.kkt').forEach(b => b.onclick = () => { const k = b.dataset.k; closeModal(); if (S.view !== 'grid') showView('grid'); openTab(k); setTimeout(() => { try { for (const td of document.querySelectorAll('#sheethost td, #grid td, table td')) { if (td.textContent.toUpperCase().includes(Q)) { td.scrollIntoView({ block: 'center' }); td.classList.add('kkflash'); setTimeout(() => td.classList.remove('kkflash'), 2500); break; } } } catch (e) { } }, 250); }); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  document.getElementById('kkgo').onclick = go;
+}
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'F' || e.key === 'f' || e.code === 'KeyF')) { e.preventDefault(); e.stopPropagation(); kkSearch(); } }, true);
+
+/* ---------- Nowości 10.36 + Samouczek ---------- */
+if (typeof TUT !== 'undefined') {
+  const N36 = { g: 'Nowości', t: 'Łatka 10.36 – wydruk 1:1 w Excelu, duży tryb, kosz zakładek, szukaj wszędzie, przejście z boku', ic: '🆕', kw: 'excel wydruk pdf 1:1 duży tryb wzrok kosz przywróć usunięta zakładka szukaj wszędzie ctrl shift f telefon pasek',
+    s: ['<b>Excel = PDF = wydruk z programu.</b> Pobrany Excel każdej zakładki (Sytuacja, Liczniki, PALIWO, PK+PH, Oznaczenia, Parametry, Zmiany, Przekroczenia, Taśmy) wygląda i drukuje się jak kartka z programu: ta sama ramka, pasek tytułu z czerwoną datą, czcionki i kreski. Dane do ponownego wczytania są w ukrytym arkuszu – import działa jak dotąd.',
+      'Kreski grup (ELEKTRYCZNE, HYBRYDOWE, SPALINOWE, I/II/III RZUT – HALA) i ramka tabeli są teraz jednolite – grube, jak kreska nad nagłówkiem.',
+      '<b>👓 Duży tryb</b> – <b>⚙ Ustawienia</b> → Duży tryb: większe przyciski i okna, dłuższe komunikaty, podpowiedź także po dotknięciu palcem.',
+      '<b>🗑 Kosz zakładek</b> – usunięta zakładka czeka 30 dni (także po odświeżeniu strony). Prawy przycisk na pasku zakładek → <b>Kosz zakładek</b> → <b>↺ Przywróć</b>.',
+      '<b>🔎 Szukaj we wszystkich zakładkach</b> – <b>Ctrl+Shift+F</b> (albo prawy przycisk na zakładce). Wybierz: ta zakładka / ten miesiąc / wszystkie miesiące. Kliknij wynik, żeby otworzyć zakładkę.',
+      '<b>➡ Przejście z boku wszędzie</b> – ten sam płynny „wjazd z boku” co przy zakładkach jest teraz w całym programie: ekran startowy, menu tytułowe, każde menu u góry (Tabor, Rozkład, Ustawienia…) i każda zakładka. Szybkie, także na telefonie i tablecie.',
+      'Telefon: górny i dolny pasek nie układają już liter jedna pod drugą.'], show: { view: 'grid', sel: '#sheettabs' } };
+  const T1 = [
+    { g: 'Zakładki', t: 'Kosz zakładek – przywróć usuniętą zakładkę', ic: '🗑', kw: 'kosz usunięta zakładka przywróć 30 dni odzyskaj',
+      s: ['Kliknij <b>prawym przyciskiem</b> na pasku zakładek (na dole).', 'Wybierz <b>🗑 Kosz zakładek</b>.', 'Przy zakładce kliknij <b>↺ Przywróć</b>. Zakładki czekają w koszu 30 dni.'], show: { view: 'grid', sel: '#sheettabs' } },
+    { g: 'Zakładki', t: 'Szukaj we wszystkich zakładkach', ic: '🔎', kw: 'szukaj znajdź wszystkie zakładki miesiąc ctrl shift f numer pociągu pojazd',
+      s: ['Naciśnij <b>Ctrl+Shift+F</b> (albo prawy przycisk na zakładce → Szukaj we wszystkich zakładkach).', 'Wpisz np. numer pociągu albo pojazd i wybierz zakres: <b>ta zakładka</b>, <b>ten miesiąc</b> albo <b>wszystkie miesiące</b>.', 'Kliknij nazwę zakładki w wynikach – program ją otworzy i pokaże znalezione miejsce.'], show: { view: 'grid', sel: '#sheettabs' } },
+    { g: 'Zakładki', t: 'Przejście z boku między ekranami', ic: '➡', kw: 'przejście animacja wjazd z boku płynne menu zakładki ekran startowy',
+      s: ['Każde przełączenie – zakładka na dole, menu u góry, ekran startowy – wjeżdża płynnie z boku.', 'Zakładka dalej w prawo wjeżdża z prawej, wcześniejsza z lewej.', 'Jeśli w systemie włączysz „ogranicz ruch”, program przełącza od razu, bez animacji.'] },
+    { g: 'Ustawienia', t: 'Duży tryb (słabszy wzrok)', ic: '👓', kw: 'duży tryb wzrok większe przyciski litery komunikaty',
+      s: ['<b>⚙ Ustawienia</b> → karta <b>👓 Duży tryb</b> → zaznacz.', 'Przyciski i okna są większe, komunikaty wiszą dłużej. Arkusze i wydruki się nie zmieniają.', 'To ustawienie jest tylko na tym komputerze (nie zmienia nic innym).'], show: { view: 'ust' } },
+    { g: 'Wydruki', t: 'Excel wygląda jak PDF i wydruk', ic: '🖨', kw: 'excel pdf wydruk 1:1 kartka a4 ukryty arkusz import',
+      s: ['Pobierz Excel z dowolnej zakładki – pierwszy arkusz to kartka A4 1:1 jak w PDF.', 'Drukuj z Excela normalnie (Ctrl+P) – wyjdzie cała kartka.', 'Dane do wczytania z powrotem są w ukrytym arkuszu „_d …” – nie usuwaj go, jeśli chcesz plik wczytać do programu.'] } ];
+  const put = () => { for (const x of [N36, ...T1]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-9]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N36); for (const x of T1) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
+  put(); window.tutN36put = put; { const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); }; }
+  if (typeof aghTutKey === 'function') { const oK = aghTutKey; aghTutKey = function (c) { const m = /^Łatka 10\.(\d+)/.exec((c && c.t) || ''); if (c && c.g === 'Nowości' && m && +m[1] >= 35) return -1000 - (+m[1]); return oK(c); }; }
+  if (window.tutN35put) { const o = window.tutN35put; window.tutN35put = function () { o(); try { put(); } catch (e) { } }; }
+}
+
+/* ---------- 10.36: jedno przejście „wjazd z boku” w całym programie (zakładki, widoki/menu, ekran startowy, menu tytułowe) – szybkie, tylko GPU ---------- */
+const KK_SLD = 320;
+function kkSlide(dir) { dir = dir < 0 ? -1 : 1; return [{ opacity: 0, transform: `translateX(${dir * 6}%) rotateY(${dir * 10}deg) translateZ(-80px)` }, { opacity: 1, transform: 'none' }]; }
+if (typeof FX !== 'undefined') {
+  FX.enter = function (el, type, dir = 1) { if (FX.reduced || !el) return; try { el.getAnimations().forEach(a => a.cancel()); } catch (e) { } el.animate(kkSlide(dir), { duration: KK_SLD, easing: FX.ease }); };
+  FX.swap = function (fromEl, toEl, type, dir = 1) {
+    if (!toEl) return Promise.resolve();
+    if (fromEl && fromEl !== toEl) { try { fromEl.getAnimations().forEach(a => a.cancel()); } catch (e) { } fromEl.classList.remove('on', 'fx-leaving', 'fx-entering'); }
+    toEl.classList.add('on'); toEl.classList.remove('fx-entering', 'fx-leaving');
+    if (FX.reduced || !fromEl || fromEl === toEl) return Promise.resolve();
+    /* najpierw jedno narysowanie widoku (prawie przezroczysty), dopiero potem ruch – ciężki pierwszy rysunek nie szarpie animacji */
+    const tok = (FX._tok = (FX._tok || 0) + 1); toEl.style.willChange = 'transform,opacity'; toEl.style.opacity = '0.001';
+    return new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => {
+      toEl.style.opacity = ''; if (tok !== FX._tok || !toEl.classList.contains('on')) { toEl.style.willChange = ''; return res(); }
+      const a = toEl.animate(kkSlide(dir), { duration: KK_SLD, easing: FX.ease }); const fin = () => { toEl.style.willChange = ''; res(); }; a.finished.then(fin, fin); })));
+  };
+}
+/* mapa 3D przygotowuje się w tle tylko w ciszy – każde przejście (zakładka/menu) liczy się jako aktywność, więc nie trafi w animację */
+try { if (typeof _lastInput !== 'undefined') { const oS = showView; showView = function () { _lastInput = Date.now(); return oS.apply(this, arguments); }; const oO = openTab; openTab = function () { _lastInput = Date.now(); return oO.apply(this, arguments); }; } } catch (e) { }
 
 </script>
 </body>
