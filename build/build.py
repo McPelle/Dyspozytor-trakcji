@@ -31,7 +31,7 @@ for k,fn in [('herbPR','polregio_herb'),('logo','polregio_logo'),('herb','herb_p
         fp=f'{B}/../assets/{fn}{ext}'
         if os.path.exists(fp) and os.path.getsize(fp)>100:
             asset[k]=f'data:{mt};base64,'+base64.b64encode(open(fp,'rb').read()).decode(); break
-for k,fn in [('wmALd','wm_EN57ALd-2224.webp'),('wmSA','wm_SA138-005.webp'),('wmEN57','wm_EN57-1380.webp'),('wmSA137','wm_SA137-007.webp'),('bgGdynia','bg_GdyniaGl.webp')]:
+for k,fn in [('wmALd','wm_EN57ALd-2224.webp'),('wmSA','wm_SA138-005.webp'),('wmEN57','wm_EN57-1380.webp'),('wmSA137','wm_SA136-007.webp')]:
     fp=f'{B}/../assets/{fn}'
     if os.path.exists(fp): asset[k]='data:image/webp;base64,'+base64.b64encode(open(fp,'rb').read()).decode()
 web='--web' in sys.argv

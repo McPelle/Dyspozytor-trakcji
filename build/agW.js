@@ -100,6 +100,42 @@ function titleClock() { // zegar dworcowy (tarcza jak na peronie, czerwony sekun
   let m = ''; for (let i = 0; i < 60; i++) { const a = i * 6 * Math.PI / 180, l = i % 5 ? 4 : 11, w = i % 5 ? 1.6 : 4.2; m += `<line x1="${(50 + 44 * Math.sin(a)).toFixed(2)}" y1="${(50 - 44 * Math.cos(a)).toFixed(2)}" x2="${(50 + (44 - l) * Math.sin(a)).toFixed(2)}" y2="${(50 - (44 - l) * Math.cos(a)).toFixed(2)}" stroke="#111" stroke-width="${w}"/>`; }
   return `<svg viewBox="0 0 100 100" class="tw-clk"><circle cx="50" cy="50" r="49" fill="#fff" stroke="#2b2f35" stroke-width="2"/>${m}<g class="h"><rect x="47.6" y="22" width="4.8" height="32" fill="#111"/></g><g class="m"><rect x="48.3" y="9" width="3.4" height="45" fill="#111"/></g><g class="s"><rect x="49.3" y="10" width="1.4" height="50" fill="#d5001c"/><circle cx="50" cy="16" r="4.4" fill="#d5001c"/></g><circle cx="50" cy="50" r="2.6" fill="#111"/></svg>`;
 }
+/* 10.34: tło menu – grafit POLREGIO + tory w perspektywie (bez zdjęcia) */
+function twRailSVG() {
+  const W = 1600, H = 900, vx = 800, vy = 330; let g = '';
+  const rails = [[-1700, -1380], [-620, -300], [300, 620], [1380, 1700]];
+  for (const [a, b] of rails) {
+    for (const x of [a, b]) g += `<line x1="${vx}" y1="${vy}" x2="${vx + x}" y2="${H}" class="r"/>`;
+    for (let i = 1; i <= 26; i++) { const t = Math.pow(i / 26, 2.2), y = vy + (H - vy) * t, xa = vx + a * t, xb = vx + b * t, ex = (xb - xa) * .12; g += `<line x1="${(xa - ex).toFixed(1)}" y1="${y.toFixed(1)}" x2="${(xb + ex).toFixed(1)}" y2="${y.toFixed(1)}" class="s" style="stroke-width:${(0.6 + 5 * t).toFixed(2)}"/>`; }
+  }
+  for (let k = -3; k <= 3; k++) { if (!k) continue; const x = vx + k * 260; g += `<line x1="${vx + k * 40}" y1="${vy - 70}" x2="${x}" y2="${vy - 260}" class="c"/>`; }
+  g += `<line x1="0" y1="${vy}" x2="${W}" y2="${vy}" class="hz"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="twrf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient><mask id="twrm"><rect width="${W}" height="${H}" fill="url(#twrf)"/></mask></defs><g mask="url(#twrm)">${g}</g></svg>`;
+}
+/* 10.34: „Czy wiesz, że…” – ciekawostki kolejowe + porady z Samouczka, zmieniane przyciskiem */
+const TW_FACTS = [
+  'EN57 to najliczniej zbudowany polski elektryczny zespół trakcyjny – Pafawag we Wrocławiu produkował go w latach 1961–1993, powstało ponad 1400 składów.',
+  'EN57AL i EN57ALd to zmodernizowane EN57 – mają nowe napędy, nowe wnętrze i oszczędniejsze silniki.',
+  'Nasze szynobusy są z dwóch fabryk: SA136 to Pesa z Bydgoszczy, a SA137 i SA138 – Newag z Nowego Sącza. Jeżdżą tam, gdzie nie ma sieci trakcyjnej.',
+  'Sieć trakcyjna na polskich kolejach ma napięcie 3 kV prądu stałego.',
+  'Rozstaw szyn na torach normalnych w Polsce to 1435 mm.',
+  'POLREGIO to dawne Przewozy Regionalne – nazwę zmieniono w 2017 roku.',
+  'Zegar w menu zawsze pokazuje czas polski – także gdy telefon lub komputer ma ustawioną inną strefę.',
+  'W menu klawisze 1–9 i 0 otwierają kafelki, a Enter – „Rozpocznij pracę”.',
+  'Ctrl+Z cofa ostatnią zmianę w tabeli, a Ctrl+Y ją przywraca – jak w Excelu.',
+  'Nowa łatka pobiera się sama na czerwonym ekranie startowym – Twoje dane zostają bez zmian.',
+  'Program sam robi kopie zapasowe – przywrócisz je w Ustawieniach.',
+  'Przycisk 🏠 Menu na górnym pasku otwiera to menu w każdej chwili.',
+  'Na telefonie menu i tabele przewijasz palcem – program działa jak na komputerze.'
+];
+function twTipShow(el, step) {
+  const box = el.querySelector('.tw-tip'); if (!box) return;
+  let tuts = []; try { tuts = (typeof TUT !== 'undefined' ? TUT : []).map((t, i) => ({ t, i })).filter(x => x.t && x.t.g !== 'Nowości' && x.t.t); } catch (e) { }
+  const pool = TW_FACTS.map(f => ({ f })).concat(tuts.map(x => ({ f: String(x.t.t).replace(/<[^>]+>/g, ''), i: x.i })));
+  if (TITLE.tip == null) TITLE.tip = Math.floor(Math.random() * pool.length);
+  TITLE.tip = (TITLE.tip + step) % pool.length; const it = pool[TITLE.tip];
+  box.querySelector('.tw-tipt').textContent = it.f; const go = box.querySelector('.tw-tipgo'); go.hidden = it.i == null; if (it.i != null) go.dataset.tip = it.i;
+}
 function titleOpen() {
   if (TITLE.el) return;
   const A = (typeof ASSETS !== 'undefined' && ASSETS) || {};
@@ -135,7 +171,7 @@ function titleOpen() {
   let tip = null; try { const L = (typeof TUT !== 'undefined' ? TUT : []).map((t, i) => ({ t, i })).filter(x => x.t && x.t.g !== 'Nowości' && x.t.t); tip = L[Math.floor(Date.now() / 864e5) % L.length]; } catch (e) { }
   const el = h('div', { id: 'titleMenu', class: 'twov' + (A.wmALd && A.wmSA ? ' photo' : ''), role: 'dialog', 'aria-label': 'Menu tytułowe' });
   const wm = (A.wmALd && A.wmSA) ? '' : titleWatermark(); if (wm) { el.style.setProperty('--twwm', wm); const k = innerWidth < 700 ? 0.55 : 0.8; el.style.setProperty('--twws', Math.round(TITLE.wmW * k) + 'px'); el.style.setProperty('--twwh', Math.round(TITLE.wmH * k * 2) + 'px'); }
-  el.innerHTML = `${A.wmALd && A.wmSA && A.bgGdynia ? `<div class="tw-bgph" style="background-image:url(${A.bgGdynia})"></div>` : ''}${A.wmALd && A.wmSA ? `<div class="tw-wmph"><img class="sa" alt="" src="${A.wmSA}"><img class="ald" alt="" src="${A.wmALd}">${A.wmEN57 ? `<img class="en57" alt="" src="${A.wmEN57}">` : ''}${A.wmSA137 ? `<img class="sa137" alt="" src="${A.wmSA137}">` : ''}</div>` : '<div class="tw-wm"></div>'}
+  el.innerHTML = `<div class="tw-bgrail">${twRailSVG()}</div>${A.wmALd && A.wmSA ? `<div class="tw-wmph"><img class="sa" alt="" src="${A.wmSA}"><img class="ald" alt="" src="${A.wmALd}">${A.wmEN57 ? `<img class="en57" alt="" src="${A.wmEN57}">` : ''}${A.wmSA137 ? `<img class="sa137" alt="" src="${A.wmSA137}">` : ''}</div>` : '<div class="tw-wm"></div>'}
   <div class="tw-scene">${titleScene(ST)}<div class="tw-train">${train}</div>
     <div class="tw-clkbox" title="Zegar dworcowy – czas polski">${titleClock()}</div>
     <div class="tw-hero">
@@ -147,19 +183,19 @@ function titleOpen() {
   </div>
   <div class="tw-panel">
     <div class="tw-info"><span class="tw-hi">${hi}${who ? ', <b>' + esc(who) + '</b>' : ''}!</span><span class="tw-date"></span><span class="tw-clock"></span></div>
-    <div class="tw-board">${board.map(([k, v, go, lv]) => `<button class="tw-row ${lv}" data-k="${go}"><b>${k}</b><span>${esc(v)}</span></button>`).join('')}</div>
     <div class="tw-upd" hidden><div class="tw-updt"></div><div class="tw-updbar"><i></i></div><div class="tw-updp"></div></div>
     <button class="tw-start" data-k="start"><b>▶</b><span><small>Wejdź do programu</small>Rozpocznij pracę</span><kbd>Enter</kbd></button>
     <div class="tw-grid">${tiles.map(([k, ic, t, d, nn]) => `<button class="tw-tile" data-k="${k}"><em>${ic}</em><span><b>${t}</b><small>${d}</small></span><kbd>${nn}</kbd></button>`).join('')}</div>
-    ${tip ? `<button class="tw-tip" data-tip="${tip.i}"><em>💡</em><span><small>Czy wiesz, że…</small>${esc(String(tip.t.t).replace(/<[^>]+>/g, ''))}</span><i>Pokaż ›</i></button>` : ''}
-    <div class="tw-foot"><label><input type="checkbox" class="tw-show" ${S.settings.titleOff ? '' : 'checked'}> Pokazuj to menu przy starcie</label><span>${A.wmALd ? 'W tle: SA138-005, EN57ALd-2224, EN57-1380, SA137-007' + (A.bgGdynia ? ' · dworzec Gdynia Główna, fot. Barbara Maliszewska, CC BY-SA 3.0 PL (Wikimedia Commons)' : '') : 'W tle: EN57ALd-2208 i SA138-005'}</span><span>${esc(vtxt || ('wersja ' + ver))}</span></div>
+    <div class="tw-tip"><em>💡</em><span><small>Czy wiesz, że…</small><b class="tw-tipt"></b></span><button class="tw-tipgo" hidden>Pokaż ›</button><button class="tw-tipnx" title="Następna ciekawostka">Następna ›</button></div>
+    <div class="tw-foot"><span>${esc(vtxt || ('wersja ' + ver))}</span></div>
   </div>`;
   el.addEventListener('click', e => {
-    const tp = e.target.closest('[data-tip]'); if (tp) { titleClose(); tutOpen(+tp.dataset.tip); return; }
+    if (e.target.closest('.tw-tipnx')) { twTipShow(el, 1); return; }
+    const tp = e.target.closest('.tw-tipgo'); if (tp) { const i = +tp.dataset.tip; titleClose(); tutOpen(i); return; }
     if (e.target.closest('.tw-sem')) { titleClose(); readyDlg(); return; }
     const b = e.target.closest('button[data-k]'); if (!b) return; if (b.dataset.k === 'ready') { titleClose(); readyDlg(); return; } titleGo(b.dataset.k);
   });
-  el.querySelector('.tw-show').addEventListener('change', e => { S.settings.titleOff = !e.target.checked; try { save(); } catch (er) { } toast(e.target.checked ? 'Menu tytułowe będzie się pokazywać przy starcie' : 'Menu tytułowe wyłączone przy starcie – otworzysz je przyciskiem 🏠 Menu', 'ok'); });
+  twTipShow(el, 0);
   document.body.append(el); TITLE.el = el;
   const upd = () => { const d = new Date(), TZ = 'Europe/Warsaw'; const dd = el.querySelector('.tw-date'), cc = el.querySelector('.tw-clock'); if (dd) dd.textContent = d.toLocaleDateString('pl-PL', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); if (cc) cc.textContent = d.toLocaleTimeString('pl-PL', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const P = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value])); /* czas polski (CET/CEST) niezależnie od strefy urządzenia */
@@ -167,7 +203,7 @@ function titleOpen() {
     rot('s', s * 6); rot('m', m * 6); rot('h', hh * 30); };
   upd(); TITLE.tick = setInterval(upd, 1000);
   addEventListener('keydown', titleKey, true);
-  titleUpdDone(el); titleUpd(el);
+  titleUpdDone(el);
   setTimeout(() => { const b = el.querySelector('.tw-start'); b && b.focus({ preventScroll: true }); }, 50);
 }
 /* przycisk „🏠 Menu” w górnym pasku + pokaz przy starcie (aplikacja / strona; nie przy pliku z dysku – testy) */
@@ -177,21 +213,37 @@ function titleOpen() {
       const nav = document.querySelector('.stut'); if (nav && !document.querySelector('.stitle')) nav.before(h('button', { class: 'btn sm stitle', title: 'Menu tytułowe – szybkie przejście do Pracy, Sytuacji, PK+PH…', onclick: () => titleOpen(), html: '🏠 Menu' }));
       const app = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone;
       const force = /[?&#]menu\b/.test(location.href);
-      if (force || (!S.settings.titleOff && (app || /^https?:$/.test(location.protocol)) && !/[?&#]podglad|view=1/.test(location.href))) titleOpen();
+      if (force || ((app || /^https?:$/.test(location.protocol)) && !/[?&#]podglad|view=1/.test(location.href))) titleBoot();
     } catch (e) { console.warn('menu', e); }
   };
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', () => setTimeout(go, 0)) : setTimeout(go, 0);
 })();
 
 /* 10.33: łatka na ekranie startowym – pasek pobierania, potem ekran „Wczytywanie…” (jak w Dziewiątce) i nowa wersja */
+function twSplash(txt) {
+  const A = (typeof ASSETS !== 'undefined' && ASSETS) || {};
+  const crest = A.herbPR || A.logo || '';
+  const firm = A.herbPR ? 'POLREGIO · Pomorski Zakład w Gdyni' : 'Pomorski Zakład w Gdyni';
+  return h('div', { class: 'twload', role: 'status', html: `<div class="twl-bg"></div><div class="twl-box">${crest ? `<img class="twl-crest" alt="" src="${crest}">` : `<div class="twl-crest twl-svg">${typeof GFX !== 'undefined' && typeof GFX.emblem === 'function' ? GFX.emblem(400) : ''}</div>`}<div class="twl-name">DYSPOZYTOR TRAKCJI</div><div class="twl-line"></div><div class="twl-sub">PRS Gdynia</div><div class="twl-row"><span class="twl-spin"></span><span class="twl-txt">${esc(txt)}</span></div><div class="tw-upd twl-upd" hidden><div class="tw-updt"></div><div class="tw-updbar"><i></i></div><div class="tw-updp"></div></div></div><div class="twl-foot">${esc(firm)}</div><div class="twl-livery"><i></i><b></b><u></u></div>` });
+}
 function titleLoading(txt, ms) {
   return new Promise(res => {
-    const A = (typeof ASSETS !== 'undefined' && ASSETS) || {};
-    const crest = A.herbPR || A.logo || '';
-    const ov = h('div', { class: 'twload', role: 'status', html: `${crest ? `<img class="twl-crest" alt="" src="${crest}">` : `<div class="twl-crest twl-svg">${typeof GFX !== 'undefined' && GFX.emblem ? GFX.emblem : ''}</div>`}<div class="twl-name">DYSPOZYTOR TRAKCJI</div><div class="twl-sub">PRS Gdynia</div><div class="twl-row"><span class="twl-spin"></span><span class="twl-txt">${esc(txt)}</span></div>` });
+    const ov = twSplash(txt);
     document.body.append(ov);
     setTimeout(() => { res(); ov.classList.add('out'); setTimeout(() => ov.remove(), 260); }, ms);
   });
+}
+/* 10.34: ekran startowy przy każdym uruchomieniu (~1 s); gdy jest nowa łatka – pasek pobierania na nim, potem nowa wersja */
+async function titleBoot() {
+  if (TITLE.el || document.querySelector('.twload')) return;
+  const ov = twSplash('Wczytywanie…'); document.body.append(ov);
+  const t0 = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms));
+  let res = 'none';
+  try { const pr = titleUpd(ov, true); res = await Promise.race([pr, wait(3000).then(() => 'slow')]); if (res === 'slow' && ov.classList.contains('upd')) res = await pr; } catch (e) { }
+  if (res === 'reload') return; // pobrano – zaraz nowa wersja
+  if (res === 'fail') await wait(1800);
+  const left = 1000 - (Date.now() - t0); if (left > 0) await wait(left);
+  titleOpen(); ov.classList.add('out'); setTimeout(() => ov.remove(), 300);
 }
 function titleUpdDone(el) {
   let d = ''; try { d = sessionStorage.getItem('twUpdDone') || ''; sessionStorage.removeItem('twUpdDone'); } catch (e) { }
@@ -199,15 +251,16 @@ function titleUpdDone(el) {
   box.hidden = false; box.classList.add('ok');
   box.querySelector('.tw-updt').textContent = '✓ Zainstalowano ' + d; box.querySelector('i').style.width = '100%'; box.querySelector('.tw-updp').textContent = 'Program jest aktualny. Twoje dane zostały bez zmian.';
 }
-async function titleUpd(el) {
-  if (typeof APP_VER === 'undefined' || !APP_VER || !/^https?:$/.test(location.protocol) || /claude/.test(location.hostname) || !navigator.onLine) return;
+async function titleUpd(el, boot) {
+  if (typeof APP_VER === 'undefined' || !APP_VER || !/^https?:$/.test(location.protocol) || /claude/.test(location.hostname) || !navigator.onLine) return 'none';
   let v = '';
-  try { const r = await fetch(new URL('ver.txt', location.href).pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; v = (await r.text()).trim(); } catch (e) { return; }
-  if (!/^[0-9a-f]{6,40}$/.test(v) || v === APP_VER) return;
+  try { const r = await fetch(new URL('ver.txt', location.href).pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return 'none'; v = (await r.text()).trim(); } catch (e) { return 'none'; }
+  if (!/^[0-9a-f]{6,40}$/.test(v) || v === APP_VER) return 'none';
+  if (boot) { el.classList.add('upd'); const rt = el.querySelector('.twl-txt'); if (rt) rt.textContent = 'Jest nowa łatka – pobieram…'; }
   try { UPD_SHOWN = true; } catch (e) { }
   const box = el.querySelector('.tw-upd'), bar = box && box.querySelector('i'), t = box && box.querySelector('.tw-updt'), p = box && box.querySelector('.tw-updp');
   const show = (pct, txt) => { if (!box) return; box.hidden = false; bar.style.width = pct + '%'; t.textContent = 'Pobieranie nowej łatki… ' + Math.floor(pct) + '%'; if (txt) p.textContent = txt; };
-  const fail = () => { if (box) { box.classList.add('err'); t.textContent = 'Nie udało się pobrać łatki – spróbuję później'; p.textContent = 'Program działa normalnie na obecnej wersji.'; } try { UPD_SHOWN = false; } catch (e) { } };
+  const fail = () => { if (box) { box.classList.add('err'); t.textContent = 'Nie udało się pobrać łatki – spróbuję później'; p.textContent = 'Program działa normalnie na obecnej wersji.'; } try { UPD_SHOWN = false; } catch (e) { } return 'fail'; };
   show(0, 'Nie zamykaj programu – to potrwa chwilę. Dane zostają bez zmian.');
   try {
     const r = await fetch(new URL('index.html', location.href).pathname + '?v=' + v, { cache: 'no-store' });
@@ -224,7 +277,9 @@ async function titleUpd(el) {
     const name = ls ? 'łatkę ' + ls[0] + '.' + ls[1] : 'nową wersję';
     show(100, 'Pobrano ' + name + '.'); t.textContent = 'Pobrano ' + name + ' – 100%';
     try { sessionStorage.setItem('twUpdDone', name); } catch (e) { }
-    if (!TITLE.el) { try { UPD_SHOWN = false; updFound(); } catch (e) { } return; } // już pracuje – zwykły pasek „Odśwież”
+    if (boot) { const rt = el.querySelector('.twl-txt'); setTimeout(() => { if (rt) rt.textContent = 'Instaluję ' + name + '… Wczytywanie…'; }, 500); setTimeout(() => { try { save(); } catch (e) { } location.reload(); }, 1700); return 'reload'; }
+    if (!TITLE.el) { try { UPD_SHOWN = false; updFound(); } catch (e) { } return 'none'; } // już pracuje – zwykły pasek „Odśwież”
     setTimeout(() => titleLoading('Instaluję ' + name + '… Wczytywanie…', 1200).then(() => { try { save(); } catch (e) { } location.reload(); }), 500);
-  } catch (e) { fail(); }
+    return 'reload';
+  } catch (e) { return fail(); }
 }
