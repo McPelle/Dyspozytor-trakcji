@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="20913fbcb4a7">
+<head><meta name="app-ver" content="c33e2f96f9d2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1969,7 +1969,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 22:25</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 22:57</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -10070,6 +10070,7 @@ function renderSytuSheet(day) {
     title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(day.slice(0, 7)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>${syIsSample(day) ? '<span class="sysample" title="Przykładowa zakładka do wyboru wyglądu wydruku – zmyślone dane. Usuń ją przyciskiem „Usuń zakładkę”.">PRZYKŁAD – NIE JEST TO STAN TABORU</span>' : ''}
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz szare podpowiedzi</button>
+      <button class="btn sm cykbtn" data-act="sy-tab" title="Kopiuj kolumnę (np. Położenie) dokładnie w kolejności pojazdów arkusza TAB do Warszawy – 1:1">📋 Kopiuj do TAB</button>
       <button class="btn sm cykbtn" data-act="sy-addrow" title="Dodaj wiersz: nowy pojazd (np. z innego zakładu) albo – gdy zaznaczona jest hala – kolejny wiersz w hali (Ctrl+Shift++ jak w Excelu). Usuwanie: Ctrl+Delete. Nazwę grupy zmienisz dwuklikiem.">＋ Dodaj wiersz</button>
       ${sytuTitleBtns(key)}
       <span class="sub syhint">szare = podpowiedź programu</span>`,
@@ -10191,7 +10192,7 @@ document.addEventListener('mousedown', e => {
   const b = e.target.closest && e.target.closest('[data-act^="sy-"],[data-act^="lk-"]'); if (!b || b.dataset.act === 'sy-date') return;
   e.preventDefault(); e.stopImmediatePropagation(); const a = b.dataset.act; const key = curTabKey(); const day = key.slice(2);
   if (a === 'sy-new') sytuNew(); else if (a === 'lk-new') lkNew(); else if (a === 'sy-del') tabDelete(b.dataset.key || key);
-  else if (a === 'sy-fill' && VR._sytuSheet) sytuFill(VR._sytuSheet, day); else if (a === 'sy-addrow' && key[0] === 'y') syAddRow(day); else if (a === 'lk-addrow' && key[0] === 'l') lkAddRow(day); else if (a === 'lk-prog') lkToProg(day);
+  else if (a === 'sy-fill' && VR._sytuSheet) sytuFill(VR._sytuSheet, day); else if (a === 'sy-tab') syTabDialog(day); else if (a === 'sy-addrow' && key[0] === 'y') syAddRow(day); else if (a === 'lk-addrow' && key[0] === 'l') lkAddRow(day); else if (a === 'lk-prog') lkToProg(day);
   else if (a === 'sy-more') { const r = b.getBoundingClientRect(); const k = b.dataset.key || key; showContext(r.left, r.bottom + 4, [{ t: '📥 Wczytaj z Excela (sytuacja / liczniki)', k: '', f: () => sytuImportPick() }, { t: '＋ Nowy dzień sytuacji', k: '', f: () => sytuNew() }, { t: '＋ Nowe liczniki', k: '', f: () => lkNew() }, { sep: 1 }, { t: '🗑 Usuń tę zakładkę (można cofnąć)', k: '', f: () => sytuDelTab(k) }]); }
   else if (a === 'sy-imp') sytuImportPick(); else if (a === 'sy-dl') sytuDlDialog(key); else if (a === 'sy-exp1') sytuExport(day.slice(0, 7), [key[0], day]); else if (a === 'sy-print') sytuPrint(key[0], day); else if (a === 'sy-exp') sytuExport((/^\d{4}-\d\d/.test(day) ? day : curMonth()).slice(0, 7));
 }, true);
@@ -24031,7 +24032,7 @@ if (typeof TUT !== 'undefined') {
       s: ['<b>⚙ Ustawienia</b> → karta <b>👓 Duży tryb</b> → zaznacz.', 'Przyciski i okna są większe, komunikaty wiszą dłużej. Arkusze i wydruki się nie zmieniają.', 'To ustawienie jest tylko na tym komputerze (nie zmienia nic innym).'], show: { view: 'ust' } },
     { g: 'Wydruki', t: 'Excel wygląda jak PDF i wydruk', ic: '🖨', kw: 'excel pdf wydruk 1:1 kartka a4 ukryty arkusz import',
       s: ['Pobierz Excel z dowolnej zakładki – pierwszy arkusz to kartka A4 1:1 jak w PDF.', 'Drukuj z Excela normalnie (Ctrl+P) – wyjdzie cała kartka.', 'Dane do wczytania z powrotem są w ukrytym arkuszu „_d …” – nie usuwaj go, jeśli chcesz plik wczytać do programu.'] } ];
-  const put = () => { for (const x of [N36, ...T1]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-9]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N36); for (const x of T1) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
+  const put = () => { for (const x of [N36, ...T1]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-8]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N36); for (const x of T1) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
   put(); window.tutN36put = put; { const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); }; }
   if (typeof aghTutKey === 'function') { const oK = aghTutKey; aghTutKey = function (c) { const m = /^Łatka 10\.(\d+)/.exec((c && c.t) || ''); if (c && c.g === 'Nowości' && m && +m[1] >= 35) return -1000 - (+m[1]); return oK(c); }; }
   if (window.tutN35put) { const o = window.tutN35put; window.tutN35put = function () { o(); try { put(); } catch (e) { } }; }
@@ -24136,9 +24137,87 @@ if (typeof TUT !== 'undefined') {
     { g: 'PALIWO', t: 'Służba po wpisaniu maszynisty', ic: '⛽', kw: 'paliwo służba maszynista nocka dniówka automatycznie', s: ['W PALIWIE wpisz pojazd i maszynistę.', 'Służba (dniówka albo nocka) wpisze się sama z Pracy.'], show: { view: 'grid', sel: '#sheettabs' } },
     { g: 'PALIWO', t: 'Σ SŁUŻBA – litry na służbie', ic: 'Σ', kw: 'paliwo suma litry służba dyspozytor kreska', s: ['Wpisuj tankowania jak zwykle, z nazwiskiem dyspozytora.', 'W kolumnie Σ SŁUŻBA przy ostatnim tankowaniu przed kreską pojawi się suma litrów całej służby (wszystkie pojazdy).', 'Suma liczy się sama po każdej zmianie.'], show: { view: 'grid', sel: '#sheettabs' } },
     { g: 'Sytuacja', t: 'Położenie GDYNIA CIS. dla pojazdu bez pociągu', ic: '📍', kw: 'położenie gdynia cis cisowa pojazd bez pociągu ezt spalinowy', s: ['Pojazd, który nie jest zaplanowany w Pracy na żaden pociąg (ten dzień i nazajutrz), ma w Położeniu „GDYNIA CIS.”.', 'Dotyczy EZT i spalinowych. Pojazdy Chojnic – bez zmian.', 'Położenie już wpisane (np. SŁUPSK, naprawa), też przepisane z poprzedniego dnia, zawsze zostaje – program go nie nadpisuje.'], show: { view: 'grid', sel: '#sheettabs' } }];
-  const put = () => { for (const x of [N38, ...T3]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-9]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N38); for (const x of T3) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
+  const put = () => { for (const x of [N38, ...T3]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-8]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N38); for (const x of T3) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
   put(); { const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); }; }
   if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put(); } catch (e) { } }; }
+}
+
+/* agZ (10.39): KOPIUJ DO TAB – Sytuacja taborowa 1:1 do arkusza „TAB” (Warszawa).
+   Arkusz TAB ma własną listę i kolejność pojazdów (np. EN57 678, 682, których nie ma w naszej Sytuacji),
+   więc zwykłe kopiowanie kolumny przesuwa położenia na złe pojazdy. Tu: raz wklejasz listę Seria + Numer z TAB,
+   program ją pamięta i kopiuje wybraną kolumnę DOKŁADNIE w kolejności wierszy TAB (pojazd, którego u nas nie ma = pusta komórka).
+   Czysty tekst (bez formatów) – w TAB wklej Ctrl+Shift+V, kolory, ramki i listy rozwijane TAB zostają. */
+const syTabSer = s => String(s || '').toUpperCase().replace(/[\s.\-_]/g, '');
+function syTabParse(txt) {
+  const out = [];
+  for (const line of String(txt || '').replace(/\r/g, '').split('\n')) {
+    const t = line.split('\t').map(x => x.trim());
+    let ni = -1; for (let i = t.length - 1; i >= 0; i--) if (/^\d{1,5}$/.test(t[i])) { ni = i; break; }
+    if (ni < 0) { const m = /([A-Za-z0-9.]*[A-Za-z][A-Za-z0-9.]*)\s*[-\s]\s*(\d{1,5})\s*$/.exec(line); out.push(m ? { s: syTabSer(m[1]), n: +m[2], raw: line.trim() } : { s: '', n: null, raw: line.trim() }); continue; }
+    let s = ''; for (let i = ni - 1; i >= 0; i--) if (/[A-Za-z]/.test(t[i]) && /\d/.test(t[i])) { s = syTabSer(t[i]); break; }
+    out.push({ s, n: +t[ni], raw: t.filter(Boolean).join(' ') });
+  }
+  while (out.length && !out[out.length - 1].raw) out.pop();
+  return out;
+}
+function syTabMatch(list, rows) {
+  const ours = rows.filter(r => r && !r.lbl && !r.hala && r.id).map(r => { const m = /^(.*?)-0*(\d+)$/.exec(String(r.id)); return m ? { r, s: syTabSer(m[1]), n: +m[2] } : null; }).filter(Boolean);
+  const used = new Set();
+  const res = list.map(it => {
+    if (it.n == null || !it.s) return null;
+    let c = ours.filter(o => o.n === it.n && o.s === it.s);
+    if (!c.length) c = ours.filter(o => o.n === it.n && (o.s.startsWith(it.s) || it.s.startsWith(o.s)));
+    if (!c.length) c = ours.filter(o => o.n === it.n && o.s.slice(0, 4) === it.s.slice(0, 4));
+    const o = c.find(x => !used.has(x.r)) || null; if (o) used.add(o.r); return o ? o.r : null;
+  });
+  return { res, notInTab: ours.filter(o => !used.has(o.r)).map(o => o.r.id) };
+}
+function syTabCell(v) { v = String(v == null ? '' : v); return /[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+async function syTabClip(txt) {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(txt); return true; } } catch (e) { }
+  try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
+}
+function syTabText(sh, list, colKeys) {
+  const { res } = syTabMatch(list, sh.rows);
+  const cols = colKeys.map(k => sh.cols.find(c => c.k === k)).filter(Boolean);
+  return res.map(r => cols.map(c => syTabCell(r ? sh.val(r, c) : '')).join('\t')).join('\n');
+}
+function syTabDialog(day) {
+  const sh = VR._sytuSheet; if (!sh) { toast('Otwórz zakładkę dnia Sytuacji taborowej', 'warn'); return; }
+  const st = S.settings = S.settings || {};
+  const plain = t => String(t || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
+  const cols = sh.cols.filter(c => c.k && !['lp', 'ser', 'nr'].includes(c.k));
+  const ta = h('textarea', { class: 'inp', rows: 8, style: 'width:100%;font:12px monospace', placeholder: 'W arkuszu TAB zaznacz kolumny Seria i Numer (od pierwszego do ostatniego pojazdu), Ctrl+C, a tu Ctrl+V' });
+  ta.value = st.tabList || '';
+  const info = h('div', { class: 'sub', style: 'margin:6px 0;white-space:pre-wrap' });
+  const ownList = () => sh.rows.filter(r => r && !r.lbl && !r.hala && r.id && /-\d+$/.test(r.id)).map(r => { const m = /^(.*?)-0*(\d+)$/.exec(r.id); return { s: syTabSer(m[1]), n: +m[2], raw: r.id }; });
+  const upd = () => { let L = syTabParse(ta.value); if (!L.length) { L = ownList(); info.textContent = `Brak listy z TAB – kopiuje w kolejności naszej Sytuacji (${L.length} pojazdów). Dla pewności 1:1 wklej raz listę Seria + Numer z TAB.`; return L; } const { res, notInTab } = syTabMatch(L, sh.rows); const miss = L.filter((x, i) => x.n != null && !res[i]).map(x => x.raw); info.textContent = `Wierszy w TAB: ${L.length} · znalezione u nas: ${res.filter(Boolean).length}` + (miss.length ? `\nW TAB, a nie ma u nas (zostanie pusta komórka): ${miss.slice(0, 12).join(', ')}${miss.length > 12 ? ' …' : ''}` : '') + (notInTab.length ? `\nU nas, a nie ma w TAB (nie kopiuje się): ${notInTab.slice(0, 12).join(', ')}${notInTab.length > 12 ? ' …' : ''}` : ''); return L; };
+  ta.addEventListener('input', () => { st.tabList = ta.value; try { save(); } catch (e) { } upd(); });
+  const btns = h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px' });
+  for (const c of cols) btns.append(h('button', { class: 'btn sm' + (c.k === 'pol' ? ' pri' : ''), onclick: async () => {
+    const L = upd(); if (!L.length) { toast('Brak pojazdów do skopiowania', 'warn'); return; }
+    const txt = syTabText(sh, L, [c.k]); const ok = await syTabClip(txt);
+    toast(ok ? `Skopiowano „${plain(c.t)}” – ${L.length} wierszy w kolejności TAB. W TAB kliknij tę kolumnę przy PIERWSZYM pojeździe i wklej Ctrl+Shift+V.` : 'Nie udało się skopiować – spróbuj jeszcze raz', ok ? 'ok' : 'warn');
+  } }, '📋 ' + (plain(c.t) || c.k)));
+  const body = h('div', {},
+    h('p', {}, 'Kopiuje kolumnę Sytuacji ', h('b', {}, sytuLabel ? sytuLabel(day) : day), ' dokładnie w kolejności pojazdów arkusza TAB (1:1, także pojazdy, których u nas nie ma – pusta komórka).'),
+    h('ol', { style: 'margin:4px 0 8px 18px;padding:0' },
+      h('li', {}, 'Raz: w TAB zaznacz kolumny ', h('b', {}, 'Seria + Numer'), ' wszystkich pojazdów (od Lp 1 do ostatniego), Ctrl+C i wklej poniżej. Program pamięta listę.'),
+      h('li', {}, 'Kliknij kolumnę do skopiowania (np. ', h('b', {}, 'Położenie'), ').'),
+      h('li', {}, 'W TAB kliknij komórkę tej kolumny przy ', h('b', {}, 'pierwszym pojeździe (Lp 1)'), ' i wklej ', h('b', {}, 'Ctrl+Shift+V'), ' – wkleja sam tekst, formaty TAB zostają.')),
+    ta, info, h('div', { class: 'sub' }, 'Kopiuj kolumnę:'), btns);
+  modal('📋 Kopiuj do TAB (Warszawa)', body, h('button', { class: 'btn', onclick: closeModal }, 'Zamknij'), { w: 'min(760px,96vw)' });
+  upd();
+}
+try {
+  TUT.push({ g: 'Sytuacja', t: 'Kopiuj do TAB (Warszawa) – 1:1', ic: '📋', kw: 'tab warszawa kopiuj położenie arkusz google sytuacja kolejność 1:1 wklej ctrl+shift+v',
+    s: ['Zakładka dnia Sytuacji → przycisk <b>📋 Kopiuj do TAB</b>.', 'Raz wklej listę pojazdów z TAB: zaznacz w TAB kolumny Seria + Numer (od Lp 1 do końca), Ctrl+C, Ctrl+V w okienku. Program pamięta.', 'Kliknij kolumnę, np. <b>Położenie</b> – skopiuje się w kolejności TAB (pojazd, którego u nas nie ma = pusta komórka).', 'W TAB kliknij Położenie przy pierwszym pojeździe i wklej <b>Ctrl+Shift+V</b> (sam tekst – kolory i listy TAB zostają).'], show: { view: 'grid', sel: '#sheettabs' } });
+} catch (e) { }
+{
+  const N39 = { g: 'Nowości', t: 'Łatka 10.39 – Kopiuj do TAB (Warszawa) 1:1', ic: '🆕', kw: 'tab warszawa kopiuj położenie sytuacja arkusz google 1:1 kolejność',
+    s: ['<b>📋 Kopiuj do TAB</b> (zakładka dnia Sytuacji) – kopiuje całą kolumnę, np. <b>Położenie</b>, wszystkich pojazdów naraz, dokładnie w kolejności arkusza TAB. Nie trzeba zaznaczać myszą – nic się nie gubi ani nie przesuwa.', 'Raz wklej listę Seria + Numer z TAB – program pamięta. Pojazd, którego u nas nie ma, dostaje pustą komórkę, więc kolejne wiersze się nie przesuwają.', 'Kopiowany jest sam tekst. W TAB wklej <b>Ctrl+Shift+V</b> – kolory, ramki i listy rozwijane TAB zostają.'], show: { view: 'grid', sel: '#sheettabs' } };
+  const put39 = () => { const j = TUT.indexOf(N39); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N39); };
+  try { put39(); const oT = tutOpen; tutOpen = function (st) { const r = oT.apply(this, arguments); return r; }; tutOpen = (o => function (st) { try { if (typeof st !== 'number') { put39(); } } catch (e) { } return o.apply(this, arguments); })(oT); if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put39(); } catch (e) { } }; } } catch (e) { console.warn('agZ N39', e); }
 }
 
 </script>
