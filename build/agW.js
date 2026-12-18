@@ -137,6 +137,7 @@ function twTipShow(el, step) {
   box.querySelector('.tw-tipt').textContent = it.f; const go = box.querySelector('.tw-tipgo'); go.hidden = it.i == null; if (it.i != null) go.dataset.tip = it.i;
 }
 function titleOpen() {
+  try { if (window.tutN35put) tutN35put(); } catch (e) { }
   if (TITLE.el) return;
   const A = (typeof ASSETS !== 'undefined' && ASSETS) || {};
   const herb = A.herbPR || A.logo || (window.GFX ? 'data:image/svg+xml;utf8,' + encodeURIComponent(GFX.emblem(400)) : '');
@@ -246,10 +247,13 @@ async function titleBoot() {
   titleOpen(); ov.classList.add('out'); setTimeout(() => ov.remove(), 300);
 }
 function titleUpdDone(el) {
+  /* 10.35: bez okienka „Zainstalowano” – na dole menu przycisk „📰 Co nowego” (po świeżej łatce wyróżniony na czerwono) */
   let d = ''; try { d = sessionStorage.getItem('twUpdDone') || ''; sessionStorage.removeItem('twUpdDone'); } catch (e) { }
-  if (!d) return; const box = el.querySelector('.tw-upd'); if (!box) return;
-  box.hidden = false; box.classList.add('ok');
-  box.querySelector('.tw-updt').textContent = '✓ Zainstalowano ' + d; box.querySelector('i').style.width = '100%'; box.querySelector('.tw-updp').textContent = 'Program jest aktualny. Twoje dane zostały bez zmian.';
+  try { if (window.tutN35put) tutN35put(); const i = (typeof TUT !== 'undefined' ? TUT : []).findIndex(x => x && x.g === 'Nowości' && /^Łatka /.test(x.t || ''));
+    const foot = el.querySelector('.tw-foot'); if (i < 0 || !foot || foot.querySelector('.tw-news')) return; const T = TUT[i];
+    const v = (String(T.t || '').match(/^Łatka ([\d.]+)/) || [])[1] || '';
+    const b = h('button', { class: 'tw-news' + (d ? ' fresh' : ''), title: 'Otwórz opis zmian w Samouczku' }, '📰 Co nowego' + (v ? ' w łatce ' + v : '') + ' ›');
+    b.addEventListener('click', e => { e.stopPropagation(); titleClose(); tutOpen(i); }); foot.prepend(b); } catch (e) { }
 }
 async function titleUpd(el, boot) {
   if (typeof APP_VER === 'undefined' || !APP_VER || !/^https?:$/.test(location.protocol) || /claude/.test(location.hostname) || !navigator.onLine) return 'none';
@@ -282,4 +286,105 @@ async function titleUpd(el, boot) {
     setTimeout(() => titleLoading('Instaluję ' + name + '… Wczytywanie…', 1200).then(() => { try { save(); } catch (e) { } location.reload(); }), 500);
     return 'reload';
   } catch (e) { return fail(); }
+}
+
+/* 10.35 (propozycja 41): kto dyżuruje – pytanie przy pierwszym wejściu, zmiana kliknięciem nazwiska na górnym pasku.
+   Nazwisko jest osobiste (LIVE_KEEP_SET) i wpisuje się samo w kolumnie DYSPOZYTOR przy nowym tankowaniu w PALIWIE. */
+function dyspPick(first) {
+  const cur = String(S.settings.dyspozytor || '').trim().toUpperCase();
+  const set = n => { n = String(n || '').trim().toUpperCase(); S.settings.dyspozytor = n; S.settings.dyspAsk = 1; save(); try { renderDyspName(); } catch (e) { } closeModal(); if (n) toast('Dyspozytor: ' + n + ' – wpisze się sam w PALIWIE przy nowym tankowaniu'); };
+  const inp = h('input', { type: 'text', placeholder: 'albo wpisz nazwisko i Enter', style: 'width:100%;margin-top:10px;text-transform:uppercase;font-size:15px;padding:8px' });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' && inp.value.trim()) { e.preventDefault(); set(inp.value); } });
+  const L = dyspList();
+  const box = h('div', { class: 'dpk' }, ...L.map(n => h('button', { class: 'btn' + (n === cur ? ' pri' : ''), style: `border-left:6px solid ${dyspColor(n)};font-size:15px;padding:8px 12px;text-align:left`, onclick: () => set(n) }, n)));
+  const body = h('div', {}, h('p', { class: 'small', style: 'margin:0 0 10px' }, 'Nazwisko pokaże się na górnym pasku i wpisze się samo w kolumnie DYSPOZYTOR w PALIWIE (zawsze możesz je zmienić ręcznie). Zmiana później: kliknij nazwisko na górnym pasku.'), box, inp);
+  modal('👤 Kto dziś dyżuruje?', body, [
+    h('button', { class: 'btn', onclick: () => { S.settings.dyspAsk = 1; save(); closeModal(); } }, first ? 'Pomiń' : 'Anuluj'),
+    h('button', { class: 'btn pri', onclick: () => inp.value.trim() ? set(inp.value) : closeModal() }, 'OK')], { w: 'min(520px,94vw)' });
+  setTimeout(() => { try { (box.querySelector('.pri') || box.querySelector('button') || inp).focus(); } catch (e) { } }, 30);
+}
+function dyspAskStart(n) {
+  try { if (typeof LIVE !== 'undefined' && LIVE && LIVE.mode === 'view') return; } catch (e) { }
+  if (String(S.settings.dyspozytor || '').trim() || S.settings.dyspAsk || document.querySelector('.modal-bg,.uiov')) return;
+  if (document.querySelector('.twov,.twload')) { if ((n | 0) < 20) setTimeout(() => dyspAskStart((n | 0) + 1), 400); return; }
+  dyspPick(true);
+}
+(function () {
+  const oC = titleClose; titleClose = function () { const was = !!TITLE.el; const r = oC.apply(this, arguments); if (was) setTimeout(dyspAskStart, 420); return r; };
+  document.addEventListener('click', e => { const d = e.target.closest && e.target.closest('.top .dysp'); if (!d || !d.querySelector('#dyspName')) return; try { if (typeof LIVE !== 'undefined' && LIVE && LIVE.mode === 'view') return; } catch (x) { } dyspPick(false); });
+})();
+
+/* 10.35 (propozycja 46): przed „🖨 Drukuj A4” w Sytuacji – ile pól jest jeszcze szarych i ile pojazdów nie ma położenia */
+function syPrintCheck(d) {
+  const s = VR._sytuSheet; if (!s || !s.rows || curTabKey() !== 'y:' + d) return null;
+  const prev = sytuPrev(d), ch = []; let np = 0;
+  for (const r of s.rows) { if (!r || r._new) continue;
+    for (const k of SYTU_F) { if (sytuGet(d, r, k)) continue; const hn = sytuHint(d, r, k, prev); if (hn && hn.v) ch.push({ row: r, col: (s.cols || []).find(c => c.k === k), v: hn.v }); }
+    const veh = sytuGet(d, r, 'nr') || r.nr; if (veh && !sytuGet(d, r, 'pol')) np++; }
+  return { s, ch: ch.filter(x => x.col), np };
+}
+(function () {
+  const o = sytuPrint;
+  sytuPrint = function (kind, d) {
+    if (kind !== 'y' || !d || sytuPrint._go) return o.apply(this, arguments);
+    let c = null; try { if (curTabKey() !== 'y:' + d) openTab('y:' + d); c = syPrintCheck(d); } catch (e) { c = null; }
+    if (!c || (!c.ch.length && !c.np)) return o.apply(this, arguments);
+    const go = () => { closeModal(); sytuPrint._go = 1; try { o.call(this, kind, d); } finally { sytuPrint._go = 0; } };
+    const body = h('div', {}); body.innerHTML = '<p style="margin:0 0 8px;font-size:15px">Zanim wydrukujesz:</p><ul style="margin:0 0 6px 18px;font-size:15px;line-height:1.6">' +
+      (c.ch.length ? `<li><b>${plN(c.ch.length, 'pole jest szare', 'pola są szare', 'pól jest szarych')}</b> – to tylko podpowiedzi, na wydruku ich nie będzie.</li>` : '') +
+      (c.np ? `<li><b>${plN(c.np, 'pojazd nie ma', 'pojazdy nie mają', 'pojazdów nie ma')}</b> wpisanego położenia.</li>` : '') + '</ul>';
+    const btns = [h('button', { class: 'btn', onclick: closeModal }, 'Anuluj'), h('button', { class: 'btn', onclick: go }, 'Drukuj tak jak jest')];
+    if (c.ch.length) btns.push(h('button', { class: 'btn pri', onclick: () => { try { c.s.set(c.ch.map(x => ({ row: x.row, col: x.col, v: x.v })), 'Sytuacja: wpisanie podpowiedzi przed drukiem'); toast(`Wpisano ${plN(c.ch.length, 'pole', 'pola', 'pól')} z podpowiedzi (Ctrl+Z cofa)`, 'ok'); } catch (e) { } setTimeout(go, 120); } }, '⤵ Wpisz szare i drukuj'));
+    modal('🖨 Sprawdzenie przed drukiem', body, btns, { w: 'min(560px,94vw)' });
+  };
+})();
+
+/* 10.35 (propozycja 50 + Nowości): Samouczek „Pierwszy dzień – krok po kroku” na samej górze + opis łatki 10.35 */
+if (typeof TUT !== 'undefined') {
+  const G = 'Pierwszy dzień – krok po kroku';
+  TUT.splice(0, 0,
+    { g: G, t: 'Otwórz program i zacznij pracę', ic: '1️⃣', kw: 'pierwszy dzień start otwórz rozpocznij pracę enter dyspozytor nazwisko',
+      s: ['Otwórz program (ikona na pulpicie, telefon albo strona). Po czerwonym ekranie startowym pokaże się menu.', 'Naciśnij <b>Rozpocznij pracę</b> albo <b>Enter</b>.', 'Za pierwszym razem program zapyta <b>„Kto dziś dyżuruje?”</b> – kliknij swoje nazwisko. Zmienisz je później, klikając nazwisko na górnym pasku.'] },
+    { g: G, t: 'Wybierz miesiąc i zakładkę', ic: '2️⃣', kw: 'pierwszy dzień miesiąc zakładka dół d c',
+      s: ['U góry wybierz <b>miesiąc</b>. Na dole są <b>zakładki</b>: Praca (D) i (C), PALIWO, PK+PH, SYTUACJA i inne.', 'Kliknij zakładkę, w której chcesz pracować.'], show: { view: 'grid', sel: '#sheettabs' } },
+    { g: G, t: 'Wpisz pojazdy do pociągów (Praca)', ic: '3️⃣', kw: 'pierwszy dzień praca pojazd wpisz obieg pociąg maszynista',
+      s: ['W zakładce Pracy kliknij komórkę dnia przy obiegu i wpisz numer pojazdu, np. <b>136-013</b>, potem <b>Enter</b>.', 'Maszynistów wpisujesz przy służbie – pojawią się we wszystkich wierszach tej służby.', 'Pomyłka? <b>Ctrl+Z</b> cofa.'], show: { view: 'grid', tab: 'p', sel: '#gridwrap' } },
+    { g: G, t: 'Sprawdź, czy wszystko się zgadza', ic: '4️⃣', kw: 'pierwszy dzień kontrola jutro braki przeglądy sprawdź',
+      s: ['Kliknij <b>✔ Jutro</b> – program pokaże braki pojazdów i drużyn oraz przeglądy na jutro.', 'Czerwone pola w Pracy to coś do poprawienia – najedź myszą, żeby zobaczyć co.'] },
+    { g: G, t: 'Sytuacja taborowa i wydruk', ic: '5️⃣', kw: 'pierwszy dzień sytuacja taborowa nowy dzień szare podpowiedzi drukuj a4',
+      s: ['Zakładka <b>SYTUACJA TABOROWA</b> → <b>＋ Nowy dzień</b>.', '<b>⤵ Wpisz szare podpowiedzi</b> – program sam wpisze to, co wie z Pracy.', '<b>🖨 Drukuj A4</b> – jeśli zostały szare pola albo pojazd bez położenia, program najpierw o tym powie.'], show: { view: 'grid', sel: '#sheettabs', text: 'SYTUACJA' } },
+    { g: G, t: 'Tankowania (PALIWO)', ic: '6️⃣', kw: 'pierwszy dzień paliwo tankowanie litry dyspozytor',
+      s: ['Zakładka <b>PALIWO</b> → wpisz dzień, godzinę, pojazd i litry.', 'Twoje nazwisko w kolumnie <b>DYSPOZYTOR</b> wpisze się samo przy nowym tankowaniu.'], show: { view: 'grid', sel: '#sheettabs', text: 'PALIWO' } },
+    { g: G, t: 'Kopia na koniec dyżuru', ic: '7️⃣', kw: 'pierwszy dzień kopia pendrive zapis koniec dyżuru plik',
+      s: ['Program zapisuje się sam i robi automatyczne kopie.', 'Na koniec dyżuru możesz zapisać kopię do pliku (np. na pendrive): <b>⚙ Ustawienia</b> → kopia do pliku.'], show: { view: 'ust' } });
+  const N35 =
+    { g: 'Nowości', t: 'Łatka 10.35 – kto dyżuruje, sprawdzenie przed drukiem, „Co nowego”', ic: '🆕', kw: 'dyspozytor nazwisko dyżur paliwo drukuj szare położenie co nowego pierwszy dzień samouczek',
+      s: ['<b>Kto dziś dyżuruje?</b> – przy pierwszym wejściu program pyta o nazwisko dyspozytora. Pokazuje się ono na górnym pasku; kliknij je, żeby zmienić.', 'W <b>PALIWIE</b> nazwisko wpisuje się samo w kolumnie DYSPOZYTOR przy nowym tankowaniu (możesz je zmienić ręcznie).', '<b>🖨 Drukuj A4</b> w Sytuacji: jeśli zostały szare podpowiedzi albo pojazd bez położenia, program o tym powie. Do wyboru: <b>Wpisz szare i drukuj</b> albo <b>Drukuj tak jak jest</b>.', 'Nowa łatka pobiera się na czerwonym ekranie startowym. Na dole <b>menu</b> jest przycisk <b>📰 Co nowego w łatce…</b> – otwiera opis zmian (zaraz po instalacji jest czerwony).', 'W Samouczku na samej górze: <b>Pierwszy dzień – krok po kroku</b> (7 kroków).'] };
+  const put = () => { const j = TUT.indexOf(N35); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-9]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N35); };
+  put(); window.tutN35put = put;
+  const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); };
+}
+
+/* 10.35: po zainstalowaniu łatki – „✓ Zainstalowano” i „📰 Co nowego” na CZERWONYM ekranie startowym (nie w menu) */
+function twSplashDone(ov) {
+  let d = ''; try { d = sessionStorage.getItem('twUpdDone') || ''; sessionStorage.removeItem('twUpdDone'); } catch (e) { }
+  if (!d) return Promise.resolve(-1);
+  const box = ov.querySelector('.twl-upd'); if (!box) return Promise.resolve(-1);
+  ov.classList.add('upd'); box.hidden = false; box.classList.add('ok');
+  box.querySelector('.tw-updt').textContent = '✓ Zainstalowano ' + d; box.querySelector('i').style.width = '100%';
+  box.querySelector('.tw-updp').textContent = 'Program jest aktualny. Twoje dane zostały bez zmian.';
+  const t = ov.querySelector('.twl-txt'); if (t) t.textContent = '';
+  try { if (window.tutN35put) tutN35put(); } catch (e) { }
+  const i = (typeof TUT !== 'undefined' ? TUT : []).findIndex(x => x && x.g === 'Nowości' && /^Łatka /.test(x.t || ''));
+  return new Promise(res => {
+    let done = false; const fin = v => { if (done) return; done = true; removeEventListener('keydown', kd, true); res(v); };
+    const kd = e => { if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); fin(-1); } };
+    addEventListener('keydown', kd, true);
+    if (i >= 0) { const T = TUT[i];
+      const row = h('div', { class: 'twl-btns' });
+      const bn = h('button', { class: 'twl-news' }, '📰 Co nowego: ' + String(T.t || '').replace(/^Łatka [\d.]+ – /, '') + ' ›');
+      const bm = h('button', { class: 'twl-go' }, 'Przejdź do menu ›');
+      bn.addEventListener('click', () => fin(i)); bm.addEventListener('click', () => fin(-1)); row.append(bn, bm); box.append(row); }
+    setTimeout(() => fin(-1), 9000);
+  });
 }

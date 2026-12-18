@@ -197,7 +197,7 @@ function liveStop(keepMode) {
 function liveScheduleApply() { clearTimeout(LIVE.applyT); LIVE.applyT = setTimeout(liveApply, 150); }
 
 /* scal dane z serwera ze stanem lokalnym – zachowaj własny widok (arkusz, miesiąc, czcionka, kto przy dyżurze) */
-var LIVE_KEEP = ['view', 'tab', 'cur', 'ssW'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock', 'wxTown', 'wxOff', 'fx', 'fmtHide', 'zwin', 'pkAll', 'syColl', 'ukryte', 'ssHid', 'qat', 'qatX', 'qatBelow'];
+var LIVE_KEEP = ['view', 'tab', 'cur', 'ssW'], LIVE_KEEP_SET = ['gfs', 'colW', 'dyspozytor', 'planLock', 'wxTown', 'wxOff', 'fx', 'fmtHide', 'zwin', 'pkAll', 'syColl', 'ukryte', 'ssHid', 'qat', 'qatX', 'qatBelow', 'dyspAsk'];
 /* skrót treści części (do porównania po ponownym uruchomieniu – bez trzymania kopii danych) */
 const liveHash = s => { let h1 = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h1 ^= s.charCodeAt(i); h1 = Math.imul(h1, 16777619); } return (h1 >>> 0).toString(36) + ':' + s.length; };
 const liveSyncKey = () => 'pracasa_live_sync_' + LIVE.room;

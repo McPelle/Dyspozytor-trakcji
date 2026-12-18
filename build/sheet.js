@@ -799,7 +799,7 @@ function renderFuelSheet(m) {
       else if (c.k === 'dysp') r.dysp = String(v).trim().toUpperCase();
       else r[c.k] = v;
     },
-    newRow: () => { inv(); const L = recs(); const today = todayIso(); let d = today.startsWith(m) ? today : m + '-01'; if (L.length && L[L.length - 1].date > d) d = L[L.length - 1].date; const r = { id: uid(), o: fuelNextO(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }; S.fuel.push(r); return r; },
+    newRow: () => { inv(); const L = recs(); const today = todayIso(); let d = today.startsWith(m) ? today : m + '-01'; if (L.length && L[L.length - 1].date > d) d = L[L.length - 1].date; const r = { id: uid(), o: fuelNextO(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: String(S.settings.dyspozytor || '').trim().toUpperCase(), l: 0, uw: '' }; S.fuel.push(r); return r; },
     resolve: r => (r && r.id && S.fuel.find(x => x.id === r.id)) || r,
     dropRow: r => { inv(); S.fuel = S.fuel.filter(x => x !== r && x.id !== r.id); },
     reAddRow: r => { inv(); if (!S.fuel.some(x => x === r || x.id === r.id)) S.fuel.push(r); },
