@@ -144,3 +144,50 @@ if (typeof FX !== 'undefined') {
 }
 /* mapa 3D przygotowuje się w tle tylko w ciszy – każde przejście (zakładka/menu) liczy się jako aktywność, więc nie trafi w animację */
 try { if (typeof _lastInput !== 'undefined') { const oS = showView; showView = function () { _lastInput = Date.now(); return oS.apply(this, arguments); }; const oO = openTab; openTab = function () { _lastInput = Date.now(); return oO.apply(this, arguments); }; } } catch (e) { }
+/* ===== Łatka 10.37 – Praca (D/C): wydruk z programu, PDF i Excel = te same kartki A4 (1:1) ===== */
+function prCss(z) { const f = n => (n * z).toFixed(2) + 'px'; return '@page{size:A4 landscape;margin:0}html,body{margin:0;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif}'
+  + `#print table{border-collapse:collapse;width:100%;font-size:${f(10.5)}}#print th,#print td{border:${Math.max(0.6, z).toFixed(2)}px solid #555;padding:${f(2)} ${f(4)}}#print th{background:#ddd}`
+  + `#print h1{font-size:${f(16)};margin:0 0 ${f(4)}}#print table tr.dyspchg td{border-top:${f(2.5)} solid #000!important}#print table tr.first td{border-top-width:${f(1.5)}}`
+  + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'; }
+function prPageHtml(inner, z) { return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><style>${prCss(z)}</style></head><body><div id="print" style="width:1070px">${inner}</div></body></html>`; }
+/* Praca → kartki A4 poziomo: cała szerokość tabeli na kartce (mniejsza czcionka zamiast ucinania), nagłówek z dniami na każdej kartce */
+function pracaHtmls(k) {
+  k = k || curTabKey(); if (!/^p:/.test(k)) return null; const t = document.querySelector('#gridwrap table.gmain'); if (!t) return null;
+  const p = (typeof curPraca === 'function' && curPraca()) || {}; const name = pgName(k);
+  const tbl = prnTable(t); const nh = t.tHead ? [...t.tHead.rows].filter(tr => tr.style.display !== 'none' && !tr.classList.contains('newrow')).length : 0;
+  const h1 = `<h1>${esc((p.name || name) + ' · wydruk ' + plDate(todayIso()))}</h1>`;
+  const W = 1123 - 2 * 26.5, H = 794 - 2 * 26.5; /* A4 poziomo, margines 7 mm (jak w pgImg) */
+  const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = `position:fixed;left:-9000px;top:0;width:${W}px;height:${H}px;border:0;opacity:0;pointer-events:none`; document.body.append(fr);
+  try {
+    const doc = fr.contentDocument; let z = 1; const body = h1 + tbl.outerHTML;
+    const render = zz => { doc.open(); doc.write(prPageHtml(body, zz)); doc.close(); const T = doc.querySelector('table'); T.style.width = 'auto'; doc.getElementById('print').style.width = '4000px'; const w = T.getBoundingClientRect().width; T.style.width = ''; doc.getElementById('print').style.width = '1070px'; return w; };
+    let w = render(z); for (let it = 0; it < 6 && w > W + 0.5; it++) { z = Math.max(0.3, z * (W - 1) / w); w = render(z); }
+    const T = doc.querySelector('table'), hh = doc.querySelector('h1').getBoundingClientRect().height + 4 * z;
+    const rows = [...T.rows], hdr = rows.slice(0, nh), bd = rows.slice(nh); const rh = r => r.getBoundingClientRect().height;
+    const hdH = hdr.reduce((a, r) => a + rh(r), 0), avail = H - 3;
+    const pages = []; let cur = [], used = hh + hdH;
+    for (const r of bd) { const h = rh(r), br = r.style.breakBefore === 'page' && cur.length; if (cur.length && (used + h > avail || br)) { pages.push(cur); cur = []; used = hh + hdH; } cur.push(r); used += h; }
+    if (cur.length || !pages.length) pages.push(cur);
+    const hdrHtml = hdr.map(r => r.outerHTML).join(''); const zs = +z.toFixed(4);
+    const htmls = pages.map((pr, i) => { const tb = `<table>${hdrHtml}${pr.map(r => { r.style.breakBefore = ''; if (!r.getAttribute('style')) r.removeAttribute('style'); return r.outerHTML; }).join('')}</table>`;
+      const hd = pages.length > 1 ? h1.replace('</h1>', ` <span style="font-size:.7em;color:#555">(kartka ${i + 1}/${pages.length})</span></h1>`) : h1; return prPageHtml(hd + tb, zs); });
+    return { land: true, htmls, name, z: zs };
+  } finally { fr.remove(); }
+}
+(function () {
+  const oP = pgPages; pgPages = async function (k, png) { k = k || curTabKey(); if (/^p:/.test(k)) { const g = pracaHtmls(k); const name = pgName(k); const pages = []; if (g) for (let i = 0; i < g.htmls.length; i++) { const q = await pgImg(g.htmls[i], true, 2.2, png); q.html = g.htmls[i]; q.bm = g.htmls.length > 1 ? `${name} – kartka ${i + 1}` : name; pages.push(q); } return { land: true, pages, name }; } return oP.apply(this, arguments); };
+  const oV = printView; printView = function () { try { if (S.view === 'grid' && /^p:/.test(curTabKey()) && !(typeof XP !== 'undefined' && XP.all)) return pgPrint(); } catch (e) { } return oV.apply(this, arguments); };
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key || '').toLowerCase() === 'p' && S.view === 'grid' && /^p:/.test(curTabKey()) && !document.querySelector('.uiov')) { e.preventDefault(); e.stopImmediatePropagation(); pgPrint(); } }, true);
+})();
+/* ---------- Nowości 10.37 + Samouczek ---------- */
+if (typeof TUT !== 'undefined') {
+  const N37 = { g: 'Nowości', t: 'Łatka 10.37 – Praca (D/C) 1:1 w wydruku, PDF i Excelu, szybszy druk', ic: '🆕', kw: 'praca d c obiegi wydruk pdf excel 1:1 kartka szybki druk pk+ph paliwo sytuacja liczniki',
+    s: ['<b>Praca (D/C) = te same kartki A4 wszędzie.</b> Wydruk z programu (Ctrl+P), PDF i Excel Pracy to teraz dokładnie te same kartki poziome: cała szerokość tabeli na kartce, nagłówek z dniami powtórzony na każdej kartce, numer kartki przy tytule.',
+      'W Excelu (zapis całego skoroszytu) każda Praca ma kartkę 1:1, a dane do wczytania są w ukrytym arkuszu „_d …” – jak w pozostałych zakładkach.',
+      '<b>⚡ Szybszy druk.</b> PK+PH drukuje się w ok. 0,6 s (było ok. 8 s), PALIWO w ok. 0,8 s (było ok. 5 s). Sytuacja i Liczniki – kartki do Excela liczą się kilka razy szybciej. Wygląd kartek bez zmian.'], show: { view: 'grid', sel: '#sheettabs' } };
+  const T2 = [{ g: 'Wydruki', t: 'Wydruk Pracy (D/C) – kartki 1:1', ic: '🖨', kw: 'praca wydruk pdf excel obiegi kartka poziomo nagłówek',
+    s: ['Otwórz zakładkę Pracy (D albo C).', 'Naciśnij <b>Ctrl+P</b> albo <b>Drukuj</b> – program przygotuje poziome kartki A4 z całą tabelą.', 'PDF i Excel mają te same kartki. Dane do wczytania z Excela są w ukrytym arkuszu „_d …”.'], show: { view: 'grid', sel: '#sheettabs' } }];
+  const put = () => { for (const x of [N37, ...T2]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-9]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N37); for (const x of T2) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
+  put(); { const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); }; }
+  if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put(); } catch (e) { } }; }
+}

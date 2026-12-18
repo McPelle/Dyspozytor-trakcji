@@ -2,7 +2,7 @@
 /* ====================== EKSPORT / IMPORT EXCEL ====================== */
 async function exportExcel() {
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
-  toast('Tworzę skoroszyt…');
+  toast('⏳ Tworzę skoroszyt – kartki 1:1, chwilę to potrwa…', 'ok');
   const wb = new ExcelJS.Workbook(); wb.creator = S.settings.dyspozytor; wb.created = new Date();
   const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } }; const B = { top: thin, left: thin, bottom: thin, right: thin };
   const fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } });
@@ -25,10 +25,13 @@ async function exportExcel() {
     const hr = [...document.querySelectorAll('#gridwrap thead tr')].map(tr => [...tr.children].find(th => !th.classList.contains('fz') && !th.classList.contains('title') && th.textContent.trim())).filter(Boolean);
     F.dow = xlFontOf(document.querySelector('#gridwrap thead th.dow')); F.mon = xlFontOf([...document.querySelectorAll('#gridwrap thead th')].find(th => /^\S{3,} \d{4}$/.test(th.textContent.trim()))); F.day = xlFontOf(hr.find(th => /^\d{1,2}$/.test(th.textContent.trim())));
     F.colW = {}; G.cols.forEach(c => { if (!c.date) F.colW[c.k] = c.w; else F.colWd = c.w; }); return F; };
+  const KKP = [];
   try {
   for (const p of S.prace) {
     let F = {}; try { openTab('p:' + p.id); await wait(80); F = pfont(); } catch (e) { F = {}; }
+    let PRH = null; try { if (typeof pracaHtmls === 'function') PRH = pracaHtmls('p:' + p.id); } catch (e) { PRH = null; } /* 10.37: kartki 1:1 */
     const ws = wb.addWorksheet(wsName(p.name), { views: [{ state: 'frozen', xSplit: 6, ySplit: 3 }] });
+    if (PRH && PRH.htmls.length) KKP.push([ws, PRH]);
     const dates = pracaDates(p);
     const head = ['Obieg', 'Nr służby', 'Maszynista 1', 'Rodzaj poc.', 'Nr poc.', 'Kursuje', 'KM', 'Seria taboru', 'Relacja od', 'odj.', 'do', 'przyj.', 'UWAGI PRZEJŚCIA'].map(x => x.toUpperCase());
     const nf = head.length;
@@ -94,6 +97,7 @@ async function exportExcel() {
       rn += 2;
     });
   }
+  if (typeof kkSwap === 'function') for (const [w, g] of KKP) { try { await kkSwap(wb, w, g.htmls, g.land); } catch (e) { console.warn('kkSwap praca', e); } } /* 10.37: Praca = kartka 1:1, dane w ukrytym „_d …” */
   // PALIWO i PK+PH dla każdego miesiąca
   for (const m of months()) {
     const nm = MONTHS[+m.slice(5) - 1];
@@ -135,6 +139,7 @@ async function importPlan_(file) {
   const val = c => { const v = c && c.value; if (v == null) return ''; if (v instanceof Date) return `${pad(v.getUTCHours())}:${pad(v.getUTCMinutes())}`; if (typeof v === 'object') return v.result ?? v.text ?? (v.richText ? v.richText.map(x => x.text).join('') : ''); return v; };
   const found = [];
   wb.eachSheet(ws => {
+    if (typeof kkIsCopy === 'function' && kkIsCopy(wb, ws)) return; /* 10.37: kopia kartki */
     const rows = []; let cur = '';
     ws.eachRow((row) => {
       const a = String(val(row.getCell(1))).trim(), nr = String(val(row.getCell(3))).trim();
@@ -143,7 +148,7 @@ async function importPlan_(file) {
       const t = x => { const s = String(val(row.getCell(x))); return /^\d{1,2}:\d{2}/.test(s) ? s.slice(0, 5) : (typeof row.getCell(x).value === 'number' ? (() => { const m = Math.round(row.getCell(x).value * 1440); return `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`; })() : s); };
       rows.push({ ob: cur, rodz: String(val(row.getCell(2))).trim(), nr, linia: String(val(row.getCell(4))), kurs: String(val(row.getCell(5))).trim(), od: String(val(row.getCell(6))).trim(), odj: t(7), do: String(val(row.getCell(8))).trim(), prz: t(9), km: parseFloat(String(val(row.getCell(10))).replace(',', '.')) || 0, seria: String(val(row.getCell(12))).trim() });
     });
-    if (rows.length > 5) found.push({ name: ws.name, rows });
+    if (rows.length > 5) found.push({ name: ws.name.replace(/^_d /, ''), rows });
   });
   if (!found.length) { out.innerHTML = '<p class="err">Nie znaleziono arkuszy z planem obiegów.</p>'; return; }
   out.innerHTML = `<p>Znalezione arkusze: ${found.map(f => `<label><input type="checkbox" checked data-n="${esc(f.name)}"> ${esc(f.name)} (${f.rows.length} poc.)</label>`).join('<br>')}</p>
