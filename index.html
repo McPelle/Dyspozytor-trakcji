@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="2e269bfb42aa">
+<head><meta name="app-ver" content="72e1a0af6aeb">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1712,7 +1712,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 02:39</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 10:15</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -9295,7 +9295,7 @@ function syFmtInherit(sh) {
   S.fmtInh = S.fmtInh || {}; let ch = 0;
   for (const r of rows) {
     const ik = fn + '|' + r.id; if (has.has(r.id) || S.fmtInh[ik]) continue;
-    const g = syColGrp(r.id), peer = rows.find(p => p !== r && has.has(p.id) && syColGrp(p.id) === g); if (!peer) continue; S.fmtInh[ik] = 1;
+    const g = syColGrp(r.id), peer = rows.find(p => p !== r && has.has(p.id) && syColGrp(p.id) === g); if (!peer) { S.fmtInh[ik] = 1; ch++; continue; } S.fmtInh[ik] = 1; /* 10.32: wiersz bez wzoru zapamiętany – format dziedziczą tylko pojazdy dodane później (nie rozlewa się na grupę, Ctrl+Z działa) */
     for (const k of has.get(peer.id)) { const f = JSON.parse(JSON.stringify(S.fmt[k])); delete f.nt; if (Object.keys(f).length) { S.fmt[pre + r.id + k.slice(k.lastIndexOf('|'))] = f; ch++; } }
   }
   if (ch && typeof save === 'function') save();
@@ -10878,7 +10878,7 @@ async function ssFilterCol(sh, col) {
   ssRefresh(sh); const n = sh.rows.filter(r => !r._new && !r.lbl && !r._sum).length; toast(Object.keys(F).length ? `Filtr: widać ${n} ${n === 1 ? 'wiersz' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'wiersze' : 'wierszy'} – wyłączysz: prawy klik na nagłówku → Wyłącz filtr` : 'Filtr wyłączony – pokazano wszystko', 'ok');
 }
 function ssFilterOff(sh) { delete SSV.f[ssKind(sh)]; delete SSV.s[ssKind(sh)]; ssRefresh(sh); toast('Filtr i sortowanie wyłączone – pokazano wszystko w pierwotnej kolejności', 'ok'); }
-function ssSort(sh, col, dir) { SSV.s[ssKind(sh)] = { k: col.k, dir }; ssRefresh(sh); toast(`Posortowano wg „${String(col.t || col.k).replace(/<[^>]+>/g, ' ').trim()}” ${dir > 0 ? 'A→Z' : 'Z→A'} (tylko widok – dane bez zmian)`, 'ok'); }
+function ssSort(sh, col, dir) { const kind = ssKind(sh), prev = SSV.s[kind] ? { ...SSV.s[kind] } : null, nw = { k: col.k, dir }, nm = String(col.t || col.k).replace(/<[^>]+>/g, ' ').trim(); const ap = v => { if (v) SSV.s[kind] = { ...v }; else delete SSV.s[kind]; const a = SimpleSheet.active; ssRefresh(a && ssKind(a) === kind ? a : sh); }; ap(nw); /* 10.32: Ctrl+Z cofa sortowanie (jak w Excelu) */ undoStack.push({ label: 'Sortowanie: ' + nm, custom: true, view: S.view, tab: curTabKey(), undo: () => ap(prev), redo: () => ap(nw) }); redoStack.length = 0; toast(`Posortowano wg „${nm}” ${dir > 0 ? 'A→Z' : 'Z→A'} (tylko widok – dane bez zmian; Ctrl+Z cofa)`, 'ok'); }
 function ssHideCol(sh, col, on) { const kind = ssKind(sh); const H = S.settings.ssHid = S.settings.ssHid || {}; const L = new Set(H[kind] || []); on ? L.add(col.k) : L.delete(col.k); H[kind] = [...L]; if (!H[kind].length) delete H[kind]; save(); ssRefresh(sh); }
 function ssUnhideAll(sh) { const H = S.settings.ssHid || {}; delete H[ssKind(sh)]; save(); ssRefresh(sh); toast('Odkryto wszystkie kolumny', 'ok'); }
 function ssFilterMenu(sh, x, y) {
@@ -11526,6 +11526,8 @@ function fmtToggle(prop, label) {
   fmtApply(label + (on ? ' ✓' : ' ✗'), f => { if (prop === 'b') f.b = on ? 1 : null; else f[prop] = on ? 1 : null; return f; });
 }
 const fmtSet = (prop, v, label) => fmtApply(label, f => { f[prop] = v; return f; });
+/* 10.32: wyrównanie jak w Excelu – klik na aktywne wyrównanie przywraca zwykłe */
+const fmtAlign = (v, label) => { const on = fmtCurrent().al !== v; fmtApply(label + (on ? '' : ' ✗'), f => { if (on) f.al = v; else delete f.al; return f; }); };
 function fmtSize(step) {
   let base = fmtCurrent().fs; if (!base) { const sh = fmtSheetOn(); const td = sh && sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; const px = td ? parseFloat(getComputedStyle(td).fontSize) : 0; base = px ? Math.round(px) : Math.round(14 * (+(S.settings.gfs || 1))); }
   let i = FMT_SIZES.findIndex(s => s >= base); if (i < 0) i = FMT_SIZES.length - 1;
@@ -11592,7 +11594,7 @@ function fmtInit() {
     B('<u>U</u>', 'Podkreślenie (Ctrl+U)', () => fmtToggle('u', 'podkreślenie'), 'fU'), B('<s>S</s>', 'Przekreślenie (Ctrl+5)', () => fmtToggle('s', 'przekreślenie'), 'fS'),
     h('span', { class: 'sep' }), fcB, bgB,
     h('span', { class: 'sep' }),
-    B('<span class="al al-l"></span>', 'Wyrównaj do lewej', () => fmtSet('al', 'left', 'do lewej'), 'fL'), B('<span class="al al-c"></span>', 'Wyśrodkuj', () => fmtSet('al', 'center', 'środek'), 'fC'), B('<span class="al al-r"></span>', 'Wyrównaj do prawej', () => fmtSet('al', 'right', 'do prawej'), 'fR'),
+    B('<span class="al al-l"></span>', 'Wyrównaj do lewej', () => fmtAlign('left', 'do lewej'), 'fL'), B('<span class="al al-c"></span>', 'Wyśrodkuj', () => fmtAlign('center', 'środek'), 'fC'), B('<span class="al al-r"></span>', 'Wyrównaj do prawej', () => fmtAlign('right', 'do prawej'), 'fR'),
     h('span', { class: 'sep' }), paint, B('⌫ Wyczyść format', 'Wyczyść formatowanie zaznaczonych komórek', fmtClear)
   );
   try { xlRibbon(bar, B); } catch (e) { console.warn('wstążka', e); }
@@ -11911,7 +11913,7 @@ document.addEventListener('keydown', e => {
   if (ctrl && !e.altKey && !e.shiftKey && (e.key === '1' || e.code === 'Digit1')) return go(fmtDialog);
   if (e.key === 'F2' && e.shiftKey && !ctrl) return go(() => fmtNote());
   const onP = curTabKey().startsWith('p:'); // PALIWO / PK+PH mają własne wklejanie
-  if (onP && ctrl && e.shiftKey && e.key.toLowerCase() === 'l') return go(() => xfToggle());
+  if (ctrl && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'l') return go(() => xfToggle()); /* 10.32: autofiltr w każdej zakładce (jak Excel) */
   if (onP && ctrl && e.altKey && e.key.toLowerCase() === 'v') return go(() => xlPasteSpecial());
   if (onP && ctrl && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') return go(() => xlPasteSpecial('values'));
   if (ctrl && e.shiftKey && (e.key === '&' || e.code === 'Digit7')) return go(() => fmtBorder('out'));
@@ -12265,7 +12267,8 @@ function genTabsNow(tabs) {
 function genDropEmptyFuture(tabs) {
   const now = todayIso().slice(0, 7), first = tabs.length ? tabs[0].m : now, lim = first > now ? first : now, out = [];
   const used = q => Object.values(q.cells || {}).some(c => c && Object.keys(c).length);
-  for (const q of [...S.prace]) if (q.from.slice(0, 7) > lim && (q.auto || /^Generator/.test(q.source || '')) && !used(q) && S.prace.length > 1) { S.prace = S.prace.filter(z => z !== q); out.push(q.name); }
+  const cov = new Set(tabs.map(t => t.m)); /* 10.32: tylko miesiące, które nowy plik obejmuje – plik na kawałek okresu nie kasuje zaplanowanych dalszych miesięcy */
+  for (const q of [...S.prace]) if (q.from.slice(0, 7) > lim && cov.has(q.from.slice(0, 7)) && (q.auto || /^Generator/.test(q.source || '')) && !used(q) && S.prace.length > 1) { S.prace = S.prace.filter(z => z !== q); out.push(q.name); }
   return out;
 }
 // rozkład na dalsze miesiące – zapamiętany; Praca na kolejny miesiąc zakłada się z niego (5 dni przed końcem miesiąca, jak zawsze)
@@ -12287,7 +12290,7 @@ function genApplyAuto(opt) {
   const all0 = genPlanTabs(R, opt.from, opt.to), only = opt.only === 'D' || opt.only === 'C' ? opt.only : null; const all = only ? all0.filter(t => t.cal === only) : all0; if (!all.length) { if (only) { toast(`W pliku nie ma kursów kalendarza ${only} w tym okresie`, 'warn'); return; } toast('W tym okresie żaden kurs z pliku nie kursuje', 'warn'); return; }
   const removed = genDropEmptyFuture(all);
   const tabs = all.slice(), later = []; /* 10.23: od razu cała Praca na wszystkie miesiące z pliku (np. 13.12–13.03 → grudzień, styczeń, luty, marzec) */
-  genStorePlan(R, later, only); if (!only && S.planFileCal) delete S.planFileCal;
+  genStorePlan(R, all.length && (!S.planFile || all[all.length - 1].to > S.planFile.to) ? all : later, only); if (!only && S.planFileCal) delete S.planFileCal; /* 10.32: nowy rozkład sięgający dalej = zapamiętany (ważność dalszych miesięcy); korekta w środku okresu nie nadpisuje */
   const made = [], merged = [], doneH = new Set();
   for (const t of tabs) {
     // puste miesiące założone automatycznie (bez wpisów taboru) w tym okresie – zastępuje je rozkład z pliku
@@ -12490,7 +12493,7 @@ function genRender() {
     const auto = genPlanTabs(R, M.from || today, M.to || monLast(today.slice(0, 7)));
     const cal = h('select', { class: 'inp', onchange: () => { nm.disabled = cal.value === 'AUTO'; }, html: `<option value="AUTO" selected>Automatycznie wg pliku (zalecane)</option>` + Object.entries(CAL_LABEL).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('') });
     const autoInfo = h('div', { class: 'muted gauto' });
-    const upd = () => { const t = fr.value && to.value && to.value >= fr.value ? genPlanTabs(R, fr.value, to.value) : []; autoInfo.textContent = cal.value === 'AUTO' ? (t.length ? (() => { const now = genTabsNow(t), lat = t.filter(x => !now.includes(x)); return 'Rozkład wejdzie do: ' + now.map(x => x.name + ` (${plDate(x.from).slice(0, 5)}–${plDate(x.to).slice(0, 5)})`).join(', ') + (lat.length ? ` · kolejne miesiące (${[...new Set(lat.map(x => MONTHS[+x.m.slice(5) - 1]))].join(', ')}) program założy sam z tego rozkładu, 5 dni przed końcem miesiąca` : ''); })() : 'W tym okresie żaden kurs z pliku nie kursuje') : ''; };
+    const upd = () => { const t = fr.value && to.value && to.value >= fr.value ? genPlanTabs(R, fr.value, to.value) : []; autoInfo.textContent = cal.value === 'AUTO' ? (t.length ? (() => { return 'Rozkład wejdzie od razu do: ' + t.map(x => x.name + ` (${plDate(x.from).slice(0, 5)}–${plDate(x.to).slice(0, 5)})`).join(', ') + ' · wcześniejsze dni i miesiące zostają bez zmian'; /* 10.32: zgodnie z tym, co robi przycisk (od 10.23 wszystkie miesiące od razu) */ })() : 'W tym okresie żaden kurs z pliku nie kursuje') : ''; };
     void auto;
     const tg = h('select', { class: 'inp', onchange: e => { target = e.target.value; show('diff'); }, html: S.prace.map(p => `<option value="${esc(p.id)}"${p.id === target ? ' selected' : ''}>${esc(p.name)}</option>`).join('') });
     const onlyS = h('select', { class: 'inp', title: 'Które zakładki ma zmienić wczytany plik', html: '<option value="">wszystko (D i C)</option><option value="D">tylko D (dni robocze)</option><option value="C">tylko C (soboty, niedziele, święta)</option>' }); GEN.only = ''; onlyS.addEventListener('change', () => { GEN.only = onlyS.value; });
@@ -16425,7 +16428,7 @@ function xaMini() { // mini pasek formatowania nad menu (jak w Excelu)
   const bar = h('div', { class: 'ctxmini' },
     B('<b>B</b>', 'Pogrubienie', () => fmtToggle('b', 'pogrubienie')), B('<i>I</i>', 'Kursywa', () => fmtToggle('i', 'kursywa')), B('<u>U</u>', 'Podkreślenie', () => fmtToggle('u', 'podkreślenie')),
     B('A<sup>+</sup>', 'Zwiększ czcionkę', () => fmtSize(1)), B('A<sup>−</sup>', 'Zmniejsz czcionkę', () => fmtSize(-1)),
-    B('<span class="al al-c"></span>', 'Wyśrodkuj', () => fmtSet('al', 'center', 'środek')));
+    B('<span class="al al-c"></span>', 'Wyśrodkuj', () => fmtAlign('center', 'środek')));
   const fc = h('button', { class: 'btn sm fb', title: 'Kolor czcionki', html: '<b style="border-bottom:3px solid ' + FMT.lastFc + '">A</b>', onmousedown: e => e.preventDefault(), onclick: () => { const q = fc.getBoundingClientRect(); closeContext(); fmtPalette({ getBoundingClientRect: () => q }, 'fc'); } });
   const bg = h('button', { class: 'btn sm fb', title: 'Kolor wypełnienia', html: '🪣<small> Tło</small>', onmousedown: e => e.preventDefault(), onclick: () => { const q = bg.getBoundingClientRect(); closeContext(); fmtPalette({ getBoundingClientRect: () => q }, 'bg'); } });
   const bd = h('button', { class: 'btn sm fb', title: 'Obramowanie – wszystkie krawędzie', html: '▦<small> Ramka</small>', onmousedown: e => e.preventDefault(), onclick: () => { closeContext(); fmtBorder('all'); } });
@@ -16491,7 +16494,8 @@ document.addEventListener('keydown', e => {
   if (!(a && a.closest && a.closest('#gridwrap, .gridwrap.ss')) && a !== document.body) return;
   const ctrl = e.ctrlKey || e.metaKey;
   /* Ctrl+K = zawsze „Szukaj poleceń” (jeden skrót – jedna funkcja); hiperłącze z menu prawego przycisku */
-  if (e.altKey && !ctrl && e.key === 'ArrowDown' && XA.grid()) { e.preventDefault(); e.stopImmediatePropagation(); const td = document.querySelector('#gridwrap td.cur'); const b = td ? td.getBoundingClientRect() : { left: 300, bottom: 300 }; xaPickList(b.left, b.bottom); }
+  if (e.altKey && !ctrl && e.key === 'ArrowDown' && XA.grid()) { e.preventDefault(); e.stopImmediatePropagation(); const td = document.querySelector('#gridwrap td.cur'); const b = td ? td.getBoundingClientRect() : { left: 300, bottom: 300 }; xaPickList(b.left, b.bottom); return; }
+  if (e.altKey && !ctrl && e.key === 'ArrowDown' && XA.sh()) { const sh = XA.sh(), col = sh.cols[sh.sel.c]; if (col && col.list) return; e.preventDefault(); e.stopImmediatePropagation(); const td = sh.wrap.querySelector('td.cur, td.sel, td.act'); const b = td ? td.getBoundingClientRect() : sh.wrap.getBoundingClientRect(); xaPickList(b.left, td ? b.bottom : b.top + 60); } /* 10.32: Alt+↓ lista z kolumny w każdym arkuszu */
 }, true);
 
 /* ---------- menu zakładki (prawy przycisk na nazwie arkusza) ---------- */
@@ -16866,7 +16870,7 @@ function xrBuild(bar, B) {
     dd('Data i godzina', 'Wstaw datę / godzinę', () => [{ t: 'DZIŚ', k: 'Ctrl+;', f: () => xrFunc('DZIŚ') }, { t: 'TERAZ', f: () => xrFunc('TERAZ') }]), dd('Matem. i tryg.', 'Statystyka zaznaczenia', () => ['SUMA', 'ŚREDNIA', 'MIN', 'MAX', 'ILE.NIEPUSTYCH'].map(f => ({ t: f, f: () => xrFunc(f) })))), sep(),
     grp('Nazwy zdefiniowane', B('Menedżer nazw', 'Lista nazw – przejdź / usuń', xaNames), B('Definiuj nazwę', 'Nazwa dla zaznaczenia', xaDefineName)), sep(),
     grp('Inspekcja formuł', B('Śledź poprzedniki', 'Pokaż komórki, z których liczy formuła', () => xfTracePrec()), B('Śledź zależności', 'Pokaż formuły, które korzystają z tej komórki', () => xfTraceDep()), B('Usuń strzałki', 'Schowaj zaznaczenia śledzenia', () => xfClearHl('btn')), B('Pokaż formuły', 'Formuły zamiast wyników w komórkach (Ctrl+`)', () => xfShowToggle()), B('Lista formuł', 'Wszystkie formuły tej zakładki', () => xfListAll()), B('⚠ Sprawdzanie błędów', 'Kontrola – konflikty, braki (F8)', () => toggleSide(true)), B('Pokaż wszystko', 'Statystyka zaznaczenia', xrAutoSum)), sep(),
-    grp('Obliczanie', dd('Opcje obliczania', 'Automatycznie albo ręcznie (Shift+F9)', () => [{ t: (S.settings.xfManual ? '' : '✓ ') + 'Automatyczne', f: () => xfManual(false) }, { t: (S.settings.xfManual ? '✓ ' : '') + 'Ręczne (przelicz F9)', f: () => xfManual(true) }]), B('Oblicz teraz', 'Przelicz formuły (F9)', () => xfRecalcForceIn())), sep(),
+    grp('Obliczanie', dd('Opcje obliczania', 'Automatycznie albo ręcznie (Shift+F9)', () => [{ t: (S.settings.xfManual ? '' : '✓ ') + 'Automatyczne', f: () => xfManual(false) }, { t: (S.settings.xfManual ? '✓ ' : '') + 'Ręczne (przelicz Shift+F9)', f: () => xfManual(true) }]), B('Oblicz teraz', 'Przelicz formuły (Shift+F9)', () => xfRecalcForceIn())), sep(),
     grp('Obliczanie', B('⟳ Oblicz teraz', 'Przelicz km, przeglądy, liczniki', xrRecalc)));
   const dat = pane('dat', grp('Dane zewnętrzne', B('📥 Z pliku (Excel / PDF / tekst)', 'Wczytaj rozkład / obiegi', () => showView('rozklad')), B('⟳ Odśwież wszystko', 'Przelicz i odśwież', xrRecalc)), sep(),
     grp('Sortowanie i filtrowanie', B('A→Z', 'Sortuj rosnąco', () => xaSort(1)), B('Z→A', 'Sortuj malejąco', () => xaSort(-1)), B('Sortuj…', 'Sortowanie niestandardowe', xaSortCustom), B('⏷ Filtruj', 'Autofiltr', () => xfToggle()), B('Wyczyść', 'Wyczyść filtry', () => xaFilterClear(true)), B('Zastosuj ponownie', 'Odśwież filtr', xaReapply), dd('Zaawansowane', 'Filtr wg wartości / koloru', () => [{ t: 'Wg wartości zaznaczonej komórki', f: () => xaFilterBy('val') }, { t: 'Wg koloru komórki', f: () => xaFilterBy('bg') }, { t: 'Wg koloru czcionki', f: () => xaFilterBy('fc') }])), sep(),
@@ -19888,6 +19892,35 @@ TUT.splice(Math.max(0, TUT.findIndex(t => t.g === 'Nowości')), 0,
     s: ['<b>Ctrl+PgDn</b> / <b>Ctrl+PgUp</b> – następna / poprzednia zakładka (jeśli przeglądarka ich nie przejmie, działa też <b>Alt+PgDn</b> / <b>Alt+PgUp</b>).', 'Kliknij <b>środkowym przyciskiem myszy</b> (kółkiem) w arkusz i rusz myszą – arkusz sam się przewija. Kolejne kliknięcie kończy.', 'W trakcie pisania w komórce <b>Alt+Enter</b> robi nowy wiersz w tej samej komórce.', '<b>Shift+F10</b> albo klawisz menu otwiera menu jak prawy przycisk myszy.'] },
   { g: 'Nowości', t: 'Przenoszenie myszą, Enter w obszarze, szerokość kolumny', ic: '↔', kw: 'przenieś przeciągnij krawędź zaznaczenia ctrl kopia enter tab w zaznaczeniu autodopasowanie szerokość kolumny dwuklik krawędź f7 pisownia ctrl 0 ukryj kolumnę alt = autosumowanie',
     s: ['Zaznacz komórki i najedź na <b>krawędź zaznaczenia</b> (kursor ze strzałkami) – przeciągnij, żeby <b>przenieść</b> wpisy. Z <b>Ctrl</b> – kopia. Ctrl+Z cofa całość.', 'Zaznacz kilka komórek i naciskaj <b>Enter</b> (albo Tab) – kursor przechodzi po kolei po zaznaczonych komórkach, Shift+Enter cofa.', '<b>Dwuklik</b> na prawej krawędzi nagłówka kolumny dopasowuje szerokość do tekstu. W arkuszach: <b>Ctrl+0</b> ukrywa kolumnę, <b>Ctrl+Shift+0</b> pokazuje ukryte, <b>Alt+=</b> – Autosumowanie, <b>F7</b> – sprawdzanie pisowni.'] });
+/* 10.32: Wytnij jak w Excelu – komórki znikają dopiero po wklejeniu w nowe miejsce (jedno Ctrl+Z cofa całe przeniesienie), Esc anuluje wycinanie */
+(function () {
+  const oC = agfCopy, oP = agfPaste;
+  agfCopy = function (cut) {
+    if (!cut) { AGF.cut = null; return oC(false); }
+    if (xaRo() || agfMulti()) return oC(cut);
+    const x = oC(false); if (!x) return x; const R = XA.rect();
+    AGF.cut = { tab: curTabKey(), R: { r0: R.r0, r1: R.r1, c0: R.c0, c1: R.c1 }, t: x.t };
+    toast(`Wycięto ${(R.r1 - R.r0 + 1) * (R.c1 - R.c0 + 1)} kom. – wklej (Ctrl+V) w nowe miejsce; Esc anuluje`); return x;
+  };
+  agfPaste = function (text, html, mode, pre) {
+    const C = AGF.cut; if (!C || mode === 'formats' || pre || agfNorm(C.t) !== agfNorm(String(text == null ? '' : text))) return oP.apply(this, arguments);
+    AGF.cut = null; const dTab = curTabKey(), D0 = XA.rect(), n0 = undoStack.length; const h = C.R.r1 - C.R.r0 + 1, w = C.R.c1 - C.R.c0 + 1;
+    oP(text, html, mode);
+    setTimeout(() => {
+      try {
+        const D = { r0: D0.r0, c0: D0.c0, r1: D0.r0 + h - 1, c1: D0.c0 + w - 1 }; const same = dTab === C.tab;
+        if (same && D.r0 === C.R.r0 && D.c0 === C.R.c0) return;
+        if (!same) openTab(C.tab);
+        const inD = (r, c) => same && r >= D.r0 && r <= D.r1 && c >= D.c0 && c <= D.c1;
+        const ov = same && !(D.r1 < C.R.r0 || D.r0 > C.R.r1 || D.c1 < C.R.c0 || D.c0 > C.R.c1);
+        if (!ov) { XA.select(C.R.r0, C.R.c0, C.R.r1, C.R.c1); XA.write([['']]); }
+        else for (let r = C.R.r0; r <= C.R.r1; r++) for (let c = C.R.c0; c <= C.R.c1; c++) if (!inD(r, c)) { XA.select(r, c); XA.write([['']]); }
+        if (!same) openTab(dTab); XA.select(D.r0, D.c0, D.r1, D.c1);
+      } finally { setTimeout(() => { agfUndoMerge('Przeniesienie (wytnij → wklej)', n0); XA.refresh(); }, 0); }
+    }, 0);
+  };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && AGF.cut) { const sh = XA.sh && XA.sh(); if (!(sh ? sh.ed : (typeof G !== 'undefined' && G.ed))) AGF.cut = null; } }, true);
+})();
 
 /* ====================================================================================================
    agJ – praca na żywo:
@@ -21319,6 +21352,18 @@ try {
         'Przytrzymaj <b>Ctrl</b> i przeciągnij zakładkę Pracy – powstanie jej kopia w tym miejscu.',
         'Kliknij pole adresu (lewy górny róg, np. „A4”), wpisz <b>B5</b> albo <b>B5:C9</b> i Enter – program zaznaczy te komórki.'] });
 } catch (e) { console.warn('agN TUT', e); }
+/* 10.32: jak w Excelu – F5 = Przejdź do (Ctrl+F5 dalej odświeża), F10 = skróty wstążki, F12 = Zapisz jako, End + strzałka = skok do końca danych */
+addEventListener('keydown', e => {
+  if (typeof S === 'undefined' || !S || S.view !== 'grid' || uiModalOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return; if (!XA.ok()) return; { const sh0 = XA.sh(); if (sh0 ? sh0.ed : (typeof G !== 'undefined' && G.ed)) return; }
+  const sh = XA.sh(), stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  if (e.key === 'F5' && !e.shiftKey) { stop(); AGN.endMode = false; sh ? ssGoto(sh) : xlGoto(); return; }
+  if (e.key === 'F12' && !e.shiftKey) { stop(); AGN.endMode = false; xpOpen('saveas'); return; }
+  if (e.key === 'F10' && !e.shiftKey) { stop(); AGN.endMode = false; agnKtTabs(); return; }
+  if (e.key === 'End' && !e.shiftKey) { stop(); AGN.endMode = !AGN.endMode; toast(AGN.endMode ? 'Tryb End – naciśnij strzałkę, aby skoczyć do końca danych' : 'Tryb End wyłączony'); return; }
+  if (AGN.endMode && /^Arrow/.test(e.key)) { stop(); AGN.endMode = false; (a || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: e.key, code: e.code, ctrlKey: true, shiftKey: e.shiftKey, bubbles: true, cancelable: true })); return; }
+  if (AGN.endMode && !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) AGN.endMode = false;
+}, true);
 
 /* agQ: mapa 3D – cztery pory roku wg daty z mapy (zima: śnieg i gołe drzewa, wiosna: świeża zieleń i kwitnące drzewa,
    lato: pełna zieleń, jesień: żółto-pomarańczowe liście), płynne przejścia ok. 2 tygodni; śnieg także gdy pogoda online
@@ -22563,6 +22608,10 @@ try {
     { g: 'Nowości', t: 'PK+PH: zaległe przeglądy osobno, na czerwono', ic: '⚠', kw: 'zaległe przeglądy najbliższe pk+ph czerwone po terminie pasek',
       s: ['Pod tytułem PK+PH są teraz dwie części: <b>⚠ ZALEGŁE</b> (czerwone – przegląd po terminie) i <b>🔧 Najbliższe</b> (na dziś i 2 kolejne dni).',
         'Pokazują się tylko pojazdy w Gdyni – bez Chojnic, wyłączonych i tych na naprawie w innym mieście.'] },
+    { g: 'Nowości', t: 'Łatka 10.32 – nowy rozkład obiegów wchodzi 1:1', ic: '🛠️', kw: 'rozkład obiegów import plik nowy okres ważny od do zakładki miesiąc marzec kwiecień',
+      s: ['<b>Wczytanie nowego rozkładu obiegów</b> (Rozkład → plik): każdy kurs z pliku trafia do Pracy 1:1 od dnia, od którego rozkład obowiązuje. Wcześniejsze dni, służby i wpisy pojazdów zostają bez zmian.', 'Program zapamiętuje nowy okres ważności rozkładu (np. 14.03–12.06.2027), więc komunikaty „do kiedy ważny rozkład” mówią prawdę.', 'Puste zakładki na miesiące, których plik nie obejmuje, już nie znikają. Ponowne wczytanie tego samego pliku nie dubluje obiegów.'] },
+    { g: 'Nowości', t: 'Łatka 10.32 – klawiatura, mysz i wstążka jak w Excelu', ic: '⌨️', kw: 'klawiatura mysz wstążka excel f5 f10 f12 end wytnij wklej wyrównanie sortuj cofnij ctrl+z filtr alt strzałka plk opóźnienia',
+      s: ['<b>F5</b> = Przejdź do (Ctrl+F5 dalej odświeża program), <b>F10</b> = skróty wstążki, <b>F12</b> = Zapisz jako, <b>End + strzałka</b> = skok do końca danych – jak w Excelu, w każdej zakładce.', '<b>Ctrl+Shift+L</b> (filtr) i <b>Alt+↓</b> (lista wyboru) działają teraz w każdej zakładce, nie tylko w Pracy.', '<b>Wytnij (Ctrl+X)</b> jak w Excelu: komórka zostaje do chwili wklejenia, Ctrl+V przenosi, Esc anuluje, jedno Ctrl+Z cofa całe przeniesienie.', 'Wyrównanie do lewej / środka / prawej: drugie kliknięcie wyłącza (jak w Excelu).', '<b>Dane → Sortuj</b> w arkuszach: Ctrl+Z cofa sortowanie.', 'Sytuacja: pogrubienie/kolor jednego wiersza nie rozlewa się już na inne wiersze grupy, Ctrl+Z działa.', 'Opis „Przelicz formuły” pokazuje właściwy skrót Shift+F9 (F8 i F9 bez zmian).', 'Sprawdzono każdą literę, cyfrę i klawisz (także ą ć ę ł ń ó ś ź ż), mysz (kółko, boczne przyciski, prawy przycisk) i wstążkę – te same wyniki i to samo Ctrl+Z z klawiatury, myszy i wstążki, w każdej zakładce.', 'Opóźnienia PKP PLK sprawdzone na serwerze testowym: pobieranie, odwołane pociągi, błędy klucza i limity – wszystko działa.'] },
     { g: 'Nowości', t: 'Łatka 10.31 – zapis do Excela zostaje w tym samym miejscu', ic: '🛠️', kw: 'excel zapisz jako skoroszyt nazwa pliku miesiąc eksport praca bieżąca menu plik',
       s: ['<b>Plik → Zapisz jako → Skoroszyt Excel</b>: po zapisie program wraca do tej samej Pracy (D/C) i miesiąca, a nazwa pliku ma miesiąc, który oglądasz (wcześniej np. „marzec 2027” przy otwartym grudniu).', '<b>Prawy przycisk na „SYTUACJA TABOROWA”</b> (zakładka miesiąca): Otwórz, Zmień nazwę, Nowy dzień, Nowe liczniki, Zapisz cały miesiąc do Excela, Praca na następny miesiąc. „Rozgrupuj arkusze” pokazuje komunikat.', 'Sprawdzono każdą pozycję menu Plik (zapis, otwórz, informacje, nowe, drukuj, wyślij, pomoc) – wszystkie działają bez błędów.'] },
     { g: 'Nowości', t: 'Łatka 10.30 – Ctrl+Z po kopii zakładki, wstążka', ic: '🛠️', kw: 'cofnij ctrl+z kopia zakładki przeciąganie ctrl wstążka strzałki śledzenia formuły',
