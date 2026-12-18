@@ -2,7 +2,7 @@ import json, os, sys
 B=os.path.dirname(os.path.abspath(__file__))
 t=open(f'{B}/template.html').read()
 css=open(f'{B}/app.css').read()+open(f'{B}/polregio.css').read()+open(f'{B}/skin3d.css').read()
-js=''.join(open(f'{B}/{f}').read()+'\n' for f in ['fleetdata.js','engine.js','core.js','grid.js','sheet.js','fmt.js','gen.js','mapgen.js','edit.js','excel.js','main.js','views.js','weather.js','io.js','cloud.js','safety.js','live.js','ribbon.js','xr2.js','xf.js','agE.js','agG.js','agH.js','agK.js','agF.js','agJ.js','agL.js','agI.js','agM.js','agO.js','agN.js','agQ.js','agP.js','agR.js','agS.js','agT.js','agU.js','agV.js'] if os.path.exists(f'{B}/{f}'))
+js=''.join(open(f'{B}/{f}').read()+'\n' for f in ['fleetdata.js','engine.js','core.js','grid.js','sheet.js','fmt.js','gen.js','mapgen.js','edit.js','excel.js','main.js','views.js','weather.js','io.js','cloud.js','safety.js','live.js','ribbon.js','xr2.js','xf.js','agE.js','agG.js','agH.js','agK.js','agF.js','agJ.js','agL.js','agI.js','agM.js','agO.js','agN.js','agQ.js','agP.js','agR.js','agS.js','agT.js','agU.js','agV.js','agW.js'] if os.path.exists(f'{B}/{f}'))
 _d=json.load(open(f'{B}/../data.json'))
 # bez nazwisk maszynistów i bez danych paliwa – wpisywane od nowa w programie
 _d['drivers']=[]; _d['fuelNov']=[]
@@ -31,6 +31,9 @@ for k,fn in [('herbPR','polregio_herb'),('logo','polregio_logo'),('herb','herb_p
         fp=f'{B}/../assets/{fn}{ext}'
         if os.path.exists(fp) and os.path.getsize(fp)>100:
             asset[k]=f'data:{mt};base64,'+base64.b64encode(open(fp,'rb').read()).decode(); break
+for k,fn in [('wmALd','wm_EN57ALd-2224.webp'),('wmSA','wm_SA138-005.webp'),('wmEN57','wm_EN57-1380.webp'),('wmSA137','wm_SA137-007.webp'),('bgGdynia','bg_GdyniaGl.webp')]:
+    fp=f'{B}/../assets/{fn}'
+    if os.path.exists(fp): asset[k]='data:image/webp;base64,'+base64.b64encode(open(fp,'rb').read()).decode()
 web='--web' in sys.argv
 if web: asset={}; ph={}; phmd={}; cred={}; t=t.replace('POLREGIO · Pomorski Zakład w Gdyni · ','Pomorski Zakład w Gdyni · ')
 js='const ASSETS='+json.dumps(asset)+';\n'+js

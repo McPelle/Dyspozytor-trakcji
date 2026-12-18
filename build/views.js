@@ -445,7 +445,7 @@ function readyDlg(d0) {
 function readyPrint(d, box) {
   const w = open('', '_blank'); if (!w) { toast('Przeglądarka zablokowała okno wydruku', 'warn'); return; }
   const html = box.innerHTML.replace(/<details(?![^>]*open)/g, '<details open');
-  w.document.write(`<!doctype html><meta charset="utf-8"><title>Gotowość ${plDate(d)}</title><style>body{font:13px system-ui,sans-serif;margin:18px}details{margin:6px 0}summary{font-weight:700}.rdi{padding:2px 0 2px 10px;border-left:3px solid #f59e0b;margin:2px 0}.rdi.err{border-color:#dc2626}.rdtiles{display:flex;gap:16px;margin:8px 0}.rdt b{font-size:18px;margin-right:4px}button{display:none}</style>${html}`);
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Gotowość ${plDate(d)}</title><style>body{font:13px "Segoe UI",sans-serif;margin:18px}details{margin:6px 0}summary{font-weight:700}.rdi{padding:2px 0 2px 10px;border-left:3px solid #f59e0b;margin:2px 0}.rdi.err{border-color:#dc2626}.rdtiles{display:flex;gap:16px;margin:8px 0}.rdt b{font-size:18px;margin-right:4px}button{display:none}</style>${html}`);
   w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
 }
 

@@ -328,7 +328,7 @@ body.liveview .top{position:relative}
 
 /* pogoda: prognoza godzinowa i wybór miejscowości */
 .wxcard .wxl span[data-wx]{cursor:pointer}.wxcard .wxl span.fix{outline:2px solid #c8102e;background:#fff}
-.wxcard .wxfh{margin-top:8px;font:700 11px system-ui,sans-serif;color:#334155}
+.wxcard .wxfh{margin-top:8px;font:700 11px "Segoe UI",sans-serif;color:#334155}
 .wxcard .wxf{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:4px}
 .wxcard .wxhr{display:flex;flex-direction:column;align-items:center;padding:3px 0;border-radius:8px;background:#f1f5f9;line-height:1.15}
 .wxcard .wxhr.wet{background:#e0ecff}.wxcard .wxhr i{font-style:normal;font-size:10px;color:#64748b}.wxcard .wxhr b{font-size:16px}
@@ -418,7 +418,7 @@ body.offline #offBadge{display:block}
 .sumside .fuelst.unk{opacity:.55}
 .sumside h3.sec .btn{float:right;padding:0 6px}
 /* pasek nowej wersji */
-.updbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9000;display:flex;gap:10px;align-items:center;background:#1f2933;color:#fff;padding:9px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 13px Segoe UI,system-ui,sans-serif}
+.updbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9000;display:flex;gap:10px;align-items:center;background:#1f2933;color:#fff;padding:9px 14px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);font:600 13px Segoe UI,"Segoe UI",sans-serif}
 @media print{.updbar{display:none}}
 .uidlg:focus{outline:none}
 

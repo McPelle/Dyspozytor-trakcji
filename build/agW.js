@@ -1,0 +1,230 @@
+/* ======================================================================
+   agW – MENU TYTUŁOWE (ekran startowy) w barwach POLREGIO
+   Układ wzorowany na ekranie tytułowym z Dziewiątki (scena wektorowa w tle,
+   herb, nazwa, duże przyciski). Pociąg rysuje istniejący generator GFX.trainSVG,
+   herb – ASSETS.herbPR (w wersji pokazowej bez herbu: GFX.emblem).
+   Pokazuje się przy starcie aplikacji (ikona na pulpicie / telefon / strona),
+   nie przy otwieraniu pliku z dysku. Przycisk „🏠 Menu” otwiera je w każdej chwili.
+   ====================================================================== */
+const TITLE = { el: null, tick: 0 };
+function titleScene(o) {
+  o = o || {}; const hr = new Date().getHours() + new Date().getMinutes() / 60, mo = new Date().getMonth();
+  const sr = [7.7, 7.1, 6.1, 6.0, 5.1, 4.5, 4.6, 5.3, 6.2, 7.0, 7.0, 7.7][mo], ss = [15.8, 16.8, 17.8, 19.7, 20.5, 21.2, 21.1, 20.3, 19.1, 17.9, 15.9, 15.4][mo]; // Gdynia: wschód/zachód (czas lokalny)
+  const ph = hr < sr - 0.7 || hr > ss + 0.9 ? 'noc' : (hr < sr + 0.8 || hr > ss - 0.8 ? 'zmierzch' : 'dzien');
+  const SKY = { noc: ['#07090d', '#141821', '#3a0a12', '#15171c'], zmierzch: ['#1b2440', '#5b2a4a', '#d5462e', '#2a1c1c'], dzien: ['#3e7fc1', '#86b6e0', '#e8eef3', '#4a4f57'] }[ph];
+  const snow = mo === 11 || mo <= 1 || o.snow;
+  const st = [];
+  for (let i = 0; i < 46; i++) { const x = (i * 97.3) % 1200, y = (i * 53.7) % 300, r = (i % 5 === 0) ? 1.6 : 0.9; st.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#fff" opacity="${(0.25 + (i % 4) * 0.15).toFixed(2)}"/>`); }
+  const masts = [];
+  for (const x of [40, 190, 1010, 1160]) { masts.push(`<rect x="${x - 3}" y="250" width="6" height="250" fill="#1a1d22"/><rect x="${x - 3}" y="262" width="70" height="5" fill="#1a1d22"/><rect x="${x + 60}" y="262" width="4" height="16" fill="#1a1d22"/>`); }
+  // tory w perspektywie (zbieżne do punktu na horyzoncie)
+  const vx = 600, vy = 455, rails = [];
+  for (const b of [-560, -470, 470, 560, -150, -60, 60, 150]) rails.push(`<line x1="${vx + b * 0.04}" y1="${vy}" x2="${vx + b * 2.2}" y2="900" stroke="#9aa3ad" stroke-width="3" opacity=".55"/>`);
+  const sleepers = [];
+  for (let i = 1; i < 16; i++) { const t = Math.pow(i / 16, 1.8), y = vy + (900 - vy) * t, w = 40 + 1300 * t; sleepers.push(`<rect x="${vx - w / 2}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${(2 + 9 * t).toFixed(1)}" fill="#2a2e35" opacity=".8"/>`); }
+  return `<svg viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" aria-hidden="true">
+  <defs>
+    <linearGradient id="twSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SKY[0]}"/><stop offset=".55" stop-color="${SKY[1]}"/><stop offset=".8" stop-color="${SKY[2]}"/><stop offset="1" stop-color="${SKY[3]}"/></linearGradient>
+    <radialGradient id="twSun" cx=".5" cy=".53" r=".55"><stop offset="0" stop-color="#ff5a4a" stop-opacity=".55"/><stop offset=".45" stop-color="#d5001c" stop-opacity=".22"/><stop offset="1" stop-color="#d5001c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="twVig" cx=".5" cy=".45" r=".8"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></radialGradient>
+    <linearGradient id="twGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1f25"/><stop offset="1" stop-color="#0c0d10"/></linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#twSky)"/>
+  ${ph === 'noc' ? st.join('') : ''}
+  <rect width="1200" height="900" fill="url(#twSun)" opacity="${ph === 'dzien' ? .25 : 1}"/>${ph === 'dzien' ? '<circle cx="930" cy="150" r="46" fill="#fff6d6" opacity=".9"/>' : ph === 'noc' ? '<circle cx="960" cy="120" r="30" fill="#f4f1e6" opacity=".9"/><circle cx="972" cy="112" r="28" fill="' + SKY[0] + '"/>' : ''}
+  <path d="M0 455 L90 430 L170 445 L260 418 L340 440 L430 425 L520 447 L600 438 L690 450 L780 422 L860 444 L950 428 L1040 446 L1120 432 L1200 448 L1200 470 L0 470 Z" fill="#14161b" opacity=".9"/>
+  <rect x="0" y="455" width="1200" height="445" fill="url(#twGround)"/>${snow ? '<rect x="0" y="455" width="1200" height="445" fill="#e9eef3" opacity=".22"/><path d="M0 455 L1200 455 L1200 470 L0 470Z" fill="#f4f7fa" opacity=".5"/>' : ''}
+  ${sleepers.join('')}${rails.join('')}
+  ${masts.join('')}
+  <path d="M0 270 Q 300 292 600 270 T 1200 270" stroke="#3a3f47" stroke-width="2" fill="none"/>
+  <path d="M0 280 Q 300 302 600 280 T 1200 280" stroke="#3a3f47" stroke-width="1.4" fill="none"/>
+  <g class="tw-sem" transform="translate(1085 395)" style="cursor:pointer"><title>${esc(o.sigT || '')}</title><rect x="-6" y="0" width="12" height="110" fill="#1a1d22"/><rect x="-22" y="-60" width="44" height="78" rx="8" fill="#0d0f12" stroke="#3a3f47" stroke-width="2"/><circle cx="0" cy="-44" r="9" fill="#33373e"/><circle cx="0" cy="-20" r="9" fill="${o.sig || '#2bd46b'}"/><circle cx="0" cy="-20" r="26" fill="${o.sig || '#2bd46b'}" opacity=".22"/><circle cx="0" cy="4" r="9" fill="#33373e"/></g>
+  <rect width="1200" height="900" fill="url(#twVig)"/>
+</svg>${snow ? '<div class="tw-snow"></div><div class="tw-snow b"></div>' : ''}`;
+}
+function titleGo(kind) {
+  titleClose();
+  try {
+    if (kind === 'start') { const v = S.view && S.view !== 'title' ? S.view : 'grid'; titleLoading('Wczytywanie…', 800).then(() => showView(v)); return; }
+    if (['mapa', 'tabor', 'rozklad', 'ust'].includes(kind)) { showView(kind); return; }
+    if (kind === 'tut') { tutOpen(); return; }
+    showView('grid');
+    if (kind === 'p') { openTab('p:' + S.cur); return; }
+    const tabs = sheetTabs(), today = todayIso();
+    const pick = tabs.filter(t => t.key[0] === kind);
+    const t = pick.find(x => x.key.includes(today)) || (kind === 'y' ? pick.filter(x => x.key.slice(2) <= today).pop() : null) || pick[0];
+    if (t) openTab(t.key); else toast('Brak takiej zakładki w tym miesiącu', 'warn');
+  } catch (e) { console.warn('menu', e); }
+}
+function titleClose() {
+  if (!TITLE.el) return; clearInterval(TITLE.tick); const el = TITLE.el; TITLE.el = null;
+  el.classList.add('out'); setTimeout(() => el.remove(), 380);
+  removeEventListener('keydown', titleKey, true);
+}
+function titleKey(e) {
+  if (!TITLE.el) return;
+  if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); titleGo('start'); return; }
+  const m = { '1': 'p', '2': 'y', '3': 'k', '4': 'f', '5': 'l', '6': 'mapa', '7': 'tabor', '8': 'rozklad', '9': 'tut', '0': 'ust' }[e.key];
+  if (m && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); titleGo(m); return; }
+  e.stopImmediatePropagation(); // menu na wierzchu – klawisze nie trafiają do arkusza pod spodem
+}
+/* stan dnia z danych programu: kursy, tabor, drużyny, przeglądy, rozkład – na tablicę i semafor */
+function titleStats() {
+  const R = { ok: 1 }, iso = d => plIso(d), t0 = new Date(), t1 = new Date(Date.now() + 864e5), D0 = iso(t0), D1 = iso(t1);
+  const day = d => { let run = 0, veh = 0, crew = 0; for (const p of S.prace || []) { if (!pracaDates(p).includes(d)) continue; for (const ob of p.obiegi) for (const r of ob.rows) { if (!runsOn(r, d) || r.strike) continue; run++; const v = getCell(p, r.uid, d); if (v && v !== 'X') veh++; if (r.sl && (r.m1 || r.m2)) crew++; } } return { run, veh, crew }; };
+  try { R.d0 = day(D0); R.d1 = day(D1); } catch (e) { }
+  try { let late = 0, due0 = 0, due1 = 0; for (const f of S.fleet || []) { const F = MECH.forecast(f.id); for (const x of F.by[D0] || []) { due0++; if (x.k === 'late') late++; } for (const x of F.by[D1] || []) { due1++; if (x.k === 'late') late++; } } R.pk = { due0, due1, late }; } catch (e) { }
+  try { const pf = S.planFile; if (pf && pf.to) { R.planTo = pf.to; R.planLeft = Math.round((new Date(pf.to + 'T12:00') - new Date(D0 + 'T12:00')) / 864e5); } } catch (e) { }
+  try { const w = typeof wxAt === 'function' && WX.data ? wxAt(0, null, null, true) : null; if (w && w.temp != null) R.wx = w; } catch (e) { }
+  const miss1 = R.d1 ? R.d1.run - R.d1.veh : 0;
+  if ((R.pk && R.pk.late) || miss1 > 0) { R.sig = '#ff3030'; R.sigT = 'Semafor „Stój” – na jutro są braki: ' + (miss1 > 0 ? miss1 + ' kurs(ów) bez taboru' : '') + (R.pk && R.pk.late ? (miss1 > 0 ? ', ' : '') + R.pk.late + ' przegląd(ów) po terminie' : '') + '. Kliknij – Gotowość na jutro (F9).'; }
+  else if (R.pk && R.pk.due1) { R.sig = '#ffc400'; R.sigT = 'Semafor „Ostrożnie” – jutro przeglądy do zrobienia: ' + R.pk.due1 + '. Kliknij – Gotowość na jutro (F9).'; }
+  else { R.sig = '#2bd46b'; R.sigT = 'Semafor „Droga wolna” – na jutro wszystko obsadzone. Kliknij – Gotowość na jutro (F9).'; }
+  return R;
+}
+/* znak wodny na całym tle: EN57ALd-2208 („Aldona”, najnowszy EZT w Gdyni) + SA138-005 – rysunki z generatora taboru */
+function titleWatermark() {
+  if (!window.GFX) return '';
+  try {
+    const W1 = 1180, W2 = 520, a = GFX.trainSVG('EN57ALd-2208', { width: W1 }), b = GFX.trainSVG('SA138-005', { width: W2 });
+    const vb = x => { const m = /viewBox="([\d.\s-]+)"/.exec(x); return m ? m[1].split(/\s+/).map(Number) : [0, 0, 100, 20]; };
+    const ha = W1 * vb(a)[3] / vb(a)[2], hb = W2 * vb(b)[3] / vb(b)[2], H = Math.max(ha, hb);
+    const put = (x, w, y, h) => x.replace(/^<svg[^>]*?viewBox=/, `<svg xmlns="http://www.w3.org/2000/svg" x="${w}" y="${y}" width="${h}" viewBox=`);
+    const TW = W1 + W2 + 140, TH = Math.round(H + 70);
+    const tile = `<svg xmlns="http://www.w3.org/2000/svg" width="${TW}" height="${TH}">${put(a, 0, H - ha, W1)}${put(b, W1 - 4, H - hb, W2)}<rect x="0" y="${H + 6}" width="${W1 + W2}" height="3" fill="#8a929c"/></svg>`;
+    TITLE.wmW = TW; TITLE.wmH = TH;
+    return 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(tile) + '")';
+  } catch (e) { return ''; }
+}
+function titleClock() { // zegar dworcowy (tarcza jak na peronie, czerwony sekundnik z „lizakiem”)
+  let m = ''; for (let i = 0; i < 60; i++) { const a = i * 6 * Math.PI / 180, l = i % 5 ? 4 : 11, w = i % 5 ? 1.6 : 4.2; m += `<line x1="${(50 + 44 * Math.sin(a)).toFixed(2)}" y1="${(50 - 44 * Math.cos(a)).toFixed(2)}" x2="${(50 + (44 - l) * Math.sin(a)).toFixed(2)}" y2="${(50 - (44 - l) * Math.cos(a)).toFixed(2)}" stroke="#111" stroke-width="${w}"/>`; }
+  return `<svg viewBox="0 0 100 100" class="tw-clk"><circle cx="50" cy="50" r="49" fill="#fff" stroke="#2b2f35" stroke-width="2"/>${m}<g class="h"><rect x="47.6" y="22" width="4.8" height="32" fill="#111"/></g><g class="m"><rect x="48.3" y="9" width="3.4" height="45" fill="#111"/></g><g class="s"><rect x="49.3" y="10" width="1.4" height="50" fill="#d5001c"/><circle cx="50" cy="16" r="4.4" fill="#d5001c"/></g><circle cx="50" cy="50" r="2.6" fill="#111"/></svg>`;
+}
+function titleOpen() {
+  if (TITLE.el) return;
+  const A = (typeof ASSETS !== 'undefined' && ASSETS) || {};
+  const herb = A.herbPR || A.logo || (window.GFX ? 'data:image/svg+xml;utf8,' + encodeURIComponent(GFX.emblem(400)) : '');
+  const firm = A.herbPR ? 'POLREGIO · Pomorski Zakład w Gdyni' : 'Pomorski Zakład w Gdyni';
+  const ST = titleStats();
+  TITLE.n = ((TITLE.n | 0) + 1); const runner = TITLE.n % 2 ? 'EN57ALd-2208' : 'SA138-005';
+  let train = ''; try { train = window.GFX ? GFX.trainSVG(runner, { width: runner[0] === 'E' ? 1100 : 560 }) : ''; } catch (e) { }
+  const ver = (document.querySelector('meta[name="app-ver"]') || {}).content || '';
+  const vtxt = (document.querySelector('.appver') || {}).textContent || '';
+  const who = String((S.settings && S.settings.dyspozytor) || '').trim();
+  const hr = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Warsaw', hour: 'numeric', hourCycle: 'h23' }).format(new Date()), hi = hr < 5 ? 'Spokojnej nocnej zmiany' : hr < 10 ? 'Dzień dobry' : hr < 18 ? 'Miłej służby' : hr < 22 ? 'Dobry wieczór' : 'Spokojnej nocnej zmiany';
+  const tiles = [
+    ['p', '🚆', 'Praca', 'Obiegi D / C, służby, pojazdy', '1'],
+    ['y', '📋', 'Sytuacja taborowa', 'Położenie i stan pojazdów', '2'],
+    ['k', '🔧', 'PK+PH', 'Przeglądy P1 / P2 / PH', '3'],
+    ['f', '⛽', 'Paliwo', 'Tankowania SA', '4'],
+    ['l', '🔢', 'Liczniki', 'Stany km jednostek', '5'],
+    ['mapa', '🗺️', 'Mapa 3D', 'Pociągi na żywo, pogoda', '6'],
+    ['tabor', '🚃', 'Tabor', 'Karty pojazdów', '7'],
+    ['rozklad', '📥', 'Rozkład / import', 'Nowy plan obiegów', '8'],
+    ['tut', '📖', 'Samouczek', 'Instrukcja krok po kroku', '9'],
+    ['ust', '⚙️', 'Ustawienia', 'Dyspozytor, kopia, PLK', '0'],
+  ];
+  const n = x => (x == null ? '–' : String(x));
+  const board = [
+    ['DZIŚ', ST.d0 ? `${n(ST.d0.run)} kursów · tabor ${n(ST.d0.veh)} · drużyny ${n(ST.d0.crew)}` : '–', 'p', ST.d0 && ST.d0.veh < ST.d0.run ? 'warn' : ''],
+    ['JUTRO', ST.d1 ? `${n(ST.d1.run)} kursów · tabor ${n(ST.d1.veh)} · drużyny ${n(ST.d1.crew)}` : '–', 'ready', ST.d1 && ST.d1.veh < ST.d1.run ? 'err' : ''],
+    ['PRZEGLĄDY', ST.pk ? `dziś ${ST.pk.due0} · jutro ${ST.pk.due1}${ST.pk.late ? ' · po terminie ' + ST.pk.late : ''}` : '–', 'k', ST.pk && ST.pk.late ? 'err' : (ST.pk && ST.pk.due1 ? 'warn' : '')],
+    ['ROZKŁAD', ST.planTo ? `ważny do ${ST.planTo.split('-').reverse().join('.')}${ST.planLeft >= 0 ? ' · zostało ' + ST.planLeft + ' dni' : ' · NIEAKTUALNY'}` : 'wczytany w programie', 'rozklad', ST.planLeft != null && ST.planLeft < 14 ? 'warn' : ''],
+  ];
+  if (ST.wx) board.push(['POGODA', `Gdynia ${ST.wx.ic || ''} ${Math.round(ST.wx.temp)}°C · ${ST.wx.txt || ''}`, 'mapa', '']);
+  let tip = null; try { const L = (typeof TUT !== 'undefined' ? TUT : []).map((t, i) => ({ t, i })).filter(x => x.t && x.t.g !== 'Nowości' && x.t.t); tip = L[Math.floor(Date.now() / 864e5) % L.length]; } catch (e) { }
+  const el = h('div', { id: 'titleMenu', class: 'twov' + (A.wmALd && A.wmSA ? ' photo' : ''), role: 'dialog', 'aria-label': 'Menu tytułowe' });
+  const wm = (A.wmALd && A.wmSA) ? '' : titleWatermark(); if (wm) { el.style.setProperty('--twwm', wm); const k = innerWidth < 700 ? 0.55 : 0.8; el.style.setProperty('--twws', Math.round(TITLE.wmW * k) + 'px'); el.style.setProperty('--twwh', Math.round(TITLE.wmH * k * 2) + 'px'); }
+  el.innerHTML = `${A.wmALd && A.wmSA && A.bgGdynia ? `<div class="tw-bgph" style="background-image:url(${A.bgGdynia})"></div>` : ''}${A.wmALd && A.wmSA ? `<div class="tw-wmph"><img class="sa" alt="" src="${A.wmSA}"><img class="ald" alt="" src="${A.wmALd}">${A.wmEN57 ? `<img class="en57" alt="" src="${A.wmEN57}">` : ''}${A.wmSA137 ? `<img class="sa137" alt="" src="${A.wmSA137}">` : ''}</div>` : '<div class="tw-wm"></div>'}
+  <div class="tw-scene">${titleScene(ST)}<div class="tw-train">${train}</div>
+    <div class="tw-clkbox" title="Zegar dworcowy – czas polski">${titleClock()}</div>
+    <div class="tw-hero">
+      <div class="tw-crest"><img alt="" src="${herb}"></div>
+      <h1 class="tw-title">DYSPOZYTOR TRAKCJI</h1>
+      <div class="tw-sub"><i></i><span>${esc(firm)}</span><i></i></div>
+      <div class="tw-pill">PRS Gdynia</div>
+    </div>
+  </div>
+  <div class="tw-panel">
+    <div class="tw-info"><span class="tw-hi">${hi}${who ? ', <b>' + esc(who) + '</b>' : ''}!</span><span class="tw-date"></span><span class="tw-clock"></span></div>
+    <div class="tw-board">${board.map(([k, v, go, lv]) => `<button class="tw-row ${lv}" data-k="${go}"><b>${k}</b><span>${esc(v)}</span></button>`).join('')}</div>
+    <div class="tw-upd" hidden><div class="tw-updt"></div><div class="tw-updbar"><i></i></div><div class="tw-updp"></div></div>
+    <button class="tw-start" data-k="start"><b>▶</b><span><small>Wejdź do programu</small>Rozpocznij pracę</span><kbd>Enter</kbd></button>
+    <div class="tw-grid">${tiles.map(([k, ic, t, d, nn]) => `<button class="tw-tile" data-k="${k}"><em>${ic}</em><span><b>${t}</b><small>${d}</small></span><kbd>${nn}</kbd></button>`).join('')}</div>
+    ${tip ? `<button class="tw-tip" data-tip="${tip.i}"><em>💡</em><span><small>Czy wiesz, że…</small>${esc(String(tip.t.t).replace(/<[^>]+>/g, ''))}</span><i>Pokaż ›</i></button>` : ''}
+    <div class="tw-foot"><label><input type="checkbox" class="tw-show" ${S.settings.titleOff ? '' : 'checked'}> Pokazuj to menu przy starcie</label><span>${A.wmALd ? 'W tle: SA138-005, EN57ALd-2224, EN57-1380, SA137-007' + (A.bgGdynia ? ' · dworzec Gdynia Główna, fot. Barbara Maliszewska, CC BY-SA 3.0 PL (Wikimedia Commons)' : '') : 'W tle: EN57ALd-2208 i SA138-005'}</span><span>${esc(vtxt || ('wersja ' + ver))}</span></div>
+  </div>`;
+  el.addEventListener('click', e => {
+    const tp = e.target.closest('[data-tip]'); if (tp) { titleClose(); tutOpen(+tp.dataset.tip); return; }
+    if (e.target.closest('.tw-sem')) { titleClose(); readyDlg(); return; }
+    const b = e.target.closest('button[data-k]'); if (!b) return; if (b.dataset.k === 'ready') { titleClose(); readyDlg(); return; } titleGo(b.dataset.k);
+  });
+  el.querySelector('.tw-show').addEventListener('change', e => { S.settings.titleOff = !e.target.checked; try { save(); } catch (er) { } toast(e.target.checked ? 'Menu tytułowe będzie się pokazywać przy starcie' : 'Menu tytułowe wyłączone przy starcie – otworzysz je przyciskiem 🏠 Menu', 'ok'); });
+  document.body.append(el); TITLE.el = el;
+  const upd = () => { const d = new Date(), TZ = 'Europe/Warsaw'; const dd = el.querySelector('.tw-date'), cc = el.querySelector('.tw-clock'); if (dd) dd.textContent = d.toLocaleDateString('pl-PL', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); if (cc) cc.textContent = d.toLocaleTimeString('pl-PL', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const P = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value])); /* czas polski (CET/CEST) niezależnie od strefy urządzenia */
+    const s = +P.second, m = +P.minute + s / 60, hh = (+P.hour % 12) + m / 60, rot = (q, a) => { const g = el.querySelector('.tw-clk .' + q); if (g) g.setAttribute('transform', `rotate(${a} 50 50)`); };
+    rot('s', s * 6); rot('m', m * 6); rot('h', hh * 30); };
+  upd(); TITLE.tick = setInterval(upd, 1000);
+  addEventListener('keydown', titleKey, true);
+  titleUpdDone(el); titleUpd(el);
+  setTimeout(() => { const b = el.querySelector('.tw-start'); b && b.focus({ preventScroll: true }); }, 50);
+}
+/* przycisk „🏠 Menu” w górnym pasku + pokaz przy starcie (aplikacja / strona; nie przy pliku z dysku – testy) */
+(function () {
+  const go = () => {
+    try {
+      const nav = document.querySelector('.stut'); if (nav && !document.querySelector('.stitle')) nav.before(h('button', { class: 'btn sm stitle', title: 'Menu tytułowe – szybkie przejście do Pracy, Sytuacji, PK+PH…', onclick: () => titleOpen(), html: '🏠 Menu' }));
+      const app = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone;
+      const force = /[?&#]menu\b/.test(location.href);
+      if (force || (!S.settings.titleOff && (app || /^https?:$/.test(location.protocol)) && !/[?&#]podglad|view=1/.test(location.href))) titleOpen();
+    } catch (e) { console.warn('menu', e); }
+  };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', () => setTimeout(go, 0)) : setTimeout(go, 0);
+})();
+
+/* 10.33: łatka na ekranie startowym – pasek pobierania, potem ekran „Wczytywanie…” (jak w Dziewiątce) i nowa wersja */
+function titleLoading(txt, ms) {
+  return new Promise(res => {
+    const A = (typeof ASSETS !== 'undefined' && ASSETS) || {};
+    const crest = A.herbPR || A.logo || '';
+    const ov = h('div', { class: 'twload', role: 'status', html: `${crest ? `<img class="twl-crest" alt="" src="${crest}">` : `<div class="twl-crest twl-svg">${typeof GFX !== 'undefined' && GFX.emblem ? GFX.emblem : ''}</div>`}<div class="twl-name">DYSPOZYTOR TRAKCJI</div><div class="twl-sub">PRS Gdynia</div><div class="twl-row"><span class="twl-spin"></span><span class="twl-txt">${esc(txt)}</span></div>` });
+    document.body.append(ov);
+    setTimeout(() => { res(); ov.classList.add('out'); setTimeout(() => ov.remove(), 260); }, ms);
+  });
+}
+function titleUpdDone(el) {
+  let d = ''; try { d = sessionStorage.getItem('twUpdDone') || ''; sessionStorage.removeItem('twUpdDone'); } catch (e) { }
+  if (!d) return; const box = el.querySelector('.tw-upd'); if (!box) return;
+  box.hidden = false; box.classList.add('ok');
+  box.querySelector('.tw-updt').textContent = '✓ Zainstalowano ' + d; box.querySelector('i').style.width = '100%'; box.querySelector('.tw-updp').textContent = 'Program jest aktualny. Twoje dane zostały bez zmian.';
+}
+async function titleUpd(el) {
+  if (typeof APP_VER === 'undefined' || !APP_VER || !/^https?:$/.test(location.protocol) || /claude/.test(location.hostname) || !navigator.onLine) return;
+  let v = '';
+  try { const r = await fetch(new URL('ver.txt', location.href).pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; v = (await r.text()).trim(); } catch (e) { return; }
+  if (!/^[0-9a-f]{6,40}$/.test(v) || v === APP_VER) return;
+  try { UPD_SHOWN = true; } catch (e) { }
+  const box = el.querySelector('.tw-upd'), bar = box && box.querySelector('i'), t = box && box.querySelector('.tw-updt'), p = box && box.querySelector('.tw-updp');
+  const show = (pct, txt) => { if (!box) return; box.hidden = false; bar.style.width = pct + '%'; t.textContent = 'Pobieranie nowej łatki… ' + Math.floor(pct) + '%'; if (txt) p.textContent = txt; };
+  const fail = () => { if (box) { box.classList.add('err'); t.textContent = 'Nie udało się pobrać łatki – spróbuję później'; p.textContent = 'Program działa normalnie na obecnej wersji.'; } try { UPD_SHOWN = false; } catch (e) { } };
+  show(0, 'Nie zamykaj programu – to potrwa chwilę. Dane zostają bez zmian.');
+  try {
+    const r = await fetch(new URL('index.html', location.href).pathname + '?v=' + v, { cache: 'no-store' });
+    if (!r.ok || !r.body) return fail();
+    const cl = +(r.headers.get('content-length') || 0), enc = r.headers.get('content-encoding');
+    const est = (!enc && cl) ? cl : Math.max(cl, document.documentElement.outerHTML.length);
+    const rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; show(Math.min(99, got / est * 100)); }
+    const buf = new Uint8Array(got); let o = 0; for (const c of parts) { buf.set(c, o); o += c.length; }
+    const txt = new TextDecoder().decode(buf);
+    if (!txt.includes('name="app-ver" content="' + v + '"') || !/<\/html>\s*$/i.test(txt)) return fail();
+    try { const c = await caches.open('dyspozytor-v3'); await c.put(new URL('index.html', location.href).pathname.replace(/[^/]*$/, '') + 'index.html', new Response(buf, { headers: { 'content-type': 'text/html; charset=utf-8' } })); } catch (e) { }
+    const ls = [...txt.matchAll(/Łatka (\d+)\.(\d+)/g)].map(m => [+m[1], +m[2]]).sort((a, b) => b[0] - a[0] || b[1] - a[1])[0];
+    const name = ls ? 'łatkę ' + ls[0] + '.' + ls[1] : 'nową wersję';
+    show(100, 'Pobrano ' + name + '.'); t.textContent = 'Pobrano ' + name + ' – 100%';
+    try { sessionStorage.setItem('twUpdDone', name); } catch (e) { }
+    if (!TITLE.el) { try { UPD_SHOWN = false; updFound(); } catch (e) { } return; } // już pracuje – zwykły pasek „Odśwież”
+    setTimeout(() => titleLoading('Instaluję ' + name + '… Wczytywanie…', 1200).then(() => { try { save(); } catch (e) { } location.reload(); }), 500);
+  } catch (e) { fail(); }
+}
