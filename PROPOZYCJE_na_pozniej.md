@@ -14,7 +14,7 @@
 ⏳ ZOSTAŁO: 42 Szukaj z zakresem (~3–5%) · 43 duży tryb (~2–3%) · 45 przegląd tygodnia w „Jutro” (~4–6%) · 47 kosz zakładek (~3–5%) · 48 telefon: widok „Dziś” (~6–9%) · 49 nowe reguły Kontroli (~4–6%)
 
 ## C. Stare punkty z łatek 10.11–10.20 – do SPRAWDZENIA, czy już działają
-powiadomienia tylko z Prac · druk 1:1 wszystkich zakładek · kolory służb unikalne · Sytuacja z Pracy na D+1 (9404) · numer pociągu przed wpisem („9404-PH”) · tożsamość wierszy Sytuacji · prawy przycisk nie zmienia zaznaczenia · komórka pojazdu rośnie · import stycznia nie rusza grudnia · zawijanie tekstu w komórkach
+powiadomienia tylko z Prac · druk 1:1 wszystkich zakładek · kolory służb unikalne · Sytuacja z Pracy na D+1 (90404) · numer pociągu przed wpisem („90404-PH”) · tożsamość wierszy Sytuacji · prawy przycisk nie zmienia zaznaczenia · komórka pojazdu rośnie · import stycznia nie rusza grudnia · zawijanie tekstu w komórkach
 
 # Propozycje nowych rzeczy – czekają na hasło od użytkownika (zapisane 16.12.2026, Łatka 10)
 

@@ -1472,7 +1472,7 @@ function sytuGet(day, r, k) {
   if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
   if (o && o._c && o._c[k]) { if (!r.hala && (k === 'pr' || k === 'pol')) { const a = sytuAuto(day, r.id); const av = (a && a[k]) || ''; /* 10.16: wyczyszczone, a potem zmiana planu w Pracy (inny plan LUB inne kursy) → plan; stare wyczyszczenie bez zapisu planu → plan */ const ct = o._ct && +o._ct[k]; if (av && (!ct || av !== (o._ca || {})[k] || (+((S.vehT || {})[r.id]) || 0) > ct || (o._cw && k in o._cw && o._cw[k] !== syWorkSig(r.id, day)))) return k === 'pr' ? syPrSp(av) : av; } return ''; } /* 10.14: wyczyszczone, potem nowy plan w Pracy → plan */
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
-  if (k === 'pr' && v) { const a0 = sytuAuto(day, r.id); if (a0 && a0.pr) { const sp = syPrSplit(v); /* Łatka 10.12: „PH” + plan 9404 → „9404-PH” */
+  if (k === 'pr' && v) { const a0 = sytuAuto(day, r.id); if (a0 && a0.pr) { const sp = syPrSplit(v); /* Łatka 10.12: „PH” + plan 90404 → „90404-PH” */
       if (!sp.tr) { if (o && o._noTr && syTrEq(o._noTr, a0.pr)) return sp.note; if (o && o._s && o._s.pr) return syPrSp(a0.pr); /* 10.14: kopia z poprzedniego dnia (np. REZERWA) – plan wygrywa w całości */ return syPrJoin(a0.pr, sp.note); } /* 10.13: numer usunięty ręcznie (Backspace) nie wraca – wraca dopiero przy zmianie planu */ if (syTrEq(sp.tr, a0.pr)) return syPrJoin(sp.tr, sp.note);
       if (syManWins(day, r.id, k, o, a0)) return syPrJoin(sp.tr, sp.note); return syPrJoin(a0.pr, sp.note); } }
   if (v && syManWins(day, r.id, k, o)) return v; /* wpis ręczny ma pierwszeństwo (ale nie przepisana kopia z poprzedniego dnia) */
@@ -1484,16 +1484,16 @@ function sytuGet(day, r, k) {
 /* Łatka 10.11 – BEZBŁĘDNY MECHANIZM: wartość identyczna z poprzednim dniem (tego samego pojazdu) to kopia, nie wpis ręczny –
    gdy Praca ma plan na ten dzień (pociąg nazajutrz / położenie), plan wygrywa. Sprawdzane zawsze, w każdym dniu, miesiącu i roku. */
 /* Łatka 10.12 – BEZBŁĘDNY MECHANIZM: numer pociągu z Pracy (D+1) zawsze z przodu, a dotychczasowy wpis (PH, P2, usterka, rezerwa…) zostaje za nim:
-   „PH” → „9404-PH”. Wpis z innym numerem pociągu wpisany ręcznie wygrywa; przepisany z poprzedniego dnia – numer z Pracy + dopisek. */
+   „PH” → „90404-PH”. Wpis z innym numerem pociągu wpisany ręcznie wygrywa; przepisany z poprzedniego dnia – numer z Pracy + dopisek. */
 const SY_TR_RE = /^\s*(\d{3,6}(?:\s*\/\s*\d+)?(?:\s*[-–,]\s*\d{3,6}(?:\s*\/\s*\d+)?)*)(?:\s*[-–,:]\s*|\s+|$)/;
 function syPrSplit(v) { const t = String(v || '').trim(); const m = t.match(SY_TR_RE); return m ? { tr: m[1].trim(), note: t.slice(m[0].length).trim() } : { tr: '', note: t }; }
 const syTrNums = t => (String(t || '').match(/\d{3,6}/g) || []).join('|');
 function syTrEq(a, b) { return syTrNums(a) === syTrNums(b); }
-/* Łatka 10.13: zawsze odstęp przy kresce: „9404 - PH”, „wyjazdowy - handlowy”, „9404 - PH + PK” – nic się nie zlewa */
+/* Łatka 10.13: zawsze odstęp przy kresce: „90404 - PH”, „wyjazdowy - handlowy”, „90404 - PH + PK” – nic się nie zlewa */
 function syPrSp(t) { return String(t || '').replace(/\s*[-–—]\s*/g, ' - ').replace(/\s*\+\s*/g, ' + ').replace(/\s+/g, ' ').trim(); }
 function syPrJoin(tr, note) { tr = syPrSp(tr); note = String(note || '').replace(/^[-–—:,\s]+/, ''); return note ? `${tr} - ${syPrSp(note)}` : tr; }
 /* Łatka 10.13 – WYGRYWA TO, CO ZROBIONE PÓŹNIEJ: wpis ręczny (wpisany / wklejony) zostaje, dopóki plan z Pracy dla tego pojazdu
-   jest taki sam jak w chwili wpisu. Gdy później zmienisz plan w Pracy (np. 9404 → 9400, inne położenie) – pokazuje się plan z Pracy.
+   jest taki sam jak w chwili wpisu. Gdy później zmienisz plan w Pracy (np. 90404 → 9400, inne położenie) – pokazuje się plan z Pracy.
    Wartości bez znacznika (stare kopie, wczytane z Excela) – plan z Pracy, jeśli jest. */
 function syManWins(day, id, k, o, a0) {
   if (!o || !o._m || !o._m[k]) return !syHasPlan(day, id, k, a0);
@@ -1959,8 +1959,8 @@ async function sytuParse(buf) {
   const ids = new Set(S.fleet.map(f => f.id)); const sy = {}, lk = {}, fmt = {}; const skipped = new Set(); const TH = xlTheme(wb);
   const own = wb.getWorksheet('_dyspozytor'); let ownFmt = null; if (own) { try { let js = ''; for (let r = 1; r <= own.rowCount; r++) js += String(own.getCell(r, 1).value || ''); ownFmt = JSON.parse(js || '{}'); } catch (e) { ownFmt = null; } }
   wb.eachSheet(ws => {
-    if (ws.name === '_dyspozytor') return;
-    const t = String(sytuCellVal(ws.getCell(1, 1)));
+    if (ws.name === '_dyspozytor') return; if (typeof kkIsCopy === 'function' && kkIsCopy(wb, ws)) return; /* 10.36: kopia kartki – dane w „_d …” */
+    let t = ''; { const seen = new Set(); for (let c = 1; c <= Math.max(1, Math.min(ws.columnCount, 40)); c++) { const x = ws.getCell(1, c); const m = x.isMerged ? x.master : x; if (seen.has(m.address)) continue; seen.add(m.address); t += String(sytuCellVal(m) ?? ''); } } /* 10.36: tytuł i data mogą być w osobnych komórkach */
     if (/PRZYPISANEGO/i.test(t)) { // liczniki
       const dt = sytuDateFrom(t.replace(/^[^0-9]*6:00/, '')); if (!dt) return; const d = dt.b || addDays(dt.a, 1); const rows = {}; const LM = (ownFmt && ownFmt.__meta && ownFmt.__meta['l:' + d]) || {}; const LOV = {}; for (const [id, o] of Object.entries(LM._ov || {})) if (o && o.veh) LOV[String(o.veh).trim().toUpperCase()] = id; const lkUsed = new Set(); let lkLp = 0;
       const hdr = {}; for (let c = 1; c <= 30; c++) { const x = String(sytuCellVal(ws.getCell(2, c))).toUpperCase(); if (/KILOMETRY/.test(x)) hdr.km = c; else if (/CZŁON A/.test(x)) hdr.ma = c; else if (/CZŁON B/.test(x)) hdr.mb = c; else if (/UWAGI/.test(x)) hdr.uw = c; else if (/POŁOŻENIE/.test(x)) hdr.pol = c; }
@@ -2206,7 +2206,7 @@ function ssPrintSnapshot(sheet, titleHtml, docTitle, prnMode) {
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html,body{margin:0;padding:0;background:#fff}
 #pg{width:196mm;border:2.4px solid #1d2b3e;border-radius:2mm;padding:1.6mm 1.6mm 0}
-table{outline:1.8px solid #1d2b3e;outline-offset:-1px}
+table{border:2.2px solid #33435a} /* 10.36: wewnętrzna ramka jednolita – ta sama gruba kreska co nad nagłówkiem */
 .tw{position:relative}
 ${wmCss}
 h1{margin:0 0 2.2mm;text-align:center;font:800 13pt "Segoe UI",Arial,sans-serif;color:#006600;letter-spacing:.2px}
@@ -2219,7 +2219,7 @@ td>.x{display:flex;align-items:center;justify-content:center;text-align:center;o
 td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
 .foot{margin-top:1.5mm;font:6.5pt "Segoe UI",Arial,sans-serif;color:#777;text-align:right}
 thead tr:first-child th{border-top:2.2px solid #33435a!important}
-tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:1.4px solid #33435a!important;border-bottom:none!important;box-shadow:inset 0 1.2px #33435a,inset 0 -1.2px #33435a;background-clip:padding-box} /* Łatka 10.4: kreska zamykająca ostatni pojazd każdej grupy (EZT, hybrydy, SA, hala – także nowe grupy) */
+tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:2.2px solid #33435a!important;border-bottom:2.2px solid #33435a!important;box-shadow:none!important;background-clip:padding-box} /* 10.36: kreski grup jednolite (góra = dół = kreska nad nagłówkiem) */ /* Łatka 10.4: kreska zamykająca ostatni pojazd każdej grupy (EZT, hybrydy, SA, hala – także nowe grupy) */
 ${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}h1{background:#e2efda;border:2px solid #a9d08e;border-radius:2mm;padding:.8mm 0;color:#006600}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
 <script>(function(){var MODE=${JSON.stringify(String(prnMode || ''))},SY=${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? 1 : 0},K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
 function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
@@ -2473,6 +2473,30 @@ function xlTight(ws) {
       let lines = 1; if (t) lines = t.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(tw(l, f) / Math.max(20, colPx - 10))), 0); h = Math.max(h, lines * sz * 1.28 + 6); }
     if (h) row.height = Math.round(Math.max(h, 15)); }
 }
+/* Łatka 10.36 – pasek tytułu w Excelu jak w programie i PDF: zielony napis na jasnozielonym tle + data w czerwonej „plakietce” (białe litery), granatowa ramka kartki */
+function xlTitlePill(ws) {
+  const t = ws.getCell(1, 1); const rt = t.value && t.value.richText; if (!rt) return false; const iR = rt.findIndex(x => x.font && /D4001A/i.test((x.font.color || {}).argb || '')); if (iR < 0) return false;
+  const N = ws.columnCount; if (N < 3) return false; const ttl = rt.slice(0, iR).map(x => x.text).join('').trimEnd(), dat = rt.slice(iR).map(x => x.text).join('').trim(); const f0 = rt[0].font || t.font || { size: 14 };
+  const cv = xlTight.cv || (xlTight.cv = document.createElement('canvas')); const cx = cv.getContext('2d'); cx.font = `700 ${f0.size || 14}pt "${f0.name || 'Calibri'}", Calibri, Carlito, Arial`;
+  const px = s => cx.measureText(s).width; /* px */
+  const CW = []; let W = 0; for (let c = 1; c <= N; c++) { CW[c] = (ws.getColumn(c).width || 9) * 7 + 5; W += CW[c]; }
+  const tw = px(ttl), dw = px(dat) + 30, gap = 16; const x0 = Math.max(0, (W - tw - gap - dw) / 2); const want = x0 + tw + gap;
+  let acc = 0, c1 = 2; for (let c = 1; c <= N; c++) { if (acc + CW[c] / 2 >= want) { c1 = c; break; } acc += CW[c]; c1 = c + 1; } c1 = Math.max(2, Math.min(N - 1, c1));
+  let c2 = c1, dwid = CW[c1]; while (dwid < dw && c2 < N - 1) { c2++; dwid += CW[c2]; }
+  const fill = t.fill, bd = t.border; try { ws.unMergeCells(1, 1, 1, N); } catch (e) { }
+  const g = { style: 'medium', color: { argb: 'FFA9D08E' } };
+  for (let c = 1; c <= N; c++) { const x = ws.getCell(1, c); x.value = null; x.fill = fill; x.border = { top: g, bottom: g, left: c === 1 ? g : undefined, right: c === N ? g : undefined }; }
+  ws.mergeCells(1, 1, 1, c1 - 1); const a = ws.getCell(1, 1); a.value = { richText: [{ text: ttl + '  ', font: { ...f0, bold: true, color: { argb: 'FF006600' } } }] }; a.alignment = { horizontal: 'right', vertical: 'middle' };
+  ws.mergeCells(1, c1, 1, c2); const d = ws.getCell(1, c1); const red = { style: 'thick', color: { argb: 'FFFFFFFF' } };
+  d.value = { richText: [{ text: dat, font: { ...f0, bold: true, color: { argb: 'FFFFFFFF' } } }] }; d.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD4001A' } }; d.alignment = { horizontal: 'center', vertical: 'middle', shrinkToFit: true };
+  d.border = { top: red, bottom: red, left: red, right: red };
+  if (c2 < N) { ws.mergeCells(1, c2 + 1, 1, N); }
+  /* granatowa ramka całej kartki – jak w programie */
+  const R = ws.rowCount, nv = { style: 'medium', color: { argb: 'FF1D2B3E' } };
+  for (let r = 1; r <= R; r++) for (const c of (N > 1 ? [1, N] : [1])) { const x = ws.getCell(r, c); const b = { ...(x.border || {}) }; if (c === 1) b.left = nv; if (c === N) b.right = nv; if (r === 1) b.top = nv; x.border = b; }
+  for (let c = 1; c <= N; c++) { const x = ws.getCell(R, c); x.border = { ...(x.border || {}), bottom: nv }; const y = ws.getCell(1, c); y.border = { ...(y.border || {}), top: nv }; }
+  return true;
+}
 /* Sytuacja do Excela – wydruk z Excela na CAŁĄ szerokość kartki A4 (jak wydruk z programu): jeśli tabela jest za wysoka względem kartki,
    litery zmniejszają się równo (wszystkie komórki), a wiersze dostają dopasowaną wysokość – kolumny bez zmian, treść 1:1 */
 function xlFitA4(ws) {
@@ -2480,15 +2504,16 @@ function xlFitA4(ws) {
   const tw = (t, f, sz) => { cx.font = `${f && f.italic ? 'italic ' : ''}${f && f.bold ? '700 ' : ''}${sz}pt "${(f && f.name) || 'Calibri'}", Calibri, Carlito, Arial`; return cx.measureText(t).width; };
   const txt = c => { const v = c.value; if (v == null) return ''; if (typeof v === 'object' && v.richText) return v.richText.map(x => x.text).join(''); if (v instanceof Date) return '00.00.0000'; return String(v); };
   const N = ws.columnCount, R = ws.rowCount; const span = {}; for (const m of ((ws.model && ws.model.merges) || [])) { const [a, b] = m.split(':'); const ca = ws.getCell(a), cb = ws.getCell(b); span[ca.row + ':' + ca.col] = cb.col; }
-  const WR = []; let Wpx = 0; for (let c = 1; c <= N; c++) { WR[c] = (ws.getColumn(c).width || 9) * 7; Wpx += WR[c]; }
+  const WR = []; let Wpx = 0; for (let c = 1; c <= N; c++) { WR[c] = (ws.getColumn(c).width || 9) * 7; Wpx += WR[c] + 5; }
   const M = (ws.pageSetup && ws.pageSetup.margins) || {}; const ratio = (11.69 - (M.top || 0.3) - (M.bottom || 0.3)) / (8.27 - (M.left || 0.25) - (M.right || 0.25));
   const cells = []; for (let r = 1; r <= R; r++) for (let c = 1; c <= N; c++) { const cell = ws.getCell(r, c); if (cell.isMerged && cell.master !== cell) continue; const t = txt(cell); if (!t) continue; const rt = cell.value && cell.value.richText; const f = rt ? (rt.map(x => x.font || {}).sort((x, y) => (y.size || 0) - (x.size || 0))[0] || {}) : (cell.font || {}); let colPx = WR[c]; const e = span[r + ':' + c]; if (e) { colPx = 0; for (let k = c; k <= e; k++) colPx += WR[k]; } cells.push({ r, t, f, sz: f.size || 11, colPx }); }
   const heights = k => { const H = Array(R + 1).fill(0); for (const x of cells) { const sz = x.sz * k; const lines = x.t.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(tw(l, x.f, sz) / Math.max(20, x.colPx - 10))), 0); H[x.r] = Math.max(H[x.r], lines * sz * 1.28 + 4); } for (let r = 1; r <= R; r++) H[r] = Math.max(H[r] || 0, 15 * k, 8); return H; };
   const tot = H => H.reduce((a, b) => a + b, 0), lim = Wpx * 0.75 * ratio; /* pt */
-  if (tot(heights(1)) <= lim) return 1; /* mieści się – bez zmian */
-  let lo = 0.25, hi = 1; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (tot(heights(mid)) <= lim) lo = mid; else hi = mid; }
+  /* 10.36: tekst za mały → powiększ (do 1,6×), za duży → zmniejsz; potem wiersze rozciągnięte na całą kartkę A4 (bez pustego paska na dole) */
+  const up = tot(heights(1)) <= lim; let lo = up ? 1 : 0.25, hi = up ? 1.6 : 1; for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (tot(heights(mid)) <= lim) lo = mid; else hi = mid; }
   const k = lo, H = heights(k); const sc = f => f && f.size ? { ...f, size: Math.max(4, Math.round(f.size * k * 2) / 2) } : f;
   for (let r = 1; r <= R; r++) { for (let c = 1; c <= N; c++) { const cell = ws.getCell(r, c); if (cell.isMerged && cell.master !== cell) continue; if (cell.font) cell.font = sc(cell.font); if (cell.value && cell.value.richText) cell.value = { richText: cell.value.richText.map(x => ({ ...x, font: sc(x.font) })) }; } ws.getRow(r).height = Math.round(H[r] * 10) / 10; }
+  { const T = tot(H), f = lim * 0.99 / T; if (T > 0 && f > 1.005) for (let r = 1; r <= R; r++) ws.getRow(r).height = Math.floor(H[r] * f * 10) / 10; }
   return k;
 }
 /* czcionka 1:1 z programu do Excela: krój (nazwa jak w Excelu), rozmiar = rozmiar z programu (jak na wstążce), pogrubienie, kursywa */
@@ -2602,6 +2627,7 @@ function xlDrukSheet(wb, ws, imgs) {
 async function sytuExport(m, only) {
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
   const keys = only ? [only[0] + ':' + only[1]] : sytuMonthKeys(m); if (!keys.length) { toast('Brak zakładek sytuacji / liczników w tym miesiącu', 'warn'); return; }
+  toast(keys.length > 1 ? `⏳ Przygotowuję Excel – ${plN(keys.length, 'kartka', 'kartki', 'kartek')} 1:1, chwilę to potrwa…` : '⏳ Przygotowuję Excel…', 'ok');
   const back = curTabKey(), cur0 = S.cur; const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date(); const used = new Set(); const fmtOut = {}; const doneK = [], missK = [];
   // znak wodny jak w programie (tło arkusza w Excelu – widoczne na ekranie)
   let wmId = null, wmAR = 1; try { const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').match(/url\(\s*["']?(data:image\/[^"')]+)/); if (wm) { const im = new Image(); im.src = wm[1]; await im.decode(); wmAR = (im.naturalHeight / im.naturalWidth) || 1;
@@ -2629,11 +2655,13 @@ async function sytuExport(m, only) {
       } catch (e) { }
       if (kind === 'y') try { for (let cc = 1; cc <= ws.columnCount; cc++) { const c = ws.getCell(2, cc); if (c.font) c.font = { ...c.font, size: 22, bold: true }; } const t1 = ws.getCell(1, 1); if (t1.value && t1.value.richText) t1.value = { richText: t1.value.richText.map(x => ({ ...x, font: { ...(x.font || {}), size: 22 } })) }; if (t1.font) t1.font = { ...t1.font, size: 22 }; } catch (e) { } /* nagłówki i tytuł = rozmiar pasków grup (22) */
       try { xlTight(ws); } catch (e) { } /* kolumny i wiersze dopasowane do tekstu – wydruk z Excela wygląda jak wydruk z programu */
-      if (kind === 'y' && (S.sytu[d] || {})._prn !== 'split') try { xlFitA4(ws); } catch (e) { } /* jedna kartka A4 na całą szerokość – pojazdy i hala razem */
+      if (kind === 'y' && (S.sytu[d] || {})._prn !== 'split') try { xlFitA4(ws); } catch (e) { }
+      try { xlTitlePill(ws); } catch (e) { console.warn('xlTitlePill', e); } /* 10.36 */ /* jedna kartka A4 na całą szerokość – pojazdy i hala razem */
       if (kind === 'y' && (S.sytu[d] || {})._prn === 'split') try { for (let rr = 3; rr <= ws.rowCount; rr++) { const txt = (ws.getRow(rr).values || []).map(v => v && v.richText ? v.richText.map(x => x.text).join('') : String(v ?? '')).join(' '); if (/RZUT\s*[–-]\s*HALA/i.test(txt)) { ws.getRow(rr - 1).addPageBreak(); ws.pageSetup.fitToHeight = 2; break; } } } catch (e) { } /* wybrana wersja: hala na 2. kartce */
       
       try { ws.headerFooter = { oddHeader: '', oddFooter: '' }; } catch (e) { } /* bez dopisku na dole kartki */
-      try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* 10.17: obszar wydruku arkusza = ta sama kartka A4 co w programie i PDF */
+      let xrOk = false; if (typeof kkSwap === 'function') try { const parts = kind === 'y' && (S.sytu[d] || {})._prn === 'split' ? ['veh', 'hala'] : ['one']; xrOk = !!(await kkSwap(wb, ws, parts.map(pp => sytuSnapHtml(key, pp)), false)); } catch (e) { console.warn('kkSwap', e); } /* 10.36: arkusz = kopia kartki 1:1 */
+      if (!xrOk) try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* 10.17: obszar wydruku arkusza = ta sama kartka A4 co w programie i PDF */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
       { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid', '_hidT', '_xAt']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }

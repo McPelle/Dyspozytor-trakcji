@@ -360,7 +360,7 @@ if (typeof TUT !== 'undefined') {
   const N35 =
     { g: 'Nowości', t: 'Łatka 10.35 – kto dyżuruje, sprawdzenie przed drukiem, „Co nowego”', ic: '🆕', kw: 'dyspozytor nazwisko dyżur paliwo drukuj szare położenie co nowego pierwszy dzień samouczek',
       s: ['<b>Kto dziś dyżuruje?</b> – przy pierwszym wejściu program pyta o nazwisko dyspozytora. Pokazuje się ono na górnym pasku; kliknij je, żeby zmienić.', 'W <b>PALIWIE</b> nazwisko wpisuje się samo w kolumnie DYSPOZYTOR przy nowym tankowaniu (możesz je zmienić ręcznie).', '<b>🖨 Drukuj A4</b> w Sytuacji: jeśli zostały szare podpowiedzi albo pojazd bez położenia, program o tym powie. Do wyboru: <b>Wpisz szare i drukuj</b> albo <b>Drukuj tak jak jest</b>.', 'Nowa łatka pobiera się na czerwonym ekranie startowym. Na dole <b>menu</b> jest przycisk <b>📰 Co nowego w łatce…</b> – otwiera opis zmian (zaraz po instalacji jest czerwony).', 'W Samouczku na samej górze: <b>Pierwszy dzień – krok po kroku</b> (7 kroków).'] };
-  const put = () => { const j = TUT.indexOf(N35); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-9]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N35); };
+  const put = () => { const j = TUT.indexOf(N35); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-5]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N35); };
   put(); window.tutN35put = put;
   const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); };
 }

@@ -117,11 +117,11 @@ async function genReadFile(file) {
     const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer());
     const WS = []; wb.eachSheet(ws => WS.push(ws)); /* 10.26: arkusz po arkuszu z przerwą – okno nie zamarza („Strona nie odpowiada”) */
     for (const ws of WS) { await new Promise(r => setTimeout(r, 0));
-      if (ws.state && ws.state !== 'visible') { (GEN.skipped ||= []).push(ws.name); continue; } // ukryte arkusze = stare plany, nie wczytujemy
+      if (typeof kkIsCopy === 'function' && kkIsCopy(wb, ws)) continue; /* 10.36: widoczna kopia kartki – dane są w ukrytym „_d …” */ if (ws.state && ws.state !== 'visible' && !/^_d /.test(ws.name)) { (GEN.skipped ||= []).push(ws.name); continue; } // ukryte arkusze = stare plany, nie wczytujemy
       const cells = []; const nCol = Math.min(ws.actualColumnCount || ws.columnCount || 60, 60); /* 10.26: liczone raz na arkusz (wcześniej przy każdej komórce – 20 s) */
       ws.eachRow({ includeEmpty: true }, (row, rn) => { const a = []; for (let c = 1; c <= nCol; c++) { let v = row.getCell(c).value; if (v && typeof v === 'object' && !(v instanceof Date)) v = v.result ?? v.text ?? (v.richText ? v.richText.map(x => x.text).join('') : ''); a.push(v == null ? '' : v); } cells[rn - 1] = a; });
       for (let i = 0; i < cells.length; i++) cells[i] = cells[i] || [];
-      grids.push({ name: ws.name, cells });
+      grids.push({ name: ws.name.replace(/^_d /, ''), cells });
     }
   }
   return { kind: 'table', name, sheets: grids.map(genParseGrid).filter(s => s.rows.length) };
