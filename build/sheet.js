@@ -576,7 +576,7 @@ function renderSheetTabs() {
   // SYTUACJA TABOROWA: jedna zakładka na miesiąc, dni (1, 2, 3…) na osobnym pasku po wejściu w nią
   const m = curMonth(), syT = sheetTabs().filter(t => t.kind === 'sytu'), lkT = sheetTabs().filter(t => t.kind === 'lk'), onSy = cur.startsWith('y:') || cur.startsWith('l:');
   if (onSy) SY_LAST[cur.slice(2, 9)] = cur;
-  const syBtn = () => h('button', { class: `stab sytu${onSy ? ' on' : ''}`, title: `Sytuacja taborowa – ${monName(m).toLowerCase()} ${m.slice(0, 4)}: ${syT.length ? plN(syT.length, 'dzień', 'dni', 'dni') + ' – po wejściu wybierz dzień na pasku nad zakładkami' : 'brak – kliknij, aby utworzyć pierwszy dzień'}`, onclick: () => sytuOpenMonth(m), ondblclick: e => { e.preventDefault(); tabRename('Y:' + m); }, oncontextmenu: e => { e.preventDefault(); e.stopPropagation(); showContext(e.clientX, e.clientY, [{ t: 'Zmień nazwę', f: () => tabRename('Y:' + m) }, { t: '＋ Nowy dzień sytuacji', f: () => sytuNew() }]); }, html: `<span class="stab-ic">${icon(ic.sytu, 13)}</span>${esc((S.settings.tabNm || {})['Y:' + m] || 'SYTUACJA TABOROWA ' + monName(m))}${syT.length && !onSy ? ` <small class="sycnt2">${syT.length}</small>` : ''}` });
+  const syBtn = () => h('button', { class: `stab sytu${onSy ? ' on' : ''}`, title: `Sytuacja taborowa – ${monName(m).toLowerCase()} ${m.slice(0, 4)}: ${syT.length ? plN(syT.length, 'dzień', 'dni', 'dni') + ' – po wejściu wybierz dzień na pasku nad zakładkami' : 'brak – kliknij, aby utworzyć pierwszy dzień'}`, onclick: () => sytuOpenMonth(m), ondblclick: e => { e.preventDefault(); tabRename('Y:' + m); }, oncontextmenu: e => { e.preventDefault(); e.stopPropagation(); showContext(e.clientX, e.clientY, [{ hd: (S.settings.tabNm || {})['Y:' + m] || 'SYTUACJA TABOROWA ' + monName(m) }, { t: 'Otwórz', f: () => sytuOpenMonth(m) }, { t: 'Zmień nazwę', f: () => tabRename('Y:' + m) }, { sep: 1 }, { t: '＋ Nowy dzień sytuacji', f: () => sytuNew() }, { t: '＋ Nowe liczniki', f: () => lkNew() }, { sep: 1 }, { t: '💾 Zapisz cały miesiąc do Excela', f: () => sytuExport(m) }, { t: '＋ Utwórz Pracę (D/C) na następny miesiąc', f: () => monthNow() }]); } /* 10.31: pełniejsze menu grupy */, html: `<span class="stab-ic">${icon(ic.sytu, 13)}</span>${esc((S.settings.tabNm || {})['Y:' + m] || 'SYTUACJA TABOROWA ' + monName(m))}${syT.length && !onSy ? ` <small class="sycnt2">${syT.length}</small>` : ''}` });
   let syDone = false;
   for (const t of sheetTabs()) { if (t.kind === 'sytu' || t.kind === 'lk') { if (!syDone) { syDone = true; bar.append(syBtn()); } continue; }
     bar.append(h('button', { class: `stab ${t.kind}${t.key === cur ? ' on' : ''}`, title: t.title + '  (Alt+PgUp / Alt+PgDn)', onclick: () => { if (t.key !== cur) openTab(t.key); }, ondblclick: e => { e.preventDefault(); tabRename(t.key); }, oncontextmenu: e => tabMenu(e, t.key), html: `<span class="stab-ic">${icon(ic[t.kind], 13)}</span>${esc(t.t)}` })); }
@@ -2434,7 +2434,7 @@ function pdfFromJpegs(pages, title) {
 function syDocBase(kind, d) { return kind === 'l' ? `Liczniki ${monTxt(d)} dzień ${d.slice(8)}` : `Sytuacja taborowa ${monTxt(d)} dzień ${d.slice(8)}-${addDays(d, 1).slice(8)}`; }
 async function sytuPdf(keys, name) {
   if (!keys || !keys.length) { toast('Brak zakładek sytuacji / liczników do zapisania', 'warn'); return; }
-  const back = curTabKey(); const pages = []; const slow = keys.length > 3; const doneK = [], missK = [];
+  const back = curTabKey(), cur0 = S.cur; const pages = []; const slow = keys.length > 3; const doneK = [], missK = [];
   try {
     for (let i = 0; i < keys.length; i++) {
       if (slow) toast(`PDF: strona ${i + 1} z ${keys.length}…`);
@@ -2444,7 +2444,7 @@ async function sytuPdf(keys, name) {
       if (okK) doneK.push(keys[i]); else missK.push(keys[i]); await new Promise(r => setTimeout(r, 0));
     }
   } catch (e) { toast('Nie udało się utworzyć PDF: ' + (e && e.message || e) + ' – użyj „🖨 Drukuj A4” → Zapisz jako PDF', 'err'); return; }
-  finally { if (curTabKey() !== back) openTab(back); }
+  finally { if (S.prace.some(p => p.id === cur0)) S.cur = cur0; if (curTabKey() !== back) openTab(back); }
   if (!pages.length) { toast('Brak stron do zapisania', 'warn'); return; }
   const ok = await saveBlob(dlName(name, 'pdf'), pdfFromJpegs(pages, name));
   if (ok) { syDlSummary(`Zapisano PDF (${pages.length} str. A4)`, doneK, missK); logChange('PDF sytuacji taborowej: ' + name); }
@@ -2602,7 +2602,7 @@ function xlDrukSheet(wb, ws, imgs) {
 async function sytuExport(m, only) {
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
   const keys = only ? [only[0] + ':' + only[1]] : sytuMonthKeys(m); if (!keys.length) { toast('Brak zakładek sytuacji / liczników w tym miesiącu', 'warn'); return; }
-  const back = curTabKey(); const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date(); const used = new Set(); const fmtOut = {}; const doneK = [], missK = [];
+  const back = curTabKey(), cur0 = S.cur; const wb = new ExcelJS.Workbook(); wb.creator = 'Dyspozytor Trakcji PRS Gdynia'; wb.created = new Date(); const used = new Set(); const fmtOut = {}; const doneK = [], missK = [];
   // znak wodny jak w programie (tło arkusza w Excelu – widoczne na ekranie)
   let wmId = null, wmAR = 1; try { const wm = (getComputedStyle(document.body).getPropertyValue('--wm') || '').match(/url\(\s*["']?(data:image\/[^"')]+)/); if (wm) { const im = new Image(); im.src = wm[1]; await im.decode(); wmAR = (im.naturalHeight / im.naturalWidth) || 1;
     const cv = document.createElement('canvas'); cv.width = 900; cv.height = Math.round(cv.width * wmAR); const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, cv.width, cv.height); { const id = cx.getImageData(0, 0, cv.width, cv.height), p = id.data; for (let i = 0; i < p.length; i += 4) { const l = (p[i] + p[i + 1] + p[i + 2]) / 3; p[i + 3] = l > 238 ? 0 : Math.round(p[i + 3] * 0.10); } cx.putImageData(id, 0, 0); }
@@ -2639,7 +2639,7 @@ async function sytuExport(m, only) {
       { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid', '_hidT', '_xAt']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }
       if (kind === 'y') { const M = {}; for (const [id, o] of Object.entries(S.sytu[d] || {})) { if (id.startsWith('_') || !o || typeof o !== 'object') continue; const ks = ['pr', 'pol'].filter(k => o[k] && !(o._s && o._s[k])); if (ks.length) M[id] = ks.join(','); } (fmtOut.__man = fmtOut.__man || {})[d] = M; }
     }
-  } finally { if (curTabKey() !== back) openTab(back); }
+  } finally { if (S.prace.some(p => p.id === cur0)) S.cur = cur0; if (curTabKey() !== back) openTab(back); }
   if (!n) { toast('Brak zakładek do zapisania', 'warn'); return; }
   wb.views = [{ x: 0, y: 0, width: 20000, height: 12000, firstSheet: 0, activeTab: 0, visibility: 'visible' }];
   // ukryty arkusz z formatowaniem programu (ponowny import 1:1)

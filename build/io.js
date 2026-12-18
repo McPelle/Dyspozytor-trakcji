@@ -13,7 +13,7 @@ async function exportExcel() {
   // nazwy arkuszy Excela: bez znaków zabronionych, max 31 znaków, bez powtórzeń
   const usedWs = new Set(); const wsName = base => { let b = String(base).replace(/[\\/?*\[\]:]/g, '').trim().slice(0, 31) || 'Arkusz'; let n = b, i = 2; while (usedWs.has(n.toLowerCase())) { const suf = ` (${i++})`; n = b.slice(0, 31 - suf.length) + suf; } usedWs.add(n.toLowerCase()); return n; };
   const XK = ['ob', 'sl', 'm1', 'rodz', 'nr', 'kurs', 'km', 'seria', 'od', 'odj', 'do', 'prz', 'uw'];
-  const back = curTabKey(); const wait = ms => new Promise(r => setTimeout(r, ms));
+  const back = curTabKey(), cur0 = S.cur, mon0 = (typeof curMonth === 'function' && curMonth()) || ''; const wait = ms => new Promise(r => setTimeout(r, ms));
   const af = (c, f) => { if (f) c.font = { ...(c.font || {}), name: f.name, size: f.size, bold: f.bold, italic: f.italic }; };
   const pfont = () => { const F = {}; const q = (ri, ci) => ri >= 0 && ci >= 0 ? document.querySelector(`#gridwrap td[data-r="${ri}"][data-c="${ci}"]`) : null;
     const nri = G.rows.findIndex(r => !r.sum && r.r); const sri = G.rows.findIndex(r => r.sum);
@@ -120,9 +120,9 @@ async function exportExcel() {
     }
     ws.getColumn(1).width = 14; for (let i = 4; i < 4 + nd; i++) ws.getColumn(i).width = 5;
   }
-  } finally { try { openTab(back); } catch (e) { } }
+  } finally { try { if (S.prace.some(p => p.id === cur0)) S.cur = cur0; openTab(back); } catch (e) { } } /* 10.31: wraca do tej samej Pracy i miesiąca */
   if (typeof xlWmAll === 'function') await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
-  const okx = await saveBlob(dlName(`Praca EZT SA ${monTxt(((S.prace || []).find(p => p.id === S.cur) || {}).from || todayIso())}`, 'xlsx'), new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const okx = await saveBlob(dlName(`Praca EZT SA ${monTxt(mon0 ? mon0 + '-01' : (((S.prace || []).find(p => p.id === S.cur) || {}).from || todayIso()))}`, 'xlsx'), new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   if (okx) { toast('Zapisano skoroszyt Excel', 'ok'); logChange('Eksport do Excela'); }
 }
 

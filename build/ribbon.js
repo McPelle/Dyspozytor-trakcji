@@ -439,6 +439,7 @@ async function tabInsertDlg(key) {
 }
 function tabSelectAll() {
   XA.allTabs = !XA.allTabs; renderSheetTabs();
+  if (!XA.allTabs) toast('Rozgrupowano arkusze – zaznaczony tylko bieżący', 'ok');
   if (XA.allTabs) { toast('Zaznaczono wszystkie arkusze miesiąca – 💾 Zapisz do Excela zapisze też sytuację taborową całego miesiąca. Kliknij dowolną zakładkę, aby odznaczyć.', 'ok'); }
 }
 document.addEventListener('click', e => { if (XA.allTabs && e.target.closest && e.target.closest('#sheettabs .stab')) { XA.allTabs = false; setTimeout(renderSheetTabs, 0); } }, true);
