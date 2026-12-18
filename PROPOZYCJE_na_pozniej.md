@@ -9,8 +9,12 @@
 6. Excel Sytuacji: wydruk na całą kartkę A4 jak PDF – ok. 1% limitu.
 7. Mapa 3D od nowa (grafika, płynność, pociągi, stacje, nowy tabor).
 
-## B. Propozycje do wyboru (opis wyżej w tym pliku, nr 41–50)
-41 imię dyspozytora na starcie · 42 Szukaj z zakresem · 43 duży tryb · 44 „Co nowego” · 45 przegląd tygodnia w „Jutro” · 46 ostrzeżenie przed drukiem · 47 kosz zakładek · 48 telefon: widok „Dziś” · 49 nowe reguły Kontroli · 50 Samouczek „pierwszy dzień”
+## B. Propozycje do wyboru (opis wyżej w tym pliku)
+✅ ZROBIONE w 10.35: 41 kto dyżuruje · 44 „Co nowego” · 46 sprawdzenie przed drukiem · 50 Samouczek „Pierwszy dzień”
+⏳ ZOSTAŁO: 42 Szukaj z zakresem (~3–5%) · 43 duży tryb (~2–3%) · 45 przegląd tygodnia w „Jutro” (~4–6%) · 47 kosz zakładek (~3–5%) · 48 telefon: widok „Dziś” (~6–9%) · 49 nowe reguły Kontroli (~4–6%)
+
+## C. Stare punkty z łatek 10.11–10.20 – do SPRAWDZENIA, czy już działają
+powiadomienia tylko z Prac · druk 1:1 wszystkich zakładek · kolory służb unikalne · Sytuacja z Pracy na D+1 (9404) · numer pociągu przed wpisem („9404-PH”) · tożsamość wierszy Sytuacji · prawy przycisk nie zmienia zaznaczenia · komórka pojazdu rośnie · import stycznia nie rusza grudnia · zawijanie tekstu w komórkach
 
 # Propozycje nowych rzeczy – czekają na hasło od użytkownika (zapisane 16.12.2026, Łatka 10)
 
