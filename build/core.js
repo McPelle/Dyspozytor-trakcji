@@ -448,6 +448,10 @@ function rowStillRuns(r, from, to) {
   if (r.vd) return String(r.vd).split(';').some(d => d >= from) ;
   return true;
 }
+/* Łatka 10.38: do Pracy Gdyni wchodzą tylko obiegi, które jeżdżą w rejonie Gdyni (Gdynia, Hel, Władysławowo, Wejherowo, Reda, Rumia, Puck, Jastarnia) – obiegi gdyńskie i tur Chojnice – Hel.
+   Obiegi Chojnic (Tczew, Słupsk, Piła, Kwidzyn…) i innych zakładów (Poznań: Krzyż – Chojnice – Piła) – nigdy. */
+const OB_HOME = /gdyni|\bhel\b|w[łl]adys[łl]aw|wejherow|\breda\b|rumia|puck|jastarn/i;
+function obIsHome(L) { const st = (L || []).map(r => (r.od || '') + ' ' + (r.do || '')).join(' '); return !st.trim() || OB_HOME.test(st); }
 /* nowy miesiąc z wczytanego rozkładu (S.planFile) zamiast kopii poprzedniego – służby i maszyniści przechodzą po numerze pociągu */
 const GEN_EMPTY = () => { const o = {}; for (const f of (typeof GEN_FIELDS !== 'undefined' ? GEN_FIELDS : ['rodz', 'nr', 'linia', 'kurs', 'od', 'odj', 'do', 'prz', 'km', 'vmax', 'seria', 'ile', 'uwagi'])) if (!['vf', 'vt', 'nx', 'vd'].includes(f)) o[f] = ''; return o; }; /* 10.23: brak pustych pól (np. rodzaj) psuł widok zakładki */
 function planFillMonth(s, np, cal, m) {
@@ -456,6 +460,7 @@ function planFillMonth(s, np, cal, m) {
   const crew = new Map(); for (const ob of np.obiegi) for (const r of ob.rows) if (r.sl && nn(r.nr)) crew.set(nn(r.nr), r);
   const obiegi = [];
   for (const [id, L] of P.obs) {
+    if (!obIsHome(L)) continue; /* 10.38: obiegi spoza Gdyni nigdy */
     const keep = L.filter(r => dates.some(d => runsOn(r, d))); if (!keep.length) continue;
     obiegi.push({ id, rows: keep.map((r, i) => { const x = { ...GEN_EMPTY(), ...r, uid: 'p' + fbkId(np.id + '|' + id + '|' + i + '|' + r.nr + '|' + r.odj), sl: '', m1: '', m2: '' }; x.uw = x.uw || (/paliw/i.test(x.uwagi || '') ? 'PALIWO' : ''); const c = crew.get(nn(r.nr)); if (c) { x.sl = c.sl; x.m1 = c.m1 || ''; x.m2 = c.m2 || ''; x.carry = true; } return x; }) });
   }

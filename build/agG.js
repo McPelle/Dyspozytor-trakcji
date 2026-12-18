@@ -4,7 +4,7 @@
    2) nowy pojazd – jeden mechanizm (Sytuacja, Liczniki, Tabor, PK+PH) → S.fleet i wszędzie (PK+PH, Paliwo, Praca…)
    3) tytuł i nagłówki kolumn formatowane ze wstążki jak komórki (S.fmt: s|<arkusz>|_T|t, s|<arkusz>|_H|<kolumna>)
    4) PK+PH: miniony dzień (od 00:01) jasnozielony – tylko pojazdy w Gdyni; kolor ręczny ma pierwszeństwo
-   5) kolumny automatyczne (Paliwo: służba, jm, Σ dzień, obieg; PK+PH: CYKL PRZEGLĄDÓW) – wpis ręczny ma pierwszeństwo, Delete przywraca automat
+   5) kolumny automatyczne (Paliwo: służba, jm, Σ służba, obieg; PK+PH: CYKL PRZEGLĄDÓW) – wpis ręczny ma pierwszeństwo, Delete przywraca automat
    6) Praca → Sytuacja: przypadki brzegowe
    ===================================================================================== */
 
@@ -393,5 +393,5 @@ try {
     { g: 'Nowości', t: 'PK+PH: miniony dzień na zielono', ic: '🟩', kw: 'pk+ph miniony dzień zielony północ kolor gdynia',
       s: ['Po północy (o 00:01) kolumna minionego dnia w PK+PH robi się jasnozielona – tylko pojazdy w Gdyni (nie Chojnice, naprawa, wyłączone).', 'Twój własny kolor komórki ma pierwszeństwo. Zielone dni są też na wydruku i w Excelu.'] },
     { g: 'Nowości', t: 'Szare pola automatyczne też można wpisać', ic: '✏', kw: 'paliwo służba suma obieg cykl przeglądów szare pole automatyczne wpis ręczny delete',
-      s: ['W Paliwie (Służba, L, Σ dzień, Obieg) i w PK+PH (CYKL PRZEGLĄDÓW) możesz wpisać własną wartość – ma pierwszeństwo przed wyliczoną.', 'Delete przywraca wartość automatyczną. Ctrl+Z cofa.'] });
+      s: ['W Paliwie (Służba, L, Σ służba, Obieg) i w PK+PH (CYKL PRZEGLĄDÓW) możesz wpisać własną wartość – ma pierwszeństwo przed wyliczoną.', 'Delete przywraca wartość automatyczną. Ctrl+Z cofa.'] });
 } catch (e) { }

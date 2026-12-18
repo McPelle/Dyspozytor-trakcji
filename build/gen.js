@@ -361,7 +361,7 @@ function genStorePlan(R, later, only) {
 /* 10.23: obiegi Chojnic bez dojazdu do Gdyni / na Hel nie należą do PRS Gdynia – nie wchodzą do Pracy (jak w naprawie po starym wczytaniu) */
 function genHomeR(R) {
   const home = /gdyni|\bhel\b|w[łl]adys[łl]aw|wejherow|\breda\b|rumia|puck|jastarn|gda[nń]sk|sopot|kartuz|somonin|ko[śs]cierzyn|l[eę]bork|s[łl]upsk/i;
-  const obs = new Map(); for (const [id, L] of R.obs) { const st = L.map(r => (r.od || '') + ' ' + (r.do || '')).join(' '); if (/chojnic|krzy[zż]|pi[łl]a/i.test(st) && !home.test(st)) continue; obs.set(id, L); }
+  const obs = new Map(); for (const [id, L] of R.obs) { if (!obIsHome(L)) continue; obs.set(id, L); } /* 10.38 */
   return { ...R, obs };
 }
 function genApplyAuto(opt) {
@@ -499,11 +499,11 @@ function genDropForeign(obs, log) {
   const drop = [];
   for (const [id, L] of obs) {
     const own = L.map(r => String(r.mpu || '') + ' ' + String(r.dt || '')).join(' ');
-    if (!/chojnic/i.test(own) || /gdyni/i.test(L.map(r => r.mpu || '').join(' '))) continue; // obieg z Gdyni (punkt utrzymania Gdynia) zostaje zawsze
-    if (L.some(r => GEN_HOME.test(r.od || '') || GEN_HOME.test(r.do || ''))) { log.push({ lv: 'info', ob: id, nr: '', txt: 'obieg Chojnic dojeżdżający do Gdyni / na Hel – wczytany' }); continue; }
+    /* 10.38: zostaje tylko obieg jeżdżący w rejonie Gdyni (gdyński albo tur Chojnice – Hel); Chojnice, Poznań i inne – nigdy */
+    if (obIsHome(L)) { if (/chojnic/i.test(own)) log.push({ lv: 'info', ob: id, nr: '', txt: 'tur Chojnice – Gdynia / Hel – wczytany' }); continue; }
     obs.delete(id); drop.push(id);
   }
-  if (drop.length) log.push({ lv: 'info', ob: '', nr: '', txt: `Pominięte obiegi Chojnic (nie dojeżdżają do Gdyni): ${drop.join(', ')}` });
+  if (drop.length) log.push({ lv: 'info', ob: '', nr: '', txt: `Pominięte obiegi spoza Gdyni (Chojnice, Poznań i inne – nie jeżdżą do Gdyni / na Hel): ${drop.join(', ')}` });
   for (const L of obs.values()) for (const r of L) { delete r.mpu; delete r.dt; }
 }
 /* ---------- wgranie plików ---------- */

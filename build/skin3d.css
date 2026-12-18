@@ -476,3 +476,9 @@ td.sydf{box-shadow:none!important}
 .zoomsl button{min-width:30px;min-height:28px;font-size:16px}
 
 .vcard:focus-visible,.vcards:focus-visible .vcard.cur{outline:3px solid #1a73e8;outline-offset:3px}
+/* Łatka 10.38 – BEZBŁĘDNIE: tekst w kratkach dni Pracy domyślnie zawsze CZARNY (także PALIWO, ADBLUE, NB, PK+PM, ŁĄCZ., ROZŁĄCZ., dowolny dopisek). Inny kolor tylko, gdy ktoś sam go ustawi (Kolor czcionki / formatowanie części tekstu). */
+.grid tbody td.d:not(.fmtc):not(.prop),.grid tbody td.d:not(.fmtc):not(.prop) .vc,.grid tbody td.d.tag:not(.fmtc):not(.prop),.grid tbody td.d.tag:not(.fmtc):not(.prop) .vc{color:#000!important}
+.grid tbody td.d.fmtc .vc,.grid tbody td.d.tag.fmtc .vc{color:inherit!important}
+
+/* Łatka 10.38: nazwiska i numery służb zawsze w kolorze swojej służby (np. „62 / 54” – każde nazwisko swoim kolorem), także gdy komórka ma zapisany kolor czcionki */
+.grid tbody td .nm.slc,.grid tbody td.fmtc .nm.slc{color:var(--c)!important}

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="3aceba679026">
+<head><meta name="app-ver" content="1076d65b5ccc">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1467,6 +1467,10 @@ td.kkflash{outline:3px solid #d4001a!important;outline-offset:-3px}
 .twload{transition:opacity .26s ease-in,transform .26s ease-in}
 .twload.out{opacity:0;transform:translateX(-6%) rotateY(-10deg) translateZ(-80px)}
 @media (prefers-reduced-motion:reduce){.twov,.twov.out{animation:none}.twload{transition:none}}
+/* Łatka 10.38: bez długiego napisu „obiegów · kursów · źródło” w czerwonym pasku – pasek wąski na każdej karcie (informacja w dymku nad tytułem Pracy) */
+.top #pracaInfo{display:none!important}
+/* Łatka 10.38: wiersze hal (I–III RZUT) – zaznaczenie widać na niebiesko jak w Excelu (białe tło hali go zakrywało) */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.insel:not(.cur),#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.insel.fz:not(.cur){background-image:linear-gradient(rgba(33,115,230,.24),rgba(33,115,230,.24))!important}
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1945,6 +1949,12 @@ td.sydf{box-shadow:none!important}
 .zoomsl button{min-width:30px;min-height:28px;font-size:16px}
 
 .vcard:focus-visible,.vcards:focus-visible .vcard.cur{outline:3px solid #1a73e8;outline-offset:3px}
+/* Łatka 10.38 – BEZBŁĘDNIE: tekst w kratkach dni Pracy domyślnie zawsze CZARNY (także PALIWO, ADBLUE, NB, PK+PM, ŁĄCZ., ROZŁĄCZ., dowolny dopisek). Inny kolor tylko, gdy ktoś sam go ustawi (Kolor czcionki / formatowanie części tekstu). */
+.grid tbody td.d:not(.fmtc):not(.prop),.grid tbody td.d:not(.fmtc):not(.prop) .vc,.grid tbody td.d.tag:not(.fmtc):not(.prop),.grid tbody td.d.tag:not(.fmtc):not(.prop) .vc{color:#000!important}
+.grid tbody td.d.fmtc .vc,.grid tbody td.d.tag.fmtc .vc{color:inherit!important}
+
+/* Łatka 10.38: nazwiska i numery służb zawsze w kolorze swojej służby (np. „62 / 54” – każde nazwisko swoim kolorem), także gdy komórka ma zapisany kolor czcionki */
+.grid tbody td .nm.slc,.grid tbody td.fmtc .nm.slc{color:var(--c)!important}
 </style>
 </head>
 <body>
@@ -1958,7 +1968,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 18:11</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 22:25</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6606,6 +6616,10 @@ function rowStillRuns(r, from, to) {
   if (r.vd) return String(r.vd).split(';').some(d => d >= from) ;
   return true;
 }
+/* Łatka 10.38: do Pracy Gdyni wchodzą tylko obiegi, które jeżdżą w rejonie Gdyni (Gdynia, Hel, Władysławowo, Wejherowo, Reda, Rumia, Puck, Jastarnia) – obiegi gdyńskie i tur Chojnice – Hel.
+   Obiegi Chojnic (Tczew, Słupsk, Piła, Kwidzyn…) i innych zakładów (Poznań: Krzyż – Chojnice – Piła) – nigdy. */
+const OB_HOME = /gdyni|\bhel\b|w[łl]adys[łl]aw|wejherow|\breda\b|rumia|puck|jastarn/i;
+function obIsHome(L) { const st = (L || []).map(r => (r.od || '') + ' ' + (r.do || '')).join(' '); return !st.trim() || OB_HOME.test(st); }
 /* nowy miesiąc z wczytanego rozkładu (S.planFile) zamiast kopii poprzedniego – służby i maszyniści przechodzą po numerze pociągu */
 const GEN_EMPTY = () => { const o = {}; for (const f of (typeof GEN_FIELDS !== 'undefined' ? GEN_FIELDS : ['rodz', 'nr', 'linia', 'kurs', 'od', 'odj', 'do', 'prz', 'km', 'vmax', 'seria', 'ile', 'uwagi'])) if (!['vf', 'vt', 'nx', 'vd'].includes(f)) o[f] = ''; return o; }; /* 10.23: brak pustych pól (np. rodzaj) psuł widok zakładki */
 function planFillMonth(s, np, cal, m) {
@@ -6614,6 +6628,7 @@ function planFillMonth(s, np, cal, m) {
   const crew = new Map(); for (const ob of np.obiegi) for (const r of ob.rows) if (r.sl && nn(r.nr)) crew.set(nn(r.nr), r);
   const obiegi = [];
   for (const [id, L] of P.obs) {
+    if (!obIsHome(L)) continue; /* 10.38: obiegi spoza Gdyni nigdy */
     const keep = L.filter(r => dates.some(d => runsOn(r, d))); if (!keep.length) continue;
     obiegi.push({ id, rows: keep.map((r, i) => { const x = { ...GEN_EMPTY(), ...r, uid: 'p' + fbkId(np.id + '|' + id + '|' + i + '|' + r.nr + '|' + r.odj), sl: '', m1: '', m2: '' }; x.uw = x.uw || (/paliw/i.test(x.uwagi || '') ? 'PALIWO' : ''); const c = crew.get(nn(r.nr)); if (c) { x.sl = c.sl; x.m1 = c.m1 || ''; x.m2 = c.m2 || ''; x.carry = true; } return x; }) });
   }
@@ -7102,6 +7117,7 @@ function fitDayText(tds) {
   for (const [td, el, sw, cw] of meas) {
     if (!cw || !sw || el.classList.contains('vcw') || !el.style.fontSize) continue;
     const fs = parseFloat(el.style.fontSize) || 19.5, mx = 25 * +(S.settings.gfs || 1);
+    if (sw > cw + 1 && fs * (cw - 1) / sw < 10.5 * +(S.settings.gfs || 1)) { td._fx = 1; /* 10.38: nawet mniejsza czcionka się nie mieści → łamiemy, wiersz rośnie */ el.classList.add('vcw'); el.style.fontSize = (13 * +(S.settings.gfs || 1)).toFixed(1) + 'px'; el.innerHTML = el.innerHTML.replace(/([+\/,\-])(?![^<]*>)/g, '$1<wbr>'); td.title = td.title || el.textContent; continue; }
     if (sw > cw + 1) { td._fx = 1; /* agI: komórka zmieniona po narysowaniu */ el.style.fontSize = Math.max(9, Math.floor(fs * (cw - 1) / sw * 10) / 10) + 'px'; td.title = td.title || el.textContent; }
     else if (sw < cw * 0.9 && fs < mx) { td._fx = 1; el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px'; }
   }
@@ -7269,13 +7285,13 @@ function slColor(sl) {
   const c = paletteColor(SL_PAL, i, _slGen); _slCol.set(k, c); return c;
 }
 const slParts = s => String(s || '').split('/').map(x => x.trim()).filter(Boolean);
-function slSpanAll(sl) { return slParts(sl).map(x => `<span class="nm" style="color:${slColor(x)}">${esc(x)}</span>`).join('<b class="nsep sls"> / </b>'); } /* 10.27: „12 / 13” */
-function namesBySl(txt, sl) { const S_ = slParts(sl); return String(txt).split('/').map((n, i) => { n = n.trim(); if (!n || n === 'X') return esc(n); const s = S_[Math.min(i, S_.length - 1)]; return s ? `<span class="nm" style="color:${slColor(s)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
+function slSpanAll(sl) { return slParts(sl).map(x => `<span class="nm slc" style="color:${slColor(x)};--c:${slColor(x)}">${esc(x)}</span>`).join('<b class="nsep sls"> / </b>'); } /* 10.27: „12 / 13” */
+function namesBySl(txt, sl) { const S_ = slParts(sl); return String(txt).split('/').map((n, i) => { n = n.trim(); if (!n || n === 'X') return esc(n); const s = S_[Math.min(i, S_.length - 1)]; return s ? `<span class="nm slc" style="color:${slColor(s)};--c:${slColor(s)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
 /* „51-KOWALSKI” / „51 – Kowalski” w kolumnie Maszynista: inna służba (51) i maszynista tylko w tym kursie */
 const MX_SL_RE = /^(\d{1,4}[A-Z]?)\s*[-–—]\s*(\S.*)$/i;
 function mxSplit(n) { const m = MX_SL_RE.exec(String(n || '').trim()); return m ? { sl: m[1].toUpperCase(), name: m[2].trim() } : null; }
-function mxSpanAll(txt) { return String(txt).split('/').map(n => { n = n.trim(); const x = mxSplit(n); return x ? `<span class="nm" style="color:${slColor(x.sl)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
-function slSpan(sl, m) { if (!sl) return ''; const n = String(m || '').split('/')[0].trim(); if (!n || n === 'X') return esc(sl); return `<span class="nm" style="color:${slColor(slParts(sl)[0])}">${esc(sl)}</span>`; }
+function mxSpanAll(txt) { return String(txt).split('/').map(n => { n = n.trim(); const x = mxSplit(n); return x ? `<span class="nm slc" style="color:${slColor(x.sl)};--c:${slColor(x.sl)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
+function slSpan(sl, m) { if (!sl) return ''; const n = String(m || '').split('/')[0].trim(); if (!n || n === 'X') return esc(sl); return `<span class="nm slc" style="color:${slColor(slParts(sl)[0])};--c:${slColor(slParts(sl)[0])}">${esc(sl)}</span>`; }
 /* zjazdy/wyjazdy: Gdynia Postojowa = niebieski, Gdynia Cisowa = fioletowy (cały wiersz) */
 function depotCls(r) { if (/połud|polud/i.test((r.od || '') + ' ' + (r.do || ''))) return 'zgdp'; const t = x => /cis/i.test(x || '') ? 'zcis' : /post|\bGP\b/i.test(x || '') ? 'zpost' : ''; return t(r.do) || t(r.od); }
 function nameSpan(n) { if (!n || n === 'X') return esc(n); const c = nameColor(n); return `<span class="nm" style="color:${c.fg}">${esc(n)}</span>`; }
@@ -7330,6 +7346,8 @@ function vcFit(inner, txt, col, p, row) {
   let fs = Math.min(16 * g, w / (n * 0.63)), wrap = ''; /* Łatka 10.10: domyślnie Segoe UI 16 w komórkach jednostek (każda Praca D/C, dni robocze i nierobocze, każdy miesiąc); ręczny rozmiar ma pierwszeństwo */
   /* 10.14: tekst się nie mieści (np. 1247+1450) → łamiemy po +, / lub spacji i wiersz rośnie, jak przy nazwiskach */
   const segs = String(txt).split(/(?<=[+\/ ,])/).filter(x => x.trim()), L = Math.max(1, ...segs.map(x => x.length));
+  /* Łatka 10.38: najpierw lekko mniejsza czcionka w jednej linii (wiersz zostaje domyślny); łamanie i wyższy wiersz dopiero, gdy i tak się nie mieści */
+  if (fs >= 11 * g) return `<span class="vc" style="font-size:${fs.toFixed(1)}px">${inner}</span>`;
   if (fs < 14 * g && segs.length > 1) { fs = Math.max(12 * g, Math.min(16 * g, w / (L * 0.63))); inner = String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>'); return `<span class="vc vcw" style="font-size:${fs.toFixed(1)}px">${inner}</span>`; }
   if (fs < 12.5 * g) { const per = Math.ceil(n / 2); fs = Math.max(10 * g, Math.min(13 * g, w / (per * 0.63))); wrap = ' vcw'; }
   return `<span class="vc${wrap}" style="font-size:${fs.toFixed(1)}px">${inner}</span>`;
@@ -7999,8 +8017,10 @@ function copyPrevDay() {
 }
 function toggleTag(tag) {
   const p = curPraca(); const ch = [];
-  const cells = selectedCells().filter(x => x.col.date || x.col.k === 'uw');
-  if (!cells.length) { toast(`„${tag}” – ustaw kursor w komórce dnia (pojazd) albo w kolumnie UWAGI i kliknij ponownie`, 'warn'); gridFocus(); return; }
+  /* 10.38: kursor na godzinie przyjazdu (PRZYJ.) = ten sam wpis co w UWAGACH PRZEJŚCIA tego kursu (np. PALIWO – godzina przyjazdu się podkreśla) */
+  const uwCol = G.cols.find(c => c.k === 'uw'), seen = new Set();
+  const cells = selectedCells(false).map(x => x.col.k === 'prz' && uwCol && !(x.row && x.row.sum) ? { ...x, col: uwCol } : x).filter(x => (x.col.date || x.col.k === 'uw') && x.row && x.row.r && isEditable(x.row, x.col) && !seen.has(x.row.r.uid + '|' + x.col.k + '|' + (x.col.date || '')) && seen.add(x.row.r.uid + '|' + x.col.k + '|' + (x.col.date || '')));
+  if (!cells.length) { toast(`„${tag}” – ustaw kursor w komórce dnia (pojazd), na godzinie przyjazdu albo w kolumnie UWAGI i kliknij ponownie`, 'warn'); gridFocus(); return; }
   const allHave = cells.every(x => hasTag(cellText(x.row, x.col, p), tag));
   for (const x of cells) {
     let v = cellText(x.row, x.col, p);
@@ -8913,7 +8933,10 @@ function fuelCrew0(f) {
   // 1) pojazd – komórki dni w Pracy
   for (const vid of f.veh ? fuelVehIds(f.veh) : []) { const U = fleetUsage().get(vid); const D = U && U[f.date]; if (D) for (const x of D.rows) cand.push({ x, d: near(x.r, f.date), veh: 1 }); }
   // 2) maszynista – kursy tej osoby w danym dniu (najpierw bieżąca Praca)
-  if (f.masz) { const ps = [curPraca(), ...S.prace.filter(p => p !== curPraca())]; for (const p of ps) { if (!pracaDates(p).includes(f.date)) continue; for (const ob of p.obiegi) for (const r of ob.rows) { if (!runsOn(r, f.date)) continue; { const ds = fuelDrvSl(r, f.masz); if (ds != null) cand.push({ x: { p, ob, r }, d: near(r, f.date) + (p === curPraca() ? 0 : 5) - 500, drv: 1, dsl: ds }); } } if (cand.some(c => c.drv)) break; } }
+  if (f.masz) { const ps = [curPraca(), ...S.prace.filter(p => p !== curPraca())]; for (const p of ps) { if (!pracaDates(p).includes(f.date)) continue; for (const ob of p.obiegi) for (const r of ob.rows) { if (!runsOn(r, f.date)) continue; { const ds = fuelDrvSl(r, f.masz); if (ds != null) cand.push({ x: { p, ob, r }, d: near(r, f.date) + (p === curPraca() ? 0 : 5) - 500, drv: 1, dsl: ds }); } } if (cand.some(c => c.drv)) break; }
+    /* 10.38: brak nazwiska w Pracy na ten dzień – nocka: maszynista wpisany tylko w górę tej służby nazajutrz (koniec nocki) albo w dół dzień wcześniej */
+    if (!cand.some(c => c.drv)) for (const [dd, side] of [[addDays(f.date, 1), 'top'], [addDays(f.date, -1), 'bot']]) { for (const p of S.prace) { if (!pracaDates(p).includes(dd)) continue; for (const ob of p.obiegi) for (const r of ob.rows) { if (!runsOn(r, dd)) continue; const ds = fuelDrvSl(r, f.masz); if (ds == null) continue; let sp = null; try { sp = typeof agsSplit === 'function' ? agsSplit(p, String(ds)) : null; } catch (e) { } if (sp && sp[side].has(r.uid)) cand.push({ x: { p, ob, r }, d: -400, drv: 1, dsl: ds }); } } if (cand.some(c => c.drv)) break; }
+    for (const c of cand) if (c.drv) c.d -= 100000; /* wpisane nazwisko zawsze wygrywa z planem pojazdu */ }
   if (!cand.length) return null;
   // obie zgodne (pojazd + maszynista) mają pierwszeństwo
   /* wpisany maszynista ma pierwszeństwo przed planem pojazdu (tankuje ten, kogo wpisano) */ for (const c of cand) if (c.veh && f.masz) { const ds = fuelDrvSl(c.x.r, f.masz); if (ds != null) { c.d -= 1000; c.dsl = ds; } }
@@ -8957,7 +8980,11 @@ function fuelView(L, m) {
     // poprzedni dyspozytor: ostatni wpisany w poprzednim miesiącu (1. rano po nocce innej osoby też dostaje kreskę)
     let prev = '';
     if (m && V.length && V[0] === L[0]) { const pm = S.fuel.filter(f => f && String(f.date || '') < m + '-01' && fuelDn(f)).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))); if (pm.length && pm[pm.length - 1].date >= addDays(m + '-01', -2)) prev = fuelDn(pm[pm.length - 1]); }
-    V.forEach((x, i) => { const p = V[i - 1]; if (!p || p.date !== x.date) { first.add(x); dsum.set(x, tot[x.date] || 0); } const n = fuelDn(x); if (n) { if (prev && prev !== n) chg.add(x); prev = n; } });
+    V.forEach((x, i) => { const p = V[i - 1]; if (!p || p.date !== x.date) first.add(x); const n = fuelDn(x); if (n) { if (prev && prev !== n) chg.add(x); prev = n; } });
+    /* 10.38: Σ SŁUŻBA – litry zatankowane na jednej służbie dyspozytora (od kreski do kreski, wszystkie pojazdy), wpisane przy ostatnim tankowaniu tej służby */
+    let blk = [], bn = ''; const close = () => { let s = 0, lastL = null; for (const x of blk) { const v = +String(x.l ?? '').replace(',', '.') || 0; if (v) { s += v; lastL = x; } } if (lastL && s) dsum.set(lastL, s); blk = []; };
+    const ts = x => { const t = Date.parse(String(x.date || '') + 'T' + (/^\d\d:\d\d$/.test(x.time || '') ? x.time : '00:00') + ':00'); return isNaN(t) ? null : t; }; let pt = null; /* ta sama osoba na kolejnej służbie (np. dzień przerwy bez tankowań) – przerwa > 12 h = nowa służba */
+    for (const x of V) { const n = fuelDn(x), t = ts(x); if (chg.has(x) || (n && bn && n !== bn) || (t != null && pt != null && t - pt > 12 * 3600e3)) close(); if (n) bn = n; if (t != null) pt = t; blk.push(x); } close();
   }
   FUEL_C = { L, chg, first, dsum, dayIx, chrono }; queueMicrotask(() => { FUEL_C = null; });
   return FUEL_C;
@@ -8990,7 +9017,7 @@ function renderFuelSheet(m) {
   const COLS = [
     { k: 'day', t: 'DZIEŃ<br>MIESIĄCA', w: 84, cls: 'c fday', ac: dayAc, list: 1 }, { k: 'time', t: 'GODZ.<br>TANKOWANIA', w: 96, cls: 't ftime', htitle: 'Wpisz ręcznie, np. 6:30, 630 albo 6' }, { k: 'place', t: 'MIEJSCE', w: 150, ac: placeAc, list: 1 },
     { k: 'veh', t: 'NUMER POJAZDU', w: 150, cls: 'c fveh', ac: vehAc, list: 1 }, { k: 'sl', t: 'SŁUŻBA', w: 74, cls: 'c fsl', htitle: 'Służba – automatycznie z bieżącej Pracy wg daty, godziny, pojazdu i/lub maszynisty' }, { k: 'masz', t: 'MASZYNISTA', w: 180, cls: 'fname', ac: drvAc, list: 1 }, { k: 'dysp', t: 'DYSPOZYTOR', w: 160, cls: 'fname', ac: dyspAc, list: 1 },
-    { k: 'l', t: 'ILOŚĆ ZATANKOWANYCH<br>LITRÓW', w: 130, cls: 'r fl', htitle: 'Wpisz ręcznie' }, { k: 'jm', t: '', w: 26, cls: 'c' }, { k: 'dsum', t: 'Σ DZIEŃ', w: 90, cls: 'r fdsum', htitle: 'Suma litrów w danym dniu (auto)' }, { k: 'uw', t: 'UWAGI', w: 220 }, { k: 'ob', t: 'Obieg / pociąg (auto)', w: 170, cls: 'muted' },
+    { k: 'l', t: 'ILOŚĆ ZATANKOWANYCH<br>LITRÓW', w: 130, cls: 'r fl', htitle: 'Wpisz ręcznie' }, { k: 'jm', t: '', w: 26, cls: 'c' }, { k: 'dsum', t: 'Σ SŁUŻBA', w: 90, cls: 'r fdsum', htitle: 'Suma litrów zatankowanych na służbie dyspozytora (auto) – przy ostatnim tankowaniu przed kreską' }, { k: 'uw', t: 'UWAGI', w: 220 }, { k: 'ob', t: 'Obieg / pociąg (auto)', w: 170, cls: 'muted' },
   ];
   const sheet = new SimpleSheet(left, {
     name: 'Paliwo ' + monName(m),
@@ -9701,7 +9728,12 @@ function syIsClr(day, r, k) { if (!r || r.lbl) return false; const o = syObj(day
 function syClr(day, r, k, on) { if (!r || r.lbl) return; const D = S.sytu[day] = S.sytu[day] || {}; let box, key; if (r.hala) { box = D._hala = D._hala || {}; key = `${r.hala}-${r.n}`; } else { box = D; key = r.id; }
   const o = box[key] = box[key] || {}; if (on) { o._c = o._c || {}; o._c[k] = 1; if (!r.hala && (k === 'pr' || k === 'pol')) { let a = null; try { a = sytuAuto(day, r.id); } catch (e) { } o._ca = { ...(o._ca || {}), [k]: (a && a[k]) || '' }; o._cw = { ...(o._cw || {}), [k]: syWorkSig(r.id, day) }; o._ct = { ...(o._ct || {}), [k]: Date.now() }; } } else if (o._c) { delete o._c[k]; if (!Object.keys(o._c).length) delete o._c; if (o._ca) { delete o._ca[k]; if (!Object.keys(o._ca).length) delete o._ca; } if (o._cw) { delete o._cw[k]; if (!Object.keys(o._cw).length) delete o._cw; } if (o._ct) { delete o._ct[k]; if (!Object.keys(o._ct).length) delete o._ct; } } /* 10.14: plan z chwili wyczyszczenia – nowszy plan z Pracy wygrywa */
   if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala; }
-function sytuGet(day, r, k) {
+/* Łatka 10.38 – BEZBŁĘDNY MECHANIZM: pojazd z taboru (EZT i spalinowy) bez żadnego pociągu w Pracy (dzień i nazajutrz) i z pustym położeniem
+   stoi na Cisowej – Położenie = „GDYNIA CIS.” (nie dotyczy pojazdów Chojnic; wpis ręczny innego położenia zawsze wygrywa) */
+function syNoPlan(day, id) { try { const o = fleetUsage().get(id) || {}; const has = d => ((o[d] || {}).rows || []).some(x => x.r && !x.r.strike); return !has(day) && !has(addDays(day, 1)); } catch (e) { return false; } }
+function syPolDef(day, r) { try { if (!r || r.lbl || r.hala || !r.id || !(r.f || (S.fleet || []).some(f => f.id === r.id))) return ''; if (MECH.isCH(r.id, day) || MECH.avail(r.id, day) === 'CH') return ''; return syNoPlan(day, r.id) ? 'GDYNIA CIS.' : ''; } catch (e) { return ''; } }
+function sytuGet(day, r, k) { const v = sytuGet0(day, r, k); return k === 'pol' && !v ? syPolDef(day, r) : v; } /* zasada dyspozytora: pojazd bez pociągu z pustym Położeniem (też po Delete) = GDYNIA CIS. */
+function sytuGet0(day, r, k) {
   if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
   if (o && o._c && o._c[k]) { if (!r.hala && (k === 'pr' || k === 'pol')) { const a = sytuAuto(day, r.id); const av = (a && a[k]) || ''; /* 10.16: wyczyszczone, a potem zmiana planu w Pracy (inny plan LUB inne kursy) → plan; stare wyczyszczenie bez zapisu planu → plan */ const ct = o._ct && +o._ct[k]; if (av && (!ct || av !== (o._ca || {})[k] || (+((S.vehT || {})[r.id]) || 0) > ct || (o._cw && k in o._cw && o._cw[k] !== syWorkSig(r.id, day)))) return k === 'pr' ? syPrSp(av) : av; } return ''; } /* 10.14: wyczyszczone, potem nowy plan w Pracy → plan */
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
@@ -9759,7 +9791,7 @@ function sytuAuto(day, id) {
   const Dm0 = S.sytu && S.sytu[day] && S.sytu[day][id]; const ck = day + '|' + id + '|' + (Dm0 && Dm0.pol && !(Dm0._s && Dm0._s.pol) ? Dm0.pol : ''); if (_syAC.has(ck)) return _syAC.get(ck); /* położenie wpisane ręcznie zmienia numer wyjazdowy */
   const o = U.get(id) || {}; const srt = L => (L || []).filter(x => x.r && !x.r.strike).slice().sort((a, b) => syMin(a.r.odj) - syMin(b.r.odj));
   const A = srt((o[day] || {}).rows), B = srt((o[addDays(day, 1)] || {}).rows); let res = null;
-  if (!A.length && !B.length && isElecVeh(id) && !MECH.isCH(id, day) && !/^(X|UTK)$/.test(MECH.avail(id, day) || '')) res = { pr: '', pol: 'GDYNIA CIS.', src: ['brak pociągów w Pracy na ' + plDate(day) + ' i ' + plDate(addDays(day, 1)) + ' – EZT stoi na Cisowej'] }; /* 10.14: EZT bez planu – Gdynia Cis., bez szarych podpowiedzi */
+  if (!A.length && !B.length && isElecVeh(id) && !MECH.isCH(id, day) && !/^(X|UTK)$/.test(MECH.avail(id, day) || '')) res = { pr: '', pol: '', _np: 1, src: ['brak pociągów w Pracy na ' + plDate(day) + ' i ' + plDate(addDays(day, 1)) + ' – EZT stoi na Cisowej'] }; /* 10.14: EZT bez planu – bez szarych podpowiedzi; 10.38: położenie NIE z automatu – wpisane / przepisane położenie (np. SŁUPSK, naprawa) zawsze zostaje, „GDYNIA CIS.” tylko gdy pole puste (syPolDef) */
   if (A.length || B.length) {
     res = { pr: '', pol: '', src: [] };
     if (A.length) { const l = A[A.length - 1].r; res.pol = sytuSt(l.do); res.src.push(`${plDate(day)}: ostatni kurs ${l.nr || ''} → ${l.do || ''} (obieg ${A[A.length - 1].ob.id})`); }
@@ -10033,7 +10065,7 @@ function renderSytuSheet(day) {
   let left = 0; for (const c of COLS) if (c.fz) { c.left = left; left += c.w; }
   const key = 'y:' + day;
   const sheet = new SimpleSheet(host, {
-    name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, defBg: (row, c) => row.hala || !row.id ? null : syGrpBg(day, row.id), fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
+    name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, defBg: (row, c) => row.hala || !row.id ? null : syGrpBg(day, syVisId(day, row)), /* 10.38: kolor grupy wg pojazdu widocznego w wierszu (Seria + Numer) */ fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
     title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(day.slice(0, 7)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>${syIsSample(day) ? '<span class="sysample" title="Przykładowa zakładka do wyboru wyglądu wydruku – zmyślone dane. Usuń ją przyciskiem „Usuń zakładkę”.">PRZYKŁAD – NIE JEST TO STAN TABORU</span>' : ''}
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz szare podpowiedzi</button>
@@ -11722,8 +11754,11 @@ function syGrpOf(id) { const m = String(id || '').match(/^([A-Z]+\d+[A-Z]*)-0*(\
 let _syGrpC = { t: 0, m: new Map() };
 function syGrpBg(day, id) { const g = syGrpOf(id); if (!g) return null; const now = Date.now(); if (now - _syGrpC.t > 400) _syGrpC = { t: now, m: new Map() };
   const ck = day + '|' + g.key; if (_syGrpC.m.has(ck)) return _syGrpC.m.get(ck);
-  const pre = 's|SYTU ' + day + '|', votes = {}; for (const [k, v] of Object.entries(S.fmt || {})) { if (!k.startsWith(pre) || !v || !v.bg) continue; const rid = k.slice(pre.length).split('|')[0]; if (!g.has(rid)) continue; const bg = String(v.bg).toLowerCase(); if (bg === '#ffff00' || bg === '#bfbfbf') continue; votes[bg] = (votes[bg] || 0) + 1; }
-  const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]; const res = best ? best[0] : g.def; _syGrpC.m.set(ck, res); return res; }
+  /* 10.38 – BEZBŁĘDNIE: jeden głos na pojazd (kolor jego Serii/Numeru/Lp, nie pojedynczej kratki), tylko pojazdy tej grupy widoczne w tym dniu; kolor obcej grupy (np. SA133-029…031) nigdy nie przechodzi na SA136-013…019 */
+  const pre = 's|SYTU ' + day + '|', per = {}; for (const [k, v] of Object.entries(S.fmt || {})) { if (!k.startsWith(pre) || !v || !v.bg) continue; const [rid, col] = k.slice(pre.length).split('|'); if (!['ser', 'nr', 'lp'].includes(col)) continue; let vid = rid; try { const o = S.sytu[day] && S.sytu[day][rid]; if (o && o.ser && o.nr) vid = String(o.ser).trim() + '-' + String(o.nr).trim(); } catch (e) { } if (!g.has(vid)) continue; const bg = String(v.bg).toLowerCase(); if (bg === '#ffff00' || bg === '#bfbfbf') continue; (per[vid] = per[vid] || {})[bg] = ((per[vid] || {})[bg] || 0) + 1; }
+  const votes = {}; for (const m of Object.values(per)) { const b = Object.entries(m).sort((a, b) => b[1] - a[1])[0][0]; votes[b] = (votes[b] || 0) + 1; }
+  const ord = Object.entries(votes).sort((a, b) => b[1] - a[1]); const best = ord[0] && ord[0][1] >= 2 && (!ord[1] || ord[0][1] > ord[1][1]) ? ord[0] : null; /* min. 2 pojazdy grupy w tym kolorze – jeden pomalowany wiersz nie przefarbowuje innych */ const res = best ? best[0] : g.def; _syGrpC.m.set(ck, res); return res; }
+function syVisId(day, row) { try { const o = S.sytu[day] && S.sytu[day][row.id]; if (o && o.ser && o.nr) { const v = String(o.ser).trim() + '-' + String(o.nr).trim().padStart(3, '0'); if (syGrpOf(v)) return v; } } catch (e) { } return row.id; }
 
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
@@ -12557,7 +12592,7 @@ function genStorePlan(R, later, only) {
 /* 10.23: obiegi Chojnic bez dojazdu do Gdyni / na Hel nie należą do PRS Gdynia – nie wchodzą do Pracy (jak w naprawie po starym wczytaniu) */
 function genHomeR(R) {
   const home = /gdyni|\bhel\b|w[łl]adys[łl]aw|wejherow|\breda\b|rumia|puck|jastarn|gda[nń]sk|sopot|kartuz|somonin|ko[śs]cierzyn|l[eę]bork|s[łl]upsk/i;
-  const obs = new Map(); for (const [id, L] of R.obs) { const st = L.map(r => (r.od || '') + ' ' + (r.do || '')).join(' '); if (/chojnic|krzy[zż]|pi[łl]a/i.test(st) && !home.test(st)) continue; obs.set(id, L); }
+  const obs = new Map(); for (const [id, L] of R.obs) { if (!obIsHome(L)) continue; obs.set(id, L); } /* 10.38 */
   return { ...R, obs };
 }
 function genApplyAuto(opt) {
@@ -12695,11 +12730,11 @@ function genDropForeign(obs, log) {
   const drop = [];
   for (const [id, L] of obs) {
     const own = L.map(r => String(r.mpu || '') + ' ' + String(r.dt || '')).join(' ');
-    if (!/chojnic/i.test(own) || /gdyni/i.test(L.map(r => r.mpu || '').join(' '))) continue; // obieg z Gdyni (punkt utrzymania Gdynia) zostaje zawsze
-    if (L.some(r => GEN_HOME.test(r.od || '') || GEN_HOME.test(r.do || ''))) { log.push({ lv: 'info', ob: id, nr: '', txt: 'obieg Chojnic dojeżdżający do Gdyni / na Hel – wczytany' }); continue; }
+    /* 10.38: zostaje tylko obieg jeżdżący w rejonie Gdyni (gdyński albo tur Chojnice – Hel); Chojnice, Poznań i inne – nigdy */
+    if (obIsHome(L)) { if (/chojnic/i.test(own)) log.push({ lv: 'info', ob: id, nr: '', txt: 'tur Chojnice – Gdynia / Hel – wczytany' }); continue; }
     obs.delete(id); drop.push(id);
   }
-  if (drop.length) log.push({ lv: 'info', ob: '', nr: '', txt: `Pominięte obiegi Chojnic (nie dojeżdżają do Gdyni): ${drop.join(', ')}` });
+  if (drop.length) log.push({ lv: 'info', ob: '', nr: '', txt: `Pominięte obiegi spoza Gdyni (Chojnice, Poznań i inne – nie jeżdżą do Gdyni / na Hel): ${drop.join(', ')}` });
   for (const L of obs.values()) for (const r of L) { delete r.mpu; delete r.dt; }
 }
 /* ---------- wgranie plików ---------- */
@@ -13900,6 +13935,12 @@ function prepState(s) {
   if (!s.impFix1) { try { const r = repairImport1(s); if (r) { s._t = Date.now(); s._impFixMsg = r; setTimeout(() => { try { save(); toast('Naprawiono rozkład: ' + r, 'ok'); } catch (e) {} }, 300); } } catch (e) {} s.impFix1 = true; }
   /* 10.23: każdy kurs ma wszystkie pola (brak „rodzaju” psuł widok); puste miesiące założone automatycznie ze złego planu (np. styczeń z podwójnymi kursami) – zbudowane od nowa z obiegów. Wpisy zostają nietknięte. */
   try { for (const p of s.prace || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) for (const f of ['rodz', 'nr', 'kurs', 'od', 'odj', 'do', 'prz', 'seria', 'km']) if (r[f] == null) r[f] = ''; } catch (e) { }
+  /* 10.38: obiegi spoza Gdyni (np. PO1/PO2 Krzyż – Chojnice – Piła, obiegi Chojnic) wczytane wcześniej – usunięte z Prac i z zapamiętanego rozkładu; wpisy w kratkach takiego obiegu = zostaje */
+  if (!s.impFix6) { try { const out = new Set(); const hasC = (p, ob) => ob.rows.some(r => p.cells && p.cells[r.uid] && Object.values(p.cells[r.uid]).some(v => v != null && v !== ''));
+      for (const p of s.prace || []) if (p.obiegi) p.obiegi = p.obiegi.filter(ob => { if (obIsHome(ob.rows) || hasC(p, ob)) return true; out.add(ob.id); for (const r of ob.rows) if (p.cells) delete p.cells[r.uid]; return false; });
+      const fP = P => { if (P && Array.isArray(P.obs)) P.obs = P.obs.filter(([id, L]) => { if (obIsHome(L)) return true; out.add(id); return false; }); };
+      fP(s.planFile); if (s.planFileCal) for (const k of Object.keys(s.planFileCal)) fP(s.planFileCal[k]);
+      if (out.size) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: 'Usunięto obiegi spoza Gdyni: ' + [...out].join(', ') }); setTimeout(() => { try { save(); } catch (e) { } }, 300); } } catch (e) { } s.impFix6 = true; }
   if (!s.impFix5) { try { const used = q => Object.values(q.cells || {}).some(c => c && Object.keys(c).length); let n = []; for (const p of s.prace || []) if (p.auto && !used(p) && s.planFile && planFillMonth(s, p, p.cal, p.from.slice(0, 7))) n.push(p.name);
       if (n.length) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: 'Odbudowano z obiegów puste miesiące: ' + n.join(', ') }); setTimeout(() => { try { save(); } catch (e) { } }, 300); } } catch (e) { } s.impFix5 = true; }
   s._newMonths = ensureMonths(s);
@@ -18402,6 +18443,15 @@ function ageIsNight(rows, d) {
   a -= (+st.przyg || 0); b += (+st.zdanie || 0);
   return a < AGE_NIGHT_A || b > AGE_NIGHT_B;
 }
+/* 10.38: służba nocna podzielona na górę (koniec nocki z wczoraj) i dół (początek nocki dziś) – to dwie zmiany dwóch maszynistów.
+   Liczy się tylko ta część, w której jest maszynista X: dół = jego nocka od wieczora (start = początek dołu), sama góra = koniec nocki z poprzedniego dnia (nie nowy start). */
+function agePart(q, sl, rows, X) {
+  let sp = null; try { sp = typeof agsSplit === 'function' ? agsSplit(q, sl) : null; } catch (e) { sp = null; } if (!sp) return { rows, night: null };
+  const has = set => rows.some(r => set.has(r.uid) && ageRowPairs(r).some(([s, n]) => s === sl && n === X));
+  if (has(sp.bot)) return { rows: rows.filter(r => sp.bot.has(r.uid)), night: true };
+  if (has(sp.top)) return { rows: [], night: null };
+  return { rows, night: null };
+}
 function ageStart(rows, d) { // początek pracy (z przygotowaniem) w minutach doby; null gdy służba w tym dniu nie jeździ
   const st = S.settings || {}; let a = null;
   for (const r of rows) { if (r.strike || !runsOn(r, d)) continue; const sp = rowSpan(r, d); if (!sp) continue; if (a == null || sp[0] < a) a = sp[0]; }
@@ -18417,7 +18467,8 @@ function ageWork(X, excl, idx, owner) { // dni pracy maszynisty X (bez par Praca
   for (const q of S.prace) for (const [sl, rows] of idx(q)) {
     if (excl.has(q.id + '|' + sl)) continue;
     if (!rows.some(r => ageRowPairs(r).some(([s, n]) => s === sl && n === X))) continue;
-    for (const d of pracaDates(q)) { if (!owner(q, d)) continue; const st = ageStart(rows, d); if (st == null) continue; const nt = ageIsNight(rows, d); const o = out.get(d); const src = `sł. ${sl} – ${q.name || ''}`;
+    const pt = agePart(q, sl, rows, X);
+    for (const d of pracaDates(q)) { if (!owner(q, d)) continue; const st = ageStart(pt.rows, d); if (st == null) continue; const nt = pt.night || ageIsNight(pt.rows, d); const o = out.get(d); const src = `sł. ${sl} – ${q.name || ''}`;
       if (!o) out.set(d, { night: nt, start: st, src }); else { if (nt) o.night = true; if (st < o.start) { o.start = st; o.src = src; } } }
   }
   return out;
@@ -18454,8 +18505,9 @@ function ageNightPost(plan) {
     const conf = [];
     for (const sl of it.T) {
       const rows = m.get(sl) || []; if (!rows.some(r => ageRowPairs(r).some(([s, n]) => s === sl && n === it.X))) continue;
+      const pt = agePart(p, sl, rows, it.X);
       for (const d of pracaDates(p)) {
-        if (!owner(p, d)) continue; const st = ageStart(rows, d); if (st == null) continue; const nt = ageIsNight(rows, d);
+        if (!owner(p, d)) continue; const st = ageStart(pt.rows, d); if (st == null) continue; const nt = pt.night || ageIsNight(pt.rows, d);
         // (a) najwyżej DWIE nocki z rzędu – trzecia (i dalsze) to pytanie; dniówek bez limitu
         if (nt) { let L = 0, R = 0; for (let o = addDays(d, -1); it.prev.get(o) && it.prev.get(o).night; o = addDays(o, -1)) L++; for (let o = addDays(d, 1); it.prev.get(o) && it.prev.get(o).night; o = addDays(o, 1)) R++;
           if (L + R + 1 >= 3) { const o = L ? addDays(d, -1) : addDays(d, 1); conf.push({ k: 'n3', sl, d, o, n: L + R + 1, src: it.prev.get(o).src }); } }
@@ -18478,18 +18530,20 @@ async function ageNightRun() {
       const sls = [...it.sls].join(', ');
       const why = c.k === 'n3' ? `Czy maszynista ${it.X} ma mieć ${c.n === 3 ? 'TRZECIĄ' : c.n + '.'} nockę z rzędu?\n\nWolno najwyżej dwie nocki z rzędu (dniówek – bez limitu). Służba ${c.sl}, ${plDate(c.d)}; sąsiednia nocka ${plDate(c.o)}: ${c.src}.`
         : `Czy maszynista ${it.X} ma zacząć pracę wcześniej niż dzień wcześniej?\n\n${plDate(c.o)} zaczyna o ${ageHM(c.a)}, a ${plDate(c.d)} o ${ageHM(c.b)}. Następnego dnia nie zaczyna się wcześniej niż poprzedniego (przejście służb do przodu – dniówki i nocki). ${c.rev ? 'Następny dzień' : 'Poprzedni dzień'}: ${c.src}.`;
-      const ans = await uiChoice(why + `\nTAK – zostaje wpisany. NIE – służba ${sls} w tej Pracy bez maszynisty („—”); potem wpisz innego maszynistę w jedną komórkę – trafi do całej służby.`,
+      const ans = await uiChoice(why + `\nTAK – zostaje wpisany. NIE – służba ${sls} bez tego maszynisty („—”) – tylko tam, gdzie go wpisano (przy nocce: tylko ta część); potem wpisz innego maszynistę.`,
         [{ t: 'NIE', v: 'no' }, { t: 'TAK', v: 'yes', pri: true }]);
       if (ans === 'no') ageNightDash(it);
     }
   } finally { AGE_N.running = false; }
 }
+function agePartOk(p, r, it) { try { for (const sl of slParts(r.sl)) { if (!it.sls.has(sl)) continue; const sp = typeof agsSplit === 'function' ? agsSplit(p, sl) : null; if (!sp) continue; const U = [...it.uids]; const part = U.some(u => sp.bot.has(u)) ? sp.bot : U.some(u => sp.top.has(u)) ? sp.top : null; if (part && !part.has(r.uid)) return false; } } catch (e) { } return true; }
 function ageNightDash(it) {
   const p = S.prace.find(x => x.id === it.pid); if (!p) return 0;
   const ch = [];
   for (const ob of p.obiegi) for (const r of ob.rows) {
     if (r.mx && !it.uids.has(r.uid)) continue;
     if (!ageRowPairs(r).some(([s, n]) => it.sls.has(s) && n === it.X)) continue;
+    if (!agePartOk(p, r, it)) continue; /* 10.38: tylko część nocki, w którą wpisano */
     for (const f of ['m1', 'm2']) { const v = String(r[f] || ''); if (!v) continue; const np = v.split('/').map(s => s.trim()).map(s => ageNm(s) === it.X ? '' : s); const nv = np.every(x => !x) ? '' : np.join(' / '); if (nv !== v) ch.push({ u: r.uid, f, v: nv }); }
   }
   if (!ch.length) return 0;
@@ -18505,7 +18559,8 @@ applyChanges = (orig => function (changes, label) {
   if (AGE_N.busy || !Array.isArray(changes)) return orig.apply(this, arguments);
   let plan = null; try { plan = ageNightPre(changes); } catch (e) { console.warn('nocki', e); }
   const n = orig.apply(this, arguments);
-  if (n && plan) try { ageNightPost(plan); } catch (e) { console.warn('nocki', e); }
+  /* 10.38: pytania „zacząć wcześniej” i „trzecia nocka” wyłączone (fałszywe przy dniówkach i Pracy C) – zostaje tylko pytanie o drugą nockę przy wpisie u góry nocki (agS) */
+  if (n && plan && S.settings && S.settings.ageAsk) try { ageNightPost(plan); } catch (e) { console.warn('nocki', e); }
   return n;
 })(applyChanges);
 
@@ -18633,7 +18688,7 @@ try {
    2) nowy pojazd – jeden mechanizm (Sytuacja, Liczniki, Tabor, PK+PH) → S.fleet i wszędzie (PK+PH, Paliwo, Praca…)
    3) tytuł i nagłówki kolumn formatowane ze wstążki jak komórki (S.fmt: s|<arkusz>|_T|t, s|<arkusz>|_H|<kolumna>)
    4) PK+PH: miniony dzień (od 00:01) jasnozielony – tylko pojazdy w Gdyni; kolor ręczny ma pierwszeństwo
-   5) kolumny automatyczne (Paliwo: służba, jm, Σ dzień, obieg; PK+PH: CYKL PRZEGLĄDÓW) – wpis ręczny ma pierwszeństwo, Delete przywraca automat
+   5) kolumny automatyczne (Paliwo: służba, jm, Σ służba, obieg; PK+PH: CYKL PRZEGLĄDÓW) – wpis ręczny ma pierwszeństwo, Delete przywraca automat
    6) Praca → Sytuacja: przypadki brzegowe
    ===================================================================================== */
 
@@ -19022,7 +19077,7 @@ try {
     { g: 'Nowości', t: 'PK+PH: miniony dzień na zielono', ic: '🟩', kw: 'pk+ph miniony dzień zielony północ kolor gdynia',
       s: ['Po północy (o 00:01) kolumna minionego dnia w PK+PH robi się jasnozielona – tylko pojazdy w Gdyni (nie Chojnice, naprawa, wyłączone).', 'Twój własny kolor komórki ma pierwszeństwo. Zielone dni są też na wydruku i w Excelu.'] },
     { g: 'Nowości', t: 'Szare pola automatyczne też można wpisać', ic: '✏', kw: 'paliwo służba suma obieg cykl przeglądów szare pole automatyczne wpis ręczny delete',
-      s: ['W Paliwie (Służba, L, Σ dzień, Obieg) i w PK+PH (CYKL PRZEGLĄDÓW) możesz wpisać własną wartość – ma pierwszeństwo przed wyliczoną.', 'Delete przywraca wartość automatyczną. Ctrl+Z cofa.'] });
+      s: ['W Paliwie (Służba, L, Σ służba, Obieg) i w PK+PH (CYKL PRZEGLĄDÓW) możesz wpisać własną wartość – ma pierwszeństwo przed wyliczoną.', 'Delete przywraca wartość automatyczną. Ctrl+Z cofa.'] });
 } catch (e) { }
 
 /* ====================================================================================================
@@ -22209,29 +22264,60 @@ function agsSplit(p, sl) {
   const top = L.slice(0, gi), bot = L.slice(gi);
   const topA = Math.min(...top.map(x => x.a)) - pr, topB = Math.max(...top.map(x => x.b)) + zd, botA = Math.min(...bot.map(x => x.a)) - pr, botB = Math.max(...bot.map(x => x.b)) + zd;
   // góra = koniec nocki (praca przed 05:01), dół = początek nocki (praca po 22:59)
-  if (!(topA < AGE_NIGHT_A && botB > AGE_NIGHT_B)) return null;
+  /* 10.38: dół nie musi kończyć się po 22:59 (np. 213: 17:19–19:46, dalej nocka po przerwie) – góra przed 05:01 i od początku góry do końca dołu ponad 12 h = dwie różne zmiany (dwóch maszynistów) */
+  if (!(topA < AGE_NIGHT_A && (botB > AGE_NIGHT_B || botB - topA > 720))) return null;
   return { top: new Set(top.map(x => x.r.uid)), bot: new Set(bot.map(x => x.r.uid)), topA, topB, botA, botB };
 }
 const agsHM = m => ageHM(m);
+/* ZASADA STAŁA (od dyspozytora): służby łączone = maszyniści zmieniają się NA SZLAKU (na stacji / przystanku pośrednim, nie na stacji
+   końcowej, np. 62/54 zmiana w Kuźnicy). Dotyczy trakcji elektrycznej, spalinowej i hybryd; w sezonie takich służb będzie dużo.
+   Dotyczy NOCEK i DNIÓWEK: dniówka (bez podziału góra/dół) = jeden maszynista na całą służbę; w wierszu łączonym każda
+   służba ma swoją pozycję („62 / 54” → nazwisko 62 / nazwisko 54), wpis zmienia tylko pozycję swojej służby.
+   10.38 – BEZBŁĘDNY MECHANIZM także dla wierszy łączonych (np. „62 / 54”): każda część służby (góra = koniec nocki rano,
+   dół = początek nocki wieczorem) jest osobna. Wiersz łączony należy do tej części, do której jest bliżej godzinowo.
+   Wpis w jednej części NIGDY nie zmienia drugiej – ani wierszy pojedynczych, ani pozycji tej służby w wierszach łączonych. */
+const agsSl = x => String(x || '').split('/').map(t => t.trim());
+function agsPartOf(sp, r) {
+  if (sp.top.has(r.uid)) return 'top'; if (sp.bot.has(r.uid)) return 'bot';
+  const s = rowSpan(r); if (!s) return null;
+  return s[0] >= (sp.topB + sp.botA) / 2 ? 'bot' : 'top';
+}
+function agsNameAt(r, sl, k) { const rs = agsSl(r.sl).filter(Boolean); if (rs.length <= 1) return ageNm(r[k]); const i = rs.indexOf(sl); return i < 0 ? '' : ageNm(agsSl(r[k])[i] || ''); }
+function agsSetAt(r, sl, k, nm) { const rs = agsSl(r.sl).filter(Boolean); if (rs.length <= 1) return nm; const cur = agsSl(r[k]); while (cur.length < rs.length) cur.push(''); const i = rs.indexOf(sl); if (i >= 0) cur[i] = nm; return cur.join(' / '); }
 crewChanges = (orig => function (row, k, v) {
   const out = orig.apply(this, arguments);
   try {
     if (AGS.busy || !(k === 'm1' || k === 'm2') || !row || row.mx) return out;
-    const ids = slParts(row.sl); if (ids.length !== 1) return out;
     const p = curPraca(); if (!p) return out;
-    const sp = agsSplit(p, ids[0]); if (!sp) return out;
-    const mine = sp.top.has(row.uid) ? 'top' : sp.bot.has(row.uid) ? 'bot' : null; if (!mine) return out;
-    const other = mine === 'top' ? sp.bot : sp.top;
-    const kept = out.filter(c => !(c.f === k && other.has(c.u)));
-    const X = ageNm(v);
-    if (!ageIsName(X)) return kept; // usunięcie maszynisty – tylko w tej części
-    // druga część: pytamy tylko, gdy jest PUSTA („—”); gdy jest tam już ktoś – zostaje nietknięta, bez pytania
+    const ids = slParts(row.sl).filter(Boolean); if (!ids.length) return out;
+    const ns = agsSl(v);
     const byU = new Map(); for (const ob of p.obiegi) for (const r of ob.rows) byU.set(r.uid, r);
-    const oRows = [...other].map(u => byU.get(u)).filter(r => r && !r.mx);
-    if (!oRows.length || !oRows.every(r => !ageIsName(ageNm(r[k])))) return kept;
-    AGS.pend = AGS.pend.filter(x => !(x.pid === p.id && x.sl === ids[0] && x.k === k));
-    AGS.pend.push({ pid: p.id, sl: ids[0], k, X, v, side: mine, uids: oRows.map(r => r.uid), sp, t: Date.now() });
-    return kept;
+    let res = out.slice();
+    for (const sl of ids) {
+      const sp = agsSplit(p, sl); if (!sp) continue;
+      const mine = agsPartOf(sp, row); if (!mine) continue;
+      // wiersze tej służby w DRUGIEJ części – ich pozycja tej służby zostaje bez zmian
+      const otherRows = []; for (const ob of p.obiegi) for (const r of ob.rows) { if (r === row || r.mx || r.strike) continue; if (!slParts(r.sl).includes(sl)) continue; const pt = agsPartOf(sp, r); if (pt && pt !== mine) otherRows.push(r); }
+      const oth = new Map(otherRows.map(r => [r.uid, r]));
+      res = res.map(c => {
+        if (c.f !== k || !oth.has(c.u)) return c;
+        const r = oth.get(c.u), rs = agsSl(r.sl).filter(Boolean);
+        if (rs.length <= 1) return null;
+        const nv = agsSl(c.v), old = agsSl(r[k]); while (nv.length < rs.length) nv.push(''); while (old.length < rs.length) old.push('');
+        const j = rs.indexOf(sl); if (j >= 0) nv[j] = old[j];
+        const val = nv.join(' / ');
+        return val === String(r[k] || '') || (!nv.some(x => x) && !String(r[k] || '').trim()) ? null : { ...c, v: val };
+      }).filter(Boolean);
+      const X = ageNm(ids.length === 1 ? v : (ns[ids.indexOf(sl)] || ''));
+      if (!ageIsName(X)) continue;
+      if (mine === 'bot') continue; /* wpis na dole (początek nocki) – tylko dół, bez pytania, góra nietknięta */
+      const oRows = otherRows.filter(r => r && !r.mx);
+      if (!oRows.length || oRows.every(r => agsNameAt(r, sl, k) === X)) continue;
+      const nmv = ids.length === 1 ? v : (ns[ids.indexOf(sl)] || '');
+      AGS.pend = AGS.pend.filter(x => !(x.pid === p.id && x.sl === sl && x.k === k));
+      AGS.pend.push({ pid: p.id, sl, k, X, v: nmv, side: mine, uids: oRows.map(r => r.uid), mineU: [row.uid], sp, t: Date.now() });
+    }
+    return res;
   } catch (e) { console.warn('agS', e); return out; }
 })(crewChanges);
 applyChanges = (orig => function (changes, label) {
@@ -22247,17 +22333,19 @@ async function agsRun() {
       const it = AGS.pend.shift(); if (Date.now() - it.t > 30 * 60000) continue; // czekanie na odpowiedź w poprzednim oknie nie gubi pytania (stan i tak jest sprawdzany niżej)
       const p = S.prace.find(x => x.id === it.pid); if (!p) continue;
       // wpis musiał się naprawdę zapisać w części, w którą wpisano
-      const mineU = [...(it.side === 'top' ? it.sp.top : it.sp.bot)];
+      const mineU = [...(it.side === 'top' ? it.sp.top : it.sp.bot), ...(it.mineU || [])];
       const byU = new Map(); for (const ob of p.obiegi) for (const r of ob.rows) byU.set(r.uid, r);
-      if (!mineU.some(u => byU.get(u) && ageNm(byU.get(u)[it.k]) === it.X)) continue;
-      if (!it.uids.every(u => byU.get(u) && !ageIsName(ageNm(byU.get(u)[it.k])))) continue; // druga część już obsadzona (np. wklejono w obie) – nie pytaj
+      if (!mineU.some(u => byU.get(u) && agsNameAt(byU.get(u), it.sl, it.k) === it.X)) continue;
+      if (it.uids.every(u => byU.get(u) && agsNameAt(byU.get(u), it.sl, it.k) === it.X)) continue; // druga część już z tym maszynistą
+      const othN = [...new Set(it.uids.map(u => byU.get(u) && agsNameAt(byU.get(u), it.sl, it.k)).filter(x => ageIsName(x) && x !== it.X))];
       const S2 = it.sp, top = `${agsHM(S2.topA)}–${agsHM(S2.topB)}`, bot = `${agsHM(S2.botA)}–${agsHM(S2.botB)}`;
       const msg = it.side === 'top'
         ? `Czy maszynista ${it.X} robi DRUGĄ NOCKĘ Z RZĘDU?\n\nSłużba ${it.sl}: wpisano go u góry – kończy nockę rano (${top}).\nNa dole ta sama służba zaczyna kolejną nockę wieczorem (${bot}).\n\nTAK – wpisz go też na dole (druga nocka z rzędu).\nNIE – dół służby ${it.sl} bez maszynisty („—”) do końca, razem ze zjazdami; wpiszesz tam kogoś innego.`
         : `Czy maszynista ${it.X} robi DRUGĄ NOCKĘ Z RZĘDU?\n\nSłużba ${it.sl}: wpisano go na dole – zaczyna nockę wieczorem (${bot}).\nU góry ta sama służba kończy poprzednią nockę rano (${top}).\n\nTAK – wpisz go też u góry (druga nocka z rzędu).\nNIE – góra służby ${it.sl} bez maszynisty („—”); wpiszesz tam kogoś innego.`;
-      const ans = await uiChoice(msg, [{ t: 'NIE', v: 'no' }, { t: 'TAK', v: 'yes', pri: true }]);
+      const ans = othN.length ? await uiChoice(msg + `\n\nTeraz na ${it.side === 'top' ? 'dole' : 'górze'}: ${othN.join(', ')}.`, [{ t: 'NIE – bez maszynisty („—”)', v: 'no' }, { t: `NIE – zostaw ${othN.join(', ')}`, v: 'keep' }, { t: 'TAK', v: 'yes', pri: true }]) : await uiChoice(msg, [{ t: 'NIE', v: 'no' }, { t: 'TAK', v: 'yes', pri: true }]);
+      if (ans === 'keep' || ans == null) continue; /* Esc – nic nie zmienia */
       const ch = [];
-      for (const u of it.uids) { const r = byU.get(u); if (!r || r.mx) continue; const nv = ans === 'yes' ? it.v : ''; if (String(r[it.k] || '') !== nv) ch.push({ u, f: it.k, v: nv }); }
+      for (const u of it.uids) { const r = byU.get(u); if (!r || r.mx) continue; const nv = agsSetAt(r, it.sl, it.k, ans === 'yes' ? it.v : ''); if (String(r[it.k] || '') !== nv) ch.push({ u, f: it.k, v: nv }); }
       if (!ch.length) continue;
       const cur = S.cur, tab = S.tab, sw = S.cur !== p.id; if (sw) S.cur = p.id;
       const part = it.side === 'top' ? 'dół' : 'góra';
@@ -24010,7 +24098,44 @@ if (typeof TUT !== 'undefined') {
       '<b>⚡ Szybszy druk.</b> PK+PH drukuje się w ok. 0,6 s (było ok. 8 s), PALIWO w ok. 0,8 s (było ok. 5 s). Sytuacja i Liczniki – kartki do Excela liczą się kilka razy szybciej. Wygląd kartek bez zmian.'], show: { view: 'grid', sel: '#sheettabs' } };
   const T2 = [{ g: 'Wydruki', t: 'Wydruk Pracy (D/C) – kartki 1:1', ic: '🖨', kw: 'praca wydruk pdf excel obiegi kartka poziomo nagłówek',
     s: ['Otwórz zakładkę Pracy (D albo C).', 'Naciśnij <b>Ctrl+P</b> albo <b>Drukuj</b> – program przygotuje poziome kartki A4 z całą tabelą.', 'PDF i Excel mają te same kartki. Dane do wczytania z Excela są w ukrytym arkuszu „_d …”.'], show: { view: 'grid', sel: '#sheettabs' } }];
-  const put = () => { for (const x of [N37, ...T2]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-9]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N37); for (const x of T2) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
+  const put = () => { for (const x of [N37, ...T2]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-7]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N37); for (const x of T2) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
+  put(); { const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); }; }
+  if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put(); } catch (e) { } }; }
+}
+/* Łatka 10.38: informacja o Pracy (obiegi, kursy, źródło) – w dymku nad tytułem arkusza zamiast w czerwonym pasku */
+(function () {
+  const put = () => { const pi = document.getElementById('pracaInfo'); const t = pi ? pi.textContent : ''; document.querySelectorAll('#gridwrap th.title.fz').forEach(th => { if (th.title !== t) th.title = t; }); };
+  const go = () => { const pi = document.getElementById('pracaInfo'); if (!pi) return setTimeout(go, 500); new MutationObserver(put).observe(pi, { childList: true, characterData: true, subtree: true }); const gw = document.getElementById('gridwrap'); if (gw) new MutationObserver(() => requestAnimationFrame(put)).observe(gw, { childList: true }); put(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+
+/* ---------- Nowości 10.38 + Samouczek ---------- */
+if (typeof TUT !== 'undefined') {
+  const N38 = { g: 'Nowości', t: 'Łatka 10.38 – nocki, PALIWO, Położenie, wiersze Pracy, import tylko Gdynia + tur, zaznaczanie, kolory', ic: '🆕', kw: 'służba łączona 62 54 szlak praca wiersz wysokość import obiegi gdynia tur chojnice hel zaznaczenie excel hala pasek kolor grupa sa136 paliwo przyjazd czarny tekst suma służba litry położenie gdynia cis',
+    s: ['<b>Wiersze Pracy niskie.</b> Wiersz ma zwykłą wysokość. Gdy tekst w dniu się nie mieści – najpierw lekko mniejsza czcionka w jednej linii, dopiero potem zawija się i wiersz rośnie. Po skróceniu / usunięciu wpisu wiersz wraca do zwykłej wysokości.',
+      '<b>Import tylko Gdynia + tur Chojnice – Hel.</b> Z pliku obiegów wczytują się tylko obiegi gdyńskie i tur (803-4). Obiegi Chojnic, Poznania, Krzyża, Piły – nigdy (też przy dodawaniu pliku). Takie obiegi wczytane wcześniej program sam usunął.',
+      '<b>Zaznaczanie jak w Excelu wszędzie</b> – też w wierszach I/II/III RZUT – HALA w Sytuacji (niebieskie podświetlenie).',
+      '<b>Węższy czerwony pasek.</b> Napis „… obiegów · … kursów · źródło …” zniknął z paska – jest w dymku po najechaniu na tytuł Pracy.',
+      '<b>Kolor grupy w Sytuacji</b> liczony tylko z kolumn Lp, Seria, Numer, po jednym głosie na pojazd – np. SA136-013 nie bierze koloru SA133-029/030.',
+      '<b>PALIWO z godziny przyjazdu.</b> Przycisk PALIWO (i Alt+P) działa też, gdy kursor stoi na godzinie PRZYJ. – znacznik trafia do UWAG PRZEJŚCIA tego wiersza. W obu Pracach.',
+      '<b>Tekst w dniach Pracy zawsze czarny</b> (np. „85+87-ROZŁĄCZ.”). Inny kolor – tylko gdy sam go ustawisz.',
+      '<b>PALIWO: Σ SŁUŻBA.</b> Suma litrów zatankowanych na służbie dyspozytora – przy ostatnim tankowaniu przed kreską, wszystkie pojazdy, liczy się sama.',
+      '<b>Nocki (góra / dół służby, np. 213, 221).</b> Wpis u góry (koniec nocki) – pytanie „Czy robi DRUGĄ NOCKĘ z rzędu?”: TAK – ten sam maszynista na dole, NIE – dół bez maszynisty („—”); gdy na dole jest ktoś inny – trzeci przycisk „zostaw”. Wpis na dole (początek nocki) – tylko dół, bez pytań, góra nietknięta. Działa w każdej Pracy i każdym miesiącu, też w nowych służbach.',
+      '<b>Służby łączone (np. „62 / 54”) – zmiana maszynistów na szlaku.</b> Wiersz łączony należy do tej części służby (góra / dół), do której jest bliżej godzinowo. Wpis wieczorem (np. „… / …” w 62 / 54 albo 54 po północy) wypełnia tylko wieczór – rano tej służby (inny maszynista) zostaje nietknięte. Wpis rano (np. 62 kończy nockę) – pytanie o drugą nockę; NIE – tylko wieczór dostaje „—”, także w wierszu łączonym. Drugi maszynista w wierszu łączonym zawsze zostaje. Dotyczy nocek i dniówek, EZT, spalinowych i hybryd, w każdej Pracy i w sezonie.',
+      '<b>Kolory nazwisk.</b> Każde nazwisko w kolorze swojej służby – także w wierszu łączonym (np. 62 / 54: każde w swoim kolorze), nawet gdy komórka ma ustawiony kolor czcionki.',
+      '<b>Bez fałszywych pytań.</b> Pytania „czy ma zacząć pracę wcześniej” i „trzecia nocka z rzędu” – wyłączone (wyskakiwały przy dniówkach i kasowały wpis).',
+      '<b>PALIWO: służba po nazwisku.</b> Po wpisaniu maszynisty służba wpisuje się sama z Pracy – dniówka albo nocka (także gdy nocka jest wpisana tylko u góry na jutro). Wpisane nazwisko ma pierwszeństwo przed planem pojazdu.',
+      '<b>Położenie: GDYNIA CIS.</b> Pojazd (EZT i spalinowy) bez żadnego pociągu w Pracy i bez wpisanego położenia ma zawsze „GDYNIA CIS.”. Położenie już wpisane (np. SŁUPSK, naprawa) – także przepisane z poprzedniego dnia – ZAWSZE zostaje; program go nie nadpisuje i nie zmienia Twoich danych. Poprawione: w 10.37 Aldony z „SŁUPSK” pokazywały „GDYNIA CIS.” (wpis był cały czas zapisany – teraz znów widać SŁUPSK).'], show: { view: 'grid', sel: '#sheettabs' } };
+  const T3 = [
+    { g: 'Praca', t: 'Wysokość wiersza w Pracy', ic: '↕', kw: 'wiersz wysokość zawijanie czcionka mniejsza dzień maszynista', s: ['Wpisz w dniu dłuższy tekst – program najpierw lekko zmniejszy czcionkę, żeby zmieścić go w jednej linii.', 'Gdy dalej się nie mieści – tekst się zawija i wiersz rośnie.', 'Skróć albo usuń wpis – wiersz sam wraca do zwykłej wysokości.'], show: { view: 'grid', sel: '#sheettabs' } },
+    { g: 'Praca', t: 'Import obiegów – tylko Gdynia + tur', ic: '📥', kw: 'import obiegi gdynia tur chojnice hel poznań pominięte', s: ['Wczytaj plik obiegów jak zwykle (także „dodatek”).', 'Program bierze tylko obiegi gdyńskie i tur Chojnice – Gdynia / Hel (803-4).', 'Pominięte obiegi (Chojnice, Poznań i inne) są wypisane w komunikacie po wczytaniu.'], show: { view: 'grid', sel: '#sheettabs' } },
+    { g: 'Praca', t: 'PALIWO na godzinie przyjazdu', ic: '⛽', kw: 'paliwo przyjazd przyj uwagi przejścia alt+p tankowanie', s: ['Kliknij godzinę PRZYJ. kursu (albo UWAGI PRZEJŚCIA).', 'Naciśnij PALIWO albo Alt+P – w UWAGACH PRZEJŚCIA pojawi się znacznik paliwa.', 'Drugi raz – znacznik znika. Działa w obu Pracach.'], show: { view: 'grid', sel: '#sheettabs' } },
+    { g: 'Praca', t: 'Nocka u góry i na dole (druga nocka)', ic: '🌙', kw: 'nocka druga nocka góra dół 213 221 pytanie maszynista', s: ['Wpisz maszynistę u góry nocki (kursy rano, koniec nocki).', 'Program zapyta: „Czy robi DRUGĄ NOCKĘ z rzędu?”. TAK – wpisze go też na dole. NIE – dół bez maszynisty („—”). Gdy na dole jest już ktoś inny – możesz go zostawić.', 'Wpis na dole (wieczorem, początek nocki) wypełnia tylko dół – bez pytań.'], show: { view: 'grid', sel: '#sheettabs' } },
+    { g: 'Praca', t: 'Służby łączone (62 / 54) – zmiana na szlaku', ic: '🔀', kw: 'służba łączona łamana 62 54 zmiana na szlaku kuźnica wiersz łączony nocka dniówka maszynista', s: ['Wiersz łączony (np. „62 / 54”) – wpisz dwa nazwiska oddzielone ukośnikiem: pierwsze dla pierwszej służby, drugie dla drugiej.', 'Każde nazwisko trafi tylko do swojej służby – drugiego maszynisty program nie rusza.', 'Przy nocce: wpis wieczorem wypełnia tylko wieczór (rano zostaje), wpis rano – pytanie o drugą nockę.', 'Przy dniówce: cała służba dostaje to samo nazwisko.'], show: { view: 'grid', sel: '#sheettabs' } },
+    { g: 'PALIWO', t: 'Służba po wpisaniu maszynisty', ic: '⛽', kw: 'paliwo służba maszynista nocka dniówka automatycznie', s: ['W PALIWIE wpisz pojazd i maszynistę.', 'Służba (dniówka albo nocka) wpisze się sama z Pracy.'], show: { view: 'grid', sel: '#sheettabs' } },
+    { g: 'PALIWO', t: 'Σ SŁUŻBA – litry na służbie', ic: 'Σ', kw: 'paliwo suma litry służba dyspozytor kreska', s: ['Wpisuj tankowania jak zwykle, z nazwiskiem dyspozytora.', 'W kolumnie Σ SŁUŻBA przy ostatnim tankowaniu przed kreską pojawi się suma litrów całej służby (wszystkie pojazdy).', 'Suma liczy się sama po każdej zmianie.'], show: { view: 'grid', sel: '#sheettabs' } },
+    { g: 'Sytuacja', t: 'Położenie GDYNIA CIS. dla pojazdu bez pociągu', ic: '📍', kw: 'położenie gdynia cis cisowa pojazd bez pociągu ezt spalinowy', s: ['Pojazd, który nie jest zaplanowany w Pracy na żaden pociąg (ten dzień i nazajutrz), ma w Położeniu „GDYNIA CIS.”.', 'Dotyczy EZT i spalinowych. Pojazdy Chojnic – bez zmian.', 'Położenie już wpisane (np. SŁUPSK, naprawa), też przepisane z poprzedniego dnia, zawsze zostaje – program go nie nadpisuje.'], show: { view: 'grid', sel: '#sheettabs' } }];
+  const put = () => { for (const x of [N38, ...T3]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-9]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N38); for (const x of T3) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
   put(); { const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); }; }
   if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put(); } catch (e) { } }; }
 }

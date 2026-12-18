@@ -25,29 +25,60 @@ function agsSplit(p, sl) {
   const top = L.slice(0, gi), bot = L.slice(gi);
   const topA = Math.min(...top.map(x => x.a)) - pr, topB = Math.max(...top.map(x => x.b)) + zd, botA = Math.min(...bot.map(x => x.a)) - pr, botB = Math.max(...bot.map(x => x.b)) + zd;
   // góra = koniec nocki (praca przed 05:01), dół = początek nocki (praca po 22:59)
-  if (!(topA < AGE_NIGHT_A && botB > AGE_NIGHT_B)) return null;
+  /* 10.38: dół nie musi kończyć się po 22:59 (np. 213: 17:19–19:46, dalej nocka po przerwie) – góra przed 05:01 i od początku góry do końca dołu ponad 12 h = dwie różne zmiany (dwóch maszynistów) */
+  if (!(topA < AGE_NIGHT_A && (botB > AGE_NIGHT_B || botB - topA > 720))) return null;
   return { top: new Set(top.map(x => x.r.uid)), bot: new Set(bot.map(x => x.r.uid)), topA, topB, botA, botB };
 }
 const agsHM = m => ageHM(m);
+/* ZASADA STAŁA (od dyspozytora): służby łączone = maszyniści zmieniają się NA SZLAKU (na stacji / przystanku pośrednim, nie na stacji
+   końcowej, np. 62/54 zmiana w Kuźnicy). Dotyczy trakcji elektrycznej, spalinowej i hybryd; w sezonie takich służb będzie dużo.
+   Dotyczy NOCEK i DNIÓWEK: dniówka (bez podziału góra/dół) = jeden maszynista na całą służbę; w wierszu łączonym każda
+   służba ma swoją pozycję („62 / 54” → nazwisko 62 / nazwisko 54), wpis zmienia tylko pozycję swojej służby.
+   10.38 – BEZBŁĘDNY MECHANIZM także dla wierszy łączonych (np. „62 / 54”): każda część służby (góra = koniec nocki rano,
+   dół = początek nocki wieczorem) jest osobna. Wiersz łączony należy do tej części, do której jest bliżej godzinowo.
+   Wpis w jednej części NIGDY nie zmienia drugiej – ani wierszy pojedynczych, ani pozycji tej służby w wierszach łączonych. */
+const agsSl = x => String(x || '').split('/').map(t => t.trim());
+function agsPartOf(sp, r) {
+  if (sp.top.has(r.uid)) return 'top'; if (sp.bot.has(r.uid)) return 'bot';
+  const s = rowSpan(r); if (!s) return null;
+  return s[0] >= (sp.topB + sp.botA) / 2 ? 'bot' : 'top';
+}
+function agsNameAt(r, sl, k) { const rs = agsSl(r.sl).filter(Boolean); if (rs.length <= 1) return ageNm(r[k]); const i = rs.indexOf(sl); return i < 0 ? '' : ageNm(agsSl(r[k])[i] || ''); }
+function agsSetAt(r, sl, k, nm) { const rs = agsSl(r.sl).filter(Boolean); if (rs.length <= 1) return nm; const cur = agsSl(r[k]); while (cur.length < rs.length) cur.push(''); const i = rs.indexOf(sl); if (i >= 0) cur[i] = nm; return cur.join(' / '); }
 crewChanges = (orig => function (row, k, v) {
   const out = orig.apply(this, arguments);
   try {
     if (AGS.busy || !(k === 'm1' || k === 'm2') || !row || row.mx) return out;
-    const ids = slParts(row.sl); if (ids.length !== 1) return out;
     const p = curPraca(); if (!p) return out;
-    const sp = agsSplit(p, ids[0]); if (!sp) return out;
-    const mine = sp.top.has(row.uid) ? 'top' : sp.bot.has(row.uid) ? 'bot' : null; if (!mine) return out;
-    const other = mine === 'top' ? sp.bot : sp.top;
-    const kept = out.filter(c => !(c.f === k && other.has(c.u)));
-    const X = ageNm(v);
-    if (!ageIsName(X)) return kept; // usunięcie maszynisty – tylko w tej części
-    // druga część: pytamy tylko, gdy jest PUSTA („—”); gdy jest tam już ktoś – zostaje nietknięta, bez pytania
+    const ids = slParts(row.sl).filter(Boolean); if (!ids.length) return out;
+    const ns = agsSl(v);
     const byU = new Map(); for (const ob of p.obiegi) for (const r of ob.rows) byU.set(r.uid, r);
-    const oRows = [...other].map(u => byU.get(u)).filter(r => r && !r.mx);
-    if (!oRows.length || !oRows.every(r => !ageIsName(ageNm(r[k])))) return kept;
-    AGS.pend = AGS.pend.filter(x => !(x.pid === p.id && x.sl === ids[0] && x.k === k));
-    AGS.pend.push({ pid: p.id, sl: ids[0], k, X, v, side: mine, uids: oRows.map(r => r.uid), sp, t: Date.now() });
-    return kept;
+    let res = out.slice();
+    for (const sl of ids) {
+      const sp = agsSplit(p, sl); if (!sp) continue;
+      const mine = agsPartOf(sp, row); if (!mine) continue;
+      // wiersze tej służby w DRUGIEJ części – ich pozycja tej służby zostaje bez zmian
+      const otherRows = []; for (const ob of p.obiegi) for (const r of ob.rows) { if (r === row || r.mx || r.strike) continue; if (!slParts(r.sl).includes(sl)) continue; const pt = agsPartOf(sp, r); if (pt && pt !== mine) otherRows.push(r); }
+      const oth = new Map(otherRows.map(r => [r.uid, r]));
+      res = res.map(c => {
+        if (c.f !== k || !oth.has(c.u)) return c;
+        const r = oth.get(c.u), rs = agsSl(r.sl).filter(Boolean);
+        if (rs.length <= 1) return null;
+        const nv = agsSl(c.v), old = agsSl(r[k]); while (nv.length < rs.length) nv.push(''); while (old.length < rs.length) old.push('');
+        const j = rs.indexOf(sl); if (j >= 0) nv[j] = old[j];
+        const val = nv.join(' / ');
+        return val === String(r[k] || '') || (!nv.some(x => x) && !String(r[k] || '').trim()) ? null : { ...c, v: val };
+      }).filter(Boolean);
+      const X = ageNm(ids.length === 1 ? v : (ns[ids.indexOf(sl)] || ''));
+      if (!ageIsName(X)) continue;
+      if (mine === 'bot') continue; /* wpis na dole (początek nocki) – tylko dół, bez pytania, góra nietknięta */
+      const oRows = otherRows.filter(r => r && !r.mx);
+      if (!oRows.length || oRows.every(r => agsNameAt(r, sl, k) === X)) continue;
+      const nmv = ids.length === 1 ? v : (ns[ids.indexOf(sl)] || '');
+      AGS.pend = AGS.pend.filter(x => !(x.pid === p.id && x.sl === sl && x.k === k));
+      AGS.pend.push({ pid: p.id, sl, k, X, v: nmv, side: mine, uids: oRows.map(r => r.uid), mineU: [row.uid], sp, t: Date.now() });
+    }
+    return res;
   } catch (e) { console.warn('agS', e); return out; }
 })(crewChanges);
 applyChanges = (orig => function (changes, label) {
@@ -63,17 +94,19 @@ async function agsRun() {
       const it = AGS.pend.shift(); if (Date.now() - it.t > 30 * 60000) continue; // czekanie na odpowiedź w poprzednim oknie nie gubi pytania (stan i tak jest sprawdzany niżej)
       const p = S.prace.find(x => x.id === it.pid); if (!p) continue;
       // wpis musiał się naprawdę zapisać w części, w którą wpisano
-      const mineU = [...(it.side === 'top' ? it.sp.top : it.sp.bot)];
+      const mineU = [...(it.side === 'top' ? it.sp.top : it.sp.bot), ...(it.mineU || [])];
       const byU = new Map(); for (const ob of p.obiegi) for (const r of ob.rows) byU.set(r.uid, r);
-      if (!mineU.some(u => byU.get(u) && ageNm(byU.get(u)[it.k]) === it.X)) continue;
-      if (!it.uids.every(u => byU.get(u) && !ageIsName(ageNm(byU.get(u)[it.k])))) continue; // druga część już obsadzona (np. wklejono w obie) – nie pytaj
+      if (!mineU.some(u => byU.get(u) && agsNameAt(byU.get(u), it.sl, it.k) === it.X)) continue;
+      if (it.uids.every(u => byU.get(u) && agsNameAt(byU.get(u), it.sl, it.k) === it.X)) continue; // druga część już z tym maszynistą
+      const othN = [...new Set(it.uids.map(u => byU.get(u) && agsNameAt(byU.get(u), it.sl, it.k)).filter(x => ageIsName(x) && x !== it.X))];
       const S2 = it.sp, top = `${agsHM(S2.topA)}–${agsHM(S2.topB)}`, bot = `${agsHM(S2.botA)}–${agsHM(S2.botB)}`;
       const msg = it.side === 'top'
         ? `Czy maszynista ${it.X} robi DRUGĄ NOCKĘ Z RZĘDU?\n\nSłużba ${it.sl}: wpisano go u góry – kończy nockę rano (${top}).\nNa dole ta sama służba zaczyna kolejną nockę wieczorem (${bot}).\n\nTAK – wpisz go też na dole (druga nocka z rzędu).\nNIE – dół służby ${it.sl} bez maszynisty („—”) do końca, razem ze zjazdami; wpiszesz tam kogoś innego.`
         : `Czy maszynista ${it.X} robi DRUGĄ NOCKĘ Z RZĘDU?\n\nSłużba ${it.sl}: wpisano go na dole – zaczyna nockę wieczorem (${bot}).\nU góry ta sama służba kończy poprzednią nockę rano (${top}).\n\nTAK – wpisz go też u góry (druga nocka z rzędu).\nNIE – góra służby ${it.sl} bez maszynisty („—”); wpiszesz tam kogoś innego.`;
-      const ans = await uiChoice(msg, [{ t: 'NIE', v: 'no' }, { t: 'TAK', v: 'yes', pri: true }]);
+      const ans = othN.length ? await uiChoice(msg + `\n\nTeraz na ${it.side === 'top' ? 'dole' : 'górze'}: ${othN.join(', ')}.`, [{ t: 'NIE – bez maszynisty („—”)', v: 'no' }, { t: `NIE – zostaw ${othN.join(', ')}`, v: 'keep' }, { t: 'TAK', v: 'yes', pri: true }]) : await uiChoice(msg, [{ t: 'NIE', v: 'no' }, { t: 'TAK', v: 'yes', pri: true }]);
+      if (ans === 'keep' || ans == null) continue; /* Esc – nic nie zmienia */
       const ch = [];
-      for (const u of it.uids) { const r = byU.get(u); if (!r || r.mx) continue; const nv = ans === 'yes' ? it.v : ''; if (String(r[it.k] || '') !== nv) ch.push({ u, f: it.k, v: nv }); }
+      for (const u of it.uids) { const r = byU.get(u); if (!r || r.mx) continue; const nv = agsSetAt(r, it.sl, it.k, ans === 'yes' ? it.v : ''); if (String(r[it.k] || '') !== nv) ch.push({ u, f: it.k, v: nv }); }
       if (!ch.length) continue;
       const cur = S.cur, tab = S.tab, sw = S.cur !== p.id; if (sw) S.cur = p.id;
       const part = it.side === 'top' ? 'dół' : 'góra';

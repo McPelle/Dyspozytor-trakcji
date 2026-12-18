@@ -1088,3 +1088,7 @@ td.kkflash{outline:3px solid #d4001a!important;outline-offset:-3px}
 .twload{transition:opacity .26s ease-in,transform .26s ease-in}
 .twload.out{opacity:0;transform:translateX(-6%) rotateY(-10deg) translateZ(-80px)}
 @media (prefers-reduced-motion:reduce){.twov,.twov.out{animation:none}.twload{transition:none}}
+/* Łatka 10.38: bez długiego napisu „obiegów · kursów · źródło” w czerwonym pasku – pasek wąski na każdej karcie (informacja w dymku nad tytułem Pracy) */
+.top #pracaInfo{display:none!important}
+/* Łatka 10.38: wiersze hal (I–III RZUT) – zaznaczenie widać na niebiesko jak w Excelu (białe tło hali go zakrywało) */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.insel:not(.cur),#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.insel.fz:not(.cur){background-image:linear-gradient(rgba(33,115,230,.24),rgba(33,115,230,.24))!important}

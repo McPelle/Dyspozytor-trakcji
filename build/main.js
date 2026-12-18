@@ -327,6 +327,12 @@ function prepState(s) {
   if (!s.impFix1) { try { const r = repairImport1(s); if (r) { s._t = Date.now(); s._impFixMsg = r; setTimeout(() => { try { save(); toast('Naprawiono rozkład: ' + r, 'ok'); } catch (e) {} }, 300); } } catch (e) {} s.impFix1 = true; }
   /* 10.23: każdy kurs ma wszystkie pola (brak „rodzaju” psuł widok); puste miesiące założone automatycznie ze złego planu (np. styczeń z podwójnymi kursami) – zbudowane od nowa z obiegów. Wpisy zostają nietknięte. */
   try { for (const p of s.prace || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) for (const f of ['rodz', 'nr', 'kurs', 'od', 'odj', 'do', 'prz', 'seria', 'km']) if (r[f] == null) r[f] = ''; } catch (e) { }
+  /* 10.38: obiegi spoza Gdyni (np. PO1/PO2 Krzyż – Chojnice – Piła, obiegi Chojnic) wczytane wcześniej – usunięte z Prac i z zapamiętanego rozkładu; wpisy w kratkach takiego obiegu = zostaje */
+  if (!s.impFix6) { try { const out = new Set(); const hasC = (p, ob) => ob.rows.some(r => p.cells && p.cells[r.uid] && Object.values(p.cells[r.uid]).some(v => v != null && v !== ''));
+      for (const p of s.prace || []) if (p.obiegi) p.obiegi = p.obiegi.filter(ob => { if (obIsHome(ob.rows) || hasC(p, ob)) return true; out.add(ob.id); for (const r of ob.rows) if (p.cells) delete p.cells[r.uid]; return false; });
+      const fP = P => { if (P && Array.isArray(P.obs)) P.obs = P.obs.filter(([id, L]) => { if (obIsHome(L)) return true; out.add(id); return false; }); };
+      fP(s.planFile); if (s.planFileCal) for (const k of Object.keys(s.planFileCal)) fP(s.planFileCal[k]);
+      if (out.size) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: 'Usunięto obiegi spoza Gdyni: ' + [...out].join(', ') }); setTimeout(() => { try { save(); } catch (e) { } }, 300); } } catch (e) { } s.impFix6 = true; }
   if (!s.impFix5) { try { const used = q => Object.values(q.cells || {}).some(c => c && Object.keys(c).length); let n = []; for (const p of s.prace || []) if (p.auto && !used(p) && s.planFile && planFillMonth(s, p, p.cal, p.from.slice(0, 7))) n.push(p.name);
       if (n.length) { s._t = Date.now(); (s.log = s.log || []).unshift({ t: new Date().toISOString(), who: 'auto', txt: 'Odbudowano z obiegów puste miesiące: ' + n.join(', ') }); setTimeout(() => { try { save(); } catch (e) { } }, 300); } } catch (e) { } s.impFix5 = true; }
   s._newMonths = ensureMonths(s);

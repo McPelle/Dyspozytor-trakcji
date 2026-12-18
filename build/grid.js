@@ -35,6 +35,7 @@ function fitDayText(tds) {
   for (const [td, el, sw, cw] of meas) {
     if (!cw || !sw || el.classList.contains('vcw') || !el.style.fontSize) continue;
     const fs = parseFloat(el.style.fontSize) || 19.5, mx = 25 * +(S.settings.gfs || 1);
+    if (sw > cw + 1 && fs * (cw - 1) / sw < 10.5 * +(S.settings.gfs || 1)) { td._fx = 1; /* 10.38: nawet mniejsza czcionka się nie mieści → łamiemy, wiersz rośnie */ el.classList.add('vcw'); el.style.fontSize = (13 * +(S.settings.gfs || 1)).toFixed(1) + 'px'; el.innerHTML = el.innerHTML.replace(/([+\/,\-])(?![^<]*>)/g, '$1<wbr>'); td.title = td.title || el.textContent; continue; }
     if (sw > cw + 1) { td._fx = 1; /* agI: komórka zmieniona po narysowaniu */ el.style.fontSize = Math.max(9, Math.floor(fs * (cw - 1) / sw * 10) / 10) + 'px'; td.title = td.title || el.textContent; }
     else if (sw < cw * 0.9 && fs < mx) { td._fx = 1; el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px'; }
   }
@@ -202,13 +203,13 @@ function slColor(sl) {
   const c = paletteColor(SL_PAL, i, _slGen); _slCol.set(k, c); return c;
 }
 const slParts = s => String(s || '').split('/').map(x => x.trim()).filter(Boolean);
-function slSpanAll(sl) { return slParts(sl).map(x => `<span class="nm" style="color:${slColor(x)}">${esc(x)}</span>`).join('<b class="nsep sls"> / </b>'); } /* 10.27: „12 / 13” */
-function namesBySl(txt, sl) { const S_ = slParts(sl); return String(txt).split('/').map((n, i) => { n = n.trim(); if (!n || n === 'X') return esc(n); const s = S_[Math.min(i, S_.length - 1)]; return s ? `<span class="nm" style="color:${slColor(s)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
+function slSpanAll(sl) { return slParts(sl).map(x => `<span class="nm slc" style="color:${slColor(x)};--c:${slColor(x)}">${esc(x)}</span>`).join('<b class="nsep sls"> / </b>'); } /* 10.27: „12 / 13” */
+function namesBySl(txt, sl) { const S_ = slParts(sl); return String(txt).split('/').map((n, i) => { n = n.trim(); if (!n || n === 'X') return esc(n); const s = S_[Math.min(i, S_.length - 1)]; return s ? `<span class="nm slc" style="color:${slColor(s)};--c:${slColor(s)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
 /* „51-KOWALSKI” / „51 – Kowalski” w kolumnie Maszynista: inna służba (51) i maszynista tylko w tym kursie */
 const MX_SL_RE = /^(\d{1,4}[A-Z]?)\s*[-–—]\s*(\S.*)$/i;
 function mxSplit(n) { const m = MX_SL_RE.exec(String(n || '').trim()); return m ? { sl: m[1].toUpperCase(), name: m[2].trim() } : null; }
-function mxSpanAll(txt) { return String(txt).split('/').map(n => { n = n.trim(); const x = mxSplit(n); return x ? `<span class="nm" style="color:${slColor(x.sl)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
-function slSpan(sl, m) { if (!sl) return ''; const n = String(m || '').split('/')[0].trim(); if (!n || n === 'X') return esc(sl); return `<span class="nm" style="color:${slColor(slParts(sl)[0])}">${esc(sl)}</span>`; }
+function mxSpanAll(txt) { return String(txt).split('/').map(n => { n = n.trim(); const x = mxSplit(n); return x ? `<span class="nm slc" style="color:${slColor(x.sl)};--c:${slColor(x.sl)}">${esc(n)}</span>` : nameSpan(n); }).join('<b class="nsep">/</b>'); }
+function slSpan(sl, m) { if (!sl) return ''; const n = String(m || '').split('/')[0].trim(); if (!n || n === 'X') return esc(sl); return `<span class="nm slc" style="color:${slColor(slParts(sl)[0])};--c:${slColor(slParts(sl)[0])}">${esc(sl)}</span>`; }
 /* zjazdy/wyjazdy: Gdynia Postojowa = niebieski, Gdynia Cisowa = fioletowy (cały wiersz) */
 function depotCls(r) { if (/połud|polud/i.test((r.od || '') + ' ' + (r.do || ''))) return 'zgdp'; const t = x => /cis/i.test(x || '') ? 'zcis' : /post|\bGP\b/i.test(x || '') ? 'zpost' : ''; return t(r.do) || t(r.od); }
 function nameSpan(n) { if (!n || n === 'X') return esc(n); const c = nameColor(n); return `<span class="nm" style="color:${c.fg}">${esc(n)}</span>`; }
@@ -263,6 +264,8 @@ function vcFit(inner, txt, col, p, row) {
   let fs = Math.min(16 * g, w / (n * 0.63)), wrap = ''; /* Łatka 10.10: domyślnie Segoe UI 16 w komórkach jednostek (każda Praca D/C, dni robocze i nierobocze, każdy miesiąc); ręczny rozmiar ma pierwszeństwo */
   /* 10.14: tekst się nie mieści (np. 1247+1450) → łamiemy po +, / lub spacji i wiersz rośnie, jak przy nazwiskach */
   const segs = String(txt).split(/(?<=[+\/ ,])/).filter(x => x.trim()), L = Math.max(1, ...segs.map(x => x.length));
+  /* Łatka 10.38: najpierw lekko mniejsza czcionka w jednej linii (wiersz zostaje domyślny); łamanie i wyższy wiersz dopiero, gdy i tak się nie mieści */
+  if (fs >= 11 * g) return `<span class="vc" style="font-size:${fs.toFixed(1)}px">${inner}</span>`;
   if (fs < 14 * g && segs.length > 1) { fs = Math.max(12 * g, Math.min(16 * g, w / (L * 0.63))); inner = String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>'); return `<span class="vc vcw" style="font-size:${fs.toFixed(1)}px">${inner}</span>`; }
   if (fs < 12.5 * g) { const per = Math.ceil(n / 2); fs = Math.max(10 * g, Math.min(13 * g, w / (per * 0.63))); wrap = ' vcw'; }
   return `<span class="vc${wrap}" style="font-size:${fs.toFixed(1)}px">${inner}</span>`;
@@ -932,8 +935,10 @@ function copyPrevDay() {
 }
 function toggleTag(tag) {
   const p = curPraca(); const ch = [];
-  const cells = selectedCells().filter(x => x.col.date || x.col.k === 'uw');
-  if (!cells.length) { toast(`„${tag}” – ustaw kursor w komórce dnia (pojazd) albo w kolumnie UWAGI i kliknij ponownie`, 'warn'); gridFocus(); return; }
+  /* 10.38: kursor na godzinie przyjazdu (PRZYJ.) = ten sam wpis co w UWAGACH PRZEJŚCIA tego kursu (np. PALIWO – godzina przyjazdu się podkreśla) */
+  const uwCol = G.cols.find(c => c.k === 'uw'), seen = new Set();
+  const cells = selectedCells(false).map(x => x.col.k === 'prz' && uwCol && !(x.row && x.row.sum) ? { ...x, col: uwCol } : x).filter(x => (x.col.date || x.col.k === 'uw') && x.row && x.row.r && isEditable(x.row, x.col) && !seen.has(x.row.r.uid + '|' + x.col.k + '|' + (x.col.date || '')) && seen.add(x.row.r.uid + '|' + x.col.k + '|' + (x.col.date || '')));
+  if (!cells.length) { toast(`„${tag}” – ustaw kursor w komórce dnia (pojazd), na godzinie przyjazdu albo w kolumnie UWAGI i kliknij ponownie`, 'warn'); gridFocus(); return; }
   const allHave = cells.every(x => hasTag(cellText(x.row, x.col, p), tag));
   for (const x of cells) {
     let v = cellText(x.row, x.col, p);

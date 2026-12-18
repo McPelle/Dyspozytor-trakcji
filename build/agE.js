@@ -155,6 +155,15 @@ function ageIsNight(rows, d) {
   a -= (+st.przyg || 0); b += (+st.zdanie || 0);
   return a < AGE_NIGHT_A || b > AGE_NIGHT_B;
 }
+/* 10.38: służba nocna podzielona na górę (koniec nocki z wczoraj) i dół (początek nocki dziś) – to dwie zmiany dwóch maszynistów.
+   Liczy się tylko ta część, w której jest maszynista X: dół = jego nocka od wieczora (start = początek dołu), sama góra = koniec nocki z poprzedniego dnia (nie nowy start). */
+function agePart(q, sl, rows, X) {
+  let sp = null; try { sp = typeof agsSplit === 'function' ? agsSplit(q, sl) : null; } catch (e) { sp = null; } if (!sp) return { rows, night: null };
+  const has = set => rows.some(r => set.has(r.uid) && ageRowPairs(r).some(([s, n]) => s === sl && n === X));
+  if (has(sp.bot)) return { rows: rows.filter(r => sp.bot.has(r.uid)), night: true };
+  if (has(sp.top)) return { rows: [], night: null };
+  return { rows, night: null };
+}
 function ageStart(rows, d) { // początek pracy (z przygotowaniem) w minutach doby; null gdy służba w tym dniu nie jeździ
   const st = S.settings || {}; let a = null;
   for (const r of rows) { if (r.strike || !runsOn(r, d)) continue; const sp = rowSpan(r, d); if (!sp) continue; if (a == null || sp[0] < a) a = sp[0]; }
@@ -170,7 +179,8 @@ function ageWork(X, excl, idx, owner) { // dni pracy maszynisty X (bez par Praca
   for (const q of S.prace) for (const [sl, rows] of idx(q)) {
     if (excl.has(q.id + '|' + sl)) continue;
     if (!rows.some(r => ageRowPairs(r).some(([s, n]) => s === sl && n === X))) continue;
-    for (const d of pracaDates(q)) { if (!owner(q, d)) continue; const st = ageStart(rows, d); if (st == null) continue; const nt = ageIsNight(rows, d); const o = out.get(d); const src = `sł. ${sl} – ${q.name || ''}`;
+    const pt = agePart(q, sl, rows, X);
+    for (const d of pracaDates(q)) { if (!owner(q, d)) continue; const st = ageStart(pt.rows, d); if (st == null) continue; const nt = pt.night || ageIsNight(pt.rows, d); const o = out.get(d); const src = `sł. ${sl} – ${q.name || ''}`;
       if (!o) out.set(d, { night: nt, start: st, src }); else { if (nt) o.night = true; if (st < o.start) { o.start = st; o.src = src; } } }
   }
   return out;
@@ -207,8 +217,9 @@ function ageNightPost(plan) {
     const conf = [];
     for (const sl of it.T) {
       const rows = m.get(sl) || []; if (!rows.some(r => ageRowPairs(r).some(([s, n]) => s === sl && n === it.X))) continue;
+      const pt = agePart(p, sl, rows, it.X);
       for (const d of pracaDates(p)) {
-        if (!owner(p, d)) continue; const st = ageStart(rows, d); if (st == null) continue; const nt = ageIsNight(rows, d);
+        if (!owner(p, d)) continue; const st = ageStart(pt.rows, d); if (st == null) continue; const nt = pt.night || ageIsNight(pt.rows, d);
         // (a) najwyżej DWIE nocki z rzędu – trzecia (i dalsze) to pytanie; dniówek bez limitu
         if (nt) { let L = 0, R = 0; for (let o = addDays(d, -1); it.prev.get(o) && it.prev.get(o).night; o = addDays(o, -1)) L++; for (let o = addDays(d, 1); it.prev.get(o) && it.prev.get(o).night; o = addDays(o, 1)) R++;
           if (L + R + 1 >= 3) { const o = L ? addDays(d, -1) : addDays(d, 1); conf.push({ k: 'n3', sl, d, o, n: L + R + 1, src: it.prev.get(o).src }); } }
@@ -231,18 +242,20 @@ async function ageNightRun() {
       const sls = [...it.sls].join(', ');
       const why = c.k === 'n3' ? `Czy maszynista ${it.X} ma mieć ${c.n === 3 ? 'TRZECIĄ' : c.n + '.'} nockę z rzędu?\n\nWolno najwyżej dwie nocki z rzędu (dniówek – bez limitu). Służba ${c.sl}, ${plDate(c.d)}; sąsiednia nocka ${plDate(c.o)}: ${c.src}.`
         : `Czy maszynista ${it.X} ma zacząć pracę wcześniej niż dzień wcześniej?\n\n${plDate(c.o)} zaczyna o ${ageHM(c.a)}, a ${plDate(c.d)} o ${ageHM(c.b)}. Następnego dnia nie zaczyna się wcześniej niż poprzedniego (przejście służb do przodu – dniówki i nocki). ${c.rev ? 'Następny dzień' : 'Poprzedni dzień'}: ${c.src}.`;
-      const ans = await uiChoice(why + `\nTAK – zostaje wpisany. NIE – służba ${sls} w tej Pracy bez maszynisty („—”); potem wpisz innego maszynistę w jedną komórkę – trafi do całej służby.`,
+      const ans = await uiChoice(why + `\nTAK – zostaje wpisany. NIE – służba ${sls} bez tego maszynisty („—”) – tylko tam, gdzie go wpisano (przy nocce: tylko ta część); potem wpisz innego maszynistę.`,
         [{ t: 'NIE', v: 'no' }, { t: 'TAK', v: 'yes', pri: true }]);
       if (ans === 'no') ageNightDash(it);
     }
   } finally { AGE_N.running = false; }
 }
+function agePartOk(p, r, it) { try { for (const sl of slParts(r.sl)) { if (!it.sls.has(sl)) continue; const sp = typeof agsSplit === 'function' ? agsSplit(p, sl) : null; if (!sp) continue; const U = [...it.uids]; const part = U.some(u => sp.bot.has(u)) ? sp.bot : U.some(u => sp.top.has(u)) ? sp.top : null; if (part && !part.has(r.uid)) return false; } } catch (e) { } return true; }
 function ageNightDash(it) {
   const p = S.prace.find(x => x.id === it.pid); if (!p) return 0;
   const ch = [];
   for (const ob of p.obiegi) for (const r of ob.rows) {
     if (r.mx && !it.uids.has(r.uid)) continue;
     if (!ageRowPairs(r).some(([s, n]) => it.sls.has(s) && n === it.X)) continue;
+    if (!agePartOk(p, r, it)) continue; /* 10.38: tylko część nocki, w którą wpisano */
     for (const f of ['m1', 'm2']) { const v = String(r[f] || ''); if (!v) continue; const np = v.split('/').map(s => s.trim()).map(s => ageNm(s) === it.X ? '' : s); const nv = np.every(x => !x) ? '' : np.join(' / '); if (nv !== v) ch.push({ u: r.uid, f, v: nv }); }
   }
   if (!ch.length) return 0;
@@ -258,7 +271,8 @@ applyChanges = (orig => function (changes, label) {
   if (AGE_N.busy || !Array.isArray(changes)) return orig.apply(this, arguments);
   let plan = null; try { plan = ageNightPre(changes); } catch (e) { console.warn('nocki', e); }
   const n = orig.apply(this, arguments);
-  if (n && plan) try { ageNightPost(plan); } catch (e) { console.warn('nocki', e); }
+  /* 10.38: pytania „zacząć wcześniej” i „trzecia nocka” wyłączone (fałszywe przy dniówkach i Pracy C) – zostaje tylko pytanie o drugą nockę przy wpisie u góry nocki (agS) */
+  if (n && plan && S.settings && S.settings.ageAsk) try { ageNightPost(plan); } catch (e) { console.warn('nocki', e); }
   return n;
 })(applyChanges);
 
