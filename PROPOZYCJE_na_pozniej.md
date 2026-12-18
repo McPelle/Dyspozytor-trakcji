@@ -90,3 +90,13 @@ Dla wszystkich EZT, hybryd i autobusów „tylko km” (SA133-029…031, SA136-0
 ## JUTRO (17.12.2026)
 - Excel Sytuacji (pobrany plik): dopracować wydruk, żeby wypełniał całą kartkę A4 jak PDF (ramka tytułu, czcionki, wysokość wierszy, bez pustego paska na dole). ~1% limitu. PDF jest OK (1:1 z programem).
 - PK+PH „Licznik od przeglądu” (01+02+14) – po pliku od mistrzów i limitach km dla każdej serii.
+
+## Do zrobienia później (zapisane 18.12.2026, po łatce 10.34)
+**Nowy wygląd całego programu w stylu ekranu startowego i menu (barwy POLREGIO).**
+Tylko wygląd – funkcje, dane, skróty i wydruki bez zmian. Kolory służb bez zmian.
+Etapy (po każdym zrzuty do akceptacji):
+1. Pasek u góry, wstążka, zakładki (~5% limitu)
+2. Tabela Praca (~5%)
+3. Pozostałe zakładki i okienka (~7–10%)
+4. Telefon + pełne testy na kopii (~5%)
+Razem ok. 15–25% limitu. Do decyzji: tabele ciemne (grafit jak menu) czy jasne – na start zrzuty obu wersji.
