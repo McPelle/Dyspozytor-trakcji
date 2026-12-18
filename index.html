@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="2b715a22f480">
+<head><meta name="app-ver" content="45124c7e2c45">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1959,7 +1959,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 17:37</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 18:11</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -10463,12 +10463,13 @@ function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody')
  if(SY){var hf=(22*f).toFixed(2)+'px';[].forEach.call(pg.querySelectorAll('th'),function(th){th.style.fontSize=hf;th.style.fontWeight='700';th.style.wordBreak='keep-all';var z=22*f;for(var i=0;i<20&&th.scrollWidth>th.clientWidth+0.5;i++){z*=0.94;th.style.fontSize=z.toFixed(2)+'px';}});var h1=pg.querySelector('h1');h1.style.fontSize=hf;[].forEach.call(h1.querySelectorAll('*'),function(e){e.style.fontSize=hf;});used=h1.offsetHeight+pg.querySelector('thead').offsetHeight+pg.querySelector('.foot').offsetHeight+6*MM;rh=Math.max(2.3*MM,(279*MM-used)/n);f=Math.min(K*1.5,rh/RH*1.55);}
  /* wiersz z długim tekstem (np. Uwagi) ROŚNIE zamiast zmniejszać tekst do nieczytelnego; reszta wierszy się ściska, żeby całość została na kartce */
  function setH(r,h){r.style.height=h.toFixed(2)+'px';[].forEach.call(r.cells,function(td){td.style.height=h.toFixed(2)+'px';td.firstChild.style.height=(h-1).toFixed(2)+'px';});}
- function lay(L,rh,f){var tot=0;L.forEach(function(r){setH(r,rh);var need=rh;[].forEach.call(r.cells,function(td){var x=td.firstChild,sp=x.firstChild,b=parseFloat(td.dataset.fs)*f,fs=b;sp.style.fontSize=fs.toFixed(2)+'px';
-   for(var i=0;i<16&&fs>b*0.8&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.95;sp.style.fontSize=fs.toFixed(2)+'px';}
-   if(sp.offsetHeight>x.clientHeight+0.5)need=Math.max(need,Math.min(rh*5,sp.offsetHeight+2));});
-  if(need>rh+0.5)setH(r,Math.ceil(need*2)/2);
-  [].forEach.call(r.cells,function(td){var x=td.firstChild,sp=x.firstChild,fs=parseFloat(sp.style.fontSize);for(var i=0;i<16&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.92;sp.style.fontSize=fs.toFixed(2)+'px';}});
-  tot+=r.getBoundingClientRect().height;});return tot;}
+ function lay(L,rh,f){var C=[];L.forEach(function(r){setH(r,rh);[].forEach.call(r.cells,function(td){var x=td.firstChild,sp=x.firstChild,b=parseFloat(td.dataset.fs)*f;sp.style.fontSize=b.toFixed(2)+'px';C.push({r:r,x:x,sp:sp,b:b,fs:b});});});
+  /* 10.37: najpierw wszystkie zapisy, potem wszystkie odczyty (jedno przeliczenie strony na rundę zamiast na każdą komórkę) – ten sam wynik, wielokrotnie szybciej */
+  var P=C.slice();for(var i=0;i<16&&P.length;i++){P=P.filter(function(c){return c.fs>c.b*0.8&&(c.sp.offsetHeight>c.x.clientHeight+0.5||c.sp.scrollWidth>c.x.clientWidth+0.5);});P.forEach(function(c){c.fs*=0.95;c.sp.style.fontSize=c.fs.toFixed(2)+'px';});}
+  var need=new Map();C.forEach(function(c){if(c.sp.offsetHeight>c.x.clientHeight+0.5)need.set(c.r,Math.max(need.get(c.r)||rh,Math.min(rh*5,c.sp.offsetHeight+2)));});
+  need.forEach(function(n,r){if(n>rh+0.5)setH(r,Math.ceil(n*2)/2);});
+  C.forEach(function(c){c.fs=parseFloat(c.sp.style.fontSize);});P=C.slice();for(var i=0;i<16&&P.length;i++){P=P.filter(function(c){return c.sp.offsetHeight>c.x.clientHeight+0.5||c.sp.scrollWidth>c.x.clientWidth+0.5;});P.forEach(function(c){c.fs*=0.92;c.sp.style.fontSize=c.fs.toFixed(2)+'px';});}
+  var tot=0;L.forEach(function(r){tot+=r.getBoundingClientRect().height;});return tot;}
  var avail=279*MM-used,rh0=rh,f0=f;
  function fitL(L,av){if(lay(L,rh0,f0)<=av+1)return 1;var lo=1.8*MM,hi=rh0,best=lo;for(var it=0;it<9;it++){var m=(lo+hi)/2;if(lay(L,m,f0*m/rh0)<=av+1){best=m;lo=m;}else hi=m;}best=Math.max(1.8*MM,Math.floor(best*2)/2);lay(L,best,f0*best/rh0);return best/rh0;} /* równe wiersze: wysokość zaokrąglona do 0,5 px – linie siatki proste i jednakowe */ /* największe wiersze i czcionka, przy których wszystko mieści się na kartce */
  rows.forEach(function(r){r.style.breakBefore='';r.style.pageBreakBefore='';});SPLIT=0;
@@ -15374,7 +15375,7 @@ function wxHours(i, n) {
 /* ====================== EKSPORT / IMPORT EXCEL ====================== */
 async function exportExcel() {
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
-  toast('Tworzę skoroszyt…');
+  toast('⏳ Tworzę skoroszyt – kartki 1:1, chwilę to potrwa…', 'ok');
   const wb = new ExcelJS.Workbook(); wb.creator = S.settings.dyspozytor; wb.created = new Date();
   const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } }; const B = { top: thin, left: thin, bottom: thin, right: thin };
   const fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } });
@@ -15397,10 +15398,13 @@ async function exportExcel() {
     const hr = [...document.querySelectorAll('#gridwrap thead tr')].map(tr => [...tr.children].find(th => !th.classList.contains('fz') && !th.classList.contains('title') && th.textContent.trim())).filter(Boolean);
     F.dow = xlFontOf(document.querySelector('#gridwrap thead th.dow')); F.mon = xlFontOf([...document.querySelectorAll('#gridwrap thead th')].find(th => /^\S{3,} \d{4}$/.test(th.textContent.trim()))); F.day = xlFontOf(hr.find(th => /^\d{1,2}$/.test(th.textContent.trim())));
     F.colW = {}; G.cols.forEach(c => { if (!c.date) F.colW[c.k] = c.w; else F.colWd = c.w; }); return F; };
+  const KKP = [];
   try {
   for (const p of S.prace) {
     let F = {}; try { openTab('p:' + p.id); await wait(80); F = pfont(); } catch (e) { F = {}; }
+    let PRH = null; try { if (typeof pracaHtmls === 'function') PRH = pracaHtmls('p:' + p.id); } catch (e) { PRH = null; } /* 10.37: kartki 1:1 */
     const ws = wb.addWorksheet(wsName(p.name), { views: [{ state: 'frozen', xSplit: 6, ySplit: 3 }] });
+    if (PRH && PRH.htmls.length) KKP.push([ws, PRH]);
     const dates = pracaDates(p);
     const head = ['Obieg', 'Nr służby', 'Maszynista 1', 'Rodzaj poc.', 'Nr poc.', 'Kursuje', 'KM', 'Seria taboru', 'Relacja od', 'odj.', 'do', 'przyj.', 'UWAGI PRZEJŚCIA'].map(x => x.toUpperCase());
     const nf = head.length;
@@ -15466,6 +15470,7 @@ async function exportExcel() {
       rn += 2;
     });
   }
+  if (typeof kkSwap === 'function') for (const [w, g] of KKP) { try { await kkSwap(wb, w, g.htmls, g.land); } catch (e) { console.warn('kkSwap praca', e); } } /* 10.37: Praca = kartka 1:1, dane w ukrytym „_d …” */
   // PALIWO i PK+PH dla każdego miesiąca
   for (const m of months()) {
     const nm = MONTHS[+m.slice(5) - 1];
@@ -15507,6 +15512,7 @@ async function importPlan_(file) {
   const val = c => { const v = c && c.value; if (v == null) return ''; if (v instanceof Date) return `${pad(v.getUTCHours())}:${pad(v.getUTCMinutes())}`; if (typeof v === 'object') return v.result ?? v.text ?? (v.richText ? v.richText.map(x => x.text).join('') : ''); return v; };
   const found = [];
   wb.eachSheet(ws => {
+    if (typeof kkIsCopy === 'function' && kkIsCopy(wb, ws)) return; /* 10.37: kopia kartki */
     const rows = []; let cur = '';
     ws.eachRow((row) => {
       const a = String(val(row.getCell(1))).trim(), nr = String(val(row.getCell(3))).trim();
@@ -15515,7 +15521,7 @@ async function importPlan_(file) {
       const t = x => { const s = String(val(row.getCell(x))); return /^\d{1,2}:\d{2}/.test(s) ? s.slice(0, 5) : (typeof row.getCell(x).value === 'number' ? (() => { const m = Math.round(row.getCell(x).value * 1440); return `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`; })() : s); };
       rows.push({ ob: cur, rodz: String(val(row.getCell(2))).trim(), nr, linia: String(val(row.getCell(4))), kurs: String(val(row.getCell(5))).trim(), od: String(val(row.getCell(6))).trim(), odj: t(7), do: String(val(row.getCell(8))).trim(), prz: t(9), km: parseFloat(String(val(row.getCell(10))).replace(',', '.')) || 0, seria: String(val(row.getCell(12))).trim() });
     });
-    if (rows.length > 5) found.push({ name: ws.name, rows });
+    if (rows.length > 5) found.push({ name: ws.name.replace(/^_d /, ''), rows });
   });
   if (!found.length) { out.innerHTML = '<p class="err">Nie znaleziono arkuszy z planem obiegów.</p>'; return; }
   out.innerHTML = `<p>Znalezione arkusze: ${found.map(f => `<label><input type="checkbox" checked data-n="${esc(f.name)}"> ${esc(f.name)} (${f.rows.length} poc.)</label>`).join('<br>')}</p>
@@ -23196,7 +23202,7 @@ async function pgImg(html, land, scale, png) {
   const W = land ? 1123 : 794, H = land ? 794 : 1123; const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true');
   fr.style.cssText = `position:fixed;left:-3000px;top:0;width:${W}px;height:${H}px;border:0;opacity:0;pointer-events:none`; document.body.append(fr);
   try { const doc = fr.contentDocument; doc.open(); doc.write(html.replace('<body>', `<body style="padding:7mm;width:${land ? 297 : 210}mm;height:${land ? 210 : 297}mm;overflow:hidden">`)); doc.close();
-    await new Promise(r => setTimeout(r, 60)); try { await doc.fonts.ready; } catch (e) { } try { fr.contentWindow.dispatchEvent(new Event('beforeprint')); } catch (e) { }
+    await new Promise(r => setTimeout(r, 60)); try { await doc.fonts.ready; } catch (e) { } if (!/fit\(\);one\(\);window\.addEventListener\('beforeprint'/.test(html)) try { fr.contentWindow.dispatchEvent(new Event('beforeprint')); } catch (e) { } /* 10.37: dopasowanie już zrobione przy wczytaniu – ten sam wynik, bez drugiego liczenia */
     for (const sc of doc.querySelectorAll('script')) sc.remove();
     const xml = new XMLSerializer().serializeToString(doc.documentElement);
     const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`); await img.decode();
@@ -23962,6 +23968,53 @@ if (typeof FX !== 'undefined') {
 }
 /* mapa 3D przygotowuje się w tle tylko w ciszy – każde przejście (zakładka/menu) liczy się jako aktywność, więc nie trafi w animację */
 try { if (typeof _lastInput !== 'undefined') { const oS = showView; showView = function () { _lastInput = Date.now(); return oS.apply(this, arguments); }; const oO = openTab; openTab = function () { _lastInput = Date.now(); return oO.apply(this, arguments); }; } } catch (e) { }
+/* ===== Łatka 10.37 – Praca (D/C): wydruk z programu, PDF i Excel = te same kartki A4 (1:1) ===== */
+function prCss(z) { const f = n => (n * z).toFixed(2) + 'px'; return '@page{size:A4 landscape;margin:0}html,body{margin:0;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif}'
+  + `#print table{border-collapse:collapse;width:100%;font-size:${f(10.5)}}#print th,#print td{border:${Math.max(0.6, z).toFixed(2)}px solid #555;padding:${f(2)} ${f(4)}}#print th{background:#ddd}`
+  + `#print h1{font-size:${f(16)};margin:0 0 ${f(4)}}#print table tr.dyspchg td{border-top:${f(2.5)} solid #000!important}#print table tr.first td{border-top-width:${f(1.5)}}`
+  + '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'; }
+function prPageHtml(inner, z) { return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><style>${prCss(z)}</style></head><body><div id="print" style="width:1070px">${inner}</div></body></html>`; }
+/* Praca → kartki A4 poziomo: cała szerokość tabeli na kartce (mniejsza czcionka zamiast ucinania), nagłówek z dniami na każdej kartce */
+function pracaHtmls(k) {
+  k = k || curTabKey(); if (!/^p:/.test(k)) return null; const t = document.querySelector('#gridwrap table.gmain'); if (!t) return null;
+  const p = (typeof curPraca === 'function' && curPraca()) || {}; const name = pgName(k);
+  const tbl = prnTable(t); const nh = t.tHead ? [...t.tHead.rows].filter(tr => tr.style.display !== 'none' && !tr.classList.contains('newrow')).length : 0;
+  const h1 = `<h1>${esc((p.name || name) + ' · wydruk ' + plDate(todayIso()))}</h1>`;
+  const W = 1123 - 2 * 26.5, H = 794 - 2 * 26.5; /* A4 poziomo, margines 7 mm (jak w pgImg) */
+  const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = `position:fixed;left:-9000px;top:0;width:${W}px;height:${H}px;border:0;opacity:0;pointer-events:none`; document.body.append(fr);
+  try {
+    const doc = fr.contentDocument; let z = 1; const body = h1 + tbl.outerHTML;
+    const render = zz => { doc.open(); doc.write(prPageHtml(body, zz)); doc.close(); const T = doc.querySelector('table'); T.style.width = 'auto'; doc.getElementById('print').style.width = '4000px'; const w = T.getBoundingClientRect().width; T.style.width = ''; doc.getElementById('print').style.width = '1070px'; return w; };
+    let w = render(z); for (let it = 0; it < 6 && w > W + 0.5; it++) { z = Math.max(0.3, z * (W - 1) / w); w = render(z); }
+    const T = doc.querySelector('table'), hh = doc.querySelector('h1').getBoundingClientRect().height + 4 * z;
+    const rows = [...T.rows], hdr = rows.slice(0, nh), bd = rows.slice(nh); const rh = r => r.getBoundingClientRect().height;
+    const hdH = hdr.reduce((a, r) => a + rh(r), 0), avail = H - 3;
+    const pages = []; let cur = [], used = hh + hdH;
+    for (const r of bd) { const h = rh(r), br = r.style.breakBefore === 'page' && cur.length; if (cur.length && (used + h > avail || br)) { pages.push(cur); cur = []; used = hh + hdH; } cur.push(r); used += h; }
+    if (cur.length || !pages.length) pages.push(cur);
+    const hdrHtml = hdr.map(r => r.outerHTML).join(''); const zs = +z.toFixed(4);
+    const htmls = pages.map((pr, i) => { const tb = `<table>${hdrHtml}${pr.map(r => { r.style.breakBefore = ''; if (!r.getAttribute('style')) r.removeAttribute('style'); return r.outerHTML; }).join('')}</table>`;
+      const hd = pages.length > 1 ? h1.replace('</h1>', ` <span style="font-size:.7em;color:#555">(kartka ${i + 1}/${pages.length})</span></h1>`) : h1; return prPageHtml(hd + tb, zs); });
+    return { land: true, htmls, name, z: zs };
+  } finally { fr.remove(); }
+}
+(function () {
+  const oP = pgPages; pgPages = async function (k, png) { k = k || curTabKey(); if (/^p:/.test(k)) { const g = pracaHtmls(k); const name = pgName(k); const pages = []; if (g) for (let i = 0; i < g.htmls.length; i++) { const q = await pgImg(g.htmls[i], true, 2.2, png); q.html = g.htmls[i]; q.bm = g.htmls.length > 1 ? `${name} – kartka ${i + 1}` : name; pages.push(q); } return { land: true, pages, name }; } return oP.apply(this, arguments); };
+  const oV = printView; printView = function () { try { if (S.view === 'grid' && /^p:/.test(curTabKey()) && !(typeof XP !== 'undefined' && XP.all)) return pgPrint(); } catch (e) { } return oV.apply(this, arguments); };
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key || '').toLowerCase() === 'p' && S.view === 'grid' && /^p:/.test(curTabKey()) && !document.querySelector('.uiov')) { e.preventDefault(); e.stopImmediatePropagation(); pgPrint(); } }, true);
+})();
+/* ---------- Nowości 10.37 + Samouczek ---------- */
+if (typeof TUT !== 'undefined') {
+  const N37 = { g: 'Nowości', t: 'Łatka 10.37 – Praca (D/C) 1:1 w wydruku, PDF i Excelu, szybszy druk', ic: '🆕', kw: 'praca d c obiegi wydruk pdf excel 1:1 kartka szybki druk pk+ph paliwo sytuacja liczniki',
+    s: ['<b>Praca (D/C) = te same kartki A4 wszędzie.</b> Wydruk z programu (Ctrl+P), PDF i Excel Pracy to teraz dokładnie te same kartki poziome: cała szerokość tabeli na kartce, nagłówek z dniami powtórzony na każdej kartce, numer kartki przy tytule.',
+      'W Excelu (zapis całego skoroszytu) każda Praca ma kartkę 1:1, a dane do wczytania są w ukrytym arkuszu „_d …” – jak w pozostałych zakładkach.',
+      '<b>⚡ Szybszy druk.</b> PK+PH drukuje się w ok. 0,6 s (było ok. 8 s), PALIWO w ok. 0,8 s (było ok. 5 s). Sytuacja i Liczniki – kartki do Excela liczą się kilka razy szybciej. Wygląd kartek bez zmian.'], show: { view: 'grid', sel: '#sheettabs' } };
+  const T2 = [{ g: 'Wydruki', t: 'Wydruk Pracy (D/C) – kartki 1:1', ic: '🖨', kw: 'praca wydruk pdf excel obiegi kartka poziomo nagłówek',
+    s: ['Otwórz zakładkę Pracy (D albo C).', 'Naciśnij <b>Ctrl+P</b> albo <b>Drukuj</b> – program przygotuje poziome kartki A4 z całą tabelą.', 'PDF i Excel mają te same kartki. Dane do wczytania z Excela są w ukrytym arkuszu „_d …”.'], show: { view: 'grid', sel: '#sheettabs' } }];
+  const put = () => { for (const x of [N37, ...T2]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-9]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N37); for (const x of T2) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
+  put(); { const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); }; }
+  if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put(); } catch (e) { } }; }
+}
 
 </script>
 </body>
