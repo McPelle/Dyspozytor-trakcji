@@ -1816,6 +1816,7 @@ function renderSytuSheet(day) {
     title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(day.slice(0, 7)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>${syIsSample(day) ? '<span class="sysample" title="Przykładowa zakładka do wyboru wyglądu wydruku – zmyślone dane. Usuń ją przyciskiem „Usuń zakładkę”.">PRZYKŁAD – NIE JEST TO STAN TABORU</span>' : ''}
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz szare podpowiedzi</button>
+      <button class="btn sm cykbtn" data-act="sy-tab" title="Kopiuj kolumnę (np. Położenie) dokładnie w kolejności pojazdów arkusza TAB do Warszawy – 1:1">📋 Kopiuj do TAB</button>
       <button class="btn sm cykbtn" data-act="sy-addrow" title="Dodaj wiersz: nowy pojazd (np. z innego zakładu) albo – gdy zaznaczona jest hala – kolejny wiersz w hali (Ctrl+Shift++ jak w Excelu). Usuwanie: Ctrl+Delete. Nazwę grupy zmienisz dwuklikiem.">＋ Dodaj wiersz</button>
       ${sytuTitleBtns(key)}
       <span class="sub syhint">szare = podpowiedź programu</span>`,
@@ -1937,7 +1938,7 @@ document.addEventListener('mousedown', e => {
   const b = e.target.closest && e.target.closest('[data-act^="sy-"],[data-act^="lk-"]'); if (!b || b.dataset.act === 'sy-date') return;
   e.preventDefault(); e.stopImmediatePropagation(); const a = b.dataset.act; const key = curTabKey(); const day = key.slice(2);
   if (a === 'sy-new') sytuNew(); else if (a === 'lk-new') lkNew(); else if (a === 'sy-del') tabDelete(b.dataset.key || key);
-  else if (a === 'sy-fill' && VR._sytuSheet) sytuFill(VR._sytuSheet, day); else if (a === 'sy-addrow' && key[0] === 'y') syAddRow(day); else if (a === 'lk-addrow' && key[0] === 'l') lkAddRow(day); else if (a === 'lk-prog') lkToProg(day);
+  else if (a === 'sy-fill' && VR._sytuSheet) sytuFill(VR._sytuSheet, day); else if (a === 'sy-tab') syTabDialog(day); else if (a === 'sy-addrow' && key[0] === 'y') syAddRow(day); else if (a === 'lk-addrow' && key[0] === 'l') lkAddRow(day); else if (a === 'lk-prog') lkToProg(day);
   else if (a === 'sy-more') { const r = b.getBoundingClientRect(); const k = b.dataset.key || key; showContext(r.left, r.bottom + 4, [{ t: '📥 Wczytaj z Excela (sytuacja / liczniki)', k: '', f: () => sytuImportPick() }, { t: '＋ Nowy dzień sytuacji', k: '', f: () => sytuNew() }, { t: '＋ Nowe liczniki', k: '', f: () => lkNew() }, { sep: 1 }, { t: '🗑 Usuń tę zakładkę (można cofnąć)', k: '', f: () => sytuDelTab(k) }]); }
   else if (a === 'sy-imp') sytuImportPick(); else if (a === 'sy-dl') sytuDlDialog(key); else if (a === 'sy-exp1') sytuExport(day.slice(0, 7), [key[0], day]); else if (a === 'sy-print') sytuPrint(key[0], day); else if (a === 'sy-exp') sytuExport((/^\d{4}-\d\d/.test(day) ? day : curMonth()).slice(0, 7));
 }, true);
