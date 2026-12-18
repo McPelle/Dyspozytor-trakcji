@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="3eaefd726ab6">
+<head><meta name="app-ver" content="37c84058052f">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1968,7 +1968,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 18.12.2026 22:57</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 00:04</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -8504,6 +8504,11 @@ class SimpleSheet {
       this.setSel(+td.dataset.r, +td.dataset.c, e.shiftKey); drag = true; e.preventDefault(); this.wrap.focus({ preventScroll: true });
     });
     this.wrap.addEventListener('mouseover', e => { if (!drag) return; const td = e.target.closest('td[data-r]'); if (td) { this.sel.r = +td.dataset.r; this.sel.c = +td.dataset.c; this.paint(); } });
+    /* 10.39: zaznaczanie myszą + kółko (jak w Excelu) – przy przewijaniu z wciśniętym przyciskiem zaznaczenie idzie za kursorem, nic nie ginie */
+    if (!SimpleSheet._mxy) { SimpleSheet._mxy = { x: 0, y: 0 }; document.addEventListener('mousemove', e => { SimpleSheet._mxy.x = e.clientX; SimpleSheet._mxy.y = e.clientY; const d = SimpleSheet._drag; if (d && d.isDrag() && (e.buttons & 1)) d.under(); }, true); }
+    const under = () => { const { x, y } = SimpleSheet._mxy; if (!x && !y) return; const t = document.elementFromPoint(x, y); const td = t && t.closest && t.closest('td[data-r]'); if (td && this.wrap.contains(td)) { const r = +td.dataset.r, c = +td.dataset.c; if (r !== this.sel.r || c !== this.sel.c) { this.sel.r = r; this.sel.c = c; this.paint(); } } };
+    this.wrap.addEventListener('mousedown', e => { if (e.button === 0) SimpleSheet._drag = { isDrag: () => drag, under }; }, true);
+    this.wrap.addEventListener('scroll', () => { if (drag) requestAnimationFrame(under); }, { passive: true });
     if (SimpleSheet._mu) window.removeEventListener('mouseup', SimpleSheet._mu); SimpleSheet._mu = () => drag = false; window.addEventListener('mouseup', SimpleSheet._mu);
     this.wrap.addEventListener('dblclick', e => { const td = e.target.closest('td[data-r]'); if (td) { this.setSel(+td.dataset.r, +td.dataset.c); this.edit(); } });
     this.wrap.addEventListener('contextmenu', e => { e.preventDefault(); const td = e.target.closest('td[data-r]'); if (td) { const r = +td.dataset.r, c = +td.dataset.c, q = this.rect(); /* 10.14: prawy przycisk w zaznaczeniu NIE zmienia zaznaczenia (jak w Excelu) – Kopiuj bierze całość */ if (!(r >= q.r0 && r <= q.r1 && c >= q.c0 && c <= q.c1) && !td.classList.contains('insel')) this.setSel(r, c); } this.ctx(e.clientX, e.clientY); });
@@ -19892,7 +19897,7 @@ function agfCopy(cut) {
   return { t, html: agfHtml(M, F) };
 }
 async function agfClipWrite(x) {
-  if (!x) return; try { if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([x.t], { type: 'text/plain' }), 'text/html': new Blob([x.html], { type: 'text/html' }) })]); return; } } catch (e) { }
+  if (!x) return; agfRemember(x); try { if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write && !agfPlainOnly()) { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([x.t], { type: 'text/plain' }), 'text/html': new Blob([x.html], { type: 'text/html' }) })]); return; } } catch (e) { }
   try { await navigator.clipboard.writeText(x.t); } catch (e) { }
 }
 async function agfClipRead() {
@@ -19900,6 +19905,7 @@ async function agfClipRead() {
   try { if (navigator.clipboard && navigator.clipboard.read) { const items = await navigator.clipboard.read(); for (const it of items) { if (!text && it.types.includes('text/plain')) text = await (await it.getType('text/plain')).text(); if (!html && it.types.includes('text/html')) html = await (await it.getType('text/html')).text(); } } } catch (e) { }
   if (!text && !html) { try { if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText(); } catch (e) { } }
   if (!text && !html && AGF.clip && Date.now() - AGF.clip.at < 30 * 60e3) text = AGF.clip.t;
+  if (!html) html = agfRecall(text);
   return { text, html };
 }
 const agfTile = (M, ny, nx) => { const o = []; for (let y = 0; y < ny; y++) for (const a of M) { const row = []; for (let x = 0; x < nx; x++) row.push(...a); o.push(row); } return o; };
@@ -19959,11 +19965,11 @@ function agfPasteFormats(R, F) {
 const agfClipOk = () => { if (!S || S.view !== 'grid' || uiModalOpen() || !XA.ok()) return false; const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return false; if (!(agfInGrid(a) || a === document.body)) return false; const sh = XA.sh(); if (sh ? sh.ed : G.ed) return false; const sel = getSelection && getSelection(); if (sel && String(sel).length && sel.anchorNode && !agfInGrid(sel.anchorNode.parentElement)) return false; return true; };
 for (const ev of ['copy', 'cut']) window.addEventListener(ev, e => {
   if (!agfClipOk()) return; e.preventDefault(); e.stopImmediatePropagation();
-  const x = agfCopy(ev === 'cut'); if (!x) return; e.clipboardData.setData('text/plain', x.t); e.clipboardData.setData('text/html', x.html);
+  const x = agfCopy(ev === 'cut'); if (!x) return; agfRemember(x); e.clipboardData.setData('text/plain', x.t); if (!agfPlainOnly()) e.clipboardData.setData('text/html', x.html);
 }, true);
 window.addEventListener('paste', e => {
   if (!agfClipOk()) return; e.preventDefault(); e.stopImmediatePropagation();
-  agfPaste(e.clipboardData.getData('text/plain'), e.clipboardData.getData('text/html'));
+  const t0 = e.clipboardData.getData('text/plain'), h0 = e.clipboardData.getData('text/html'); agfPaste(t0, h0 || agfRecall(t0));
 }, true);
 // menu / wstążka: Wytnij, Kopiuj, Wklej, Wklej wartości / formaty / transpozycja / pomiń puste
 xaCopy = async function (cut) { if (!XA.ok()) return; const x = agfCopy(cut); await agfClipWrite(x); };
@@ -20258,6 +20264,14 @@ TUT.splice(Math.max(0, TUT.findIndex(t => t.g === 'Nowości')), 0,
   };
   addEventListener('keydown', e => { if (e.key === 'Escape' && AGF.cut) { const sh = XA.sh && XA.sh(); if (!(sh ? sh.ed : (typeof G !== 'undefined' && G.ed))) AGF.cut = null; } }, true);
 })();
+
+/* 10.39: Sytuacja taborowa – Ctrl+C kopiuje SAM TEKST (bez formatów), żeby zwykłe Ctrl+V w arkuszu TAB (Arkusze Google / Excel)
+   nie nadpisywało kolorów, ramek i list rozwijanych TAB. Formaty w obrębie programu przechodzą dalej (schowek wewnętrzny). */
+function agfPlainOnly() { try { const k = curTabKey(); return /^y:/.test(k || ''); } catch (e) { return false; } }
+/* formaty ostatniego kopiowania – w programie wklejanie dalej przenosi kolory / pogrubienie, choć do schowka (TAB) idzie sam tekst */
+let AGF_LAST = null;
+function agfRemember(x) { try { AGF_LAST = { t: String(x.t || '').replace(/\r\n/g, '\n'), html: x.html || '', at: Date.now() }; } catch (e) { } }
+function agfRecall(t) { try { if (!AGF_LAST || !AGF_LAST.html || Date.now() - AGF_LAST.at > 12 * 3600e3) return ''; const a = String(t == null ? '' : t).replace(/\r\n/g, '\n').replace(/\n$/, ''), b = AGF_LAST.t.replace(/\n$/, ''); return a === b ? AGF_LAST.html : ''; } catch (e) { return ''; } }
 
 /* ====================================================================================================
    agJ – praca na żywo:
@@ -24213,8 +24227,8 @@ try {
     s: ['Zakładka dnia Sytuacji → przycisk <b>📋 Kopiuj do TAB</b>.', 'Raz wklej listę pojazdów z TAB: zaznacz w TAB kolumny Seria + Numer (od Lp 1 do końca), Ctrl+C, Ctrl+V w okienku. Program pamięta.', 'Kliknij kolumnę, np. <b>Położenie</b> – skopiuje się w kolejności TAB (pojazd, którego u nas nie ma = pusta komórka).', 'W TAB kliknij Położenie przy pierwszym pojeździe i wklej <b>Ctrl+Shift+V</b> (sam tekst – kolory i listy TAB zostają).'], show: { view: 'grid', sel: '#sheettabs' } });
 } catch (e) { }
 {
-  const N39 = { g: 'Nowości', t: 'Łatka 10.39 – Kopiuj do TAB (Warszawa) 1:1', ic: '🆕', kw: 'tab warszawa kopiuj położenie sytuacja arkusz google 1:1 kolejność',
-    s: ['<b>📋 Kopiuj do TAB</b> (zakładka dnia Sytuacji) – kopiuje całą kolumnę, np. <b>Położenie</b>, wszystkich pojazdów naraz, dokładnie w kolejności arkusza TAB. Nie trzeba zaznaczać myszą – nic się nie gubi ani nie przesuwa.', 'Raz wklej listę Seria + Numer z TAB – program pamięta. Pojazd, którego u nas nie ma, dostaje pustą komórkę, więc kolejne wiersze się nie przesuwają.', 'Kopiowany jest sam tekst. W TAB wklej <b>Ctrl+Shift+V</b> – kolory, ramki i listy rozwijane TAB zostają.'], show: { view: 'grid', sel: '#sheettabs' } };
+  const N39 = { g: 'Nowości', t: 'Łatka 10.39 – kopiowanie Sytuacji do TAB (Warszawa) 1:1', ic: '🆕', kw: 'tab warszawa kopiuj położenie sytuacja arkusz google 1:1 kolejność ctrl+c ctrl+v zaznaczanie kółko',
+    s: ['<b>Zwykłe Ctrl+C / Ctrl+V do TAB.</b> W Sytuacji Ctrl+C kopiuje sam tekst – zwykłe Ctrl+V w arkuszu TAB (Google / Excel) wkleja położenia i nie nadpisuje kolorów, ramek ani list rozwijanych TAB. W samym programie kopiowanie dalej przenosi kolory i pogrubienie.', '<b>Zaznaczanie myszą z kółkiem.</b> Przeciągasz zaznaczenie i kręcisz kółkiem – zaznaczenie idzie za kursorem do samego końca (jak w Excelu), nic nie ginie po drodze. Shift+klik po przewinięciu zaznacza cały zakres.', '<b>📋 Kopiuj do TAB</b> (zakładka dnia Sytuacji) – kopiuje całą kolumnę, np. <b>Położenie</b>, wszystkich pojazdów naraz, dokładnie w kolejności arkusza TAB. Nie trzeba zaznaczać myszą – nic się nie gubi ani nie przesuwa.', 'Raz wklej listę Seria + Numer z TAB – program pamięta. Pojazd, którego u nas nie ma, dostaje pustą komórkę, więc kolejne wiersze się nie przesuwają.', 'Kopiowany jest sam tekst. W TAB wklej <b>Ctrl+Shift+V</b> – kolory, ramki i listy rozwijane TAB zostają.'], show: { view: 'grid', sel: '#sheettabs' } };
   const put39 = () => { const j = TUT.indexOf(N39); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N39); };
   try { put39(); const oT = tutOpen; tutOpen = function (st) { const r = oT.apply(this, arguments); return r; }; tutOpen = (o => function (st) { try { if (typeof st !== 'number') { put39(); } } catch (e) { } return o.apply(this, arguments); })(oT); if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put39(); } catch (e) { } }; } } catch (e) { console.warn('agZ N39', e); }
 }

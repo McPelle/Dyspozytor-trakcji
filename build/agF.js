@@ -217,7 +217,7 @@ function agfCopy(cut) {
   return { t, html: agfHtml(M, F) };
 }
 async function agfClipWrite(x) {
-  if (!x) return; try { if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([x.t], { type: 'text/plain' }), 'text/html': new Blob([x.html], { type: 'text/html' }) })]); return; } } catch (e) { }
+  if (!x) return; agfRemember(x); try { if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write && !agfPlainOnly()) { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([x.t], { type: 'text/plain' }), 'text/html': new Blob([x.html], { type: 'text/html' }) })]); return; } } catch (e) { }
   try { await navigator.clipboard.writeText(x.t); } catch (e) { }
 }
 async function agfClipRead() {
@@ -225,6 +225,7 @@ async function agfClipRead() {
   try { if (navigator.clipboard && navigator.clipboard.read) { const items = await navigator.clipboard.read(); for (const it of items) { if (!text && it.types.includes('text/plain')) text = await (await it.getType('text/plain')).text(); if (!html && it.types.includes('text/html')) html = await (await it.getType('text/html')).text(); } } } catch (e) { }
   if (!text && !html) { try { if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText(); } catch (e) { } }
   if (!text && !html && AGF.clip && Date.now() - AGF.clip.at < 30 * 60e3) text = AGF.clip.t;
+  if (!html) html = agfRecall(text);
   return { text, html };
 }
 const agfTile = (M, ny, nx) => { const o = []; for (let y = 0; y < ny; y++) for (const a of M) { const row = []; for (let x = 0; x < nx; x++) row.push(...a); o.push(row); } return o; };
@@ -284,11 +285,11 @@ function agfPasteFormats(R, F) {
 const agfClipOk = () => { if (!S || S.view !== 'grid' || uiModalOpen() || !XA.ok()) return false; const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return false; if (!(agfInGrid(a) || a === document.body)) return false; const sh = XA.sh(); if (sh ? sh.ed : G.ed) return false; const sel = getSelection && getSelection(); if (sel && String(sel).length && sel.anchorNode && !agfInGrid(sel.anchorNode.parentElement)) return false; return true; };
 for (const ev of ['copy', 'cut']) window.addEventListener(ev, e => {
   if (!agfClipOk()) return; e.preventDefault(); e.stopImmediatePropagation();
-  const x = agfCopy(ev === 'cut'); if (!x) return; e.clipboardData.setData('text/plain', x.t); e.clipboardData.setData('text/html', x.html);
+  const x = agfCopy(ev === 'cut'); if (!x) return; agfRemember(x); e.clipboardData.setData('text/plain', x.t); if (!agfPlainOnly()) e.clipboardData.setData('text/html', x.html);
 }, true);
 window.addEventListener('paste', e => {
   if (!agfClipOk()) return; e.preventDefault(); e.stopImmediatePropagation();
-  agfPaste(e.clipboardData.getData('text/plain'), e.clipboardData.getData('text/html'));
+  const t0 = e.clipboardData.getData('text/plain'), h0 = e.clipboardData.getData('text/html'); agfPaste(t0, h0 || agfRecall(t0));
 }, true);
 // menu / wstążka: Wytnij, Kopiuj, Wklej, Wklej wartości / formaty / transpozycja / pomiń puste
 xaCopy = async function (cut) { if (!XA.ok()) return; const x = agfCopy(cut); await agfClipWrite(x); };
@@ -583,3 +584,11 @@ TUT.splice(Math.max(0, TUT.findIndex(t => t.g === 'Nowości')), 0,
   };
   addEventListener('keydown', e => { if (e.key === 'Escape' && AGF.cut) { const sh = XA.sh && XA.sh(); if (!(sh ? sh.ed : (typeof G !== 'undefined' && G.ed))) AGF.cut = null; } }, true);
 })();
+
+/* 10.39: Sytuacja taborowa – Ctrl+C kopiuje SAM TEKST (bez formatów), żeby zwykłe Ctrl+V w arkuszu TAB (Arkusze Google / Excel)
+   nie nadpisywało kolorów, ramek i list rozwijanych TAB. Formaty w obrębie programu przechodzą dalej (schowek wewnętrzny). */
+function agfPlainOnly() { try { const k = curTabKey(); return /^y:/.test(k || ''); } catch (e) { return false; } }
+/* formaty ostatniego kopiowania – w programie wklejanie dalej przenosi kolory / pogrubienie, choć do schowka (TAB) idzie sam tekst */
+let AGF_LAST = null;
+function agfRemember(x) { try { AGF_LAST = { t: String(x.t || '').replace(/\r\n/g, '\n'), html: x.html || '', at: Date.now() }; } catch (e) { } }
+function agfRecall(t) { try { if (!AGF_LAST || !AGF_LAST.html || Date.now() - AGF_LAST.at > 12 * 3600e3) return ''; const a = String(t == null ? '' : t).replace(/\r\n/g, '\n').replace(/\n$/, ''), b = AGF_LAST.t.replace(/\n$/, ''); return a === b ? AGF_LAST.html : ''; } catch (e) { return ''; } }

@@ -251,6 +251,11 @@ class SimpleSheet {
       this.setSel(+td.dataset.r, +td.dataset.c, e.shiftKey); drag = true; e.preventDefault(); this.wrap.focus({ preventScroll: true });
     });
     this.wrap.addEventListener('mouseover', e => { if (!drag) return; const td = e.target.closest('td[data-r]'); if (td) { this.sel.r = +td.dataset.r; this.sel.c = +td.dataset.c; this.paint(); } });
+    /* 10.39: zaznaczanie myszą + kółko (jak w Excelu) – przy przewijaniu z wciśniętym przyciskiem zaznaczenie idzie za kursorem, nic nie ginie */
+    if (!SimpleSheet._mxy) { SimpleSheet._mxy = { x: 0, y: 0 }; document.addEventListener('mousemove', e => { SimpleSheet._mxy.x = e.clientX; SimpleSheet._mxy.y = e.clientY; const d = SimpleSheet._drag; if (d && d.isDrag() && (e.buttons & 1)) d.under(); }, true); }
+    const under = () => { const { x, y } = SimpleSheet._mxy; if (!x && !y) return; const t = document.elementFromPoint(x, y); const td = t && t.closest && t.closest('td[data-r]'); if (td && this.wrap.contains(td)) { const r = +td.dataset.r, c = +td.dataset.c; if (r !== this.sel.r || c !== this.sel.c) { this.sel.r = r; this.sel.c = c; this.paint(); } } };
+    this.wrap.addEventListener('mousedown', e => { if (e.button === 0) SimpleSheet._drag = { isDrag: () => drag, under }; }, true);
+    this.wrap.addEventListener('scroll', () => { if (drag) requestAnimationFrame(under); }, { passive: true });
     if (SimpleSheet._mu) window.removeEventListener('mouseup', SimpleSheet._mu); SimpleSheet._mu = () => drag = false; window.addEventListener('mouseup', SimpleSheet._mu);
     this.wrap.addEventListener('dblclick', e => { const td = e.target.closest('td[data-r]'); if (td) { this.setSel(+td.dataset.r, +td.dataset.c); this.edit(); } });
     this.wrap.addEventListener('contextmenu', e => { e.preventDefault(); const td = e.target.closest('td[data-r]'); if (td) { const r = +td.dataset.r, c = +td.dataset.c, q = this.rect(); /* 10.14: prawy przycisk w zaznaczeniu NIE zmienia zaznaczenia (jak w Excelu) – Kopiuj bierze całość */ if (!(r >= q.r0 && r <= q.r1 && c >= q.c0 && c <= q.c1) && !td.classList.contains('insel')) this.setSel(r, c); } this.ctx(e.clientX, e.clientY); });
