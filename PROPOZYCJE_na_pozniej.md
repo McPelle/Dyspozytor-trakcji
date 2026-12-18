@@ -4,11 +4,10 @@
 1. Nowy wygląd całego programu w stylu menu (barwy POLREGIO) – ok. 15–25% limitu, 4 etapy (szczegóły na dole pliku).
 2. Wygląd 1:1 na PC, iPhonie i Androidzie (czcionki wbudowane w program) – pliki przygotowane, czeka na „robimy”.
 3. Plik od mistrzów → PK+PH: P1/P2/PH z datą, liczniki km jednostek, przeliczenie następnego przeglądu + „Licznik od przeglądu” (01+02+14) – potrzebne limity km dla każdej serii.
-4. Zdjęcie bazy (Krzywoustego 21) jako tło – czeka na Twoje zdjęcie.
-5. Opóźnienia PKP PLK online – czeka na zrzut zamaskowanej karty klucza w Ustawieniach (klucza NIE wysyłać).
-6. Plan sezonowy (kwiecień/maj 2027) – import, gdy przyjdzie plik.
-7. Excel Sytuacji: wydruk na całą kartkę A4 jak PDF – ok. 1% limitu.
-8. Mapa 3D od nowa (grafika, płynność, pociągi, stacje, nowy tabor).
+4. Opóźnienia PKP PLK online – czeka na zrzut zamaskowanej karty klucza w Ustawieniach (klucza NIE wysyłać).
+5. Plan sezonowy (kwiecień/maj 2027) – import, gdy przyjdzie plik.
+6. Excel Sytuacji: wydruk na całą kartkę A4 jak PDF – ok. 1% limitu.
+7. Mapa 3D od nowa (grafika, płynność, pociągi, stacje, nowy tabor).
 
 ## B. Propozycje do wyboru (opis wyżej w tym pliku, nr 41–50)
 41 imię dyspozytora na starcie · 42 Szukaj z zakresem · 43 duży tryb · 44 „Co nowego” · 45 przegląd tygodnia w „Jutro” · 46 ostrzeżenie przed drukiem · 47 kosz zakładek · 48 telefon: widok „Dziś” · 49 nowe reguły Kontroli · 50 Samouczek „pierwszy dzień”
