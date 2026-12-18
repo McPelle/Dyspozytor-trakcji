@@ -74,6 +74,8 @@ function fmtToggle(prop, label) {
   fmtApply(label + (on ? ' ✓' : ' ✗'), f => { if (prop === 'b') f.b = on ? 1 : null; else f[prop] = on ? 1 : null; return f; });
 }
 const fmtSet = (prop, v, label) => fmtApply(label, f => { f[prop] = v; return f; });
+/* 10.32: wyrównanie jak w Excelu – klik na aktywne wyrównanie przywraca zwykłe */
+const fmtAlign = (v, label) => { const on = fmtCurrent().al !== v; fmtApply(label + (on ? '' : ' ✗'), f => { if (on) f.al = v; else delete f.al; return f; }); };
 function fmtSize(step) {
   let base = fmtCurrent().fs; if (!base) { const sh = fmtSheetOn(); const td = sh && sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; const px = td ? parseFloat(getComputedStyle(td).fontSize) : 0; base = px ? Math.round(px) : Math.round(14 * (+(S.settings.gfs || 1))); }
   let i = FMT_SIZES.findIndex(s => s >= base); if (i < 0) i = FMT_SIZES.length - 1;
@@ -140,7 +142,7 @@ function fmtInit() {
     B('<u>U</u>', 'Podkreślenie (Ctrl+U)', () => fmtToggle('u', 'podkreślenie'), 'fU'), B('<s>S</s>', 'Przekreślenie (Ctrl+5)', () => fmtToggle('s', 'przekreślenie'), 'fS'),
     h('span', { class: 'sep' }), fcB, bgB,
     h('span', { class: 'sep' }),
-    B('<span class="al al-l"></span>', 'Wyrównaj do lewej', () => fmtSet('al', 'left', 'do lewej'), 'fL'), B('<span class="al al-c"></span>', 'Wyśrodkuj', () => fmtSet('al', 'center', 'środek'), 'fC'), B('<span class="al al-r"></span>', 'Wyrównaj do prawej', () => fmtSet('al', 'right', 'do prawej'), 'fR'),
+    B('<span class="al al-l"></span>', 'Wyrównaj do lewej', () => fmtAlign('left', 'do lewej'), 'fL'), B('<span class="al al-c"></span>', 'Wyśrodkuj', () => fmtAlign('center', 'środek'), 'fC'), B('<span class="al al-r"></span>', 'Wyrównaj do prawej', () => fmtAlign('right', 'do prawej'), 'fR'),
     h('span', { class: 'sep' }), paint, B('⌫ Wyczyść format', 'Wyczyść formatowanie zaznaczonych komórek', fmtClear)
   );
   try { xlRibbon(bar, B); } catch (e) { console.warn('wstążka', e); }
@@ -459,7 +461,7 @@ document.addEventListener('keydown', e => {
   if (ctrl && !e.altKey && !e.shiftKey && (e.key === '1' || e.code === 'Digit1')) return go(fmtDialog);
   if (e.key === 'F2' && e.shiftKey && !ctrl) return go(() => fmtNote());
   const onP = curTabKey().startsWith('p:'); // PALIWO / PK+PH mają własne wklejanie
-  if (onP && ctrl && e.shiftKey && e.key.toLowerCase() === 'l') return go(() => xfToggle());
+  if (ctrl && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'l') return go(() => xfToggle()); /* 10.32: autofiltr w każdej zakładce (jak Excel) */
   if (onP && ctrl && e.altKey && e.key.toLowerCase() === 'v') return go(() => xlPasteSpecial());
   if (onP && ctrl && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') return go(() => xlPasteSpecial('values'));
   if (ctrl && e.shiftKey && (e.key === '&' || e.code === 'Digit7')) return go(() => fmtBorder('out'));

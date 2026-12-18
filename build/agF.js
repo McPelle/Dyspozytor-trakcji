@@ -554,3 +554,32 @@ TUT.splice(Math.max(0, TUT.findIndex(t => t.g === 'Nowości')), 0,
     s: ['<b>Ctrl+PgDn</b> / <b>Ctrl+PgUp</b> – następna / poprzednia zakładka (jeśli przeglądarka ich nie przejmie, działa też <b>Alt+PgDn</b> / <b>Alt+PgUp</b>).', 'Kliknij <b>środkowym przyciskiem myszy</b> (kółkiem) w arkusz i rusz myszą – arkusz sam się przewija. Kolejne kliknięcie kończy.', 'W trakcie pisania w komórce <b>Alt+Enter</b> robi nowy wiersz w tej samej komórce.', '<b>Shift+F10</b> albo klawisz menu otwiera menu jak prawy przycisk myszy.'] },
   { g: 'Nowości', t: 'Przenoszenie myszą, Enter w obszarze, szerokość kolumny', ic: '↔', kw: 'przenieś przeciągnij krawędź zaznaczenia ctrl kopia enter tab w zaznaczeniu autodopasowanie szerokość kolumny dwuklik krawędź f7 pisownia ctrl 0 ukryj kolumnę alt = autosumowanie',
     s: ['Zaznacz komórki i najedź na <b>krawędź zaznaczenia</b> (kursor ze strzałkami) – przeciągnij, żeby <b>przenieść</b> wpisy. Z <b>Ctrl</b> – kopia. Ctrl+Z cofa całość.', 'Zaznacz kilka komórek i naciskaj <b>Enter</b> (albo Tab) – kursor przechodzi po kolei po zaznaczonych komórkach, Shift+Enter cofa.', '<b>Dwuklik</b> na prawej krawędzi nagłówka kolumny dopasowuje szerokość do tekstu. W arkuszach: <b>Ctrl+0</b> ukrywa kolumnę, <b>Ctrl+Shift+0</b> pokazuje ukryte, <b>Alt+=</b> – Autosumowanie, <b>F7</b> – sprawdzanie pisowni.'] });
+/* 10.32: Wytnij jak w Excelu – komórki znikają dopiero po wklejeniu w nowe miejsce (jedno Ctrl+Z cofa całe przeniesienie), Esc anuluje wycinanie */
+(function () {
+  const oC = agfCopy, oP = agfPaste;
+  agfCopy = function (cut) {
+    if (!cut) { AGF.cut = null; return oC(false); }
+    if (xaRo() || agfMulti()) return oC(cut);
+    const x = oC(false); if (!x) return x; const R = XA.rect();
+    AGF.cut = { tab: curTabKey(), R: { r0: R.r0, r1: R.r1, c0: R.c0, c1: R.c1 }, t: x.t };
+    toast(`Wycięto ${(R.r1 - R.r0 + 1) * (R.c1 - R.c0 + 1)} kom. – wklej (Ctrl+V) w nowe miejsce; Esc anuluje`); return x;
+  };
+  agfPaste = function (text, html, mode, pre) {
+    const C = AGF.cut; if (!C || mode === 'formats' || pre || agfNorm(C.t) !== agfNorm(String(text == null ? '' : text))) return oP.apply(this, arguments);
+    AGF.cut = null; const dTab = curTabKey(), D0 = XA.rect(), n0 = undoStack.length; const h = C.R.r1 - C.R.r0 + 1, w = C.R.c1 - C.R.c0 + 1;
+    oP(text, html, mode);
+    setTimeout(() => {
+      try {
+        const D = { r0: D0.r0, c0: D0.c0, r1: D0.r0 + h - 1, c1: D0.c0 + w - 1 }; const same = dTab === C.tab;
+        if (same && D.r0 === C.R.r0 && D.c0 === C.R.c0) return;
+        if (!same) openTab(C.tab);
+        const inD = (r, c) => same && r >= D.r0 && r <= D.r1 && c >= D.c0 && c <= D.c1;
+        const ov = same && !(D.r1 < C.R.r0 || D.r0 > C.R.r1 || D.c1 < C.R.c0 || D.c0 > C.R.c1);
+        if (!ov) { XA.select(C.R.r0, C.R.c0, C.R.r1, C.R.c1); XA.write([['']]); }
+        else for (let r = C.R.r0; r <= C.R.r1; r++) for (let c = C.R.c0; c <= C.R.c1; c++) if (!inD(r, c)) { XA.select(r, c); XA.write([['']]); }
+        if (!same) openTab(dTab); XA.select(D.r0, D.c0, D.r1, D.c1);
+      } finally { setTimeout(() => { agfUndoMerge('Przeniesienie (wytnij → wklej)', n0); XA.refresh(); }, 0); }
+    }, 0);
+  };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && AGF.cut) { const sh = XA.sh && XA.sh(); if (!(sh ? sh.ed : (typeof G !== 'undefined' && G.ed))) AGF.cut = null; } }, true);
+})();

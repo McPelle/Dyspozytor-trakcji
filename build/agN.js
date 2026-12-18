@@ -430,3 +430,15 @@ try {
         'Przytrzymaj <b>Ctrl</b> i przeciągnij zakładkę Pracy – powstanie jej kopia w tym miejscu.',
         'Kliknij pole adresu (lewy górny róg, np. „A4”), wpisz <b>B5</b> albo <b>B5:C9</b> i Enter – program zaznaczy te komórki.'] });
 } catch (e) { console.warn('agN TUT', e); }
+/* 10.32: jak w Excelu – F5 = Przejdź do (Ctrl+F5 dalej odświeża), F10 = skróty wstążki, F12 = Zapisz jako, End + strzałka = skok do końca danych */
+addEventListener('keydown', e => {
+  if (typeof S === 'undefined' || !S || S.view !== 'grid' || uiModalOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
+  const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return; if (!XA.ok()) return; { const sh0 = XA.sh(); if (sh0 ? sh0.ed : (typeof G !== 'undefined' && G.ed)) return; }
+  const sh = XA.sh(), stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+  if (e.key === 'F5' && !e.shiftKey) { stop(); AGN.endMode = false; sh ? ssGoto(sh) : xlGoto(); return; }
+  if (e.key === 'F12' && !e.shiftKey) { stop(); AGN.endMode = false; xpOpen('saveas'); return; }
+  if (e.key === 'F10' && !e.shiftKey) { stop(); AGN.endMode = false; agnKtTabs(); return; }
+  if (e.key === 'End' && !e.shiftKey) { stop(); AGN.endMode = !AGN.endMode; toast(AGN.endMode ? 'Tryb End – naciśnij strzałkę, aby skoczyć do końca danych' : 'Tryb End wyłączony'); return; }
+  if (AGN.endMode && /^Arrow/.test(e.key)) { stop(); AGN.endMode = false; (a || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: e.key, code: e.code, ctrlKey: true, shiftKey: e.shiftKey, bubbles: true, cancelable: true })); return; }
+  if (AGN.endMode && !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) AGN.endMode = false;
+}, true);

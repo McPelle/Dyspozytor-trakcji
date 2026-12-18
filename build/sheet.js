@@ -1308,7 +1308,7 @@ function syFmtInherit(sh) {
   S.fmtInh = S.fmtInh || {}; let ch = 0;
   for (const r of rows) {
     const ik = fn + '|' + r.id; if (has.has(r.id) || S.fmtInh[ik]) continue;
-    const g = syColGrp(r.id), peer = rows.find(p => p !== r && has.has(p.id) && syColGrp(p.id) === g); if (!peer) continue; S.fmtInh[ik] = 1;
+    const g = syColGrp(r.id), peer = rows.find(p => p !== r && has.has(p.id) && syColGrp(p.id) === g); if (!peer) { S.fmtInh[ik] = 1; ch++; continue; } S.fmtInh[ik] = 1; /* 10.32: wiersz bez wzoru zapamiętany – format dziedziczą tylko pojazdy dodane później (nie rozlewa się na grupę, Ctrl+Z działa) */
     for (const k of has.get(peer.id)) { const f = JSON.parse(JSON.stringify(S.fmt[k])); delete f.nt; if (Object.keys(f).length) { S.fmt[pre + r.id + k.slice(k.lastIndexOf('|'))] = f; ch++; } }
   }
   if (ch && typeof save === 'function') save();
@@ -2891,7 +2891,7 @@ async function ssFilterCol(sh, col) {
   ssRefresh(sh); const n = sh.rows.filter(r => !r._new && !r.lbl && !r._sum).length; toast(Object.keys(F).length ? `Filtr: widać ${n} ${n === 1 ? 'wiersz' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'wiersze' : 'wierszy'} – wyłączysz: prawy klik na nagłówku → Wyłącz filtr` : 'Filtr wyłączony – pokazano wszystko', 'ok');
 }
 function ssFilterOff(sh) { delete SSV.f[ssKind(sh)]; delete SSV.s[ssKind(sh)]; ssRefresh(sh); toast('Filtr i sortowanie wyłączone – pokazano wszystko w pierwotnej kolejności', 'ok'); }
-function ssSort(sh, col, dir) { SSV.s[ssKind(sh)] = { k: col.k, dir }; ssRefresh(sh); toast(`Posortowano wg „${String(col.t || col.k).replace(/<[^>]+>/g, ' ').trim()}” ${dir > 0 ? 'A→Z' : 'Z→A'} (tylko widok – dane bez zmian)`, 'ok'); }
+function ssSort(sh, col, dir) { const kind = ssKind(sh), prev = SSV.s[kind] ? { ...SSV.s[kind] } : null, nw = { k: col.k, dir }, nm = String(col.t || col.k).replace(/<[^>]+>/g, ' ').trim(); const ap = v => { if (v) SSV.s[kind] = { ...v }; else delete SSV.s[kind]; const a = SimpleSheet.active; ssRefresh(a && ssKind(a) === kind ? a : sh); }; ap(nw); /* 10.32: Ctrl+Z cofa sortowanie (jak w Excelu) */ undoStack.push({ label: 'Sortowanie: ' + nm, custom: true, view: S.view, tab: curTabKey(), undo: () => ap(prev), redo: () => ap(nw) }); redoStack.length = 0; toast(`Posortowano wg „${nm}” ${dir > 0 ? 'A→Z' : 'Z→A'} (tylko widok – dane bez zmian; Ctrl+Z cofa)`, 'ok'); }
 function ssHideCol(sh, col, on) { const kind = ssKind(sh); const H = S.settings.ssHid = S.settings.ssHid || {}; const L = new Set(H[kind] || []); on ? L.add(col.k) : L.delete(col.k); H[kind] = [...L]; if (!H[kind].length) delete H[kind]; save(); ssRefresh(sh); }
 function ssUnhideAll(sh) { const H = S.settings.ssHid || {}; delete H[ssKind(sh)]; save(); ssRefresh(sh); toast('Odkryto wszystkie kolumny', 'ok'); }
 function ssFilterMenu(sh, x, y) {

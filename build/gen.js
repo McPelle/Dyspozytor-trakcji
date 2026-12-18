@@ -346,7 +346,8 @@ function genTabsNow(tabs) {
 function genDropEmptyFuture(tabs) {
   const now = todayIso().slice(0, 7), first = tabs.length ? tabs[0].m : now, lim = first > now ? first : now, out = [];
   const used = q => Object.values(q.cells || {}).some(c => c && Object.keys(c).length);
-  for (const q of [...S.prace]) if (q.from.slice(0, 7) > lim && (q.auto || /^Generator/.test(q.source || '')) && !used(q) && S.prace.length > 1) { S.prace = S.prace.filter(z => z !== q); out.push(q.name); }
+  const cov = new Set(tabs.map(t => t.m)); /* 10.32: tylko miesiące, które nowy plik obejmuje – plik na kawałek okresu nie kasuje zaplanowanych dalszych miesięcy */
+  for (const q of [...S.prace]) if (q.from.slice(0, 7) > lim && cov.has(q.from.slice(0, 7)) && (q.auto || /^Generator/.test(q.source || '')) && !used(q) && S.prace.length > 1) { S.prace = S.prace.filter(z => z !== q); out.push(q.name); }
   return out;
 }
 // rozkład na dalsze miesiące – zapamiętany; Praca na kolejny miesiąc zakłada się z niego (5 dni przed końcem miesiąca, jak zawsze)
@@ -368,7 +369,7 @@ function genApplyAuto(opt) {
   const all0 = genPlanTabs(R, opt.from, opt.to), only = opt.only === 'D' || opt.only === 'C' ? opt.only : null; const all = only ? all0.filter(t => t.cal === only) : all0; if (!all.length) { if (only) { toast(`W pliku nie ma kursów kalendarza ${only} w tym okresie`, 'warn'); return; } toast('W tym okresie żaden kurs z pliku nie kursuje', 'warn'); return; }
   const removed = genDropEmptyFuture(all);
   const tabs = all.slice(), later = []; /* 10.23: od razu cała Praca na wszystkie miesiące z pliku (np. 13.12–13.03 → grudzień, styczeń, luty, marzec) */
-  genStorePlan(R, later, only); if (!only && S.planFileCal) delete S.planFileCal;
+  genStorePlan(R, all.length && (!S.planFile || all[all.length - 1].to > S.planFile.to) ? all : later, only); if (!only && S.planFileCal) delete S.planFileCal; /* 10.32: nowy rozkład sięgający dalej = zapamiętany (ważność dalszych miesięcy); korekta w środku okresu nie nadpisuje */
   const made = [], merged = [], doneH = new Set();
   for (const t of tabs) {
     // puste miesiące założone automatycznie (bez wpisów taboru) w tym okresie – zastępuje je rozkład z pliku
@@ -571,7 +572,7 @@ function genRender() {
     const auto = genPlanTabs(R, M.from || today, M.to || monLast(today.slice(0, 7)));
     const cal = h('select', { class: 'inp', onchange: () => { nm.disabled = cal.value === 'AUTO'; }, html: `<option value="AUTO" selected>Automatycznie wg pliku (zalecane)</option>` + Object.entries(CAL_LABEL).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('') });
     const autoInfo = h('div', { class: 'muted gauto' });
-    const upd = () => { const t = fr.value && to.value && to.value >= fr.value ? genPlanTabs(R, fr.value, to.value) : []; autoInfo.textContent = cal.value === 'AUTO' ? (t.length ? (() => { const now = genTabsNow(t), lat = t.filter(x => !now.includes(x)); return 'Rozkład wejdzie do: ' + now.map(x => x.name + ` (${plDate(x.from).slice(0, 5)}–${plDate(x.to).slice(0, 5)})`).join(', ') + (lat.length ? ` · kolejne miesiące (${[...new Set(lat.map(x => MONTHS[+x.m.slice(5) - 1]))].join(', ')}) program założy sam z tego rozkładu, 5 dni przed końcem miesiąca` : ''); })() : 'W tym okresie żaden kurs z pliku nie kursuje') : ''; };
+    const upd = () => { const t = fr.value && to.value && to.value >= fr.value ? genPlanTabs(R, fr.value, to.value) : []; autoInfo.textContent = cal.value === 'AUTO' ? (t.length ? (() => { return 'Rozkład wejdzie od razu do: ' + t.map(x => x.name + ` (${plDate(x.from).slice(0, 5)}–${plDate(x.to).slice(0, 5)})`).join(', ') + ' · wcześniejsze dni i miesiące zostają bez zmian'; /* 10.32: zgodnie z tym, co robi przycisk (od 10.23 wszystkie miesiące od razu) */ })() : 'W tym okresie żaden kurs z pliku nie kursuje') : ''; };
     void auto;
     const tg = h('select', { class: 'inp', onchange: e => { target = e.target.value; show('diff'); }, html: S.prace.map(p => `<option value="${esc(p.id)}"${p.id === target ? ' selected' : ''}>${esc(p.name)}</option>`).join('') });
     const onlyS = h('select', { class: 'inp', title: 'Które zakładki ma zmienić wczytany plik', html: '<option value="">wszystko (D i C)</option><option value="D">tylko D (dni robocze)</option><option value="C">tylko C (soboty, niedziele, święta)</option>' }); GEN.only = ''; onlyS.addEventListener('change', () => { GEN.only = onlyS.value; });

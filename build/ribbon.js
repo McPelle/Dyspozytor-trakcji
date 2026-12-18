@@ -262,7 +262,7 @@ function xaMini() { // mini pasek formatowania nad menu (jak w Excelu)
   const bar = h('div', { class: 'ctxmini' },
     B('<b>B</b>', 'Pogrubienie', () => fmtToggle('b', 'pogrubienie')), B('<i>I</i>', 'Kursywa', () => fmtToggle('i', 'kursywa')), B('<u>U</u>', 'Podkreślenie', () => fmtToggle('u', 'podkreślenie')),
     B('A<sup>+</sup>', 'Zwiększ czcionkę', () => fmtSize(1)), B('A<sup>−</sup>', 'Zmniejsz czcionkę', () => fmtSize(-1)),
-    B('<span class="al al-c"></span>', 'Wyśrodkuj', () => fmtSet('al', 'center', 'środek')));
+    B('<span class="al al-c"></span>', 'Wyśrodkuj', () => fmtAlign('center', 'środek')));
   const fc = h('button', { class: 'btn sm fb', title: 'Kolor czcionki', html: '<b style="border-bottom:3px solid ' + FMT.lastFc + '">A</b>', onmousedown: e => e.preventDefault(), onclick: () => { const q = fc.getBoundingClientRect(); closeContext(); fmtPalette({ getBoundingClientRect: () => q }, 'fc'); } });
   const bg = h('button', { class: 'btn sm fb', title: 'Kolor wypełnienia', html: '🪣<small> Tło</small>', onmousedown: e => e.preventDefault(), onclick: () => { const q = bg.getBoundingClientRect(); closeContext(); fmtPalette({ getBoundingClientRect: () => q }, 'bg'); } });
   const bd = h('button', { class: 'btn sm fb', title: 'Obramowanie – wszystkie krawędzie', html: '▦<small> Ramka</small>', onmousedown: e => e.preventDefault(), onclick: () => { closeContext(); fmtBorder('all'); } });
@@ -328,7 +328,8 @@ document.addEventListener('keydown', e => {
   if (!(a && a.closest && a.closest('#gridwrap, .gridwrap.ss')) && a !== document.body) return;
   const ctrl = e.ctrlKey || e.metaKey;
   /* Ctrl+K = zawsze „Szukaj poleceń” (jeden skrót – jedna funkcja); hiperłącze z menu prawego przycisku */
-  if (e.altKey && !ctrl && e.key === 'ArrowDown' && XA.grid()) { e.preventDefault(); e.stopImmediatePropagation(); const td = document.querySelector('#gridwrap td.cur'); const b = td ? td.getBoundingClientRect() : { left: 300, bottom: 300 }; xaPickList(b.left, b.bottom); }
+  if (e.altKey && !ctrl && e.key === 'ArrowDown' && XA.grid()) { e.preventDefault(); e.stopImmediatePropagation(); const td = document.querySelector('#gridwrap td.cur'); const b = td ? td.getBoundingClientRect() : { left: 300, bottom: 300 }; xaPickList(b.left, b.bottom); return; }
+  if (e.altKey && !ctrl && e.key === 'ArrowDown' && XA.sh()) { const sh = XA.sh(), col = sh.cols[sh.sel.c]; if (col && col.list) return; e.preventDefault(); e.stopImmediatePropagation(); const td = sh.wrap.querySelector('td.cur, td.sel, td.act'); const b = td ? td.getBoundingClientRect() : sh.wrap.getBoundingClientRect(); xaPickList(b.left, td ? b.bottom : b.top + 60); } /* 10.32: Alt+↓ lista z kolumny w każdym arkuszu */
 }, true);
 
 /* ---------- menu zakładki (prawy przycisk na nazwie arkusza) ---------- */
@@ -703,7 +704,7 @@ function xrBuild(bar, B) {
     dd('Data i godzina', 'Wstaw datę / godzinę', () => [{ t: 'DZIŚ', k: 'Ctrl+;', f: () => xrFunc('DZIŚ') }, { t: 'TERAZ', f: () => xrFunc('TERAZ') }]), dd('Matem. i tryg.', 'Statystyka zaznaczenia', () => ['SUMA', 'ŚREDNIA', 'MIN', 'MAX', 'ILE.NIEPUSTYCH'].map(f => ({ t: f, f: () => xrFunc(f) })))), sep(),
     grp('Nazwy zdefiniowane', B('Menedżer nazw', 'Lista nazw – przejdź / usuń', xaNames), B('Definiuj nazwę', 'Nazwa dla zaznaczenia', xaDefineName)), sep(),
     grp('Inspekcja formuł', B('Śledź poprzedniki', 'Pokaż komórki, z których liczy formuła', () => xfTracePrec()), B('Śledź zależności', 'Pokaż formuły, które korzystają z tej komórki', () => xfTraceDep()), B('Usuń strzałki', 'Schowaj zaznaczenia śledzenia', () => xfClearHl('btn')), B('Pokaż formuły', 'Formuły zamiast wyników w komórkach (Ctrl+`)', () => xfShowToggle()), B('Lista formuł', 'Wszystkie formuły tej zakładki', () => xfListAll()), B('⚠ Sprawdzanie błędów', 'Kontrola – konflikty, braki (F8)', () => toggleSide(true)), B('Pokaż wszystko', 'Statystyka zaznaczenia', xrAutoSum)), sep(),
-    grp('Obliczanie', dd('Opcje obliczania', 'Automatycznie albo ręcznie (Shift+F9)', () => [{ t: (S.settings.xfManual ? '' : '✓ ') + 'Automatyczne', f: () => xfManual(false) }, { t: (S.settings.xfManual ? '✓ ' : '') + 'Ręczne (przelicz F9)', f: () => xfManual(true) }]), B('Oblicz teraz', 'Przelicz formuły (F9)', () => xfRecalcForceIn())), sep(),
+    grp('Obliczanie', dd('Opcje obliczania', 'Automatycznie albo ręcznie (Shift+F9)', () => [{ t: (S.settings.xfManual ? '' : '✓ ') + 'Automatyczne', f: () => xfManual(false) }, { t: (S.settings.xfManual ? '✓ ' : '') + 'Ręczne (przelicz Shift+F9)', f: () => xfManual(true) }]), B('Oblicz teraz', 'Przelicz formuły (Shift+F9)', () => xfRecalcForceIn())), sep(),
     grp('Obliczanie', B('⟳ Oblicz teraz', 'Przelicz km, przeglądy, liczniki', xrRecalc)));
   const dat = pane('dat', grp('Dane zewnętrzne', B('📥 Z pliku (Excel / PDF / tekst)', 'Wczytaj rozkład / obiegi', () => showView('rozklad')), B('⟳ Odśwież wszystko', 'Przelicz i odśwież', xrRecalc)), sep(),
     grp('Sortowanie i filtrowanie', B('A→Z', 'Sortuj rosnąco', () => xaSort(1)), B('Z→A', 'Sortuj malejąco', () => xaSort(-1)), B('Sortuj…', 'Sortowanie niestandardowe', xaSortCustom), B('⏷ Filtruj', 'Autofiltr', () => xfToggle()), B('Wyczyść', 'Wyczyść filtry', () => xaFilterClear(true)), B('Zastosuj ponownie', 'Odśwież filtr', xaReapply), dd('Zaawansowane', 'Filtr wg wartości / koloru', () => [{ t: 'Wg wartości zaznaczonej komórki', f: () => xaFilterBy('val') }, { t: 'Wg koloru komórki', f: () => xaFilterBy('bg') }, { t: 'Wg koloru czcionki', f: () => xaFilterBy('fc') }])), sep(),
