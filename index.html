@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="aea7856da06e">
+<head><meta name="app-ver" content="832b6dea62c5">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1969,7 +1969,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 00:04</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 00:41</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -24233,6 +24233,54 @@ try {
   const put39 = () => { const j = TUT.indexOf(N39); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N39); };
   try { put39(); const oT = tutOpen; tutOpen = function (st) { const r = oT.apply(this, arguments); return r; }; tutOpen = (o => function (st) { try { if (typeof st !== 'number') { put39(); } } catch (e) { } return o.apply(this, arguments); })(oT); if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put39(); } catch (e) { } }; } } catch (e) { console.warn('agZ N39', e); }
 }
+/* 10.40 (propozycja 49): nowe reguły Kontroli (F8)
+   a) pojazd z WYGASŁYM świadectwem wpisany do Pracy na ten dzień – błąd,
+   b) pojazd wpisany do Pracy, a w Sytuacji taborowej (noc przed tym dniem, np. 17/18 dla 18.12) ma NAPRAWA / USTERKA / P3 / P4 /
+      WYŁĄCZONY Z RUCHU / WYMIANA ZESTAWÓW – ostrzeżenie „sprawdź”. Tylko czyta dane – niczego nie zmienia. */
+const AGZ_BROKEN = /NAPRAW|USTERK|WY[ŁL][AĄ]CZ|Z\s+RUCHU|WYMIANA\s+ZESTAW|(^|[^A-Z0-9])P[345]([^0-9]|$)/i;
+function agzSyStat(vid, d) {
+  try { const day = addDays(d, -1); const D = S.sytu && S.sytu[day]; if (!D) return null; const o = D[vid]; if (!o || typeof o !== 'object') return null; if (o._c && o._c.pr) return null; const v = String(o.pr || '').trim(); return v && AGZ_BROKEN.test(v) && !/\d{4,6}/.test(v) ? { day, v } : null; /* „90404 - NAPRAWA” = najpierw jedzie pociąg, potem naprawa – bez ostrzeżenia */ } catch (e) { return null; }
+}
+validate = (orig => function (p) {
+  const res = orig.apply(this, arguments);
+  try {
+    const dates = pracaDates(p); const seenC = new Set(), seenS = new Set();
+    const flag = (u, d, lv) => { const k = u + '|' + d; if (res.cellFlags[k] !== 'err') res.cellFlags[k] = lv; };
+    for (const d of dates) for (const ob of p.obiegi) for (const r of ob.rows) {
+      if (!runsOn(r, d) || r.strike) continue; const v = getCell(p, r.uid, d); if (!v) continue;
+      for (const t of vehTokens(v)) {
+        const vid = resolveVeh2(t); if (!vid) continue;
+        const c = MECH.cert(vid, d);
+        if (c && c.left < 0) { flag(r.uid, d, 'err'); const k = vid + '|' + d; if (!seenC.has(k)) { seenC.add(k); res.issues.push({ lv: 'err', cat: 'Świadectwo', d, u: r.uid, txt: `${vid}: świadectwo sprawności ważne do ${c.d} – wygasło, a pojazd jest w Pracy (${ob.id} ${r.nr || ''})` }); } }
+        const s = agzSyStat(vid, d);
+        if (s) { flag(r.uid, d, 'warn'); const k = vid + '|' + d; if (!seenS.has(k)) { seenS.add(k); res.issues.push({ lv: 'warn', cat: 'Pojazd w naprawie', d, u: r.uid, txt: `${vid}: w Sytuacji ${sytuLabel ? sytuLabel(s.day) : s.day} „${s.v.slice(0, 40)}”, a jest w Pracy (${ob.id} ${r.nr || ''}) – sprawdź` }); } }
+      }
+    }
+  } catch (e) { console.warn('agZ kontrola', e); }
+  return res;
+})(validate);
+
+/* ===== 10.40 – Nowości + Samouczek: nowe reguły Kontroli ===== */
+(() => {
+  const N40 = { g: 'Nowości', t: 'Łatka 10.40 – nowe reguły Kontroli (świadectwo, naprawa)', ic: '🆕', kw: 'kontrola świadectwo sprawności wygasło naprawa usterka p3 p4 p5 sytuacja liczniki',
+    s: ['<b>Kontrola – „Świadectwo”</b> (czerwony błąd): pojazd ma w Pracy kurs w dniu, w którym jego świadectwo sprawności jest już nieważne (data z karty pojazdu we Flocie).',
+      '<b>Kontrola – „Pojazd w naprawie”</b> (ostrzeżenie): w Sytuacji z poprzedniego wieczoru pojazd ma wpis NAPRAWA, USTERKA, P3/P4/P5, WYŁĄCZONY, Z RUCHU lub WYMIANA ZESTAWÓW, a jest w Pracy. PK, P1, P2, REZERWA i wpisy z numerem pociągu (np. „90404 - NAPRAWA”) nie są zgłaszane.',
+      'Kontrola tylko <b>sprawdza</b> – niczego nie zmienia w Pracy ani w Sytuacji.',
+      'Liczniki: sprawdzone na PC, laptopie, telefonie i w druku – opisy nie są ucięte.'] };
+  const T40 = { g: 'Szukanie i sprawdzanie', t: 'Świadectwo i pojazd w naprawie', ic: '✅', kw: 'kontrola świadectwo naprawa usterka sytuacja',
+    s: ['<b>Świadectwo</b> – Kontrola sprawdza, czy świadectwo sprawności pojazdu jest ważne w dniu kursu. Nieważne = czerwony błąd.',
+      '<b>Pojazd w naprawie</b> – jeśli w Sytuacji z wieczoru przed dniem kursu pojazd ma wpis o naprawie/usterce/P3–P5, a jest w Pracy, Kontrola pokazuje żółte ostrzeżenie „sprawdź”.'] };
+  const put40 = () => {
+    let j = TUT.indexOf(N40); if (j >= 0) TUT.splice(j, 1);
+    const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || ''));
+    TUT.splice(i < 0 ? TUT.length : i, 0, N40);
+    if (TUT.indexOf(T40) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T40); }
+  };
+  try { put40(); tutOpen = (o => function (st) { const r0 = o.apply(this, arguments); return r0; })(tutOpen);
+    tutOpen = (o => function (st) { try { if (typeof st !== 'number') put40(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
+    if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put40(); } catch (e) { } }; }
+  } catch (e) { console.warn('agZ N40', e); }
+})();
 
 </script>
 </body>
