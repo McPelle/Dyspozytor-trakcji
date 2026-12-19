@@ -252,7 +252,7 @@ function backupSave() {
 function applyGfs() { const g = +(S.settings.gfs || 1); document.body.style.setProperty('--gfs', g); const el = $('#fsVal'); if (el) el.textContent = Math.round(g * 100) + '%'; }
 function setGfs(d) {
   const g = Math.min(1.5, Math.max(0.65, Math.round(((+(S.settings.gfs || 1)) + d * 0.05) * 100) / 100));
-  S.settings.gfs = g; save(); applyGfs(); G.fitW = {};
+  S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; G._fitC = {};
   if (S.view === 'grid') renderSheet();
   toast('Czcionka rozkładu: ' + Math.round(g * 100) + '%');
 }
@@ -479,7 +479,7 @@ function fxCommit() {
     let fxC = null; inp.addEventListener('focus', () => { fxC = fxCur(); });
     document.addEventListener('mousedown', e => { if (document.activeElement !== inp || e.target === inp) return; const c = fxC, v = inp.value; fxC = null; if (!c || c.ro || v === c.val) return; try { const sh = c.sh; if (sh) { sh.edit(v); sh.ed && sh.commit(); } else { startEdit(v); G.ed && commitEdit(); } } catch (er) { console.warn('fx', er); } }, true);
     $('#fxName').addEventListener('click', () => { typeof xlGoto === 'function' && xlGoto(); });
-    const r = $('#zoomR'); r.addEventListener('input', () => { $('#zoomV').textContent = r.value + '%'; }); r.addEventListener('change', () => { const g = Math.min(1.5, Math.max(0.65, +r.value / 100)); const d = g - (S.settings.gfs || 1); if (Math.abs(d) > 0.001) { S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; if (S.view === 'grid') renderSheet(); } zoomUpd(); });
+    const r = $('#zoomR'); r.addEventListener('input', () => { $('#zoomV').textContent = r.value + '%'; }); r.addEventListener('change', () => { const g = Math.min(1.5, Math.max(0.65, +r.value / 100)); const d = g - (S.settings.gfs || 1); if (Math.abs(d) > 0.001) { S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; G._fitC = {}; if (S.view === 'grid') renderSheet(); } zoomUpd(); });
     let last = '';
     setInterval(() => { try { const c = fxCur(); const k = c ? c.name + '|' + c.val + '|' + S.view : 'x' + S.view; if (k !== last) { last = k; fxUpdate(); } zoomUpd(); } catch (e) { } }, 250);
   };

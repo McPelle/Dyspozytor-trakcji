@@ -335,6 +335,8 @@ toast = (o => function (msg, kind) {
   return o.apply(this, arguments);
 })(toast);
 (() => {
+  const N47 = { g: 'Nowości', t: 'Łatka 10.47 – szybsze wejście do Pracy i szybszy Excel', ic: '🆕', kw: 'excel szybciej zapis praca przełączanie zakładek szerokość kolumn',
+    s: ['<b>Praca D/C otwiera się szybciej</b> – program pamięta dopasowane szerokości kolumn, więc tabela rysuje się raz, a nie dwa razy.', '<b>„Zapisz do Excela” szybszy</b> o kolejne ok. 1,5–3 s (gdy Prace były już otwarte). Plik i wygląd dokładnie takie same jak wcześniej.'] };
   const N46 = { g: 'Nowości', t: 'Łatka 10.46 – telefon i tablet wyglądają 1:1 jak laptop', ic: '🆕', kw: 'telefon iphone android tablet ipad wygląd 1:1 laptop przybliżanie palcami pomniejszone',
     s: ['<b>Telefon i tablet = laptop 1:1</b> – ten sam układ, to samo menu i wszystkie kolumny, tylko pomniejszone do ekranu.', 'Przybliżasz i oddalasz <b>dwoma palcami</b> (jak zdjęcie). Na laptopie i PC nic się nie zmienia.'] };
   const N45 = { g: 'Nowości', t: 'Łatka 10.45 – szybszy zapis do Excela', ic: '🆕', kw: 'excel szybciej zapis zapisz do excela czas kartki',
@@ -380,7 +382,7 @@ toast = (o => function (msg, kind) {
       s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
     { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
       s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
-  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); }
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); }
     for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }

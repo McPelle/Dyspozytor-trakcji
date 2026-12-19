@@ -44,7 +44,7 @@ function gridCols(p) {
   const hid = new Set(S.settings.ukryte || []);
   const cols = FIXED_COLS.filter(c => !hid.has(c.k)).map(c => ({ ...c }));
   const g = +(S.settings.gfs || 1);
-  { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; } } // inne dane (import / cofnij) → szerokości od nowa
+  { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; G._fitTry = null; if (G._fitC === undefined) { G._fitC = {}; try { G._fitC = JSON.parse(localStorage.getItem('dtFitC') || '{}') || {}; } catch (e) { } } const e = P && G._fitC[P.id]; if (e && e.g === g && document.fonts.status === 'loaded') { G.fitW = { ...e.w }; G._fitTry = e; } } } // inne dane (import / cofnij) → szerokości od nowa
   for (const c of cols) if (G.fitW && G.fitW[c.k] > c.w) c.w = G.fitW[c.k];
   // zamrożenie adaptacyjne: na wąskim ekranie (laptop) zamrażamy tyle kolumn, ile się mieści,
   // tak aby zawsze było widać co najmniej kilka dni – reszta kolumn przewija się razem z dniami
@@ -333,6 +333,8 @@ function seriaTitle(s) {
 }
 /* nazwa obiegu bokiem, na całą wysokość obiegu (jak scalona komórka w Excelu) */
 /* kolumny obiegu poszerzają się same, by każdy wpis (seria, relacja, godzina…) mieścił się w jednej linii */
+/* 10.47: skrót (2×32 bity) całej tabeli – do pamięci szerokości kolumn (dtFitC w pamięci przeglądarki, kilkaset bajtów; NIE są to dane użytkownika) */
+function fitHash(t) { let a = 0x811c9dc5, b = 0x12345678; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 1597334677) + i | 0; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36) + '.' + t.length; }
 function fitCols() {
   const wrap = $('#gridwrap'); if (!wrap) return;
   const cg = G.colEls || []; let ch = false; const pend = [];
@@ -458,6 +460,12 @@ function renderGrid(keepScroll = true) {
   /* 10.44 MECHANIZM (19.12.2026, dyspozytor): ten sam pasek co między obiegami także ZA OSTATNIM obiegiem (np. za 803-4 Chojnice) – w każdej Pracy D/C, każdy miesiąc i rok */
   if (G.rows.length) { html += `<tr><td class="gap" colspan="${G.cols.length}"></td></tr>`; fzh += `<tr><td class="gap" colspan="${nfzc}"></td></tr>`; }
   html += '</tbody></table>'; fzh += '</tbody></table>';
+  /* 10.47 MECHANIZM (19.12.2026): pamięć dopasowanych szerokości kolumn każdej Pracy. Wcześniej każde wejście do Pracy (też eksport do Excela)
+     rysowało tabelę 2 razy (fitCols poszerzał kolumny → drugi pełny rysunek). Teraz zapamiętane szerokości są użyte od razu – ale TYLKO gdy cała tabela
+     (nagłówki + każda komórka) jest znak w znak taka sama jak przy zapamiętaniu; inaczej zwykła droga (rysunek od nowa). Wynik 1:1 jak wcześniej. Nie usuwać. */
+  const _fsig = fitHash(html + '\u0002' + fzh); const _fwU = { ...(G.fitW || {}) };
+  if (G._fitTry) { const e = G._fitTry; G._fitTry = null; if (e.h !== _fsig) { delete G._fitC[p.id]; G._fitK = null; for (const row of G.rows) delete row._cs; return renderGrid(keepScroll); } }
+  const _fsave = () => { if (document.fonts.status === 'loaded') { const C = (G._fitC ||= {}); const o = C[p.id]; if (o && o.h === _fsig && o.g === +(S.settings.gfs || 1) && JSON.stringify(o.w) === JSON.stringify(_fwU)) return; C[p.id] = { g: +(S.settings.gfs || 1), w: _fwU, h: _fsig, t: Date.now() }; const ks = Object.keys(C).sort((x, y) => (C[y].t || 0) - (C[x].t || 0)); for (const k of ks.slice(24)) delete C[k]; try { localStorage.setItem('dtFitC', JSON.stringify(C)); } catch (e) { } } };
   // agI: ta sama budowa tabeli (nagłówki, wiersze, kolumny) co w obecnej – podmień tylko zmienione komórki zamiast rysować wszystko od nowa (np. zmiana z pracy na żywo)
   const _o = G._hs; G._hs = null;
   if (G._ruOK && _o && _o.pid === p.id && _o.hd === _hd && wrap.firstElementChild === _o.node && _o.rk.length === _rk.length && _rk.every((k, i) => k === _o.rk[i]) && G.tds && G.tds.length >= _rk.length && !wrap.querySelector('input,textarea,select,[contenteditable]')) {
@@ -489,7 +497,7 @@ function renderGrid(keepScroll = true) {
   G._hs = { pid: p.id, hd: _hd, node: wrap.firstElementChild, rk: _rk };
   if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
   if (fitCols() && !renderGrid._again) { renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
-  fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
+  _fsave(); fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
   $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
 }
 function refreshCells(batch) {

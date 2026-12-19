@@ -464,7 +464,7 @@ function genMergeInto(p, R, opt) {
   }
 }
 function genAfterApply(opt, p, before, curBefore) {
-  save(); MECH.invalidate(); G.fitW = {};
+  save(); MECH.invalidate(); G.fitW = {}; G._fitC = {};
   const label = opt.mode === 'new' ? `Generator: nowa Praca „${p.name}”` : `Generator: dodatek do „${p.name}”${opt.multi ? ' i kolejnych miesięcy' : ''}`;
   const after = JSON.stringify(S.prace); const curAfter = S.cur;
   const put = (js, cur) => { S.prace = JSON.parse(js); S.cur = cur; if (S.tab && /^p:/.test(S.tab) && !S.prace.some(q => 'p:' + q.id === S.tab)) S.tab = 'p:' + cur; save(); MECH.invalidate(); renderAll(); };

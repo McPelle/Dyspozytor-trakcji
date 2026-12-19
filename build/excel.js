@@ -120,7 +120,7 @@ document.addEventListener('mouseup', ev => {
 }, true);
 document.addEventListener('dblclick', ev => {
   if (!xlGridOn()) return; const th = xlEdgeTh(ev); if (!th) return; ev.preventDefault(); ev.stopPropagation();
-  const c = G.cols[+th.dataset.hc]; const W = S.settings.colW || {}; delete W[c.date ? 'date' : c.k]; S.settings.colW = W; G.fitW = {}; save(); renderGrid(true); toast('Szerokość automatyczna');
+  const c = G.cols[+th.dataset.hc]; const W = S.settings.colW || {}; delete W[c.date ? 'date' : c.k]; S.settings.colW = W; G.fitW = {}; G._fitC = {}; save(); renderGrid(true); toast('Szerokość automatyczna');
 }, true);
 
 /* ---------- klawisze ---------- */

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="eaf9e30aa4bc">
+<head><meta name="app-ver" content="db497ccff8f6">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* 10.46 MECHANIZM (19.12.2026, decyzja dyspozytora: „2”): telefon i tablet = WYGLĄD 1:1 JAK LAPTOP – ten sam układ, menu i kolumny,
@@ -1998,7 +1998,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 14:37</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 15:01</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -6587,7 +6587,7 @@ function save(now) {
     if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') return; // podgląd na żywo – nic nie zapisuj lokalnie
     if (typeof mwBeforeSave === 'function') mwBeforeSave(); // drugie okno programu zapisało coś nowszego – najpierw scal
     S._t = Math.max(Date.now(), (S._t || 0) + 1); /* rośnie zawsze – także gdy zegar komputera cofnięto (bateria BIOS, zmiana czasu) */ if (userActed) { S._e = S._t; delete S._fresh; }
-    let ok = false, js = null; try { js = JSON.stringify(S); try { localStorage.setItem(LS_KEY, js); } catch (q) { for (const k of ['prs_wx', 'prs_mapext']) try { localStorage.removeItem(k); } catch (e3) { } localStorage.setItem(LS_KEY, js); } ok = true; if (typeof mwAfterSave === 'function') mwAfterSave(js); } catch (e) { if (js && typeof durSave === 'function') { durSave(S._t, js); js = null; ok = true; if (!window._lsFullWarn) { window._lsFullWarn = 1; toast('Pamięć przeglądarki pełna – dane zapisuję w zapasowej bazie na dysku. Zrób kopię do pliku.', 'warn'); } } else if (!(typeof CLOUD !== 'undefined' && CLOUD.db)) toast('Nie udało się zapisać w pamięci przeglądarki: ' + e.message, 'err'); }
+    let ok = false, js = null; try { js = JSON.stringify(S); try { localStorage.setItem(LS_KEY, js); } catch (q) { for (const k of ['prs_wx', 'prs_mapext', 'dtFitC']) try { localStorage.removeItem(k); } catch (e3) { } localStorage.setItem(LS_KEY, js); } ok = true; if (typeof mwAfterSave === 'function') mwAfterSave(js); } catch (e) { if (js && typeof durSave === 'function') { durSave(S._t, js); js = null; ok = true; if (!window._lsFullWarn) { window._lsFullWarn = 1; toast('Pamięć przeglądarki pełna – dane zapisuję w zapasowej bazie na dysku. Zrób kopię do pliku.', 'warn'); } } else if (!(typeof CLOUD !== 'undefined' && CLOUD.db)) toast('Nie udało się zapisać w pamięci przeglądarki: ' + e.message, 'err'); }
     if (js && typeof durSave === 'function') durSave(S._t, js);
     if (ok) { lastSaved = new Date(); updateSaveInd(); }
     if (typeof cloudSave === 'function') cloudSave();
@@ -7156,7 +7156,7 @@ function gridCols(p) {
   const hid = new Set(S.settings.ukryte || []);
   const cols = FIXED_COLS.filter(c => !hid.has(c.k)).map(c => ({ ...c }));
   const g = +(S.settings.gfs || 1);
-  { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; } } // inne dane (import / cofnij) → szerokości od nowa
+  { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; G._fitTry = null; if (G._fitC === undefined) { G._fitC = {}; try { G._fitC = JSON.parse(localStorage.getItem('dtFitC') || '{}') || {}; } catch (e) { } } const e = P && G._fitC[P.id]; if (e && e.g === g && document.fonts.status === 'loaded') { G.fitW = { ...e.w }; G._fitTry = e; } } } // inne dane (import / cofnij) → szerokości od nowa
   for (const c of cols) if (G.fitW && G.fitW[c.k] > c.w) c.w = G.fitW[c.k];
   // zamrożenie adaptacyjne: na wąskim ekranie (laptop) zamrażamy tyle kolumn, ile się mieści,
   // tak aby zawsze było widać co najmniej kilka dni – reszta kolumn przewija się razem z dniami
@@ -7445,6 +7445,8 @@ function seriaTitle(s) {
 }
 /* nazwa obiegu bokiem, na całą wysokość obiegu (jak scalona komórka w Excelu) */
 /* kolumny obiegu poszerzają się same, by każdy wpis (seria, relacja, godzina…) mieścił się w jednej linii */
+/* 10.47: skrót (2×32 bity) całej tabeli – do pamięci szerokości kolumn (dtFitC w pamięci przeglądarki, kilkaset bajtów; NIE są to dane użytkownika) */
+function fitHash(t) { let a = 0x811c9dc5, b = 0x12345678; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 1597334677) + i | 0; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36) + '.' + t.length; }
 function fitCols() {
   const wrap = $('#gridwrap'); if (!wrap) return;
   const cg = G.colEls || []; let ch = false; const pend = [];
@@ -7570,6 +7572,12 @@ function renderGrid(keepScroll = true) {
   /* 10.44 MECHANIZM (19.12.2026, dyspozytor): ten sam pasek co między obiegami także ZA OSTATNIM obiegiem (np. za 803-4 Chojnice) – w każdej Pracy D/C, każdy miesiąc i rok */
   if (G.rows.length) { html += `<tr><td class="gap" colspan="${G.cols.length}"></td></tr>`; fzh += `<tr><td class="gap" colspan="${nfzc}"></td></tr>`; }
   html += '</tbody></table>'; fzh += '</tbody></table>';
+  /* 10.47 MECHANIZM (19.12.2026): pamięć dopasowanych szerokości kolumn każdej Pracy. Wcześniej każde wejście do Pracy (też eksport do Excela)
+     rysowało tabelę 2 razy (fitCols poszerzał kolumny → drugi pełny rysunek). Teraz zapamiętane szerokości są użyte od razu – ale TYLKO gdy cała tabela
+     (nagłówki + każda komórka) jest znak w znak taka sama jak przy zapamiętaniu; inaczej zwykła droga (rysunek od nowa). Wynik 1:1 jak wcześniej. Nie usuwać. */
+  const _fsig = fitHash(html + '\u0002' + fzh); const _fwU = { ...(G.fitW || {}) };
+  if (G._fitTry) { const e = G._fitTry; G._fitTry = null; if (e.h !== _fsig) { delete G._fitC[p.id]; G._fitK = null; for (const row of G.rows) delete row._cs; return renderGrid(keepScroll); } }
+  const _fsave = () => { if (document.fonts.status === 'loaded') { const C = (G._fitC ||= {}); const o = C[p.id]; if (o && o.h === _fsig && o.g === +(S.settings.gfs || 1) && JSON.stringify(o.w) === JSON.stringify(_fwU)) return; C[p.id] = { g: +(S.settings.gfs || 1), w: _fwU, h: _fsig, t: Date.now() }; const ks = Object.keys(C).sort((x, y) => (C[y].t || 0) - (C[x].t || 0)); for (const k of ks.slice(24)) delete C[k]; try { localStorage.setItem('dtFitC', JSON.stringify(C)); } catch (e) { } } };
   // agI: ta sama budowa tabeli (nagłówki, wiersze, kolumny) co w obecnej – podmień tylko zmienione komórki zamiast rysować wszystko od nowa (np. zmiana z pracy na żywo)
   const _o = G._hs; G._hs = null;
   if (G._ruOK && _o && _o.pid === p.id && _o.hd === _hd && wrap.firstElementChild === _o.node && _o.rk.length === _rk.length && _rk.every((k, i) => k === _o.rk[i]) && G.tds && G.tds.length >= _rk.length && !wrap.querySelector('input,textarea,select,[contenteditable]')) {
@@ -7601,7 +7609,7 @@ function renderGrid(keepScroll = true) {
   G._hs = { pid: p.id, hd: _hd, node: wrap.firstElementChild, rk: _rk };
   if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
   if (fitCols() && !renderGrid._again) { renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
-  fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
+  _fsave(); fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
   $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
 }
 function refreshCells(batch) {
@@ -12418,7 +12426,7 @@ document.addEventListener('contextmenu', e => {
   const th = e.target.closest && e.target.closest('#gridwrap thead th[data-hc]'); if (!th || S.view !== 'grid') return;
   e.preventDefault(); e.stopPropagation();
   const col = G.cols[+th.dataset.hc]; if (!col) return; const hid = S.settings.ukryte || [];
-  const setHid = arr => { S.settings.ukryte = arr; G.fitW = {}; save(); renderGrid(true); };
+  const setHid = arr => { S.settings.ukryte = arr; G.fitW = {}; G._fitC = {}; save(); renderGrid(true); };
   showContext(e.clientX, e.clientY, [
     { hd: col.date ? 'Dzień ' + plDate(col.date) : 'Kolumna: ' + (col.t || col.k) },
     { t: 'Ukryj kolumnę', f: () => { setHid([...new Set([...hid, col.k])]); toast(`Ukryto kolumnę „${col.t || col.k}” – prawy klik na nagłówku → Odkryj`); }, dis: !!col.date || col.k === 'ob' || col.k === 'nr' },
@@ -12427,7 +12435,7 @@ document.addEventListener('contextmenu', e => {
     { t: col.date ? 'Wstaw kolumnę z dniem (następny dzień)…' : 'Wstaw kolumnę z dniem…', k: 'Ctrl+Shift++', f: () => insertDayCol(col.date ? nextFreeDay(curPraca(), col.date) : null) },
     { t: col.date ? 'Usuń kolumnę ' + plDate(col.date).slice(0, 5) : 'Usuń kolumnę z dniem', k: 'Ctrl+-', f: () => deleteDayCols(col.date ? [col.date] : []), dis: !col.date },
     { sep: 1 },
-    { t: 'Szerokość automatyczna', f: () => { const W = S.settings.colW || {}; delete W[col.date ? 'date' : col.k]; S.settings.colW = W; G.fitW = {}; save(); renderGrid(true); } },
+    { t: 'Szerokość automatyczna', f: () => { const W = S.settings.colW || {}; delete W[col.date ? 'date' : col.k]; S.settings.colW = W; G.fitW = {}; G._fitC = {}; save(); renderGrid(true); } },
     { t: XF.on ? 'Wyłącz autofiltr' : 'Włącz autofiltr', k: 'Ctrl+Shift+L', f: () => xfToggle() },
     { t: 'Filtruj tę kolumnę…', f: () => { if (!XF.on) xfToggle(true); setTimeout(() => { const b = document.querySelector(`.xfbtn[data-ci="${+th.dataset.hc}"]`); xfMenu(+th.dataset.hc, b || th); }, 50); } },
   ]);
@@ -12922,7 +12930,7 @@ function genMergeInto(p, R, opt) {
   }
 }
 function genAfterApply(opt, p, before, curBefore) {
-  save(); MECH.invalidate(); G.fitW = {};
+  save(); MECH.invalidate(); G.fitW = {}; G._fitC = {};
   const label = opt.mode === 'new' ? `Generator: nowa Praca „${p.name}”` : `Generator: dodatek do „${p.name}”${opt.multi ? ' i kolejnych miesięcy' : ''}`;
   const after = JSON.stringify(S.prace); const curAfter = S.cur;
   const put = (js, cur) => { S.prace = JSON.parse(js); S.cur = cur; if (S.tab && /^p:/.test(S.tab) && !S.prace.some(q => 'p:' + q.id === S.tab)) S.tab = 'p:' + cur; save(); MECH.invalidate(); renderAll(); };
@@ -13805,7 +13813,7 @@ document.addEventListener('mouseup', ev => {
 }, true);
 document.addEventListener('dblclick', ev => {
   if (!xlGridOn()) return; const th = xlEdgeTh(ev); if (!th) return; ev.preventDefault(); ev.stopPropagation();
-  const c = G.cols[+th.dataset.hc]; const W = S.settings.colW || {}; delete W[c.date ? 'date' : c.k]; S.settings.colW = W; G.fitW = {}; save(); renderGrid(true); toast('Szerokość automatyczna');
+  const c = G.cols[+th.dataset.hc]; const W = S.settings.colW || {}; delete W[c.date ? 'date' : c.k]; S.settings.colW = W; G.fitW = {}; G._fitC = {}; save(); renderGrid(true); toast('Szerokość automatyczna');
 }, true);
 
 /* ---------- klawisze ---------- */
@@ -14087,7 +14095,7 @@ function backupSave() {
 function applyGfs() { const g = +(S.settings.gfs || 1); document.body.style.setProperty('--gfs', g); const el = $('#fsVal'); if (el) el.textContent = Math.round(g * 100) + '%'; }
 function setGfs(d) {
   const g = Math.min(1.5, Math.max(0.65, Math.round(((+(S.settings.gfs || 1)) + d * 0.05) * 100) / 100));
-  S.settings.gfs = g; save(); applyGfs(); G.fitW = {};
+  S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; G._fitC = {};
   if (S.view === 'grid') renderSheet();
   toast('Czcionka rozkładu: ' + Math.round(g * 100) + '%');
 }
@@ -14314,7 +14322,7 @@ function fxCommit() {
     let fxC = null; inp.addEventListener('focus', () => { fxC = fxCur(); });
     document.addEventListener('mousedown', e => { if (document.activeElement !== inp || e.target === inp) return; const c = fxC, v = inp.value; fxC = null; if (!c || c.ro || v === c.val) return; try { const sh = c.sh; if (sh) { sh.edit(v); sh.ed && sh.commit(); } else { startEdit(v); G.ed && commitEdit(); } } catch (er) { console.warn('fx', er); } }, true);
     $('#fxName').addEventListener('click', () => { typeof xlGoto === 'function' && xlGoto(); });
-    const r = $('#zoomR'); r.addEventListener('input', () => { $('#zoomV').textContent = r.value + '%'; }); r.addEventListener('change', () => { const g = Math.min(1.5, Math.max(0.65, +r.value / 100)); const d = g - (S.settings.gfs || 1); if (Math.abs(d) > 0.001) { S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; if (S.view === 'grid') renderSheet(); } zoomUpd(); });
+    const r = $('#zoomR'); r.addEventListener('input', () => { $('#zoomV').textContent = r.value + '%'; }); r.addEventListener('change', () => { const g = Math.min(1.5, Math.max(0.65, +r.value / 100)); const d = g - (S.settings.gfs || 1); if (Math.abs(d) > 0.001) { S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; G._fitC = {}; if (S.view === 'grid') renderSheet(); } zoomUpd(); });
     let last = '';
     setInterval(() => { try { const c = fxCur(); const k = c ? c.name + '|' + c.val + '|' + S.view : 'x' + S.view; if (k !== last) { last = k; fxUpdate(); } zoomUpd(); } catch (e) { } }, 250);
   };
@@ -24271,7 +24279,7 @@ if (typeof TUT !== 'undefined') {
     { g: 'Ustawienia', t: 'Duży tryb (słabszy wzrok)', ic: '👓', kw: 'duży tryb wzrok większe przyciski litery komunikaty',
       s: ['<b>⚙ Ustawienia</b> → karta <b>👓 Duży tryb</b> → zaznacz.', 'Przyciski i okna są większe, komunikaty wiszą dłużej. Arkusze i wydruki się nie zmieniają.', 'To ustawienie jest tylko na tym komputerze (nie zmienia nic innym).'], show: { view: 'ust', sel: '.dcard.bigcard' } },
     { g: 'Wydruki', t: 'Excel wygląda jak PDF i wydruk', ic: '🖨', kw: 'excel pdf wydruk 1:1 kartka a4 ukryty arkusz import',
-      s: ['Pobierz Excel z dowolnej zakładki – pierwszy arkusz to kartka A4 1:1 jak w PDF.', 'Drukuj z Excela normalnie (Ctrl+P) – wyjdzie cała kartka.', 'Dane do wczytania z powrotem są w ukrytym arkuszu „_d …” – nie usuwaj go, jeśli chcesz plik wczytać do programu.', 'Od 10.45 zapis jest szybszy (o ok. 1,5–2 s) – plik dokładnie taki sam.'] } ];
+      s: ['Pobierz Excel z dowolnej zakładki – pierwszy arkusz to kartka A4 1:1 jak w PDF.', 'Drukuj z Excela normalnie (Ctrl+P) – wyjdzie cała kartka.', 'Dane do wczytania z powrotem są w ukrytym arkuszu „_d …” – nie usuwaj go, jeśli chcesz plik wczytać do programu.', 'Od 10.45 zapis jest szybszy (o ok. 1,5–2 s) – plik dokładnie taki sam.', 'Od 10.47 jeszcze szybciej: każda Praca rysuje się tylko raz (program pamięta szerokości kolumn) – plik dokładnie taki sam.'] } ];
   const put = () => { for (const x of [N36, ...T1]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-8]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N36); for (const x of T1) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
   put(); window.tutN36put = put; { const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); }; }
   if (typeof aghTutKey === 'function') { const oK = aghTutKey; aghTutKey = function (c) { const m = /^Łatka 10\.(\d+)/.exec((c && c.t) || ''); if (c && c.g === 'Nowości' && m && +m[1] >= 35) return -1000 - (+m[1]); return oK(c); }; }
@@ -24719,6 +24727,8 @@ toast = (o => function (msg, kind) {
   return o.apply(this, arguments);
 })(toast);
 (() => {
+  const N47 = { g: 'Nowości', t: 'Łatka 10.47 – szybsze wejście do Pracy i szybszy Excel', ic: '🆕', kw: 'excel szybciej zapis praca przełączanie zakładek szerokość kolumn',
+    s: ['<b>Praca D/C otwiera się szybciej</b> – program pamięta dopasowane szerokości kolumn, więc tabela rysuje się raz, a nie dwa razy.', '<b>„Zapisz do Excela” szybszy</b> o kolejne ok. 1,5–3 s (gdy Prace były już otwarte). Plik i wygląd dokładnie takie same jak wcześniej.'] };
   const N46 = { g: 'Nowości', t: 'Łatka 10.46 – telefon i tablet wyglądają 1:1 jak laptop', ic: '🆕', kw: 'telefon iphone android tablet ipad wygląd 1:1 laptop przybliżanie palcami pomniejszone',
     s: ['<b>Telefon i tablet = laptop 1:1</b> – ten sam układ, to samo menu i wszystkie kolumny, tylko pomniejszone do ekranu.', 'Przybliżasz i oddalasz <b>dwoma palcami</b> (jak zdjęcie). Na laptopie i PC nic się nie zmienia.'] };
   const N45 = { g: 'Nowości', t: 'Łatka 10.45 – szybszy zapis do Excela', ic: '🆕', kw: 'excel szybciej zapis zapisz do excela czas kartki',
@@ -24764,7 +24774,7 @@ toast = (o => function (msg, kind) {
       s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
     { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
       s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
-  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); }
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); }
     for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }

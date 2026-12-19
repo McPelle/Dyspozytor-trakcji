@@ -429,7 +429,7 @@ document.addEventListener('contextmenu', e => {
   const th = e.target.closest && e.target.closest('#gridwrap thead th[data-hc]'); if (!th || S.view !== 'grid') return;
   e.preventDefault(); e.stopPropagation();
   const col = G.cols[+th.dataset.hc]; if (!col) return; const hid = S.settings.ukryte || [];
-  const setHid = arr => { S.settings.ukryte = arr; G.fitW = {}; save(); renderGrid(true); };
+  const setHid = arr => { S.settings.ukryte = arr; G.fitW = {}; G._fitC = {}; save(); renderGrid(true); };
   showContext(e.clientX, e.clientY, [
     { hd: col.date ? 'Dzień ' + plDate(col.date) : 'Kolumna: ' + (col.t || col.k) },
     { t: 'Ukryj kolumnę', f: () => { setHid([...new Set([...hid, col.k])]); toast(`Ukryto kolumnę „${col.t || col.k}” – prawy klik na nagłówku → Odkryj`); }, dis: !!col.date || col.k === 'ob' || col.k === 'nr' },
@@ -438,7 +438,7 @@ document.addEventListener('contextmenu', e => {
     { t: col.date ? 'Wstaw kolumnę z dniem (następny dzień)…' : 'Wstaw kolumnę z dniem…', k: 'Ctrl+Shift++', f: () => insertDayCol(col.date ? nextFreeDay(curPraca(), col.date) : null) },
     { t: col.date ? 'Usuń kolumnę ' + plDate(col.date).slice(0, 5) : 'Usuń kolumnę z dniem', k: 'Ctrl+-', f: () => deleteDayCols(col.date ? [col.date] : []), dis: !col.date },
     { sep: 1 },
-    { t: 'Szerokość automatyczna', f: () => { const W = S.settings.colW || {}; delete W[col.date ? 'date' : col.k]; S.settings.colW = W; G.fitW = {}; save(); renderGrid(true); } },
+    { t: 'Szerokość automatyczna', f: () => { const W = S.settings.colW || {}; delete W[col.date ? 'date' : col.k]; S.settings.colW = W; G.fitW = {}; G._fitC = {}; save(); renderGrid(true); } },
     { t: XF.on ? 'Wyłącz autofiltr' : 'Włącz autofiltr', k: 'Ctrl+Shift+L', f: () => xfToggle() },
     { t: 'Filtruj tę kolumnę…', f: () => { if (!XF.on) xfToggle(true); setTimeout(() => { const b = document.querySelector(`.xfbtn[data-ci="${+th.dataset.hc}"]`); xfMenu(+th.dataset.hc, b || th); }, 50); } },
   ]);
