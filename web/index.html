@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="f6ef12f2fc01">
+<head><meta name="app-ver" content="eaf9e30aa4bc">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* 10.46 MECHANIZM (19.12.2026, decyzja dyspozytora: „2”): telefon i tablet = WYGLĄD 1:1 JAK LAPTOP – ten sam układ, menu i kolumny,
+   strona szerokości 1366 px pomniejszona do ekranu; przybliżanie dwoma palcami. Laptop/PC bez zmian (ekran ≥ 900 px). Nie usuwać. */
+(function () { try { var w = Math.min(screen.width, screen.height); if (w && w < 900) { var m = document.querySelector('meta[name=viewport]'); if (m) m.setAttribute('content', 'width=1366'); document.documentElement.classList.add('vp1366'); } } catch (e) { } })();</script>
 <title>Dyspozytor Trakcji PRS Gdynia</title>
 <style>:root{
   --bg:#eef1f4; --panel:#fff; --ink:#1d2733; --muted:#64707d; --line:#c9d1da; --line2:#e3e8ee;
@@ -1995,7 +1998,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 14:26</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 14:37</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -22755,7 +22758,8 @@ try {
       '<b>Zielony napis</b> („● NA ŻYWO” albo „● PODGLĄD”) – praca na żywo działa, zmiany idą do innych.',
       '<b>🔔 Dzwonek</b> (w podglądzie) – lista zmian od dyspozytora.',
       '<b>✓ wersja …</b> – data i godzina wersji programu.',
-      'Po prawej <b>zegar</b> – czas polski.'],
+      'Po prawej <b>zegar</b> – czas polski.',
+      '<b>Telefon i tablet</b> pokazują to samo co laptop (1:1), pomniejszone – przybliżasz dwoma palcami (od 10.46).'],
     show: { view: 'grid', sel: '.top' } });
   add(G0, { t: 'Nowa wersja programu – „✓ wersja” i Ctrl+F5', ic: '🔄', kw: 'nowa wersja aktualizacja odświeżyć ctrl+f5 f5 łatka update',
     s: ['Po wydaniu nowej wersji program pobiera ją sam, zwykle w ciągu ~10 minut.',
@@ -24715,6 +24719,8 @@ toast = (o => function (msg, kind) {
   return o.apply(this, arguments);
 })(toast);
 (() => {
+  const N46 = { g: 'Nowości', t: 'Łatka 10.46 – telefon i tablet wyglądają 1:1 jak laptop', ic: '🆕', kw: 'telefon iphone android tablet ipad wygląd 1:1 laptop przybliżanie palcami pomniejszone',
+    s: ['<b>Telefon i tablet = laptop 1:1</b> – ten sam układ, to samo menu i wszystkie kolumny, tylko pomniejszone do ekranu.', 'Przybliżasz i oddalasz <b>dwoma palcami</b> (jak zdjęcie). Na laptopie i PC nic się nie zmienia.'] };
   const N45 = { g: 'Nowości', t: 'Łatka 10.45 – szybszy zapis do Excela', ic: '🆕', kw: 'excel szybciej zapis zapisz do excela czas kartki',
     s: ['<b>Szybszy „Zapisz do Excela”</b> – o ok. 1,5–2 sekundy krócej. Plik jest dokładnie taki sam jak wcześniej (sprawdzone znak po znaku).'] };
   const N44 = { g: 'Nowości', t: 'Łatka 10.44 – wszystkie zmiany', ic: '🆕', kw: 'hala rzut od lewej wyrównanie ramka nocka dniówka do końca ekran tytułowy wyśrodkowany ewidencja napraw mistrzowie wagony 120A rowerowe grupy linie pasek obieg miesiąc utwórz rozkład obiegi koniec 13 14 dyżur zmiana dniówka nocka 7:01 19:01 czas letni zimowy zegar komunikat dymek czcionka delete backspace sytuacja położenie kropki szare excel szybciej chojnice bydgoszcz poza gdynią kreski czerwony przenoszenie dni linie obramowanie uwagi paliwo kolory nagłówki taśmy odbarwianie przyjazd opóźnienie kwadracik uchwyt',
@@ -24758,7 +24764,7 @@ toast = (o => function (msg, kind) {
       s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
     { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
       s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
-  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); }
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); }
     for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }

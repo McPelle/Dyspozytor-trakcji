@@ -46,7 +46,8 @@
       '<b>Zielony napis</b> („● NA ŻYWO” albo „● PODGLĄD”) – praca na żywo działa, zmiany idą do innych.',
       '<b>🔔 Dzwonek</b> (w podglądzie) – lista zmian od dyspozytora.',
       '<b>✓ wersja …</b> – data i godzina wersji programu.',
-      'Po prawej <b>zegar</b> – czas polski.'],
+      'Po prawej <b>zegar</b> – czas polski.',
+      '<b>Telefon i tablet</b> pokazują to samo co laptop (1:1), pomniejszone – przybliżasz dwoma palcami (od 10.46).'],
     show: { view: 'grid', sel: '.top' } });
   add(G0, { t: 'Nowa wersja programu – „✓ wersja” i Ctrl+F5', ic: '🔄', kw: 'nowa wersja aktualizacja odświeżyć ctrl+f5 f5 łatka update',
     s: ['Po wydaniu nowej wersji program pobiera ją sam, zwykle w ciągu ~10 minut.',
