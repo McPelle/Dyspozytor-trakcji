@@ -373,8 +373,15 @@ function wrapOverflow() {
 function syncFz() {
   const wrap = $('#gridwrap'); const fzT = wrap && wrap.querySelector('table.gfz'), mainT = wrap && wrap.querySelector('table.gmain'); if (!fzT || !mainT) return;
   const fw = G.cols.filter(c => c.fz).reduce((a, c) => a + c.w, 0); fzT.style.width = fw + 'px'; mainT.style.marginLeft = -fw + 'px';
-  const A = mainT.rows, B = fzT.rows; const hs = []; for (let i = 0; i < A.length; i++) hs.push(A[i].getBoundingClientRect().height);
-  for (let i = 0; i < B.length && i < hs.length; i++) B[i].style.height = hs[i] + 'px';
+  /* 10.44 MECHANIZM (19.12.2026): wiersz zamrożonej części (obieg…uwagi) i wiersz kalendarza ZAWSZE tej samej wysokości – wysokość = większa z obu,
+     ustawiana w obu tabelach (wcześniej tylko lewa wg prawej: wyższe komórki po lewej rozjeżdżały kreski obiegów względem kalendarza, np. Praca C). Nie zmieniać. */
+  const A = mainT.rows, B = fzT.rows, n = Math.min(A.length, B.length);
+  /* 10.44 MECHANIZM (19.12.2026): wysokość wiersza ustawiona RĘCZNIE (przeciągnięcie dolnej krawędzi, agN: tr.dataset.agnh, „!important”) zostaje –
+     syncFz jej nie kasuje, tylko przenosi na obie tabele. Wcześniej kasowała i przeciągnięcie krawędzi w Pracy nie działało (test agF nms). Nie usuwać. */
+  const fx = []; for (let i = 0; i < n; i++) { const a = A[i], b = B[i]; fx[i] = a.dataset.agnh ? a.style.getPropertyValue('height') : ''; /* źródło: tabela główna (agnRowHApply) */
+    if (fx[i]) continue; if (b.dataset.fzh) { b.style.removeProperty('height'); delete b.dataset.fzh; } if (a.style.height) a.style.height = ''; if (b.style.height) b.style.height = ''; }
+  const hs = []; for (let i = 0; i < n; i++) hs.push(fx[i] ? 0 : Math.max(A[i].getBoundingClientRect().height, B[i].getBoundingClientRect().height));
+  for (let i = 0; i < n; i++) { if (fx[i]) { A[i].style.setProperty('height', fx[i], 'important'); B[i].style.setProperty('height', fx[i], 'important'); B[i].dataset.fzh = 1; continue; } const v = hs[i] + 'px'; A[i].style.height = v; B[i].style.height = v; }
 }
 /* po wpisie: podpisy obiegów układamy w następnej klatce (raz, nawet przy kilku wpisach) – wpis od razu widoczny, bez czekania */
 let _obLblT = 0;
@@ -448,6 +455,8 @@ function renderGrid(keepScroll = true) {
     html += `<tr class="${trc}">` + cells.join('') + '</tr>';
     fzh += `<tr class="${trc}">` + FZ.map(([c, ci]) => cells[ci]).join('') + '</tr>';
   });
+  /* 10.44 MECHANIZM (19.12.2026, dyspozytor): ten sam pasek co między obiegami także ZA OSTATNIM obiegiem (np. za 803-4 Chojnice) – w każdej Pracy D/C, każdy miesiąc i rok */
+  if (G.rows.length) { html += `<tr><td class="gap" colspan="${G.cols.length}"></td></tr>`; fzh += `<tr><td class="gap" colspan="${nfzc}"></td></tr>`; }
   html += '</tbody></table>'; fzh += '</tbody></table>';
   // agI: ta sama budowa tabeli (nagłówki, wiersze, kolumny) co w obecnej – podmień tylko zmienione komórki zamiast rysować wszystko od nowa (np. zmiana z pracy na żywo)
   const _o = G._hs; G._hs = null;
@@ -552,7 +561,9 @@ function setSel(r, c, extend) {
 }
 function ensureVisible(r, c) {
   const wrap = $('#gridwrap'); const td = G.tds[r] && G.tds[r][c]; if (!td) return;
-  const headH = 82; const fzW = G.cols.filter(x => x.fz).reduce((a, x) => a + x.w, 0);
+  /* 10.44 MECHANIZM (19.12.2026): wysokość nagłówka liczona NA ŻYWO (nie stałe 82 px) – od 10.44 nagłówek Pracy jest wyższy (wyrównane wiersze kalendarza),
+     ze stałą 82 zaznaczona komórka chowała się pod nagłówkiem przy przewijaniu w górę (dwuklik trafiał w nagłówek – test agF/kb). */
+  const thd = wrap.querySelector('thead'); const headH = Math.max(82, thd ? thd.offsetHeight : 0); const fzW = G.cols.filter(x => x.fz).reduce((a, x) => a + x.w, 0);
   const top = td.offsetTop, bottom = top + td.offsetHeight;
   if (top - headH < wrap.scrollTop) wrap.scrollTop = top - headH - 2;
   else if (bottom > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = bottom - wrap.clientHeight + 2;

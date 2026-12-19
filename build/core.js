@@ -541,7 +541,7 @@ function ensureMonths(s, today, force, target) {
   today = today || isoToday();
   const made = [];
   // miesiące, w których są już inne arkusze (PALIWO, PK+PH, SYTUACJA, LICZNIKI) – Praca dla nich zakłada się od razu
-  const want = new Set(); try { for (const f of s.fuel || []) if (f && f.date) want.add(f.date.slice(0, 7)); for (const d of Object.keys(s.sytu || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.sytu[d] && s.sytu[d]._auto)) want.add(d.slice(0, 7)); for (const d of Object.keys(s.lk || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.lk[d] && s.lk[d]._auto)) want.add(d.slice(0, 7)); for (const [m, o] of Object.entries(s.pkph || {})) if (/^\d{4}-\d\d$/.test(m) && o && Object.keys(o).length) want.add(m); } catch (e) { }
+  const want = new Set(); try { for (const f of s.fuel || []) if (f && f.date) want.add(f.date.slice(0, 7)); for (const d of Object.keys(s.sytu || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.sytu[d] && s.sytu[d]._auto)) want.add(addDays(d, 1).slice(0, 7)); /* 10.44: sytuacja D/D+1 należy do miesiąca D+1 */ for (const d of Object.keys(s.lk || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.lk[d] && s.lk[d]._auto)) want.add(d.slice(0, 7)); for (const [m, o] of Object.entries(s.pkph || {})) if (/^\d{4}-\d\d$/.test(m) && o && Object.keys(o).length) want.add(m); } catch (e) { }
   { const lim = monNext(today.slice(0, 7)); for (const w of [...want]) if (w > lim) want.delete(w); } // literówka w dacie (np. 2028 zamiast 2026) nie może sama założyć dziesiątek miesięcy – dalej tylko ręcznie (Rok → Miesiąc → ＋ utwórz)
   if (target) want.add(target); // agR: wybrany w panelu Rok → Miesiąc – założyć po kolei aż do niego
   for (let guard = 0; guard < 24; guard++) {

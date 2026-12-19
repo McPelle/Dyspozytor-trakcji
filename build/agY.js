@@ -44,7 +44,7 @@ function koszRestore(i) {
   const a = koszList(); const x = a[i]; if (!x) return; const k0 = x.key[0], id = x.key.slice(2), D = x.d || {}; let ok = false;
   const done = () => { a.splice(i, 1); koszSave(a); closeModal(); toast('Przywrócono zakładkę ' + x.name, 'ok'); };
   if (k0 === 'y' || k0 === 'l') { const box = k0 === 'y' ? S.sytu : S.lk; if (box[id]) { toast('Ta zakładka już istnieje – nie nadpisuję', 'warn'); return; }
-    ok = sytuUndoable('Przywrócenie z kosza ' + x.name, () => { box[id] = D[k0 === 'y' ? 'sytu' : 'lk']; Object.assign(S.fmt ||= {}, D.fmt || {}); const na = S.sytu._noAuto; if (Array.isArray(na)) S.sytu._noAuto = na.filter(m => m !== id.slice(0, 7)); S.tab = x.key; }, () => { renderAll(); openTab(x.key); });
+    ok = sytuUndoable('Przywrócenie z kosza ' + x.name, () => { box[id] = D[k0 === 'y' ? 'sytu' : 'lk']; Object.assign(S.fmt ||= {}, D.fmt || {}); const na = S.sytu._noAuto; if (Array.isArray(na)) S.sytu._noAuto = na.filter(m => m !== id.slice(0, 7) && m !== k0 + ':' + (k0 === 'y' && typeof syMon === 'function' ? syMon(id) : id.slice(0, 7))); S.tab = x.key; }, () => { renderAll(); openTab(x.key); });
   } else {
     if (k0 === 'p' && S.prace.some(p => p.id === id)) { toast('Ta zakładka już istnieje – nie nadpisuję', 'warn'); return; }
     if (k0 === 'k' && S.pkph && S.pkph[id]) { toast('Ta zakładka już istnieje – nie nadpisuję', 'warn'); return; }
@@ -58,7 +58,7 @@ function koszRestore(i) {
 }
 function kkH(html) { const d = document.createElement('div'); d.innerHTML = html; return d; }
 function koszOpen() {
-  const a = koszList(); const dt = t => { const d = new Date(t); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const a = koszList(); const dt = t => { const d = plParts(new Date(t)); return `${String(d.d).padStart(2, '0')}.${String(d.mo).padStart(2, '0')} ${String(d.h).padStart(2, '0')}:${String(d.mi).padStart(2, '0')}`; }; /* 10.44: czas polski */
   const left = t => Math.max(0, Math.ceil((t + KOSZ_DNI * 864e5 - Date.now()) / 864e5));
   const body = a.length ? `<div class="koszl">${a.map((x, i) => `<div class="koszr"><b>${esc(x.name)}</b><span class="muted">usunięta ${dt(x.t)} · zostanie jeszcze ${left(x.t)} ${plN(left(x.t), 'dzień', 'dni', 'dni')}</span><button class="btn pri" data-ki="${i}">↺ Przywróć</button></div>`).reverse().join('')}</div>` : '<p class="muted">Kosz jest pusty. Usunięte zakładki czekają tu 30 dni.</p>';
   modal('🗑 Kosz zakładek', kkH(body + '<p class="muted" style="margin-top:8px">Przywrócenie wstawia zakładkę z powrotem – nic innego nie zmienia (Ctrl+Z cofa).</p>'), h('button', { class: 'btn', onclick: () => closeModal() }, 'Zamknij'));
@@ -116,7 +116,7 @@ if (typeof TUT !== 'undefined') {
     { g: 'Zakładki', t: 'Przejście z boku między ekranami', ic: '➡', kw: 'przejście animacja wjazd z boku płynne menu zakładki ekran startowy',
       s: ['Każde przełączenie – zakładka na dole, menu u góry, ekran startowy – wjeżdża płynnie z boku.', 'Zakładka dalej w prawo wjeżdża z prawej, wcześniejsza z lewej.', 'Jeśli w systemie włączysz „ogranicz ruch”, program przełącza od razu, bez animacji.'] },
     { g: 'Ustawienia', t: 'Duży tryb (słabszy wzrok)', ic: '👓', kw: 'duży tryb wzrok większe przyciski litery komunikaty',
-      s: ['<b>⚙ Ustawienia</b> → karta <b>👓 Duży tryb</b> → zaznacz.', 'Przyciski i okna są większe, komunikaty wiszą dłużej. Arkusze i wydruki się nie zmieniają.', 'To ustawienie jest tylko na tym komputerze (nie zmienia nic innym).'], show: { view: 'ust' } },
+      s: ['<b>⚙ Ustawienia</b> → karta <b>👓 Duży tryb</b> → zaznacz.', 'Przyciski i okna są większe, komunikaty wiszą dłużej. Arkusze i wydruki się nie zmieniają.', 'To ustawienie jest tylko na tym komputerze (nie zmienia nic innym).'], show: { view: 'ust', sel: '.dcard.bigcard' } },
     { g: 'Wydruki', t: 'Excel wygląda jak PDF i wydruk', ic: '🖨', kw: 'excel pdf wydruk 1:1 kartka a4 ukryty arkusz import',
       s: ['Pobierz Excel z dowolnej zakładki – pierwszy arkusz to kartka A4 1:1 jak w PDF.', 'Drukuj z Excela normalnie (Ctrl+P) – wyjdzie cała kartka.', 'Dane do wczytania z powrotem są w ukrytym arkuszu „_d …” – nie usuwaj go, jeśli chcesz plik wczytać do programu.'] } ];
   const put = () => { for (const x of [N36, ...T1]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-8]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N36); for (const x of T1) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };

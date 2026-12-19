@@ -39,7 +39,11 @@ async function kkLayout(html, land) {
     const alignH = cs => cs.textAlign === 'right' || cs.textAlign === 'end' ? 'right' : cs.textAlign === 'center' || cs.textAlign === '-webkit-center' ? 'center' : 'left';
     /* jeden element z tekstem (komórka tabeli, tytuł, stopka…): tło, ramka, wyrównanie, „plakietki” */
     const emit = (el, isCell) => { const cs = gcs(el); if (cs.display === 'none' || cs.visibility === 'hidden') return; const rc = R(el); if (rc.r - rc.l < 1 || rc.b - rc.t < 1) return;
-      const ha = alignH(cs), va = isCell ? (cs.verticalAlign === 'top' ? 'top' : cs.verticalAlign === 'bottom' ? 'bottom' : 'middle') : 'middle';
+      /* 10.44 MECHANIZM (19.12.2026, prośba użytkownika: hala I/II/III RZUT od lewej w Excelu jak w programie i PDF): gdy w komórce kartki tekst ma własne
+         wyrównanie (div .x ze stylem text-align / justify-content – tak zapisuje je wydruk programu), Excel bierze TO wyrównanie, a nie wyrównanie całej komórki. Tylko wiersze hali (tr.hz) – reszta kartki bez zmian. */
+      let ha = alignH(cs); if (isCell && el.closest && el.closest('tr.hz')) { const xi = [...el.children].find(c => c.classList && c.classList.contains('x')); if (xi && xi.style) { const ta = xi.style.textAlign, jc = xi.style.justifyContent;
+          if (ta === 'left' || jc === 'flex-start' || jc === 'start' || jc === 'left') ha = 'left'; else if (ta === 'right' || jc === 'flex-end' || jc === 'end' || jc === 'right') ha = 'right'; else if (ta === 'center' || jc === 'center') ha = 'center'; } }
+      const va = isCell ? (cs.verticalAlign === 'top' ? 'top' : cs.verticalAlign === 'bottom' ? 'bottom' : 'middle') : 'middle';
       const B = { top: side(cs, 'Top'), bottom: side(cs, 'Bottom'), left: side(cs, 'Left'), right: side(cs, 'Right') }; const bg = isCell ? bgOf(el) : cssArgb(cs.backgroundColor);
       shadowB(cs, B);
       const loose = !isCell && !bg && !B.top && !B.bottom && !B.left && !B.right;

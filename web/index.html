@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="b1dab03d8eea">
+<head><meta name="app-ver" content="d26f60bd2eb1">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -736,8 +736,7 @@ select.inp,input.inp,.inp{background:#fff;color:var(--ink);border:1px solid var(
 
 /* UWAGI PRZEJŚCIA – scalone pole w obiegu, PALIWO osobno między dwiema kreskami */
 .grid tbody td.uw.uwm{border-bottom-color:transparent!important}
-.grid tbody td.uw.uwset{border-bottom:2px solid #333!important;font-weight:900}
-.grid tbody td.uw.uwtop{border-top:2px solid #333!important}
+.grid tbody td.uw.uwset{font-weight:900} /* 10.44: bez czarnych kresek przy wpisie w Uwagach przejścia (na życzenie dyspozytora – nigdy więcej) */
 .grid tbody td.uw.uwpal{color:#c00000!important;font:900 14px "Segoe UI",Arial!important;letter-spacing:.5px}
 
 /* OBIEG – nazwa bokiem, jedno scalone pole na cały obieg */
@@ -1471,6 +1470,34 @@ td.kkflash{outline:3px solid #d4001a!important;outline-offset:-3px}
 .top #pracaInfo{display:none!important}
 /* Łatka 10.38: wiersze hal (I–III RZUT) – zaznaczenie widać na niebiesko jak w Excelu (białe tło hali go zakrywało) */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.insel:not(.cur),#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.insel.fz:not(.cur){background-image:linear-gradient(rgba(33,115,230,.24),rgba(33,115,230,.24))!important}
+
+/* 10.44 MECHANIZM: linia podziału obiegu (np. zjazd Gdynia Gł. → Cisowa) NIE przechodzi przez kolumnę Uwagi przejścia – tam zwykła cienka linia jak w każdej komórce (każda Praca EZT/SA, D/C, każdy miesiąc i rok) */
+.grid tbody tr.zsep td.uw{border-bottom-width:1px!important;border-bottom-style:solid!important}
+.grid tbody tr.zsep td.uw:not(.uwm){border-bottom-color:var(--uwline,#c9d1dc)!important}
+
+/* 10.44 (19.12.2026, dyspozytor): nagłówki kolumn PALIWO, PK+PH, OZNACZENIA SA, PARAMETRY TABORU = ten sam ciemnoszary kolor co w Pracy EZT+SA
+   (kolumny dni w PK+PH – kolory dni tygodnia jak w Pracy; zaznaczona kolumna – jak w Pracy). ZMIANY PARAMETRÓW i PRZEKROCZENIE GODZIN – bez zmian. */
+#sheethost.fuhost .grid.ss thead th:not(.title):not(.colhl):not(.colsel),#sheethost.pkhost .grid.ss thead th:not(.title):not(.colhl):not(.colsel):not([class*="dw"]):not(.dow),#sheethost.ozhost .grid.ss thead th:not(.title):not(.colhl):not(.colsel),#sheethost.pqhost .grid.ss thead th:not(.title):not(.colhl):not(.colsel){background:#d8d8d8!important;background-image:none!important;color:#1d2530!important}
+/* 10.44: PALIWO – wszystkie wiersze białe (bez zielonego co drugiego bloku); kolor wybrany ręcznie (Formatowanie) zostaje */
+#sheethost.fuhost .grid.ss tr.obB td:not(.fmtbg){background-color:#fff}
+#sheethost.fuhost .grid.ss tr.obB td.fz:not(.fmtbg){background-color:#fff!important}
+/* 10.44: TAŚMY PRĘDKOŚCIOMIERZY – liczba porządkowa (Lp) czarna */
+#sheethost.tshost .grid.ss tbody tr td:first-child:not(.fmtc){color:#000!important}
+/* 10.44 MECHANIZM (19.12.2026, zasada użytkownika): BEZ niebieskiego kwadracika (uchwytu wypełniania) – w Pracy i w każdej zakładce/arkuszu, też przyszłych.
+   Nie przywracać. Wypełnianie dalej: Ctrl+D (w dół), Ctrl+R (w prawo), menu Wypełnij. */
+#xlFill,.ssfh,.gridwrap .ssfh,.gridwrap.ss .ssfh{display:none!important;visibility:hidden!important;pointer-events:none!important;width:0!important;height:0!important}
+
+/* 10.44 MECHANIZM: czarna kreska między grupami taboru w PK+PH (SA | wagony 120A | hybrydy | EZT) – przez cały wiersz, też kalendarz */
+#sheethost.pkhost .grid.ss tbody tr.pkgrp>td{border-top:3px solid #000!important}
+/* 10.44 MECHANIZM (19.12.2026, dyspozytor): w kolumnie OBIEG nad paskiem między obiegami NIE ma żadnej czarnej kreski – pasek ma być jednolity od kolumny OBIEG do końca kalendarza (każda Praca D/C, EZT/SA, każdy miesiąc i rok). Nie przywracać. */
+.grid tbody td.ob.obfirst .obv{border-bottom:0!important}
+/* 10.44 MECHANIZM (19.12.2026): ekran tytułowy – cały blok od herbu do „Co nowego w łatce” wyśrodkowany w PIONIE tak samo jak w poziomie
+   (równy odstęp od góry i od dołu ekranu, przy każdej wysokości okna; gdy okno za niskie – zaczyna się od góry i można przewinąć, nic nie ucięte).
+   Odstęp nad herbem (22 px + 6 px) = odstęp pod paskiem wersji (28 px), żeby środek był co do piksela. */
+.twov.photo>.tw-scene{margin-top:auto!important}
+.twov.photo>.tw-panel{flex:0 0 auto!important;margin-bottom:auto!important;padding-bottom:28px!important}
+/* ZASADA UŻYTKOWNIKA (19.12.2026, po akceptacji 10.44): górne menu – od czerwonego paska do szarego paska Pracy (przyciski, wstążka, pasek fx) –
+   ZOSTAJE DOKŁADNIE TAK JAK W 10.44. Jedyna zmiana 10.44 to ramka Nocka/Dniówka w dawnej szparze. NICZEGO tu nie zmieniać bez wyraźnej prośby. */
 /* =====================================================================
    SKIN 3D – Praca EZT + SA · PRS Gdynia
    głębia, światło z góry, wypukłe elementy, tory między obiegami
@@ -1968,7 +1995,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 02:14</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 13:19</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -5680,7 +5707,7 @@ const CYKLE = {
   SA138:   { P1: { km: 3600, kmTol: 10, dni: 6, tolH: 12, opis: '3 600 km ±10% / 6 dni ±12 h' }, P2: { km: 30000, kmTol: 10, dni: 60, mies: 2, tolDni: 6, opis: '30 000 km ±10% / 2 miesiące (P2 02.01 → do 02.03 włącznie) ±6 dni' } },
   '36WEhb': { P1: { km: 5000, opis: 'wyłącznie 5 000 km' }, P2: { km: 50000, opis: '50 000 km' } },
   /* wagony rowerowe 120A (bez napędu) – PM (przegląd kontrolny, w programie typ P1) co 5 dni; P2 co 6 miesięcy (P2/1 ↔ P2/2, wg arkusza przebiegów) */
-  'SA133-CH': { P1: { dni: 10, opis: 'PK co 10 dni (SA133-004, 005 – Chojnice)' }, P2: { dni: 90, mies: 3, opis: 'P2 co 3 miesiące (P2 15.12 → do 15.03 włącznie)' }, PH: { dni: 5, opis: 'PH co 5 dni (SA133-004, 005)' } },
+  'SA133-CH': { P1: { dni: 10, opis: 'PK co 10 dni (SA133-004, 005 – Chojnice)' }, P2: { km: 30000, kmTol: 10, dni: 90, mies: 3, opis: '30 000 km ±10% lub co 3 miesiące – co pierwsze (P2 19.01 → do 19.04 włącznie)' } /* 10.44 (19.12.2026, dyspozytor): P1 tylko dni (co 10), P2 = 30 000 km ±10% LUB równe 3 miesiące */, PH: { dni: 5, opis: 'PH co 5 dni (SA133-004, 005)' } },
   '120A':  { P1: { dni: 5, opis: 'PM co 5 dni (wagon rowerowy)' }, P2: { dni: 182, mies: 6, opis: 'P2 co 6 miesięcy (P2/1 ↔ P2/2)' } },
 };
 const FLEET_SEED = [
@@ -5704,8 +5731,8 @@ const FLEET_SEED = [
   ['EN57ALd-2224', 'EN57ALd', '', '', null, '2026-12-03', null, '', []],
   ['EN57ALd-2233', 'EN57ALd', '', '', null, '2026-12-03', null, '', []],
   // ---- Autobusy szynowe (zakładka SA) – licznik = km nast. P2 − km do nast. P2
-  ['SA133-004', 'SA133-CH', '', '', null, '', null, '', [], 'Chojnice – cykl: PK co 10 dni, PH co 5 dni, P2 co 3 miesiące (wpisz ostatni przegląd w PK+PH)'],
-  ['SA133-005', 'SA133-CH', '', '', null, '', null, '', [], 'Chojnice – cykl: PK co 10 dni, PH co 5 dni, P2 co 3 miesiące (wpisz ostatni przegląd w PK+PH)'],
+  ['SA133-004', 'SA133-CH', '', '', null, '', null, '', [], 'Chojnice – cykl: PK co 10 dni, PH co 5 dni, P2 co 30 000 km ±10% lub co 3 miesiące (wpisz ostatni przegląd w PK+PH)'],
+  ['SA133-005', 'SA133-CH', '', '', null, '', null, '', [], 'Chojnice – cykl: PK co 10 dni, PH co 5 dni, P2 co 30 000 km ±10% lub co 3 miesiące (wpisz ostatni przegląd w PK+PH)'],
   ['SA133-025', 'SA133', '2026-10-23', 'P2/1+S', 245532, '2026-12-03', 270711, '2033-11-12', [], 'P3: 12.11.2026'],
   ['SA133-026', 'SA133', '2026-09-23', 'PU2/1+S', 314121, '2026-12-03', 326197, '2033-12-11', [], 'Data nast. P2: P3'],
   ['SA133-027', 'SA133', '2026-11-25', 'P2', 299417, '2026-12-03', 326329, '2033-01-12', [], 'Data nast.: 29.11.2026 P3'],
@@ -6709,7 +6736,7 @@ function ensureMonths(s, today, force, target) {
   today = today || isoToday();
   const made = [];
   // miesiące, w których są już inne arkusze (PALIWO, PK+PH, SYTUACJA, LICZNIKI) – Praca dla nich zakłada się od razu
-  const want = new Set(); try { for (const f of s.fuel || []) if (f && f.date) want.add(f.date.slice(0, 7)); for (const d of Object.keys(s.sytu || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.sytu[d] && s.sytu[d]._auto)) want.add(d.slice(0, 7)); for (const d of Object.keys(s.lk || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.lk[d] && s.lk[d]._auto)) want.add(d.slice(0, 7)); for (const [m, o] of Object.entries(s.pkph || {})) if (/^\d{4}-\d\d$/.test(m) && o && Object.keys(o).length) want.add(m); } catch (e) { }
+  const want = new Set(); try { for (const f of s.fuel || []) if (f && f.date) want.add(f.date.slice(0, 7)); for (const d of Object.keys(s.sytu || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.sytu[d] && s.sytu[d]._auto)) want.add(addDays(d, 1).slice(0, 7)); /* 10.44: sytuacja D/D+1 należy do miesiąca D+1 */ for (const d of Object.keys(s.lk || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && !(s.lk[d] && s.lk[d]._auto)) want.add(d.slice(0, 7)); for (const [m, o] of Object.entries(s.pkph || {})) if (/^\d{4}-\d\d$/.test(m) && o && Object.keys(o).length) want.add(m); } catch (e) { }
   { const lim = monNext(today.slice(0, 7)); for (const w of [...want]) if (w > lim) want.delete(w); } // literówka w dacie (np. 2028 zamiast 2026) nie może sama założyć dziesiątek miesięcy – dalej tylko ręcznie (Rok → Miesiąc → ＋ utwórz)
   if (target) want.add(target); // agR: wybrany w panelu Rok → Miesiąc – założyć po kolei aż do niego
   for (let guard = 0; guard < 24; guard++) {
@@ -7455,8 +7482,15 @@ function wrapOverflow() {
 function syncFz() {
   const wrap = $('#gridwrap'); const fzT = wrap && wrap.querySelector('table.gfz'), mainT = wrap && wrap.querySelector('table.gmain'); if (!fzT || !mainT) return;
   const fw = G.cols.filter(c => c.fz).reduce((a, c) => a + c.w, 0); fzT.style.width = fw + 'px'; mainT.style.marginLeft = -fw + 'px';
-  const A = mainT.rows, B = fzT.rows; const hs = []; for (let i = 0; i < A.length; i++) hs.push(A[i].getBoundingClientRect().height);
-  for (let i = 0; i < B.length && i < hs.length; i++) B[i].style.height = hs[i] + 'px';
+  /* 10.44 MECHANIZM (19.12.2026): wiersz zamrożonej części (obieg…uwagi) i wiersz kalendarza ZAWSZE tej samej wysokości – wysokość = większa z obu,
+     ustawiana w obu tabelach (wcześniej tylko lewa wg prawej: wyższe komórki po lewej rozjeżdżały kreski obiegów względem kalendarza, np. Praca C). Nie zmieniać. */
+  const A = mainT.rows, B = fzT.rows, n = Math.min(A.length, B.length);
+  /* 10.44 MECHANIZM (19.12.2026): wysokość wiersza ustawiona RĘCZNIE (przeciągnięcie dolnej krawędzi, agN: tr.dataset.agnh, „!important”) zostaje –
+     syncFz jej nie kasuje, tylko przenosi na obie tabele. Wcześniej kasowała i przeciągnięcie krawędzi w Pracy nie działało (test agF nms). Nie usuwać. */
+  const fx = []; for (let i = 0; i < n; i++) { const a = A[i], b = B[i]; fx[i] = a.dataset.agnh ? a.style.getPropertyValue('height') : ''; /* źródło: tabela główna (agnRowHApply) */
+    if (fx[i]) continue; if (b.dataset.fzh) { b.style.removeProperty('height'); delete b.dataset.fzh; } if (a.style.height) a.style.height = ''; if (b.style.height) b.style.height = ''; }
+  const hs = []; for (let i = 0; i < n; i++) hs.push(fx[i] ? 0 : Math.max(A[i].getBoundingClientRect().height, B[i].getBoundingClientRect().height));
+  for (let i = 0; i < n; i++) { if (fx[i]) { A[i].style.setProperty('height', fx[i], 'important'); B[i].style.setProperty('height', fx[i], 'important'); B[i].dataset.fzh = 1; continue; } const v = hs[i] + 'px'; A[i].style.height = v; B[i].style.height = v; }
 }
 /* po wpisie: podpisy obiegów układamy w następnej klatce (raz, nawet przy kilku wpisach) – wpis od razu widoczny, bez czekania */
 let _obLblT = 0;
@@ -7530,6 +7564,8 @@ function renderGrid(keepScroll = true) {
     html += `<tr class="${trc}">` + cells.join('') + '</tr>';
     fzh += `<tr class="${trc}">` + FZ.map(([c, ci]) => cells[ci]).join('') + '</tr>';
   });
+  /* 10.44 MECHANIZM (19.12.2026, dyspozytor): ten sam pasek co między obiegami także ZA OSTATNIM obiegiem (np. za 803-4 Chojnice) – w każdej Pracy D/C, każdy miesiąc i rok */
+  if (G.rows.length) { html += `<tr><td class="gap" colspan="${G.cols.length}"></td></tr>`; fzh += `<tr><td class="gap" colspan="${nfzc}"></td></tr>`; }
   html += '</tbody></table>'; fzh += '</tbody></table>';
   // agI: ta sama budowa tabeli (nagłówki, wiersze, kolumny) co w obecnej – podmień tylko zmienione komórki zamiast rysować wszystko od nowa (np. zmiana z pracy na żywo)
   const _o = G._hs; G._hs = null;
@@ -7634,7 +7670,9 @@ function setSel(r, c, extend) {
 }
 function ensureVisible(r, c) {
   const wrap = $('#gridwrap'); const td = G.tds[r] && G.tds[r][c]; if (!td) return;
-  const headH = 82; const fzW = G.cols.filter(x => x.fz).reduce((a, x) => a + x.w, 0);
+  /* 10.44 MECHANIZM (19.12.2026): wysokość nagłówka liczona NA ŻYWO (nie stałe 82 px) – od 10.44 nagłówek Pracy jest wyższy (wyrównane wiersze kalendarza),
+     ze stałą 82 zaznaczona komórka chowała się pod nagłówkiem przy przewijaniu w górę (dwuklik trafiał w nagłówek – test agF/kb). */
+  const thd = wrap.querySelector('thead'); const headH = Math.max(82, thd ? thd.offsetHeight : 0); const fzW = G.cols.filter(x => x.fz).reduce((a, x) => a + x.w, 0);
   const top = td.offsetTop, bottom = top + td.offsetHeight;
   if (top - headH < wrap.scrollTop) wrap.scrollTop = top - headH - 2;
   else if (bottom > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = bottom - wrap.clientHeight + 2;
@@ -8394,8 +8432,9 @@ function acFit(ac, inp, wrap) {
 }
 /* Wspólny komponent z obsługą klawiatury i myszy jak w arkuszu Praca EZT + SA. */
 /* Ctrl+Z dla zmian dostępności i bazy pojazdów */
-const pkSnap = () => JSON.stringify({ a: S.avail || {}, lm: S.locMan || {}, b: Object.fromEntries((S.fleet || []).map(f => [f.id, [f.baza, f.bazaHist || null]])) });
-function pkPut(js) { const o = JSON.parse(js); S.avail = o.a; if (o.lm) S.locMan = o.lm; (S.fleet || []).forEach((f, i) => { const x = Array.isArray(o.b) ? o.b[i] : o.b[f.id]; if (x) { f.baza = x[0]; if (x[1]) f.bazaHist = x[1]; else delete f.bazaHist; } }); MECH.invalidate(); }
+/* 10.44 MECHANIZM (19.12.2026): w migawce też S.settings.syKm – Delete na pustym polu „km”/„……” w Sytuacji wyłącza je dla pojazdu, a Ctrl+Z musi to przywrócić (test sy.js wykrył: Ctrl+Z zostawiał puste pole). Nie usuwać „km” z migawki. */
+const pkSnap = () => JSON.stringify({ a: S.avail || {}, lm: S.locMan || {}, ln: S.locNames || {}, km: (S.settings && S.settings.syKm) || null, b: Object.fromEntries((S.fleet || []).map(f => [f.id, [f.baza, f.bazaHist || null]])) });
+function pkPut(js) { const o = JSON.parse(js); S.avail = o.a; if ('km' in o) { S.settings = S.settings || {}; if (o.km) S.settings.syKm = o.km; else delete S.settings.syKm; } if (o.lm) S.locMan = o.lm; if (o.ln) S.locNames = o.ln; (S.fleet || []).forEach((f, i) => { const x = Array.isArray(o.b) ? o.b[i] : o.b[f.id]; if (x) { f.baza = x[0]; if (x[1]) f.bazaHist = x[1]; else delete f.bazaHist; } }); MECH.invalidate(); }
 /* lokalizacja pojazdu: Gdynia / Chojnice / wyłączony – od dnia (domyślnie dziś) do dnia albo na stałe */
 function pkBaseAt(id, d) { const f = MECH.veh(id); if (!f) return 'GD'; let b = f.baza || 'GD'; for (const x of f.bazaHist || []) if (x.od <= d) b = x.baza; return f.stan === 'UTK' && b === 'GD' ? 'UTK' : b; }
 function pkLocDlg(id, pre, s, at) {
@@ -8593,8 +8632,12 @@ class SimpleSheet {
       this._redo = true; save(); this._paint();
     };
     // dostępność (CH/X) i historia bazy zmieniane przy okazji wpisu – cofane razem z nim
-    const apply = (useOld) => { if (useOld) { apply0(true); if (xAfter != null && xAfter !== xBefore) { pkPut(xBefore); save(); this._paint(); } } else { apply0(false); if (xAfter != null) { if (xAfter !== xBefore) { pkPut(xAfter); save(); this._paint(); } } else xAfter = pkSnap(); } };
-    this._redo = false; apply(false); this.lastCreated = created[0] || null;
+    let apply = (useOld) => { if (useOld) { apply0(true); if (xAfter != null && xAfter !== xBefore) { pkPut(xBefore); save(); this._paint(); } } else { apply0(false); if (xAfter != null) { if (xAfter !== xBefore) { pkPut(xAfter); save(); this._paint(); } } else xAfter = pkSnap(); } };
+    const rec0 = SY_PROP_REC; SY_PROP_REC = []; let rec; try { this._redo = false; apply(false); } finally { rec = SY_PROP_REC; SY_PROP_REC = rec0; } this.lastCreated = created[0] || null;
+    { const ap = apply; const put = (useOld) => { SY_PROP_BUSY++; try { ap(useOld); } finally { SY_PROP_BUSY--; } if (rec.length) { syPropPut(rec, useOld ? 'before' : 'after'); save(); this._paint(); } }; apply = put; }
+    /* 10.44 MECHANIZM (19.12.2026): Ctrl+Z / Ctrl+Y ZAWSZE bez ponownego przenoszenia na D+1… (SY_PROP_BUSY) – przenoszenie dzieje się tylko przy wpisie;
+       cofanie/ponawianie przywraca dokładnie zapisane dni (rec). Wcześniej przy pustym rec Ctrl+Z przenosił starą wartość na kolejne dni
+       (np. Delete „PK” w Uwagach 18/19, Ctrl+Z → „PK” pojawiało się też 19/20). Test prop.js. */ /* 10.44: Ctrl+Z / Ctrl+Y obejmują też dni, na które przeszła zmiana */
     undoStack.push({ label, custom: true, snap: xAfter != null && xAfter !== xBefore, undo: () => apply(true), redo: () => { this._redo = true; apply(false); }, view: S.view }); redoStack.length = 0;
     logChange(label + ` (${ch.length})`);
     return ch.length;
@@ -8750,7 +8793,7 @@ class SimpleSheet {
 function months() {
   const set = new Set(); for (const p of S.prace) for (const d of pracaDates(p)) set.add(d.slice(0, 7));
   for (const f of S.fuel) if (f && f.date) set.add(String(f.date).slice(0, 7));
-  try { for (const d of sytuDays()) if (!(S.sytu[d] && S.sytu[d]._auto)) set.add(d.slice(0, 7)); for (const d of lkDays()) if (!(S.lk[d] && S.lk[d]._auto)) set.add(d.slice(0, 7)); } catch (e) { }
+  try { for (const d of sytuDays()) if (!(S.sytu[d] && S.sytu[d]._auto)) set.add(syMon(d)); for (const d of lkDays()) if (!(S.lk[d] && S.lk[d]._auto)) set.add(d.slice(0, 7)); } catch (e) { }
   return [...set].sort();
 }
 const monName = m => MONTHS[+m.slice(5) - 1];
@@ -8759,7 +8802,7 @@ function sheetTabsAll() {
   const ms = months(); const tabs = []; const dupM = m => ms.some(x => x !== m && x.slice(5) === m.slice(5)); const yy = m => dupM(m) ? ' ' + m.slice(0, 4) : '';
   const pm = p => p.from.slice(0, 7);
   for (const p of S.prace.filter(p => pm(p) < ms[0])) tabs.push({ key: 'p:' + p.id, t: dupM(pm(p)) ? p.name : p.name.replace(/ \d{4}/, ''), title: `${p.name} · ${plDate(p.from)}–${plDate(p.to)}`, kind: 'praca' });
-  for (const m of ms) { for (const p of S.prace.filter(p => pm(p) === m)) tabs.push({ key: 'p:' + p.id, t: dupM(pm(p)) ? p.name : p.name.replace(/ \d{4}/, ''), title: `${p.name} · ${plDate(p.from)}–${plDate(p.to)}`, kind: 'praca' }); tabs.push({ key: 'f:' + m, t: 'PALIWO ' + monName(m) + yy(m), title: `Ewidencja paliwa ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'paliwo' }); tabs.push({ key: 'k:' + m, t: 'PK+PH ' + monName(m) + yy(m), title: `Przeglądy PK (kontrolny) i PH (hamulca) ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'pkph' }); for (const d of lkDays().filter(d => d.slice(0, 7) === m)) tabs.push({ key: 'l:' + d, t: 'LICZNIKI ' + lkLabel(d), title: `Liczniki km i motogodziny na godz. 6:00 – ${lkLabel(d)}.${d.slice(0, 4)}`, kind: 'lk' }); for (const d of sytuDays().filter(d => d.slice(0, 7) === m)) tabs.push({ key: 'y:' + d, t: 'SYTUACJA ' + sytuLabel(d), title: `Sytuacja taborowa PRS Gdynia ${sytuLabel(d)}.${addDays(d, 1).slice(0, 4)}`, kind: 'sytu' }); tabs.push({ key: 'o:' + m, t: 'OZNACZENIA SA', title: 'Oznaczenia pojazdów spalinowych (Gdynia + Chojnice) – ta sama lista w każdym miesiącu', kind: 'ozn' }); tabs.push({ key: 'q:' + m, t: 'PARAMETRY TABORU', title: 'Parametry taboru (miejsca, masy, długość, prędkość) – ta sama tabela w każdym miesiącu', kind: 'ozn' }); }
+  for (const m of ms) { for (const p of S.prace.filter(p => pm(p) === m)) tabs.push({ key: 'p:' + p.id, t: dupM(pm(p)) ? p.name : p.name.replace(/ \d{4}/, ''), title: `${p.name} · ${plDate(p.from)}–${plDate(p.to)}`, kind: 'praca' }); tabs.push({ key: 'f:' + m, t: 'PALIWO ' + monName(m) + yy(m), title: `Ewidencja paliwa ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'paliwo' }); tabs.push({ key: 'k:' + m, t: 'PK+PH ' + monName(m) + yy(m), title: `Przeglądy PK (kontrolny) i PH (hamulca) ${monName(m).toLowerCase()} ${m.slice(0, 4)}`, kind: 'pkph' }); for (const d of lkDays().filter(d => d.slice(0, 7) === m)) tabs.push({ key: 'l:' + d, t: 'LICZNIKI ' + lkLabel(d), title: `Liczniki km i motogodziny na godz. 6:00 – ${lkLabel(d)}.${d.slice(0, 4)}`, kind: 'lk' }); for (const d of sytuDays().filter(d => syMon(d) === m)) tabs.push({ key: 'y:' + d, t: 'SYTUACJA ' + sytuLabel(d), title: `Sytuacja taborowa PRS Gdynia ${sytuLabel(d)}.${addDays(d, 1).slice(0, 4)}`, kind: 'sytu' }); tabs.push({ key: 'o:' + m, t: 'OZNACZENIA SA', title: 'Oznaczenia pojazdów spalinowych (Gdynia + Chojnice) – ta sama lista w każdym miesiącu', kind: 'ozn' }); tabs.push({ key: 'q:' + m, t: 'PARAMETRY TABORU', title: 'Parametry taboru (miejsca, masy, długość, prędkość) – ta sama tabela w każdym miesiącu', kind: 'ozn' }); }
   const hid = new Set(S.hidTabs || []); return tabs.filter(t => !hid.has(t.key));
 }
 /* ---- usuwanie zakładek (jak w Excelu: prawy przycisk na zakładce → Usuń) ---- */
@@ -8800,7 +8843,7 @@ function tabDelete(key) {
 function tabRestore(key) { tabUndoable('Przywrócenie zakładki', () => { S.hidTabs = (S.hidTabs || []).filter(k => k !== key); if (!S.hidTabs.length) delete S.hidTabs; S.tab = key; }, () => openTab(key)); }
 function curTabKey() { if (S.tab && S.tab.startsWith('m:')) S.tab = 'k:' + S.tab.slice(2); return S.tab || ('p:' + S.cur); }
 /* ====================== MIESIĄCE (górny pasek) ====================== */
-function monthOfKey(key) { if (!key) return null; if (key.startsWith('p:')) { const p = S.prace.find(x => x.id === key.slice(2)); return p ? p.from.slice(0, 7) : null; } return key.slice(2, 9); }
+function monthOfKey(key) { if (!key) return null; if (key.startsWith('p:')) { const p = S.prace.find(x => x.id === key.slice(2)); return p ? p.from.slice(0, 7) : null; } if (/^y:\d{4}-\d\d-\d\d$/.test(key)) return syMon(key.slice(2)); return key.slice(2, 9); }
 function curMonth() { const ms = months(); const m = monthOfKey(curTabKey()); return m && ms.includes(m) ? m : ms[ms.length - 1]; } // miesiąc = miesiąc otwartego arkusza
 // dolne zakładki: tylko arkusze wybranego miesiąca
 function sheetTabs() { const m = curMonth(); const all = sheetTabsAll(); const t = all.filter(x => monthOfKey(x.key) === m); return t.length ? t : all; }
@@ -8833,7 +8876,7 @@ function renderSheetTabs() {
   const ic = { praca: 'grid', paliwo: 'fuel', pkph: 'wrench', kmpk: 'route', sytu: 'calendar', lk: 'clock' };
   // SYTUACJA TABOROWA: jedna zakładka na miesiąc, dni (1, 2, 3…) na osobnym pasku po wejściu w nią
   const m = curMonth(), syT = sheetTabs().filter(t => t.kind === 'sytu'), lkT = sheetTabs().filter(t => t.kind === 'lk'), onSy = cur.startsWith('y:') || cur.startsWith('l:');
-  if (onSy) SY_LAST[cur.slice(2, 9)] = cur;
+  if (onSy) SY_LAST[monthOfKey(cur)] = cur;
   const syBtn = () => h('button', { class: `stab sytu${onSy ? ' on' : ''}`, title: `Sytuacja taborowa – ${monName(m).toLowerCase()} ${m.slice(0, 4)}: ${syT.length ? plN(syT.length, 'dzień', 'dni', 'dni') + ' – po wejściu wybierz dzień na pasku nad zakładkami' : 'brak – kliknij, aby utworzyć pierwszy dzień'}`, onclick: () => sytuOpenMonth(m), ondblclick: e => { e.preventDefault(); tabRename('Y:' + m); }, oncontextmenu: e => { e.preventDefault(); e.stopPropagation(); showContext(e.clientX, e.clientY, [{ hd: (S.settings.tabNm || {})['Y:' + m] || 'SYTUACJA TABOROWA ' + monName(m) }, { t: 'Otwórz', f: () => sytuOpenMonth(m) }, { t: 'Zmień nazwę', f: () => tabRename('Y:' + m) }, { sep: 1 }, { t: '＋ Nowy dzień sytuacji', f: () => sytuNew() }, { t: '＋ Nowe liczniki', f: () => lkNew() }, { sep: 1 }, { t: '💾 Zapisz cały miesiąc do Excela', f: () => sytuExport(m) }, { t: '＋ Utwórz Pracę (D/C) na następny miesiąc', f: () => monthNow() }]); } /* 10.31: pełniejsze menu grupy */, html: `<span class="stab-ic">${icon(ic.sytu, 13)}</span>${esc((S.settings.tabNm || {})['Y:' + m] || 'SYTUACJA TABOROWA ' + monName(m))}${syT.length && !onSy ? ` <small class="sycnt2">${syT.length}</small>` : ''}` });
   let syDone = false;
   for (const t of sheetTabs()) { if (t.kind === 'sytu' || t.kind === 'lk') { if (!syDone) { syDone = true; bar.append(syBtn()); } continue; }
@@ -8845,7 +8888,7 @@ function renderSheetTabs() {
 }
 const SY_LAST = {};
 function sytuOpenMonth(m) {
-  const ds = sytuDays().filter(d => d.slice(0, 7) === m); if (!ds.length) { const lk = lkDays().filter(d => d.slice(0, 7) === m); if (lk.length) { openTab('l:' + lk[lk.length - 1]); return; } sytuNew(m === todayIso().slice(0, 7) ? todayIso() : m + '-01'); return; }
+  const ds = sytuDays().filter(d => syMon(d) === m); if (!ds.length) { const lk = lkDays().filter(d => d.slice(0, 7) === m); if (lk.length) { openTab('l:' + lk[lk.length - 1]); return; } sytuNew(m === todayIso().slice(0, 7) ? todayIso() : m + '-01'); return; }
   const L = SY_LAST[m]; if (L && (L[0] === 'y' ? S.sytu : S.lk)[L.slice(2)]) { openTab(L); return; }
   const t = todayIso(); const d = ds.includes(t) ? t : ds[ds.length - 1]; openTab('y:' + d);
 }
@@ -8854,7 +8897,7 @@ function sytuDayStrip(show, syT, cur, lkT) {
   let st = $('#sytabs'); const bar = $('#sheettabs');
   if (!st) { if (!show || !bar) return; st = h('div', { id: 'sytabs', class: 'sytabs' }); bar.parentNode.insertBefore(st, bar); }
   st.style.display = show ? '' : 'none'; if (!show) return;
-  st.innerHTML = ''; const m = cur.slice(2, 9);
+  st.innerHTML = ''; const m = monthOfKey(cur) || cur.slice(2, 9); /* 10.44: 31/01 → styczeń */
   st.append(h('span', { class: 'sylbl' }, `SYTUACJA TABOROWA – ${monName(m).toLowerCase()} ${m.slice(0, 4)}:`));
   const items = [...(lkT || []).map(t => ({ t, d: t.key.slice(2), o: 0 })), ...syT.map(t => ({ t, d: t.key.slice(2), o: 1 }))].sort((a, b) => a.d.localeCompare(b.d) || a.o - b.o);
   for (const { t, d, o } of items) st.append(o
@@ -8878,7 +8921,7 @@ function openTab(key) {
 function cycleTab(dir) { const t = sheetTabs(); const i = t.findIndex(x => x.key === curTabKey()); openTab(t[(i + dir + t.length) % t.length].key); toast(t[(i + dir + t.length) % t.length].title); }
 function renderSheet() {
   // zakładka dnia, który zniknął (np. Ctrl+Z po „następny dzień”) → najbliższy istniejący dzień tego miesiąca
-  { const k0 = curTabKey(); if (/^[yl]:\d{4}-\d\d-\d\d$/.test(k0) && !(k0[0] === 'y' ? S.sytu : S.lk)[k0.slice(2)]) { const all = k0[0] === 'y' ? sytuDays() : lkDays(); const same = all.filter(d => d.slice(0, 7) === k0.slice(2, 9)); const d = same.filter(x => x < k0.slice(2)).pop() || same[0] || all[all.length - 1]; S.tab = d ? k0[0] + ':' + d : 'p:' + S.cur; } }
+  { const k0 = curTabKey(); if (/^[yl]:\d{4}-\d\d-\d\d$/.test(k0) && !(k0[0] === 'y' ? S.sytu : S.lk)[k0.slice(2)]) { const all = k0[0] === 'y' ? sytuDays() : lkDays(); const same = all.filter(d => (k0[0] === 'y' ? syMon(d) : d.slice(0, 7)) === monthOfKey(k0)); const d = same.filter(x => x < k0.slice(2)).pop() || same[0] || all[all.length - 1]; S.tab = d ? k0[0] + ':' + d : 'p:' + S.cur; } }
   const key = curTabKey(); renderSheetTabs();
   const isP = key.startsWith('p:');
   $('#gridwrap').style.display = isP ? '' : 'none'; $('#gridTools').style.display = isP ? '' : 'none';
@@ -8887,7 +8930,7 @@ function renderSheet() {
   if (typeof XL !== 'undefined' && XL.fill && !isP) XL.fill.style.display = 'none';
   if (isP) { renderGrid(); $('#gridwrap').focus({ preventScroll: true }); return; }
   const m = key.slice(2); $('#sheethost').style.flexDirection = '';
-  $('#sheethost').classList.toggle('pkhost', key.startsWith('k:')); $('#sheethost').classList.toggle('syhost', key.startsWith('y:')); $('#sheethost').classList.toggle('lkhost', key.startsWith('l:')); if (key.startsWith('q:')) renderParSheet(m); else if (key.startsWith('o:')) renderOznSheet(m); else if (key.startsWith('f:')) renderFuelSheet(m); else if (key.startsWith('y:')) renderSytuSheet(key.slice(2)); else if (key.startsWith('l:')) renderLkSheet(key.slice(2)); else renderPkphSheet(m);
+  $('#sheethost').classList.toggle('pkhost', key.startsWith('k:')); $('#sheethost').classList.toggle('syhost', key.startsWith('y:')); $('#sheethost').classList.toggle('lkhost', key.startsWith('l:')); for (const [hc, pf] of [['fuhost', 'f:'], ['ozhost', 'o:'], ['pqhost', 'q:'], ['tshost', 't:']]) $('#sheethost').classList.toggle(hc, key.startsWith(pf)); /* 10.44: kolory nagłówków jak w Pracy */ if (key.startsWith('q:')) renderParSheet(m); else if (key.startsWith('o:')) renderOznSheet(m); else if (key.startsWith('f:')) renderFuelSheet(m); else if (key.startsWith('y:')) renderSytuSheet(key.slice(2)); else if (key.startsWith('l:')) renderLkSheet(key.slice(2)); else renderPkphSheet(m);
 }
 
 /* ---------- PALIWO ---------- */
@@ -9158,7 +9201,7 @@ function renderPkphSheet(m) {
         tolB = tol.length ? ` <button class="btn sm cykbtn pktolb err" data-act="pktol" data-ids="${esc(tol.join(','))}" title="Dziś na tolerancji albo po tolerancji: ${esc(tol.join(', '))} – kliknij, przejdzie do pojazdu (kolejne kliknięcie = następny)">⚠ ${tol.length} na tolerancji</button>` : ` <span class="pktolb ok" title="Dziś żaden pojazd nie jedzie na tolerancji">✓ 0 na tolerancji</span>`; } const near = []; for (const f of S.fleet) { if (!pkAuto(f.id)) continue; const F = MECH.forecast(f.id); for (const t of ['P1', 'P2', 'PH']) { const d = F.next[t]; if (d && d <= t2) near.push({ id: f.id, t, d, late: d < t0 || (F.by[d] || []).some(x => x.k === 'late' && x.typ === t) }); } } near.sort((a, b) => a.d.localeCompare(b.d)); { const NG = near.filter(x => MECH.avail(x.id, t0) === 'GD'); near.length = 0; near.push(...NG); } /* tylko pojazdy w Gdyni (bez Chojnic, wyłączonych, napraw) */
       return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> <button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory, skróty i cykle przeglądów – prosto, krok po kroku">📘 LEGENDA i CYKLE</button> <button class="btn sm cykbtn" data-act="pkcyc" title="Nowy licznik przeglądów w kalendarzu: dni x/y i km x/y w każdym dniu, kolory zielony / żółty / czerwony, P1? – opis w Samouczku „CYKL PRZEGLĄDÓW krok po kroku”">${pkCyOn() ? '🚦 Licznik przeglądów: WŁ.' : '🚦 Licznik przeglądów: WYŁ.'}</button>${tolB} <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn" data-act="pk-addveh" title="Dodaj pojazd do taboru (np. jednostka z innego zakładu) – pojawi się też w Sytuacji, Licznikach, Paliwie, Taborze i w Pracy (Ctrl+Shift++)">＋ Dodaj pojazd</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + `<div class="pklegs"><b>LEGENDA:</b> <span class="lg ok">🟢 dobrze</span> <span class="lg warn">🟡 zbliża się termin</span> <span class="lg err">🔴 jedzie na tolerancji – granica krytyczna</span> <span class="lg err">🔴 ! zaległy (ponad tolerancję)</span> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>P1?</b> = prognoza (jeszcze nie zrobiony)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span> <span class="lg">„4/6 dni” = dni od przeglądu / granica · „2 100/3 600” = km / granica</span></div>` + (near.length ? `<div class="fcnear">${near.some(x => x.late) ? `<b style="color:#c00">⚠ ZALEGŁE:</b> ${near.filter(x => x.late).map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t === 'P1' && isCoachVeh(x.id) ? 'PM' : x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}` : ''}${near.some(x => !x.late) ? `${near.some(x => x.late) ? ' &nbsp;·&nbsp; ' : ''}🔧 Najbliższe (dziś–${plDate(t2).slice(0, 5)}): ${near.filter(x => !x.late).map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t === 'P1' && isCoachVeh(x.id) ? 'PM' : x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}` : ''}</div>` : ''); },
     rows: () => pkRows(), cols: () => COLS, delRow: r => r && r.id && fleetDelVeh(r.id),
-    rowCls: (r, ri) => { if (r.lbl) return 'pkr pk120l first'; const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (MECH.avail(r.id, at) === 'CH' ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + ' obA'; },
+    rowCls: (r, ri) => { if (r.lbl) { const L0 = ssVis(pkRows()); const pv = L0[ri - 1]; return 'pkr pk120l first' + (pv && pkGrp(pv) !== 'W' ? ' pkgrp' : ''); } const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (!['GD', 'X', 'UTK', 'NAPR'].includes(MECH.avail(r.id, at)) ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + (prev && pkGrp(prev) !== pkGrp(r) ? ' pkgrp' : '') + ' obA'; },
     readonly: (r, c) => c.k === 'id' || !!c.cy || !!r.lbl,
     span: (r, c) => !r.lbl ? 1 : c.k === 'id' ? COLS.filter(x => x.fz).length : c.fz ? 0 : 1, /* pasek wagonów 120A: jedna komórka na wszystkie stałe kolumny */
     resolve: r => (r && r.id && MECH.veh(r.id)) || r,
@@ -9166,6 +9209,11 @@ function renderPkphSheet(m) {
     cell: (r, c) => {
       if (r.lbl) return c.k === 'id' ? { html: `<button class="pk120tg" tabindex="-1" title="${r.coll ? 'Rozwiń' : 'Zwiń'} wagony rowerowe">${r.coll ? '▸' : '▾'}</button><span class="pk120t">${esc(r.lbl)}</span>${r.coll ? `<span class="pk120n">zwinięte: ${r.cnt} wag.</span>` : ''}<button class="btn sm pk120dat" tabindex="-1" title="Kable, miejsca, wieszaki, fotele – tabela wagonów">📋 Dane wagonów</button>`, cls: 'pk120c', title: 'Kliknij ▸/▾ (albo Enter) – zwiń / rozwiń wagony rowerowe 120A. PM co 5 dni, P2 co 6 miesięcy.' } : { text: '' };
       if (c.k === 'id') return { html: `<span class="vdot ${MECH.worst(r.id, at)}"></span>${esc(r.id)}`, title: `${r.id} · cykl ${r.cyk}\nOstatni P2: ${r.p2Data ? plDate(r.p2Data) + ' (' + r.p2Typ + ')' : '—'}` };
+      /* 10.44 MECHANIZM (19.12.2026, zasada użytkownika): pojazd poza Gdynią (Chojnice, Bydgoszcz, każda wpisana miejscowość; spalinowy, hybrydowy, elektryczny – każdy)
+         = wiersz czerwony i ZAWSZE 4 kreski „—”: Licznik, Do P1, Km od PK, Prognoza – jednolicie, także gdy wcześniej był wpis ręczny lub Delete
+         (wpis ręczny nie ginie – wraca, gdy pojazd jest znów w Gdyni). Nie zmieniać na pusto ani na mniej kresek.
+         Zmiana lokalizacji z powrotem na Gdynię = od razu wiersz zielony (nie czerwony) i 4 kreski znikają – wracają zwykłe wartości (licznik, Do P1, Km od PK, prognoza). */
+      if (['lic', 'k1', 'kpk', 'nx'].includes(c.k) && MECH.avail(r.id, at) !== 'GD') return { html: '<span class="muted pkaway">—</span>', raw: '', title: 'Pojazd poza Gdynią (Chojnice / inna lokalizacja / wyłączony) – licznik, Do P1, Km od PK i prognoza wykreślone' };
       if (PK_OVK.includes(c.k)) { const o = pkOvG(m, r.id, c.k); if (o != null) return { text: o, raw: o, title: o ? 'Wpis ręczny – Delete czyści, drugi Delete przywraca wartość wyliczoną' : 'Wyczyszczone (Delete) – wpisz wartość albo naciśnij Delete jeszcze raz, aby wróciła wartość wyliczona' }; }
       if ((c.k === 'baza' || c.k === 'lic') && pkClrV(m, r.id, '_' + c.k) === pkCurV(r.id, c.k, at)) return { text: '', raw: '', title: 'Wyczyszczone (Delete) – wpisz wartość, aby uzupełnić' };
       if (c.k === 'baza') { const a = MECH.avail(r.id, at); return { html: `<span class="base b-${['GD', 'CH', 'X', 'UTK', 'NAPR'].includes(a) ? a : 'CH'}">${esc(MECH.availLabel[a] || a)}</span>`, raw: a }; }
@@ -9209,7 +9257,7 @@ function renderPkphSheet(m) {
         if (/^\{"kv"/.test(sv0)) { try { pkClr(m, r.id, c.date, !!JSON.parse(sv0).c); } catch (e) { } } else pkClr(m, r.id, c.date, sv0 === '');
         if (/^\{"kv"/.test(sv0)) { try { const o = JSON.parse(sv0); if (o.kv) row[dn] = o.kv; else delete row[dn]; kmpkSetCorr(r.id, c.date, o.corr); } catch (e) { } if (!Object.keys(row).length) delete S.pkph[m][r.id]; MECH.invalidate(); return; }
         if (kmpkVeh(r)) { if (sv0 === '') kmpkSetCorr(r.id, c.date, null); else if (/^\d[\d\s]*([.,]\d+)?$/.test(sv0)) { const n = +(lkNum(sv0) ?? parseFloat(sv0.replace(/\s/g, '').replace(',', '.'))); kmpkSetCorr(r.id, c.date, Math.round(n)); MECH.invalidate(); return; } }
-        v = String(v).toUpperCase().trim(); if (v === 'PK') v = 'P1'; if (v === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } if (/^(GD|GDY|GDYNIA)$/.test(v)) { MECH.setAvailDay(r.id, c.date, 'GD'); delete row[+c.date.slice(8)]; } /* powrót do Gdyni od ręki */ else if (v === 'CH' || v === 'X') { MECH.setAvailDay(r.id, c.date, v === 'CH' ? 'CH' : 'X'); delete row[+c.date.slice(8)]; } else if (locFind(v)) { MECH.setAvailDay(r.id, c.date, locFind(v)); delete row[+c.date.slice(8)]; } else { if (v) row[+c.date.slice(8)] = v; else if (row[+c.date.slice(8)]) delete row[+c.date.slice(8)]; else { if (S.avail && S.avail[r.id]) delete S.avail[r.id][c.date]; } } MECH.invalidate(); }
+        v = String(v).toUpperCase().trim(); if (v === 'PK') v = 'P1'; if (/^CHOJNICE$/.test(v)) v = 'CH'; if (v === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } if (/^(GD|GDY|GDYNIA)$/.test(v)) { MECH.setAvailDay(r.id, c.date, 'GD'); delete row[+c.date.slice(8)]; } /* powrót do Gdyni od ręki */ else if (v === 'CH' || v === 'X') { MECH.setAvailDay(r.id, c.date, v === 'CH' ? 'CH' : 'X'); delete row[+c.date.slice(8)]; } else if (locFind(v)) { MECH.setAvailDay(r.id, c.date, locFind(v)); delete row[+c.date.slice(8)]; } else if (pkTownLoc(v, r.id)) { MECH.setAvailDay(r.id, c.date, pkTownLoc(v, r.id, 1)); delete row[+c.date.slice(8)]; } else { if (v) row[+c.date.slice(8)] = v; else if (row[+c.date.slice(8)]) delete row[+c.date.slice(8)]; else { if (S.avail && S.avail[r.id]) delete S.avail[r.id][c.date]; } } MECH.invalidate(); }
       else if (c.k === 'lic') { const sv = String(v); pkClr(m, r.id, '_lic', sv.trim() === '', pkCurV(r.id, 'lic', at)); if (/^\{"lic"/.test(sv)) { try { const o = JSON.parse(sv); pkClr(m, r.id, '_lic', !!o.c, pkCurV(r.id, 'lic', at)); if (o.lic == null) delete r.lic; else r.lic = o.lic; if (o.licData == null) delete r.licData; else r.licData = o.licData; } catch (e) { } MECH.invalidate(); return; }
         if (sv.trim() === '') return; const z = lkNum(sv); const n = z == null ? NaN : +z; if (!isFinite(n)) { toast(`Licznik ${r.id}: wpisz liczbę km, np. 245532`, 'warn'); return; } let old = null; try { old = MECH.counter(r.id, at); } catch (e) { } if (old != null && n < old - 5) toast(`Uwaga: nowy licznik ${r.id} (${NF0.format(Math.round(n))}) jest MNIEJSZY niż dotychczasowy (${NF0.format(Math.round(old))}) – sprawdź, czy nie ma literówki. Ctrl+Z cofa.`, 'warn'); r.lic = Math.round(n); r.licData = addDays(todayIso(), -1); MECH.invalidate(); } // stan na rano: dzisiejsze km z obiegów doliczają się
       else if (c.k === 'baza') { const sb = String(v ?? '').trim(); if (/^\{"bz"/.test(sb)) { try { const o = JSON.parse(sb); MECH.setBase(r.id, o.bz, at); pkClr(m, r.id, '_baza', !!o.c, o.c ? pkCurV(r.id, 'baza', at) : 1); } catch (e) { } return; } pkClr(m, r.id, '_baza', !sb, pkCurV(r.id, 'baza', at)); if (!sb) return; const map = { G: 'GD', GD: 'GD', GDYNIA: 'GD', C: 'CH', CH: 'CH', CHOJNICE: 'CH', X: 'X', W: 'X', UTK: 'UTK' }; const vu = String(v).toUpperCase().trim(); const b = map[vu] || (/^GD|^GDY/.test(vu) ? 'GD' : /^CH/.test(vu) ? 'CH' : /^WY|^X/.test(vu) ? 'X' : /^UTK/.test(vu) ? 'UTK' : null); if (!b) { toast(`Nie rozpoznano lokalizacji „${String(v).trim()}” – wpisz G (Gdynia), C (Chojnice) albo X (wyłączony)`, 'warn'); return; } if (b === 'CH' && isElecVeh(r.id)) { toast(`${r.id} – zespoły elektryczne mają tylko lokalizację Gdynia`, 'warn'); return; } MECH.setBase(r.id, b, at); }
@@ -9253,7 +9301,7 @@ function renderPkphSheet(m) {
 /* ---------- edycja cykli przeglądów (P1 / P2 / PH) – zapis w S.settings.cykle, nadpisuje wartości domyślne ---------- */
 function pkLegendDlg() {
   const seen = new Map(); for (const f of S.fleet) { const c = MECH.cycle(f); const key = JSON.stringify(c); if (!Object.keys(c).length) continue; if (!seen.has(key)) seen.set(key, { c, ids: [] }); seen.get(key).ids.push(f.id); }
-  const one = (t, x) => { if (!x) return '<td class="muted">—</td>'; const km = x.km ? `${NF0.format(x.km)} km${x.twardy ? ' <b>twardo</b> (ani km więcej)' : x.kmTol ? ` <span class="tl">+${x.kmTol}% → do ${NF0.format(Math.round(x.km * (1 + x.kmTol / 100)))} km</span>` : ' (bez tolerancji)'}` : ''; const dn = x.mies ? `${x.mies} miesiące kalendarzowe` : x.dni ? `${x.dni} dni${x.tolH ? ` <span class="tl">+${x.tolH} h</span>` : ''}${x.tolDni ? ` <span class="tl">+${x.tolDni} dni</span>` : ''}` : ''; const dn2 = x.mies && x.tolDni ? dn + ` <span class="tl">+${x.tolDni} dni</span>` : dn; return `<td>${[km, dn2].filter(Boolean).join('<br><i>albo</i> ')}</td>`; };
+  const one = (t, x) => { if (!x) return '<td class="muted">—</td>'; const km = x.km ? `${NF0.format(x.km)} km${x.twardy ? ' <b>twardo</b> (ani km więcej)' : x.kmTol ? ` <span class="tl">±${x.kmTol}% → do ${NF0.format(Math.round(x.km * (1 + x.kmTol / 100)))} km</span>` : ' (bez tolerancji)'}` : ''; const dn = x.mies ? `${x.mies} miesiące kalendarzowe <span class="tl">(równo, np. 19.01 → do 19.04)</span>` : x.dni ? `${x.dni} dni${x.tolH ? ` <span class="tl">+${x.tolH} h</span>` : ''}${x.tolDni ? ` <span class="tl">+${x.tolDni} dni</span>` : ''}` : ''; const dn2 = x.mies && x.tolDni ? dn + ` <span class="tl">+${x.tolDni} dni</span>` : dn; return `<td>${[km, dn2].filter(Boolean).join('<br><i>albo</i> ')}${km && dn2 ? '<br><i>– co pierwsze</i>' : ''}</td>`; }; /* 10.44: SA133-004/005 – P1 co 10 dni, P2 30 000 km ±10% albo równe 3 miesiące (wiersz tworzy się sam z cyklu) */
   const rows = [...seen.values()].map(({ c, ids }) => `<tr><td class="ids">${ids.map(esc).join(', ')}</td>${one('P1', c.P1)}${one('P2', c.P2)}${one('PH', c.PH)}</tr>`).join('');
   const body = h('div', { class: 'pkleg', html: `
 <h3>1. Kolory w kalendarzu (przycisk 🚦 Licznik przeglądów: WŁ.)</h3>
@@ -9445,7 +9493,7 @@ function pkCycLine(r, d, kmP1) {
     const limK = cy.km ? cy.km * (1 + (cy.twardy ? 0 : (cy.kmTol || 0) / 100)) : 0, limD = cy.dni ? cy.dni + (cy.tolDni || 0) + (cy.tolH || 0) / 24 : 0;
     const pK = used != null && cy.km ? used / cy.km : 0, pD = cy.dni ? dd / cy.dni : 0, pct = Math.max(pK, pD);
     const over = !!((used != null && limK && used > limK) || (st.lv === 'err' && limD && dd > cy.dni)); /* ponad tolerancję – zaległy */
-    const nowT = new Date(), nowS = `${todayIso()}T${pad(nowT.getHours())}:${pad(nowT.getMinutes())}`;
+    const nowT = plParts(new Date()), nowS = `${todayIso()}T${pad(nowT.h)}:${pad(nowT.mi)}`; /* 10.44: czas polski */
     const inTol = (used != null && cy.km && used > cy.km) || (cy.dni && dd > cy.dni) || (st.base && d === todayIso() && nowS > st.base); /* jedzie na tolerancji – granica krytyczna */
     const lv = over || inTol ? 'err' : pct >= .85 ? 'warn' : 'ok';
     const l1 = `${t}${cy.dni ? ` · ${dd}/${cy.dni} dni` : ''}`, l2 = used != null && cy.km ? kmFrac(used, cy) : '', txt = l1 + (l2 ? ' · ' + l2 : '');
@@ -9537,6 +9585,11 @@ const SYTU_F = ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'], LK_F = ['pol', 'km'
 function syIdDef(r, k) { if (!r || r.lbl) return ''; if (k === 'lp') return String(r.lp ?? ''); if (r.hala || syFree(r.id)) return ''; if (k === 'ser') return wagSerFull(r.id) || sytuSer(r.id); if (k === 'nr') return wagNrFull(r.id) || r.id.replace(/^.*-/, ''); return ''; }
 /* Łatka 10.4: wagon 120A – numer z cyfrą kontrolną (np. 005-3) z numeru inwentarzowego; inne pojazdy bez zmian */
 /* wagon 120A jest w Sytuacji / Licznikach Gdyni tylko, gdy w PK+PH ma na ten dzień wpisaną lokalizację Gdynia; bez wpisu – jak w Chojnicach (nie wyświetla się) */
+/* 10.44 MECHANIZM (19.12.2026, dyspozytor): wagon rowerowy 120A – tak samo jak autobusy szynowe i EZT: lokalizacja Gdynia w PK+PH (dzień D albo D+1)
+   = wagon jest w Sytuacji taborowej (w Licznikach wagonów NIGDY nie ma – nie mają liczników); Chojnice / każda inna miejscowość (oba dni) = wagonu nie ma (znika sam, wraca sam po zmianie na Gdynię).
+   Dni sprzed 19.12.2026 – dawna zasada (tylko jawnie wpisana Gdynia), żeby istniejące, zapisane sytuacje wyglądały jak dotąd. */
+const WAG_RULE44 = '2026-12-19';
+function wagIn(id, day) { if (!day || day < WAG_RULE44) return wagGD(id, day); try { const inG = d => ['GD', 'X', 'UTK', 'NAPR'].includes(MECH.avail(id, d)); return inG(day) || inG(addDays(day, 1)); } /* Gdynia (też wyłączony / naprawa w Gdyni) = jest; Chojnice / inna miejscowość = nie ma */ catch (e) { return wagGD(id, day); } }
 function wagGD(id, day) { const o = day && S.avail && S.avail[id] && S.avail[id][day]; return o === 'GD'; }
 /* Łatka 10.6 – wagon rowerowy: w kolumnie Seria pełny numer z tabeli wagonów (np. 50 51 21-18), w Numerze końcówka z cyfrą kontrolną */
 function wagSerFull(id) { if (!isCoachVeh(id)) return ''; const n = String(id).replace(/^.*-/, ''); const d = typeof WAG120A_DATA !== 'undefined' && WAG120A_DATA[n]; const m = d && /^(.*\S)\s+\d{3}-\d\s*$/.exec(d.inw || ''); return m ? m[1] : ''; }
@@ -9599,7 +9652,7 @@ function sytuRows(day) {
   const D = (day && S.sytu[day]) || {};
   const key = (day || '') + '|' + (MECH._rev || 0) + '|' + (typeof DATA_REV !== 'undefined' ? DATA_REV : 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y') + '|' + JSON.stringify([D._x, D._hn, D._lbl, D._hid, D._hidT, D._xAt, (S.locT || {})]); if (_syRC && _syRK === key) return _syRC;
   const out = []; let lp = 0, g = -1;
-  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && MECH.isCH(f.id, addDays(day, 1)) && sytuGrp(f) >= 2) && /* Łatka 10.10: sytuacja D/D+1 – pojazd w Gdyni w dniu D albo D+1 (jak w PK+PH) jest w sytuacji */ !(sytuGrp(f) === 3 && !wagGD(f.id, day)) && !(day && f.od && day < f.od) && !(hid.has(f.id) && syHidOn(D, f.id, day))); /* Łatka 10.10: usunięty wiersz wraca sam, gdy pojazd jeździ w Pracy w dniu D lub D+1 */ /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
+  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && MECH.isCH(f.id, addDays(day, 1)) && sytuGrp(f) >= 2) && /* Łatka 10.10: sytuacja D/D+1 – pojazd w Gdyni w dniu D albo D+1 (jak w PK+PH) jest w sytuacji */ !(sytuGrp(f) === 3 && !wagIn(f.id, day)) && !(day && f.od && day < f.od) && !(hid.has(f.id) && syHidOn(D, f.id, day))); /* Łatka 10.10: usunięty wiersz wraca sam, gdy pojazd jeździ w Pracy w dniu D lub D+1 */ /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
   syDedupe(own, D); const ids = new Set(own.map(f => f.id)); const vk = new Set(own.map(f => syVehKey(f.id))); const xv = new Set(syDayX(day).filter(id => !syFree(id))); const xs = syDayX(day).filter(id => !ids.has(id) && !vk.has(syVehKey(id)) && !(syFree(id) && (f => f && (ids.has(f.id) || vk.has(syVehKey(f.id)) || xv.has(f.id)))(syFreeVeh(D[id])))).map(id => ({ id, _x: 1 }));
   for (const f of syAtOrder(sytuFleet(own.concat(xs)), D)) { const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: syLblOf(D, String(gg), SY_GRP_LBL[gg]), grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg, ...(f._x ? { x: 1 } : {}) }); }
   for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: syLblOf(D, 'H' + hz, `${hz} RZUT – HALA`), grp: 'H' + hz }); for (let n = 1; n <= syHalaN(day, hz); n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
@@ -9611,7 +9664,7 @@ function lkRows(d) {
   const key = (d || '') + '|' + (MECH._rev || 0) + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('l') + '|' + JSON.stringify([LD._lbl || null, LD._x || null, LD._hid || null]); if (_lkRC && _lkRK === key) return _lkRC;
   const out = []; let lp = 0, g0 = -1;
   const lkCH = id => !!d && (MECH.isCH(id, d) || MECH.avail(id, d) === 'CH'); /* lokalizacja jak w kolumnie „Lokalizacja” w PK+PH */
-  const hid = syDayHid(LD); const own = S.fleet.filter(f => !(lkCH(f.id) && sytuGrp(f) >= 2) && !(sytuGrp(f) === 3 && !wagGD(f.id, d)) && !(d && f.od && addDays(d, -1) < f.od) && !hid.has(f.id)); syDedupe(own, LD.rows); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !own.some(f => syVehKey(f.id) === syVehKey(id)) && !(S.fleet.some(f => f.id === id && sytuGrp(f) === 2) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
+  const hid = syDayHid(LD); const own = S.fleet.filter(f => !(lkCH(f.id) && sytuGrp(f) >= 2) && !(sytuGrp(f) === 3) /* 10.44: wagony rowerowe 120A nie mają liczników – w Licznikach nigdy (tylko w Sytuacji) */ && !(d && f.od && addDays(d, -1) < f.od) && !hid.has(f.id)); syDedupe(own, LD.rows); const ids = new Set(own.map(f => f.id)); const xs = (Array.isArray(LD._x) ? LD._x : []).filter(id => !ids.has(id) && !own.some(f => syVehKey(f.id) === syVehKey(id)) && !(S.fleet.some(f => f.id === id && sytuGrp(f) === 2) && lkCH(id))).map(id => ({ id, _x: 1 })); /* pojazd z taboru w Chojnicach (PK+PH) nigdy nie wchodzi do Liczników – także dopisany ręcznie */
   for (const f of sytuFleet(own.concat(xs))) { const g = sytuGrp(f); if (g !== g0) { g0 = g; lp = 0; out.push({ id: g === 2 ? 'L:SZYNOBUSY' : 'L:G' + g, lbl: syLblOf(LD, String(g), SY_GRP_LBL[g]), grp: g }); } out.push({ id: f.id, f, lp: ++lp, grp: g, ...(f._x ? { x: 1 } : {}) }); }
   _lkRK = key; return (_lkRC = syCollFilter('l', out));
 }
@@ -9727,6 +9780,51 @@ function syHalaWhite() { for (const [k, v] of Object.entries(S.fmt || {})) if (/
 function syKmOnly(r) { try { const v = r && !r.hala && MECH.veh(r.id); if (!v) return false; const c = MECH.cycle(v).P1; return !!(c && c.km && !c.dni); } catch (e) { return false; } }
 function syPkm(r) { return !!(r && !r.hala && /^SA133-0*(29|30|31)$/i.test(r.id || '')); } /* SA133 PKM – jasnoniebieski wiersz jak w sytuacji */
 /* ---- dane ---- */
+/* 10.44 MECHANIZM (19.12.2026): zmiana komórki sytuacji w dniu D przechodzi sama na kolejne, skopiowane dni (D+1, D+2…) – tylko tam,
+   gdzie komórka nadal jest identyczną kopią poprzedniej wartości z D (inny wpis w D+1 zostaje nietknięty; plan z Pracy w D+1 wygrywa).
+   Każda zakładka sytuacji, każdy wiersz (też hala) i każda komórka oprócz Lp. Cofnięcie (Ctrl+Z) cofa też kolejne dni. */
+let SY_PROP_BUSY = 0, SY_PROP_REC = null;
+/* cofanie / ponawianie: kolejne dni wracają dokładnie do stanu sprzed zmiany (bez ponownego przenoszenia) */
+function syPropPut(L, which) { for (const e of (which === 'before' ? L.slice().reverse() : L)) { const D = S.sytu[e.d] = S.sytu[e.d] || {}; const v = e[which] ? JSON.parse(e[which]) : null;
+    if (e.hala) { const box = D._hala = D._hala || {}; if (v) box[e.hala] = v; else delete box[e.hala]; if (!Object.keys(box).length) delete D._hala; } else { if (v) D[e.id] = v; else delete D[e.id]; } delete D._auto; }
+  /* 10.44 MECHANIZM (19.12.2026): po przywróceniu dni D+1… odświeżyć też lokalizację liczoną z Położenia (MECH) – bez tego dalsze dni pokazywały
+     po Ctrl+Z starą wartość z pamięci (np. „PROPX”/PRO zamiast BYDGOSZCZ). Test prop.js. Nie usuwać MECH.invalidate(). */
+  try { _agzSyC = new Map(); } catch (e) { } try { MECH.invalidate(); } catch (e) { } }
+function syPropG(d, r, k) { return r.hala ? syHalaTxt(d, r) : String(sytuGet(d, r, k) ?? ''); }
+function syPropCopy(src, d, r, k) {
+  if (r.hala) { const A = S.sytu[src] || {}, key = `${r.hala}-${r.n}`; const o = JSON.parse(JSON.stringify((A._hala || {})[key] || {})); delete o.lp; const D = S.sytu[d] = S.sytu[d] || {}; const box = D._hala = D._hala || {}; const lp = (box[key] || {}).lp; if (lp != null) o.lp = lp; if (Object.keys(o).length) box[key] = o; else delete box[key]; if (!Object.keys(box).length) delete D._hala; delete D._auto; return; }
+  if (k === 'pr' || k === 'pol') { const v = syPropG(src, r, k); const clr = !v && syIsClr(src, r, k); sytuSet(d, r, k, v); syClr(d, r, k, clr); const o = syObj(d, r); if (o && v) { o._s = { ...(o._s || {}), [k]: 1 }; for (const f of ['_m', '_ma']) if (o[f]) { delete o[f][k]; if (!Object.keys(o[f]).length) delete o[f]; } } return; }
+  const so = syObj(src, r) || {}; sytuSet(d, r, k, so[k] || ''); syClr(d, r, k, !!(so._c && so._c[k])); if (so._s && so._s[k] && so[k]) { const o = syObj(d, r); if (o) o._s = { ...(o._s || {}), [k]: 1 }; }
+}
+function syProp(day, r, c, fn) {
+  const k = c && c.k; if (SY_PROP_BUSY || !r || r.lbl || !k || k === 'lp' || !(SYTU_F.includes(k) || SY_ID_F.includes(k))) return fn();
+  const kk = r.hala ? 'pr' : k; let old; try { old = syPropG(day, r, kk); } catch (e) { return fn(); }
+  /* 10.44 MECHANIZM (19.12.2026): dni D+1, D+2… będące kopią sprawdzane PRZED wpisem – wpis (np. położenie „TOR 265” u pojazdu z Bydgoszczy) zmienia lokalizację pojazdu,
+     więc po wpisie kolejne dni pokazywałyby już co innego i zmiana by nie przeszła. Nie przenosić tego sprawdzenia za fn(). */
+  const pre = []; try { let pd0 = day; for (let i = 0; i < 400; i++) { const d = addDays(pd0, 1); if (!S.sytu[d]) break; if (syPropG(d, r, kk) !== old) break;
+      if (!r.hala && (k === 'pr' || k === 'pol')) { let a = null; try { a = sytuAuto(d, r.id); } catch (e) { } if (a && a[k] && !a._loc) break; } /* plan z Pracy wygrywa; lokalizacja z kalendarza nie blokuje */
+      pre.push(d); pd0 = d; } } catch (e) { }
+  const res = fn(); SY_PROP_BUSY++;
+  try { const nw = syPropG(day, r, kk); if (nw === old) return res; let pd = day;
+    for (const d of pre) {
+      const bx = () => { const D = S.sytu[d] || {}; const v = r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]; return v ? JSON.stringify(v) : null; }; const b0 = bx();
+      syPropCopy(pd, d, r, k); if (!r.hala && (k === 'pr' || k === 'pol') && syPropG(d, r, k) !== nw) { const o = syObj(d, r); if (o && o[k]) { if (o._s) { delete o._s[k]; if (!Object.keys(o._s).length) delete o._s; } o._m = { ...(o._m || {}), [k]: 1 }; } } if (SY_PROP_REC) SY_PROP_REC.push({ d, hala: r.hala ? `${r.hala}-${r.n}` : null, id: r.id, before: b0, after: bx() }); try { if (typeof _agzSyC !== 'undefined' && _agzSyC && _agzSyC.clear) _agzSyC.clear(); } catch (e) { } pd = d; }
+  } catch (e) { console.warn('syProp', e); } finally { SY_PROP_BUSY--; }
+  return res;
+}
+/* 10.44: Ctrl+Z przywraca komórkę sytuacji 1:1 (też ukryte znaczniki: wyczyszczenie, plan z chwili czyszczenia, wpis ręczny) */
+const SY_FL = ['_s', '_c', '_ca', '_cw', '_ct', '_m', '_ma'];
+function syFlPut(day, r, k, x) { const D = S.sytu[day] = S.sytu[day] || {}; let box, key; if (r.hala) { box = D._hala = D._hala || {}; key = `${r.hala}-${r.n}`; } else { box = D; key = r.id; }
+  const o = box[key] = box[key] || {}; for (const f of SY_FL) { if (f in x.fl) { o[f] = o[f] || {}; o[f][k] = x.fl[f]; } else if (o[f]) { delete o[f][k]; } if (o[f] && !Object.keys(o[f]).length) delete o[f]; }
+  if (k === 'pr' && x.nt !== undefined) { if (x.nt == null) delete o._noTr; else o._noTr = x.nt; }
+  if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala; delete D._auto; try { _agzSyC = new Map(); } catch (e) { } }
+/* 10.44 MECHANIZM: nazwa miejscowości wpisana w dzień kalendarza PK+PH (np. TORUŃ, NOWY SĄCZ, KOSZALIN) = lokalizacja pojazdu (nowa miejscowość dopisuje się sama, ze skrótem);
+   przeglądy (P1, P2, PH, PK…), liczby i dopiski z cyframi zostają wpisem przeglądu; każda miejscowość poza Gdynią (też Słupsk, Kościerzyna…) = poza Gdynią. Poza Gdynią: wiersz czerwony i 4 kreski „—” (Licznik, Do P1, Km od PK, Prognoza). */
+function pkTownLoc(v, id, make) { try { const u = String(v || '').toUpperCase().replace(/\s+/g, ' ').trim(); if (!u || /\d/.test(u)) return null;
+    if (/^(P\d?|PH|PK|PUC\d*|SW|UTK|NAPR|X|W|R|KM|GD|GDY|GDYNIA|CH)$/.test(u)) return null; if (/^CHOJNICE$/.test(u)) return isElecVeh(id) ? null : 'CH';
+    if (!/^[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ .-]{2,30}$/.test(u) || u.split(' ').length > 3) return null;
+    if (/NAPRAW|TOCZ|ZESTAW|PRZEGL|REWIZJ|MYJ|POST[OÓ]J|REZERW|ODSTAW|WY[ŁL][AĄ]CZ|AWARI|USTERK|SERWIS|LAKIER|MALOW|BRAK|WOLNE/.test(u)) return null;
+    if (/^GDYNIA/.test(u)) return null; return make ? locCode(locNice(u)) : (locFind(u) || 'NEW'); } catch (e) { return null; } }
 /* komórka wyczyszczona przez użytkownika (Delete) – bez podpowiedzi i wartości automatycznych */
 function syObj(day, r) { const D = S.sytu[day]; return D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null; }
 function syIsClr(day, r, k) { if (!r || r.lbl) return false; const o = syObj(day, r); return !!(o && o._c && o._c[k]); }
@@ -9935,6 +10033,9 @@ function pkCycCell(r, typ, q, at) {
   return { text: '' };
 }
 const PK_OVK = ['k1', 'kpk', 'nx', 'P1', 'P2', 'PH', 'sw'];
+/* 10.44 MECHANIZM (19.12.2026, dyspozytor): grupy taboru w PK+PH oddzielone czarną kreską przez CAŁY wiersz (Pojazd … Prognoza + kalendarz):
+   SA (spalinowe) | wagony rowerowe 120A (nagłówek grupy i wagony; zwinięte też) | hybrydy 36WEhb | EZT (elektryczne). Działa dla każdego miesiąca i roku, także dla nowych pojazdów. */
+function pkGrp(r) { if (!r) return ''; if (r.lbl) return 'W'; const id = String(r.id || ''), ser = String(r.ser || ''); if (/^120A/i.test(ser) || /^120A/i.test(id) || (typeof isCoachVeh === 'function' && isCoachVeh(id))) return 'W'; if (/^36WE/i.test(ser) || /^36WE/i.test(id)) return 'H'; if (/^SA/i.test(ser) || /^SA/i.test(id)) return 'S'; return 'E'; }
 function pkOvG(m, id, k) { const O = ((S.settings.pkOv || {})[m] || {})[id]; return O && k in O ? O[k] : undefined; }
 function pkOvS(m, id, k, v) { const A = S.settings.pkOv = S.settings.pkOv || {}; const M = A[m] = A[m] || {}; if (v == null) { if (M[id]) { delete M[id][k]; if (!Object.keys(M[id]).length) delete M[id]; } } else { M[id] = M[id] || {}; M[id][k] = String(v); } if (!Object.keys(M).length) delete A[m]; }
 /* lokalizacje wpisane ręcznie: nazwa → skrót (Bydgoszcz → BYD), zapamiętane w S.locNames – na zawsze, w całym programie */
@@ -9961,6 +10062,10 @@ function lkClr(d, r, k, on) { if (!r || r.lbl) return; const L = S.lk[d] = S.lk[
 const lkNoMg = (r, k) => (k === 'ma' || k === 'mb') && !!r && isElecVeh(r.id);
 function lkSet(d, r, k, v) { const L = S.lk[d] = S.lk[d] || { od: addDays(d, -1), rows: {} }; delete L._auto; L.rows = L.rows || {}; v = String(v ?? '').replace(/\s+/g, ' ').trim(); const o = L.rows[r.id] = L.rows[r.id] || {}; if (v) o[k] = v; else delete o[k]; if (!Object.keys(o).length) delete L.rows[r.id]; }
 const syIsSample = d => !!(S.sytu && S.sytu[d] && S.sytu[d]._sample);
+/* 10.44 MECHANIZM (19.12.2026, dyspozytor): sytuacja „z dnia D na D+1” należy do miesiąca dnia D+1 – np. 31/01 (31.12→1.01) jest w STYCZNIU, 30/01 (30.11→1.12) w GRUDNIU,
+   28/01 i 29/01 (luty, także rok przestępny) w MARCU. Tak samo jak LICZNIKI 31.12-01.01 (są w styczniu). Liczone prawdziwym kalendarzem (dzień + 1), więc działa dla każdego miesiąca i roku bez końca.
+   Dane (klucz dnia) się nie zmieniają – tylko przydział do miesiąca. Nie zmieniać. */
+function syMon(d) { return /^\d{4}-\d\d-\d\d$/.test(d || '') ? addDays(d, 1).slice(0, 7) : String(d || '').slice(0, 7); }
 const sytuPrev = day => sytuDays().filter(d => d < day && !syIsSample(d)).pop() || null; /* przykładowe sytuacje nie są źródłem kopii ani podpowiedzi */
 /* podpowiedź dla pustego pola sytuacji: { v, src } */
 function sytuHint(day, r, k, prev) {
@@ -9991,8 +10096,9 @@ function sytuNew(day) {
   sytuInit(); const all = sytuDays();
   // „＋ Nowy dzień” liczy zawsze od dnia, który jest otwarty (13/14 → 14/15); gdy ten dzień już jest – po prostu go otwiera
   if (!day) { const ck = curTabKey(); const base = /^y:\d{4}-\d\d-\d\d$/.test(ck) && S.sytu[ck.slice(2)] ? ck.slice(2) : (all.length ? all[all.length - 1] : null);
-    if (base) { const nx = addDays(base, 1); if (S.sytu[nx]) { openTab('y:' + nx); toast(`SYTUACJA ${sytuLabel(nx)} już jest – otwieram ją`, 'ok'); return; } day = nx; } }
-  let d = day || todayIso(); while (S.sytu[d]) d = addDays(d, 1);
+    if (base) { const nx = addDays(base, 1); if (S.sytu[nx] && !S.sytu[nx]._auto) { openTab('y:' + nx); toast(`SYTUACJA ${sytuLabel(nx)} już jest – otwieram ją`, 'ok'); return; } day = nx; } }
+  /* 10.44: zakładka założona automatycznie na nowy miesiąc (nietknięta, _auto) jest tylko podpowiedzią – „＋ Nowy dzień” zastępuje ją dokładną kopią dnia poprzedniego (Ctrl+Z przywraca) */
+  let d = day || todayIso(); while (S.sytu[d] && !S.sytu[d]._auto) d = addDays(d, 1);
   const prev = sytuPrev(d);
   sytuUndoable(`Nowa sytuacja ${sytuLabel(d)}`, () => { S.sytu[d] = prev ? sytuCopyExact(prev, d) : {}; delete S.sytu[d]._auto; if (prev) sytuFmtCopy('SYTU ' + prev, 'SYTU ' + d, false); S.tab = 'y:' + d; }, () => openTab('y:' + d));
   toast(`Nowa zakładka SYTUACJA ${sytuLabel(d)}${prev ? ' – skopiowana z ' + sytuLabel(prev) : ''} (Ctrl+Z cofa)`, 'ok');
@@ -10012,7 +10118,7 @@ function lkNew(d) {
 function sytuDelTab(key) {
   const k = key.slice(2); const t = key[0] === 'y' ? 'SYTUACJA ' + sytuLabel(k) : 'LICZNIKI ' + lkLabel(k);
   const tabs = sheetTabs(); const i = tabs.findIndex(x => x.key === key); const nx = tabs[i - 1] || tabs[i + 1];
-  sytuUndoable('Usunięcie zakładki ' + t, () => { if (key[0] === 'y') delete S.sytu[k]; else delete S.lk[k]; { const box = key[0] === 'y' ? S.sytu : S.lk; if (!Object.keys(box).some(x => x.slice(0, 7) === k.slice(0, 7))) { const na = S.sytu._noAuto = Array.isArray(S.sytu._noAuto) ? S.sytu._noAuto : []; if (!na.includes(key[0] + ':' + k.slice(0, 7))) na.push(key[0] + ':' + k.slice(0, 7)); } } sytuFmtCopy((key[0] === 'y' ? 'SYTU ' : 'LK ') + k, null, true); S.tab = nx && nx.key !== key ? nx.key : null; }, () => { if (S.tab) openTab(S.tab); else renderSheet(); });
+  sytuUndoable('Usunięcie zakładki ' + t, () => { if (key[0] === 'y') delete S.sytu[k]; else delete S.lk[k]; { const box = key[0] === 'y' ? S.sytu : S.lk; { const km = key[0] === 'y' ? syMon(k) : k.slice(0, 7); if (!Object.keys(box).some(x => /^\d{4}-\d\d-\d\d$/.test(x) && (key[0] === 'y' ? syMon(x) : x.slice(0, 7)) === km)) { const na = S.sytu._noAuto = Array.isArray(S.sytu._noAuto) ? S.sytu._noAuto : []; if (!na.includes(key[0] + ':' + km)) na.push(key[0] + ':' + km); } } } sytuFmtCopy((key[0] === 'y' ? 'SYTU ' : 'LK ') + k, null, true); S.tab = nx && nx.key !== key ? nx.key : null; }, () => { if (S.tab) openTab(S.tab); else renderSheet(); });
   toast(`Usunięto zakładkę ${t} (Ctrl+Z przywraca)`, 'warn');
 }
 function sytuMove(key, nd) {
@@ -10071,7 +10177,7 @@ function renderSytuSheet(day) {
   const key = 'y:' + day;
   const sheet = new SimpleSheet(host, {
     name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, defBg: (row, c) => row.hala || !row.id ? null : syGrpBg(day, syVisId(day, row)), /* 10.38: kolor grupy wg pojazdu widocznego w wierszu (Seria + Numer) */ fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
-    title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(day.slice(0, 7)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>${syIsSample(day) ? '<span class="sysample" title="Przykładowa zakładka do wyboru wyglądu wydruku – zmyślone dane. Usuń ją przyciskiem „Usuń zakładkę”.">PRZYKŁAD – NIE JEST TO STAN TABORU</span>' : ''}
+    title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(syMon(day)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>${syIsSample(day) ? '<span class="sysample" title="Przykładowa zakładka do wyboru wyglądu wydruku – zmyślone dane. Usuń ją przyciskiem „Usuń zakładkę”.">PRZYKŁAD – NIE JEST TO STAN TABORU</span>' : ''}
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz szare podpowiedzi</button>
       <button class="btn sm cykbtn" data-act="sy-tab" title="Kopiuj kolumnę (np. Położenie) dokładnie w kolejności pojazdów arkusza TAB do Warszawy – 1:1">📋 Kopiuj do TAB</button>
@@ -10099,9 +10205,9 @@ function renderSytuSheet(day) {
       const hn = sytuHint(day, r, c.k, prev);
       return hn ? { html: `<span class="syhint">${esc(hn.v)}</span>`, raw: '', title: 'Podpowiedź – ' + hn.src + '\nWpisz wartość albo Alt+P, żeby ją przepisać' } : { text: '', raw: '' };
     },
-    oldVal: (r, c) => { if (r.lbl || (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k))) return null; const o = syObj(day, r) || {}; return '\u0001SY' + JSON.stringify({ v: o[c.k] || '', s: !!(o._s && o._s[c.k]), c: !!(o._c && o._c[c.k]) }); },
-    setVal: (r, c, v) => { if (r.lbl) return; if (r.hala && c.k !== 'lp' && !(typeof v === 'string' && v.startsWith('\u0001SY'))) { for (const k of ['ser', 'nr', ...SYTU_F]) if (k !== 'pr') sytuSet(day, r, k, ''); sytuSet(day, r, 'pr', String(v ?? '')); syClr(day, r, 'pr', false); return; } if (syIsALD(r) && (c.k === 'pd' || c.k === 'pg') && typeof v === 'string') { const t = v.trim(); if ((c.k === 'pd' && /^km$/i.test(t)) || (c.k === 'pg' && /^(…+|\.{2,})$/.test(t))) { sySetKm(r.id, 1); v = ''; } else if (!t && syKmCell(day, r) && !String(sytuGet(day, r, c.k) || '').trim()) { sySetKm(r.id, 0); } } if (typeof v === 'string' && v.startsWith('\u0001SY')) { if (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k)) return; const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s && !r.hala) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } syClr(day, r, c.k, !!x.c); return; }
-      if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === ''); return; } if (!SYTU_F.includes(c.k)) return; if (v === '\u0002') { sytuSet(day, r, c.k, ''); return; } sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); },
+    oldVal: (r, c) => { if (r.lbl || (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k))) return null; const o = syObj(day, r) || {}; if (r.hala && c.k !== 'lp') return '\u0001SH' + JSON.stringify(o); /* 10.44: hala – Ctrl+Z przywraca cały scalony wiersz */ const fl = {}; for (const f of SY_FL) if (o[f] && c.k in o[f]) fl[f] = o[f][c.k]; return '\u0001SY' + JSON.stringify({ v: o[c.k] || '', s: !!(o._s && o._s[c.k]), c: !!(o._c && o._c[c.k]), fl, nt: c.k === 'pr' ? (o._noTr ?? null) : undefined }); },
+    setVal: (r, c, v) => syProp(day, r, c, () => { if (r.lbl) return; if (r.hala && typeof v === 'string' && v.startsWith('\u0001SH')) { const D = S.sytu[day] = S.sytu[day] || {}; const box = D._hala = D._hala || {}, key = `${r.hala}-${r.n}`; const o = JSON.parse(v.slice(3)); if (Object.keys(o).length) box[key] = o; else delete box[key]; if (!Object.keys(box).length) delete D._hala; delete D._auto; return; } if (r.hala && c.k !== 'lp' && !(typeof v === 'string' && v.startsWith('\u0001SY'))) { for (const k of ['ser', 'nr', ...SYTU_F]) if (k !== 'pr') sytuSet(day, r, k, ''); sytuSet(day, r, 'pr', String(v ?? '')); syClr(day, r, 'pr', false); return; } if (syIsALD(r) && (c.k === 'pd' || c.k === 'pg') && typeof v === 'string') { const t = v.trim(); if ((c.k === 'pd' && /^km$/i.test(t)) || (c.k === 'pg' && /^(…+|\.{2,})$/.test(t))) { sySetKm(r.id, 1); v = ''; } else if (!t && syKmCell(day, r) && !String(sytuGet(day, r, c.k) || '').trim()) { sySetKm(r.id, 0); } } if (typeof v === 'string' && v.startsWith('\u0001SY')) { if (!SY_ID_F.includes(c.k) && !SYTU_F.includes(c.k)) return; const x = JSON.parse(v.slice(3)); sytuSet(day, r, c.k, x.v); if (x.v && x.s && !r.hala) { const o = S.sytu[day][r.id]; o._s = o._s || {}; o._s[c.k] = 1; } syClr(day, r, c.k, !!x.c); if (x.fl) syFlPut(day, r, c.k, x); return; }
+      if (SY_ID_F.includes(c.k)) { const s = String(v ?? '').replace(/\s+/g, ' ').trim(); sytuSet(day, r, c.k, s === syIdDef(r, c.k) ? '' : s); syClr(day, r, c.k, s === ''); return; } if (!SYTU_F.includes(c.k)) return; if (v === '\u0002') { sytuSet(day, r, c.k, ''); return; } sytuSet(day, r, c.k, v); syClr(day, r, c.k, String(v ?? '').trim() === ''); }),
     mapChanges: (ch, label, sh) => syMapChanges(day, ch, label, sh),
     altKeys: { p: s => sytuFill(s, day) },
     delRow: r => syDelRow(day, r),
@@ -10198,7 +10304,7 @@ document.addEventListener('mousedown', e => {
   if (a === 'sy-new') sytuNew(); else if (a === 'lk-new') lkNew(); else if (a === 'sy-del') tabDelete(b.dataset.key || key);
   else if (a === 'sy-fill' && VR._sytuSheet) sytuFill(VR._sytuSheet, day); else if (a === 'sy-tab') syTabDialog(day); else if (a === 'sy-addrow' && key[0] === 'y') syAddRow(day); else if (a === 'lk-addrow' && key[0] === 'l') lkAddRow(day); else if (a === 'lk-prog') lkToProg(day);
   else if (a === 'sy-more') { const r = b.getBoundingClientRect(); const k = b.dataset.key || key; showContext(r.left, r.bottom + 4, [{ t: '📥 Wczytaj z Excela (sytuacja / liczniki)', k: '', f: () => sytuImportPick() }, { t: '＋ Nowy dzień sytuacji', k: '', f: () => sytuNew() }, { t: '＋ Nowe liczniki', k: '', f: () => lkNew() }, { sep: 1 }, { t: '🗑 Usuń tę zakładkę (można cofnąć)', k: '', f: () => sytuDelTab(k) }]); }
-  else if (a === 'sy-imp') sytuImportPick(); else if (a === 'sy-dl') sytuDlDialog(key); else if (a === 'sy-exp1') sytuExport(day.slice(0, 7), [key[0], day]); else if (a === 'sy-print') sytuPrint(key[0], day); else if (a === 'sy-exp') sytuExport((/^\d{4}-\d\d/.test(day) ? day : curMonth()).slice(0, 7));
+  else if (a === 'sy-imp') sytuImportPick(); else if (a === 'sy-dl') sytuDlDialog(key); else if (a === 'sy-exp1') sytuExport(key[0] === 'y' ? syMon(day) : day.slice(0, 7), [key[0], day]); else if (a === 'sy-print') sytuPrint(key[0], day); else if (a === 'sy-exp') sytuExport((/^\d{4}-\d\d/.test(day) ? day : curMonth()).slice(0, 7));
 }, true);
 document.addEventListener('change', e => { const i = e.target.closest && e.target.closest('[data-act="sy-date"]'); if (i && i.value) sytuMove(i.dataset.key, i.value); }, true);
 
@@ -10295,7 +10401,7 @@ function sytuSkipDlg(res, a, b) {
 /* ---------- eksport do Excela: zakładki miesiąca, układ jak w oryginale ---------- */
 async function sytuExportOrig(m, only) {
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
-  let sd = sytuDays().filter(d => d.slice(0, 7) === m), ld = lkDays().filter(d => d.slice(0, 7) === m);
+  let sd = sytuDays().filter(d => syMon(d) === m), ld = lkDays().filter(d => d.slice(0, 7) === m);
   if (only) { sd = only[0] === 'y' ? [only[1]] : []; ld = only[0] === 'l' ? [only[1]] : []; }
   if (!sd.length && !ld.length) { toast('Brak zakładek sytuacji / liczników w tym miesiącu', 'warn'); return; }
   const wb = new ExcelJS.Workbook(); const B = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
@@ -10317,7 +10423,7 @@ async function sytuExportOrig(m, only) {
       ws.views = [{ state: 'frozen', ySplit: 3 }]; ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, horizontalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }; ws.pageSetup.printTitlesRow = '2:3';
     } else {
       const ws = wb.addWorksheet(d.slice(8) + (sd.filter(x => x.slice(8) === d.slice(8)).length > 1 ? '.' + d.slice(5, 7) : '')); [7, 16, 12, 22, 12, 22, 22, 50, 28, 90].forEach((w, i) => ws.getColumn(i + 1).width = w);
-      const nd = addDays(d, 1); ws.getCell('A1').value = ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(d.slice(0, 7)) || '').toUpperCase(); ws.getCell('A1').font = { name: 'Calibri', bold: true, size: 19, color: { argb: 'FF006600' } };
+      const nd = addDays(d, 1); ws.getCell('A1').value = ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(syMon(d)) || '').toUpperCase(); ws.getCell('A1').font = { name: 'Calibri', bold: true, size: 19, color: { argb: 'FF006600' } };
       ws.getCell('J1').value = `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r`; ws.getCell('J1').font = { name: 'Calibri', bold: true, size: 19 }; ws.getCell('J1').alignment = { horizontal: 'right' };
       ws.addRow(['Lp', 'Pojazd', '', 'Termin "PK"', '', '"P2"', 'Mycie  "PUC4"', 'PRACA / USTERKA / REZERWA / PO', 'Położenie', 'UWAGI']); ws.addRow(['', 'Seria', 'Numer', 'Dzień', 'Godz', '', '', '', '', '']); ws.addRow(['', 1, 2, 3, 4, 5, 6, 7, 8, 9]);
       ws.mergeCells('B2:C2'); ws.mergeCells('D2:E2'); ['A', 'F', 'G', 'H', 'I', 'J'].forEach(c => ws.mergeCells(`${c}2:${c}3`));
@@ -10362,7 +10468,7 @@ function sytuPrintHtml(kind, d) {
     }
   } else {
     const nd = addDays(d, 1); const fn = 'SYTU ' + d;
-    title = `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(d.slice(0, 7)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+    title = `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
     cols = [3.5, 7, 6, 8, 5, 8, 8, 21, 11, 22.5];
     head = '<tr><th rowspan="2">Lp</th><th colspan="2">Pojazd</th><th colspan="2">Termin „PK”</th><th rowspan="2">„P2”</th><th rowspan="2">Mycie „PUC4”</th><th rowspan="2">PRACA / USTERKA / REZERWA / PO</th><th rowspan="2">Położenie</th><th rowspan="2">UWAGI</th></tr><tr><th>Seria</th><th>Numer</th><th>Dzień</th><th>Godz.</th></tr>';
     let g = -1;
@@ -10416,7 +10522,7 @@ function sytuPrint(kind, d) {
   if (!d) return; if (curTabKey() !== kind + ':' + d) { openTab(kind + ':' + d); }
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; let html = null;
   try { if (sh && sh.wrap && sh.wrap.isConnected) { const nd = addDays(d, 1); const od = (S.lk[d] || {}).od || addDays(d, -1);
-    const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(d.slice(0, 7)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+    const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
     html = ssPrintSnapshot(sh, t, syDocBase(kind, d), kind === 'y' ? (S.sytu[d] || {})._prn : ''); } } catch (e) { html = null; }
   if (!html) html = sytuPrintHtml(kind, d);
   const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1';
@@ -10438,7 +10544,7 @@ function sytuAutoMonth(m) {
   if (!/^\d{4}-\d\d$/.test(m) || (typeof LIVE !== 'undefined' && LIVE.mode === 'view')) return false;
   sytuInit(); let ch = false; const d = m + '-01';
   if (!S.prace.some(p => pracaDates(p).some(x => x.startsWith(m)))) return false;
-  const NA = Array.isArray(S.sytu._noAuto) ? S.sytu._noAuto : []; const sd = sytuDays(); if (!NA.includes('y:' + m) && !sd.some(x => x.startsWith(m))) { const prev = sd.filter(x => x < d).pop(); if (prev && prev.slice(0, 7) < m) { S.sytu[d] = sytuSoften(sytuCopyEff(prev)); S.sytu[d]._auto = 1; sytuFmtCopy('SYTU ' + prev, 'SYTU ' + d, false); ch = true; } }
+  const NA = Array.isArray(S.sytu._noAuto) ? S.sytu._noAuto : []; const sd = sytuDays(); if (!NA.includes('y:' + m) && !sd.some(x => syMon(x) === m)) { const prev = sd.filter(x => x < d).pop(); if (prev && syMon(prev) < m) { S.sytu[d] = sytuSoften(sytuCopyEff(prev)); S.sytu[d]._auto = 1; sytuFmtCopy('SYTU ' + prev, 'SYTU ' + d, false); ch = true; } }
   const ld = lkDays(); if (!NA.includes('l:' + m) && !ld.some(x => x.startsWith(m))) { const pl = ld.filter(x => x < d).pop(); if (pl && pl.slice(0, 7) < m) { S.lk[d] = { od: addDays(d, -1), rows: lkCarry(pl), _auto: 1 }; if (S.lk[pl]) for (const q of ['_lbl', '_x', '_hid']) if (S.lk[pl][q]) S.lk[d][q] = JSON.parse(JSON.stringify(S.lk[pl][q])); sytuFmtCopy('LK ' + pl, 'LK ' + d, false, k => !/\|(km|ma|mb)$/.test(k)); ch = true; } }
   if (ch) { save(); toast(`${monName(m)}: dodano zakładki SYTUACJA i LICZNIKI (przeniesione z poprzedniego miesiąca – 🗑 usuwa)`, 'ok'); logChange('Sytuacja/liczniki – nowy miesiąc ' + m); }
   return ch;
@@ -10596,7 +10702,7 @@ function ssFillStart(sh, ev) {
 /* ====================== POBIERANIE: PDF / Excel (ta zakładka albo cały miesiąc) ====================== */
 function sytuDlDialog(key) {
   const kind = key[0], d = key.slice(2), m = d.slice(0, 7);
-  const sd = sytuDays().filter(x => x.startsWith(m)), ld = lkDays().filter(x => x.startsWith(m));
+  const sd = sytuDays().filter(x => syMon(x) === m), ld = lkDays().filter(x => x.startsWith(m));
   const lbl = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d);
   const prevFocus = document.activeElement; let ov;
   const close = () => { ov.remove(); try { prevFocus && prevFocus.focus({ preventScroll: true }); } catch (e) { } };
@@ -10620,7 +10726,7 @@ function sytuDlDialog(key) {
 async function syTabReady(key) { for (let i = 0; i < 40; i++) { if (curTabKey() !== key) openTab(key); const sh = key[0] === 'l' ? VR._lkSheet : VR._sytuSheet; if (sh && sh.wrap && sh.wrap.isConnected && curTabKey() === key) return true; await new Promise(r => setTimeout(r, 50)); } return false; }
 function syDlSummary(kindTxt, doneK, missK) { const lab = k => (k[0] === 'l' ? 'Liczniki ' + lkLabel(k.slice(2)) : sytuLabel(k.slice(2))); toast(`${kindTxt}: ${doneK.length} ${doneK.length === 1 ? 'zakładka' : 'zakładek'} – ${doneK.map(lab).join(', ')}${missK.length ? ' · POMINIĘTO: ' + missK.map(lab).join(', ') : ''}`, missK.length ? 'warn' : 'ok'); }
 function sytuMonthKeys(m) { // przykładowe (zmyślone) sytuacje nie trafiają do pliku / PDF całego miesiąca
-  return [...lkDays().filter(d => d.startsWith(m)).map(d => 'l:' + d), ...sytuDays().filter(d => d.startsWith(m) && !syIsSample(d)).map(d => 'y:' + d)]
+  return [...lkDays().filter(d => d.startsWith(m)).map(d => 'l:' + d), ...sytuDays().filter(d => syMon(d) === m && !syIsSample(d)).map(d => 'y:' + d)]
     .sort((a, b) => a.slice(2).localeCompare(b.slice(2)) || (a[0] === 'l' ? -1 : 1));
 }
 function sytuSnapHtml(key, part) {
@@ -10628,7 +10734,7 @@ function sytuSnapHtml(key, part) {
   if (curTabKey() !== key) openTab(key);
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) return null;
   const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
-  const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(d.slice(0, 7)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+  const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
   return ssPrintSnapshot(sh, t, syDocBase(kind, d), part || 'one');
 }
 // strona A4 (794×1123 px) → obraz JPEG przez SVG foreignObject (bez internetu, bez bibliotek)
@@ -10918,7 +11024,7 @@ async function sytuExport(m, only) {
       await syTabReady(key); const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) { missK.push(key); continue; } doneK.push(key);
       const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
       let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d); name = name.replace(/\//g, '-').replace(/[\\*?:\[\]]/g, '.'); /* „11-12.12”, nie „11.12.12” (wyglądało jak data) */ while (used.has(name)) name += '_'; used.add(name);
-      const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(d.slice(0, 7)) || '').toUpperCase() + '   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
+      const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(syMon(d)) || '').toUpperCase() + '   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
       XL_HINTS = []; const ws = xlSheetFromView(wb, sh, name, runs); const hints = XL_HINTS; XL_HINTS = null; if (!ws) continue; n++;
       if (kind === 'y') try { /* rozmiary niezależne od ekranu: Seria (kol. B) wiersza pojazdu = 22, reszta proporcjonalnie (Uwagi 20, nagłówki 19, tytuł 19) */
         const cnt = {}; for (let rr = 3; rr <= ws.rowCount; rr++) { const c = ws.getCell(rr, 2); if (!c.isMerged && c.value && c.font && c.font.size) cnt[c.font.size] = (cnt[c.font.size] || 0) + 1; }
@@ -11417,16 +11523,19 @@ const XT = {
       { k: 'data', t: 'DATA', w: 160, cls: 'c' }, { k: 'poc', t: 'NR. POC. – STACJA<br>I REJ. MAN.', w: 300, cls: 'c' }, { k: 'ark', t: 'NR. W KS.<br>ARCH.', w: 170, cls: 'c' }],
     seed: () => Array.from({ length: 9 }, () => ({})) },
 };
-const xtIs = key => /^[egt]:\d{4}-\d\d$/.test(String(key || ''));
-function xtList(k) { const d = XT[k]; if (!Array.isArray(S[d.st])) S[d.st] = d.seed().map(o => { const r = xtBlank(k); Object.assign(r, o); return r; }); return S[d.st]; }
+const xtIs = key => /^[egtn]:\d{4}-\d\d$/.test(String(key || ''));
+function xtList(k) { const d = XT[k]; if (d.perM) { let O = S[d.st]; if (!O || typeof O !== 'object' || Array.isArray(O)) O = S[d.st] = {}; const m = xtMonth(k); if (!Array.isArray(O[m])) O[m] = (d.seedM ? d.seedM() : []).map(o => { const r = xtBlank(k); Object.assign(r, o); return r; }); return O[m]; } if (!Array.isArray(S[d.st])) S[d.st] = d.seed().map(o => { const r = xtBlank(k); Object.assign(r, o); return r; }); return S[d.st]; }
+/* 10.44: tabela osobna dla każdego miesiąca (EWIDENCJA NAPRAW: S.ewid = { 'RRRR-MM': [wiersze] }) */
+function xtMonth(k) { if (k === 'n' && typeof EWV !== 'undefined' && EWV) return EWV; return monthOfKey(curTabKey()) || curMonth(); }
+function xtSet(k, arr) { const d = XT[k]; if (d.perM) { xtList(k); S[d.st][xtMonth(k)] = arr; } else S[d.st] = arr; }
 function xtBlank(k) { const r = { id: uid() }; for (const c of XT[k].cols) if (!c.ro) r[c.k] = ''; return r; }
 function xtStruct(k, label, fn) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return 0; }
-  const st = XT[k].st; const before = JSON.stringify(xtList(k)); fn(); const after = JSON.stringify(S[st]); if (before === after) return;
+  const st = XT[k].st; xtList(k); const before = JSON.stringify(S[st]); fn(); const after = JSON.stringify(S[st]); if (before === after) return;
   const put = js => { S[st] = JSON.parse(js); save(); renderSheet(); };
   undoStack.push({ label, custom: true, snap: true, undo: () => put(before), redo: () => put(after) }); redoStack.length = 0; save(); renderSheet(); toast(label + ' (Ctrl+Z cofa)', 'ok');
 }
-function xtInsert(k, s) { const r0 = s && s.rows[s.sel.r]; const L = xtList(k); const i = r0 && !r0._new ? L.indexOf(r0) + 1 : L.length; xtStruct(k, XT[k].tab + ': wstawienie wiersza', () => { S[XT[k].st].splice(Math.max(0, i), 0, xtBlank(k)); }); const sh = VR._xtSheet; if (sh && sh.wrap && sh.wrap.isConnected) sh.setSel(Math.max(0, i), k === 't' ? 1 : 0); }
+function xtInsert(k, s) { const r0 = s && s.rows[s.sel.r]; const L = xtList(k); const i = r0 && !r0._new ? L.indexOf(r0) + 1 : L.length; xtStruct(k, XT[k].tab + ': wstawienie wiersza', () => { xtList(k).splice(Math.max(0, i), 0, xtBlank(k)); }); const sh = VR._xtSheet; if (sh && sh.wrap && sh.wrap.isConnected) sh.setSel(Math.max(0, i), k === 't' ? 1 : 0); }
 /* nagłówek scalony (np. „Podpis” nad dwiema kolumnami) – jak scalone komórki w Excelu */
 class XtSheet extends SimpleSheet {
   render() { const r = super.render(); try { for (const th of this.wrap.querySelectorAll('thead tr.h2s th[data-hc]')) { const c = this.cols[+th.dataset.hc]; if (c && c.hs > 1) { let n = th.nextElementSibling, m = 1; while (n && m < c.hs) { const x = n.nextElementSibling; n.remove(); n = x; m++; } th.colSpan = m; } } } catch (e) { } return r; }
@@ -11474,9 +11583,9 @@ function xtRender(key) {
     setVal: (r, c, v) => { if (c.ro) return; r[c.k] = String(v ?? '').replace(/[ \t]+/g, ' ').trim(); if (c.k === 'data' || c.k === 'godz') { const L = xtList(k); const R = recOrder(L, x => recDateKey(x.data), x => x.godz); if (R.some((x, i) => x !== L[i])) { L.length = 0; L.push(...R); } } },
     newRow: () => { const r = xtBlank(k); xtList(k).push(r); return r; },
     resolve: r => (r && r.id && xtList(k).find(x => x.id === r.id)) || r,
-    dropRow: r => { S[d.st] = xtList(k).filter(x => x !== r && x.id !== r.id); },
-    reAddRow: r => { if (!xtList(k).some(x => x === r || x.id === r.id)) S[d.st].push(r); },
-    delRow: async r => { if (!r || r._new) return; if (!(await uiConfirm(`Usunąć wiersz ${xtList(k).indexOf(r) + 1}? Ctrl+Z cofa.`))) return; const id = r.id; xtStruct(k, d.tab + ': usunięcie wiersza', () => { S[d.st] = xtList(k).filter(x => x.id !== id); }); },
+    dropRow: r => { xtSet(k, xtList(k).filter(x => x !== r && x.id !== r.id)); },
+    reAddRow: r => { if (!xtList(k).some(x => x === r || x.id === r.id)) xtList(k).push(r); },
+    delRow: async r => { if (!r || r._new) return; if (!(await uiConfirm(`Usunąć wiersz ${xtList(k).indexOf(r) + 1}? Ctrl+Z cofa.`))) return; const id = r.id; xtStruct(k, d.tab + ': usunięcie wiersza', () => { xtSet(k, xtList(k).filter(x => x.id !== id)); }); },
     ctxExtra: s => [{ sep: 1 },
       { t: 'Wstaw wiersz poniżej', k: 'Ctrl+Shift++', f: () => xtInsert(k, s) },
       { t: 'Usuń wiersz', k: 'Ctrl+Del', f: () => s.cfg.delRow(s.rows[s.sel.r]) }, { sep: 1 },
@@ -11489,7 +11598,7 @@ function xtRender(key) {
 document.addEventListener('mousedown', e => {
   const b = e.target.closest && e.target.closest('[data-act^="xt-"]'); if (!b) return; const key = curTabKey(); if (!xtIs(key)) return;
   e.preventDefault(); e.stopImmediatePropagation(); const k = key[0], a = b.dataset.act;
-  if (a === 'xt-add') xtInsert(k, VR._xtSheet); else if (a === 'xt-dl') xtDlDialog(k); else if (a === 'xt-print') xtPrint(k);
+  if (a === 'xt-ewimp') ewImportPick(); else if (a === 'xt-add') xtInsert(k, VR._xtSheet); else if (a === 'xt-dl') xtDlDialog(k); else if (a === 'xt-print') xtPrint(k);
 }, true);
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p' && S.view === 'grid' && xtIs(curTabKey()) && !document.querySelector('.uiov')) { e.preventDefault(); e.stopPropagation(); xtPrint(curTabKey()[0]); } }, true);
 /* zakładki: po PARAMETRACH TABORU w każdym miesiącu; renderowanie; usuwanie = ukrycie w tym miesiącu (jak OZNACZENIA SA) */
@@ -11510,7 +11619,7 @@ document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.a
 })();
 /* ---------- wydruk / PDF (te same mechanizmy co Sytuacja: wierne odwzorowanie arkusza) ---------- */
 function xtTitleHtml(k) { return esc(XT[k].ttl); }
-function xtDocName(k) { return `${XT[k].doc} ${monTxt(monthOfKey(curTabKey()) || curMonth())}`; }
+function xtDocName(k) { return `${XT[k].doc} ${monTxt(k === 'n' ? xtMonth(k) : (monthOfKey(curTabKey()) || curMonth()))}`; }
 function xtSnapHtml(k) {
   const d = XT[k]; if (curTabKey()[0] !== k || !xtIs(curTabKey())) openTab(k + ':' + (monthOfKey(curTabKey()) || curMonth()));
   const sh = VR._xtSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) return null;
@@ -11766,6 +11875,115 @@ function syGrpBg(day, id) { const g = syGrpOf(id); if (!g) return null; const no
   const ord = Object.entries(votes).sort((a, b) => b[1] - a[1]); const best = ord[0] && ord[0][1] >= 2 && (!ord[1] || ord[0][1] > ord[1][1]) ? ord[0] : null; /* min. 2 pojazdy grupy w tym kolorze – jeden pomalowany wiersz nie przefarbowuje innych */ const res = best ? best[0] : g.def; _syGrpC.m.set(ck, res); return res; }
 function syVisId(day, row) { try { const o = S.sytu[day] && S.sytu[day][row.id]; if (o && o.ser && o.nr) { const v = String(o.ser).trim() + '-' + String(o.nr).trim().padStart(3, '0'); if (syGrpOf(v)) return v; } } catch (e) { } return row.id; }
 
+/* =====================================================================
+   10.44 MECHANIZM (19.12.2026): EWIDENCJA NAPRAW – plik od mistrzów (raz na rok, w pliku zakładki miesięcy STYCZEŃ…GRUDZIEŃ RRRR).
+   Przycisk „📥 Wczytaj plik ewidencji” w zakładce EWIDENCJA NAPRAW (każdy miesiąc). Każdy arkusz miesiąca → S.ewid['RRRR-MM'] = wiersze 1:1
+   (16 kolumn jak w pliku: Lp, mistrz/brygadzista, rok, miesiąc, dzień, godz. od/do, seria, numer, przebieg, miejsce, rodzaj czynności,
+   prace dodatkowe, wyłączony, włączony, uwagi). Kolumny rozpoznawane po nagłówkach (inna kolejność też działa). Puste wiersze pomijane.
+   Miesiąc już wczytany – zastąpienie tylko po potwierdzeniu; Ctrl+Z cofa całe wczytanie. Dane z pliku zostają u użytkownika (nie w kodzie).
+   Później z tej ewidencji będą liczone km / przeglądy w PK+PH (opis od dyspozytora – w kolejnym kroku).
+   ===================================================================== */
+var EWV = null;
+const EW_COLS = [
+  { k: 'lp', t: 'Lp.', w: 60, cls: 'c', re: /^l\.?\s*p/ },
+  { k: 'mi', t: 'Imię i nazwisko Mistrza<br>albo Brygadzisty', w: 190, cls: 'c', re: /nazwisk|mistrz|brygadz/ },
+  { k: 'rok', t: 'Rok', w: 70, cls: 'c', re: /^rok/ },
+  { k: 'mies', t: 'Miesiąc', w: 120, cls: 'c', re: /^miesi/ },
+  { k: 'dz', t: 'Dzień', w: 60, cls: 'c', re: /^dzie/ },
+  { k: 'g1', t: 'Godzina<br>rozpoczęcia prac', w: 110, cls: 'c', re: /rozpocz/ },
+  { k: 'g2', t: 'Godzina<br>zakończenia prac', w: 110, cls: 'c', re: /zako[nń]cz/ },
+  { k: 'ser', t: 'Seria<br>pojazdu', w: 90, cls: 'c', re: /seria/ },
+  { k: 'nr', t: 'Numer<br>pojazdu', w: 100, cls: 'c', re: /numer|^nr/ },
+  { k: 'km', t: 'Przebieg<br>pojazdu', w: 100, cls: 'c', re: /przebieg/ },
+  { k: 'msc', t: 'Miejsce wykonania<br>czynności', w: 110, cls: 'c', re: /miejsce/ },
+  { k: 'rodz', t: 'Rodzaj czynności<br>utrzymaniowej', w: 110, cls: 'c', re: /rodzaj/ },
+  { k: 'prace', t: 'Wykonane prace dodatkowe', w: 300, cls: 'sywr', re: /prace dod|wykonane/ },
+  { k: 'wyl', t: 'Czy pojazd został<br>wyłączony', w: 100, cls: 'c', re: /zosta[łl] wy[łl]/ },
+  { k: 'wl', t: 'Czy pojazd został<br>włączony', w: 100, cls: 'c', re: /zosta[łl] w[łl][aą]cz/ },
+  { k: 'uw', t: 'Uwagi eksploatacyjne', w: 260, cls: 'sywr', re: /uwagi/ }];
+XT.n = { st: 'ewid', perM: 1, tab: 'EWIDENCJA NAPRAW', ttl: 'EWIDENCJA WYKONANYCH NAPRAW', fmt: 'EWID', doc: 'Ewidencja napraw', land: 1,
+  tip: 'Ewidencja wykonanych napraw / czynności utrzymaniowych (plik od mistrzów, wczytywany raz na rok) – osobna tabela dla każdego miesiąca',
+  cols: EW_COLS.map(({ re, ...c }) => c), seed: () => [],
+  /* 10.44 MECHANIZM (19.12.2026): pusty miesiąc (przed wczytaniem pliku mistrzów) = 20 pustych wierszy, jak pusty arkusz w Excelu – wpisywanie, Wypełnij serią,
+     Ctrl+Enter, Ctrl+1, schowek działają od razu (test agF „Excel 1:1 w każdej zakładce”). Puste wiersze NIE liczą się jako dane: wczytanie pliku nie pyta „zastąpić?”,
+     lista miesięcy ich nie pokazuje. Wczytanie pliku zastępuje miesiąc 1:1. Nie zmieniać na [] bez poprawienia testów agF. */
+  seedM: () => Array.from({ length: 20 }, () => ({})) };
+function ewHasData(L) { return Array.isArray(L) && L.some(r => r && Object.entries(r).some(([k, v]) => k !== 'id' && v != null && String(v).trim() !== '')); }
+/* tekst komórki jak w Excelu (liczby bez „.0”, godziny GG:MM, daty DD.MM.RRRR, formuły – wynik, tekst bogaty – sam tekst) */
+function ewCellTxt(v) {
+  if (v == null) return ''; const pad = x => String(x).padStart(2, '0');
+  if (v instanceof Date) { if (isNaN(v.getTime())) return ''; v = new Date(Math.round(v.getTime() / 1000) * 1000); /* 07:00 zapisane w Excelu jako 0,29166… → nie 06:59 */ const y = v.getUTCFullYear(); if (y <= 1900) { const s = v.getUTCSeconds(); return `${pad(v.getUTCHours())}:${pad(v.getUTCMinutes())}${s ? ':' + pad(s) : ''}`; } return `${pad(v.getUTCDate())}.${pad(v.getUTCMonth() + 1)}.${y}`; }
+  if (typeof v === 'number') { if (!isFinite(v)) return ''; if (Number.isInteger(v)) return String(v); return String(+v.toFixed(6)).replace('.', ','); }
+  if (typeof v === 'boolean') return v ? 'TAK' : 'NIE';
+  if (typeof v === 'object') { if (v.richText) return ewCellTxt(v.richText.map(x => x.text).join('')); if ('result' in v) return ewCellTxt(v.result); if (v.text != null) return ewCellTxt(v.text); if (v.error) return ''; return ''; }
+  return String(v).replace(/\r\n?/g, '\n').replace(/^[\s\u00a0]+|[\s\u00a0]+$/g, '');
+}
+function ewNorm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+/* jeden skoroszyt ExcelJS → { 'RRRR-MM': [wiersze] } + statystyka; bez zmian w programie (czysta funkcja – testowana) */
+function ewParseWb(wb) {
+  const out = {}, info = []; const MN = MONTHS.map(x => ewNorm(x));
+  for (const ws of wb.worksheets) {
+    let hdr = 0, map = null; const rowsTxt = [];
+    ws.eachRow({ includeEmpty: false }, (row, rn) => { if (hdr) return; const a = ewNorm(ewCellTxt(row.getCell(1).value)); if (/^l\.?\s*p\.?$/.test(a)) { hdr = rn; map = {}; row.eachCell({ includeEmpty: true }, (c, cn) => { const t = ewNorm(ewCellTxt(c.value)); for (const col of EW_COLS) if (!(col.k in map) && col.re.test(t)) { map[col.k] = cn; break; } }); } });
+    if (!hdr) continue;
+    EW_COLS.forEach((c, i) => { if (!(c.k in map)) map[c.k] = i + 1; });
+    /* miesiąc: z nazwy arkusza („GRUDZIEŃ 2026”), inaczej z wierszy nad nagłówkiem, inaczej z kolumn Rok / Miesiąc */
+    const fromTxt = t => { t = ewNorm(t); const i = MN.findIndex(m => t.includes(m)); const y = (t.match(/(20\d\d)/) || [])[1]; return i >= 0 && y ? `${y}-${String(i + 1).padStart(2, '0')}` : null; };
+    let m = fromTxt(ws.name); if (!m) for (let r = 1; r < hdr && !m; r++) ws.getRow(r).eachCell(c => { if (!m) m = fromTxt(ewCellTxt(c.value)); });
+    const L = [];
+    ws.eachRow({ includeEmpty: false }, (row, rn) => { if (rn <= hdr) return; const o = { id: uid() }; let any = false;
+      for (const c of EW_COLS) { const v = ewCellTxt(row.getCell(map[c.k]).value); o[c.k] = v; if (v && c.k !== 'lp') any = true; }
+      if (any) L.push(o); });
+    if (!m && L.length) { const r0 = L[0]; const i = MN.indexOf(ewNorm(r0.mies)); if (i >= 0 && /^\d{4}$/.test(r0.rok)) m = `${r0.rok}-${String(i + 1).padStart(2, '0')}`; }
+    if (!m) { info.push({ ws: ws.name, skip: 'brak miesiąca' }); continue; }
+    if (out[m]) out[m].push(...L); else out[m] = L; info.push({ ws: ws.name, m, n: L.length });
+  }
+  return { months: out, info };
+}
+function ewImportPick() {
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
+  const inp = h('input', { type: 'file', accept: '.xlsx,.xlsm', style: 'display:none' }); document.body.append(inp);
+  inp.onchange = async () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) await ewImport(f); }; inp.click();
+}
+async function ewImport(file, opts) {
+  opts = opts || {};
+  if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return null; }
+  if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return null; }
+  let res; try { toast('⏳ Wczytuję ewidencję napraw…', 'ok'); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer()); res = ewParseWb(wb); }
+  catch (e) { toast('Nie udało się odczytać pliku: ' + (e && e.message || e), 'err'); return null; }
+  const ms = Object.keys(res.months).filter(m => res.months[m].length).sort();
+  if (!ms.length) { toast('W pliku nie ma arkuszy ewidencji (nagłówek „Lp.” i nazwa miesiąca, np. GRUDZIEŃ 2026)', 'warn'); return null; }
+  const E = (S.ewid && typeof S.ewid === 'object' && !Array.isArray(S.ewid)) ? S.ewid : {};
+  const busy = ms.filter(m => ewHasData(E[m]) && JSON.stringify(E[m].map(({ id, ...r }) => r)) !== JSON.stringify(res.months[m].map(({ id, ...r }) => r)));
+  if (busy.length && !opts.yes) { const ok = await uiConfirm(`W programie jest już ewidencja za: ${busy.map(monTxt).join(', ')}.\nZastąpić ją danymi z pliku? (Ctrl+Z cofa całe wczytanie)`); if (!ok) return null; }
+  const before = JSON.stringify(S.ewid ?? null); const nE = {}; for (const [k, v] of Object.entries(E)) nE[k] = v; for (const m of ms) nE[m] = res.months[m]; S.ewid = nE; const after = JSON.stringify(S.ewid);
+  const put = js => { const o = JSON.parse(js); if (o == null) delete S.ewid; else S.ewid = o; save(); if (S.view === 'grid' && xtIs(curTabKey()) && curTabKey()[0] === 'n') renderSheet(); };
+  if (before !== after) { undoStack.push({ label: 'Wczytanie ewidencji napraw', custom: true, snap: true, undo: () => put(before), redo: () => put(after) }); redoStack.length = 0; save(); if (typeof logChange === 'function') logChange('Wczytano ewidencję napraw: ' + ms.map(monTxt).join(', ')); }
+  const n = ms.reduce((a, m) => a + res.months[m].length, 0);
+  const cm = monthOfKey(curTabKey()) || curMonth(); EWV = ms.includes(cm) ? null : ms[ms.length - 1];
+  if (!opts.noOpen && S.view === 'grid') { const key = 'n:' + cm; if (sheetTabsAll().some(t => t.key === key)) { openTab(key); } }
+  toast(`Wczytano ewidencję napraw: ${ms.length} ${ms.length === 1 ? 'miesiąc' : ms.length < 5 ? 'miesiące' : 'miesięcy'}, ${n} wpisów`, 'ok');
+  return { months: ms, n, info: res.info };
+}
+/* wygląd: mniejsza czcionka (16 kolumn), wybór miesiąca w tytule */
+function ewCss() { if (document.getElementById('ewcss')) return; const H = '#sheethost.xthost[data-xt="n"]'; const st = document.createElement('style'); st.id = 'ewcss';
+  st.textContent = `${H} .grid.ss tbody tr.xtr td{font-size:calc(14px * var(--gfs,1))!important}
+${H} .grid.ss thead th,${H} .grid.ss thead th *{font-size:calc(13px * var(--gfs,1))!important}
+${H} .ssttlw table.ssttlt th.title,${H} .ssttlw th.title .sytt{font-size:calc(20px * var(--gfs,1))!important}
+${H} select.ewm{font-size:13px;padding:2px 6px;margin:0 6px;border:1px solid #a9d08e;border-radius:4px;background:#fff}`; document.head.append(st); }
+function ewMonths() { const E = (S.ewid && typeof S.ewid === 'object' && !Array.isArray(S.ewid)) ? S.ewid : {}; const cm = monthOfKey(curTabKey()) || curMonth(); return [...new Set([...Object.keys(E).filter(m => ewHasData(E[m])), cm, EWV].filter(Boolean))].sort().reverse(); }
+(function () {
+  const _b = xtBtns; xtBtns = function (k) { if (k !== 'n') return _b.apply(this, arguments); ewCss(); const cur = xtMonth('n');
+    return `<button class="btn sm cykbtn pri" data-act="xt-ewimp" title="Plik od mistrzów (Excel, zakładki miesięcy) – wczytuje wszystkie miesiące z pliku">📥 Wczytaj plik ewidencji</button>
+      <select class="ewm" data-ewm title="Pokaż ewidencję z innego miesiąca">${ewMonths().map(m => `<option value="${m}"${m === cur ? ' selected' : ''}>${esc(monTxt(m))}</option>`).join('')}</select>
+      <button class="btn sm cykbtn" data-act="xt-add" title="Dodaj wiersz (Ctrl+Shift++). Usuwanie: Ctrl+Delete">＋ Dodaj wiersz</button>
+      ${typeof fmtBtnHtml === 'function' ? fmtBtnHtml() : ''}`; };
+  const _p = xtPrint; xtPrint = function (k) { if (k === 'n') { toast('Ewidencję wydrukujesz z pliku od mistrzów (Excel)', 'warn'); return; } return _p.apply(this, arguments); };
+  const _ot = openTab; let lastN = null; openTab = function (key) { if (typeof key === 'string' && key.startsWith('n:') && key !== lastN) { if (lastN !== null) EWV = null; lastN = key; } else if (typeof key === 'string' && !key.startsWith('n:')) { lastN = null; EWV = null; } return _ot.apply(this, arguments); };
+})();
+document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-act="xt-ewimp"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); ewImportPick(); }, true);
+document.addEventListener('change', e => { const s = e.target && e.target.closest && e.target.closest('select[data-ewm]'); if (!s) return; EWV = s.value === (monthOfKey(curTabKey()) || curMonth()) ? null : s.value; renderSheet(); });
+
 /* ==================================================================
    FORMATOWANIE KOMÓREK – jak w Excelu (wstążka „Narzędzia główne”)
    czcionka, rozmiar, B/I/U/S, kolor tekstu, wypełnienie, wyrównanie,
@@ -11789,7 +12007,7 @@ function fmtCss(f) {
   if (f.i) s += 'font-style:italic!important;';
   const td = [f.u && 'underline', f.s && 'line-through'].filter(Boolean).join(' ');
   if (td) s += `text-decoration:${td}!important;`;
-  if (f.fs && +f.fs > 0) s += `font-size:${+f.fs}px!important;`;
+  if (f.fs && +f.fs > 0) s += `font-size:calc(${+f.fs}px * var(--gfs, 1))!important;`; /* 10.44: ręczny rozmiar w tej samej skali co automatyczny (pasek pokazuje px / --gfs) – „16” ręcznie = „16” obok, w każdej zakładce */
   if (f.ff) s += `font-family:'${String(f.ff).replace(/["'<>;{}\\&]/g, "")}',sans-serif!important;`;
   if (/^(left|center|right|justify)$/.test(f.al)) s += `text-align:${f.al}!important;`;
   if (/^(top|middle|bottom)$/.test(f.va)) s += `vertical-align:${f.va}!important;`;
@@ -11829,7 +12047,7 @@ function fmtApply(label, fn) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { if (typeof liveRoWarn === 'function') liveRoWarn(); return; } 
   const t = fmtTarget(); if (!t || !t.keys.length) { toast('Zaznacz komórki do sformatowania'); return; }
   const st = fmtStore(); const olds = t.keys.map(k => st[k] ? { ...st[k] } : null);
-  const news = t.keys.map((k, i) => { const n = fn(olds[i] ? { ...olds[i] } : {}, t.pos ? t.pos[i] : null, t); if (!n) return null; if (n.fc && n.fc !== (olds[i] && olds[i].fc)) n.fcM = 1; else if (!n.fc) delete n.fcM; if (n.fs && n.fs !== (olds[i] && olds[i].fs)) n.fsM = 1; else if (!n.fs) delete n.fsM; /* Łatka 10.12: kolor czcionki wybrany w programie = ręczny */ for (const x in n) if (n[x] == null || n[x] === '' || n[x] === false) delete n[x]; return Object.keys(n).length ? n : null; });
+  const news = t.keys.map((k, i) => { const n = fn(olds[i] ? { ...olds[i] } : {}, t.pos ? t.pos[i] : null, t); if (!n) return null; if (n.fc && n.fc !== (olds[i] && olds[i].fc)) n.fcM = 1; else if (!n.fc) delete n.fcM; if (n.fs && n.fs !== (olds[i] && olds[i].fs)) n.fsM = 1; else if (!n.fs) delete n.fsM; if (n.bg && n.bg !== (olds[i] && olds[i].bg)) n.bgT = Date.now(); else if (!n.bg) delete n.bgT; /* 10.44: chwila nadania koloru (odbarwianie po przyjeździe) */ /* Łatka 10.12: kolor czcionki wybrany w programie = ręczny */ for (const x in n) if (n[x] == null || n[x] === '' || n[x] === false) delete n[x]; return Object.keys(n).length ? n : null; });
   const put = arr => { const st = fmtStore(); t.keys.forEach((k, i) => { if (arr[i]) st[k] = arr[i]; else delete st[k]; }); save(); t.refresh(); fmtSync(); };
   put(news);
   undoStack.push({ label: 'Formatowanie: ' + label, custom: true, snap: true, undo: () => put(olds), redo: () => put(news), view: S.view }); redoStack.length = 0;
@@ -14568,7 +14786,7 @@ const TUT = [
   { g: 'Nowości', t: 'PALIWO: wiersze stoją w miejscu', ic: '⛽', kw: 'paliwo wiersz skacze przesuwa kolejność godzina dyspozytor lista dni kolor dyspozytora',
     s: ['Wiersze tankowań stoją <b>w kolejności wpisywania</b> – wiersz pod wierszem, dzień po dniu.', 'Gdy w tym samym dniu wpiszesz w niższym wierszu <b>wcześniejszą godzinę</b>, program po Enterze sam ustawi go wyżej (godziny od 00:00 do 23:59). Wiersze bez godziny zostają na swoim miejscu.', 'Wpisanie dyspozytora czy litrów nic nie przesuwa; nic nie ucieka na dół.', 'Lista dni (strzałka w DZIEŃ MIESIĄCA) zawsze mieści się na ekranie – widać wszystkie dni do końca miesiąca, dzisiejszy jest podświetlony.', 'Każdy nowy dyspozytor dostaje na stałe <b>własny kolor</b> (bez limitu).'] },
   { g: 'Nowości', t: 'SA133-004 i SA133-005 – własny cykl przeglądów', ic: '🔧', kw: 'sa133-004 sa133-005 chojnice cykl pk ph p2 10 dni 5 dni 3 miesiące',
-    s: ['<b>PK</b> co 10 dni, <b>PH</b> co 5 dni, <b>P2</b> co 3 miesiące (np. P2 15.12 → może jeździć do 15.03).', 'Wpisz w PK+PH ostatni zrobiony przegląd – kalendarz sam policzy kolejne terminy i pokoloruje dni.', 'Cykl możesz zmienić w Ustawieniach: ⚙ Cykle przeglądów.'] },
+    s: ['<b>PK</b> co 10 dni (tylko dni), <b>PH</b> co 5 dni, <b>P2</b> co 30 000 km ±10% <b>albo</b> co równe 3 miesiące – co pierwsze (np. P2 19.01 → termin do 19.04).', 'Wpisz w PK+PH ostatni zrobiony przegląd – kalendarz sam policzy kolejne terminy i pokoloruje dni.', 'Cykl możesz zmienić w Ustawieniach: ⚙ Cykle przeglądów.'] },
   { g: 'Nowości', t: 'Wpisy z datą i godziną same się układają – w każdej tabeli', ic: '📅', kw: 'data godzina kolejność sortowanie układa przeszłość wstecz paliwo przekroczenie taśmy parametry 13 grudnia',
     s: ['Działa w PALIWIE, PRZEKROCZENIU GODZIN, TAŚMACH, PARAMETRACH EZT i w każdej nowej tabeli z datą.', 'Wpisz datę (np. <b>13.12</b>) – po Enterze wpis sam przejdzie do 13 grudnia, także wstecz, do przeszłości.', 'W tym samym dniu wpisy z godziną układają się od 00:00 do 23:59. Wiersze bez godziny i bez daty zostają tam, gdzie je wpisałeś.', 'Kursor idzie za wpisem – od razu widzisz, gdzie trafił.'] },
   { g: 'Nowości', t: 'PRACA: pojazdy duże i czytelne', ic: '🔠', kw: 'kafelek ramka kropka czcionka wielkość pojazd komórka środek gp cis plakietka',
@@ -14968,8 +15186,8 @@ VR.mapa = function () {
   if (!el.dataset.init) {
     el.dataset.init = 1; el.innerHTML = '';
     const bar = h('div', { class: 'vhead' }, h('h2', { html: icon('cube', 20) + ' Mapa 3D – ruch wg Pracy EZT + SA' }),
-      h('button', { class: 'btn sm', onclick: () => { MECH.goLive(); try { const n = new Date(), p2 = x => String(x).padStart(2, '0'); const t = $('#mvt'), dd = $('#mvd'); if (t) t.value = p2(n.getHours()) + ':' + p2(n.getMinutes()); if (dd) dd.value = todayIso(); } catch (e) { } toast('Czas rzeczywisty'); } }, '● teraz'),
-      h('input', { type: 'date', class: 'inp', id: 'mvd', value: viewDate(GV) }), h('input', { type: 'time', class: 'inp', id: 'mvt', value: (() => { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); })() }),
+      h('button', { class: 'btn sm', onclick: () => { MECH.goLive(); try { const n = plParts(new Date()), p2 = x => String(x).padStart(2, '0'); const t = $('#mvt'), dd = $('#mvd'); if (t) t.value = p2(n.h) + ':' + p2(n.mi); if (dd) dd.value = todayIso(); } catch (e) { } toast('Czas rzeczywisty'); } }, '● teraz'),
+      h('input', { type: 'date', class: 'inp', id: 'mvd', value: viewDate(GV) }), h('input', { type: 'time', class: 'inp', id: 'mvt', value: (() => { const n = plParts(new Date()); return String(n.h).padStart(2, '0') + ':' + String(n.mi).padStart(2, '0'); })() }),
       h('button', { class: 'btn sm pri', onclick: () => { MECH.setSim($('#mvd').value, tmin($('#mvt').value), MV.speed); toast('Odtwarzanie dnia ×' + MV.speed); } }, '▶ odtwórz'),
       h('select', { class: 'inp', onchange: e => { MV.speed = +e.target.value; MECH.clock.speed = MV.speed; }, html: [1, 10, 60, 300, 900].map(x => `<option ${x === 60 ? 'selected' : ''} value="${x}">×${x}</option>`).join('') }),
       h('button', { class: 'btn sm', title: 'Przybliż (też kółko myszy albo klawisz +)', onclick: () => MV.ctl && MV.ctl.zoomBy(0.55) }, '🔍＋ Przybliż'), h('button', { class: 'btn sm', title: 'Oddal (też kółko myszy albo klawisz −)', onclick: () => MV.ctl && MV.ctl.zoomBy(1.8) }, '🔍－ Oddal'),
@@ -15426,7 +15644,7 @@ async function exportExcel() {
   const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } }; const B = { top: thin, left: thin, bottom: thin, right: thin };
   const fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } });
   // formatowanie użytkownika (wstążka) → Excel
-  const xlFmt = (c, key) => { const f = S.fmt && S.fmt[key]; if (typeof agmXlCell === 'function' && !f) agmXlCell(c, key, f); if (!f) return; const fo = { ...(c.font || {}) };
+  const xlFmt = (c, key) => { const f = typeof odbF === 'function' ? odbF(key, S.fmt && S.fmt[key]) : S.fmt && S.fmt[key]; /* 10.44: kolor po przyjeździe – biały, jak w programie */ if (typeof agmXlCell === 'function' && !f) agmXlCell(c, key, f); if (!f) return; const fo = { ...(c.font || {}) };
     if (f.fc) fo.color = { argb: 'FF' + f.fc.slice(1).toUpperCase() }; if (f.b != null) fo.bold = !!f.b; if (f.i) fo.italic = true; if (f.u) fo.underline = true; if (f.s) fo.strike = true; if (f.fs) fo.size = +f.fs; if (f.ff) fo.name = f.ff;
     c.font = fo; if (f.bg) c.fill = fill(f.bg.slice(1).toUpperCase()); if (f.al) c.alignment = { ...(c.alignment || {}), horizontal: f.al }; if (typeof agmXlCell === 'function') agmXlCell(c, key, f); };
   // nazwy arkuszy Excela: bez znaków zabronionych, max 31 znaków, bez powtórzeń
@@ -15447,7 +15665,7 @@ async function exportExcel() {
   const KKP = [];
   try {
   for (const p of S.prace) {
-    let F = {}; try { openTab('p:' + p.id); await wait(80); F = pfont(); } catch (e) { F = {}; }
+    let F = {}; try { if (!(curTabKey() === 'p:' + p.id && S.view === 'grid' && document.querySelector('#gridwrap td'))) { openTab('p:' + p.id); await wait(80); } F = pfont(); } catch (e) { F = {}; } /* 10.44: zakładka już narysowana – bez ponownego rysowania (szybszy zapis, ten sam wynik) */
     let PRH = null; try { if (typeof pracaHtmls === 'function') PRH = pracaHtmls('p:' + p.id); } catch (e) { PRH = null; } /* 10.37: kartki 1:1 */
     const ws = wb.addWorksheet(wsName(p.name), { views: [{ state: 'frozen', xSplit: 6, ySplit: 3 }] });
     if (PRH && PRH.htmls.length) KKP.push([ws, PRH]);
@@ -15497,13 +15715,13 @@ async function exportExcel() {
           dates.forEach((d, k) => { if (!runsOn(r, d)) return; ap(row.getCell(nf + 1 + k), cfRule(getCell(p, r.uid, d) || '', { k: 'd:' + d, date: d }, true)); });
         }
         if (i === 0) row.eachCell(c => { c.border = { ...c.border, top: { style: 'medium', color: { argb: 'FFD5001C' } } }; });
-        if (dO.sep.has(r)) row.eachCell({ includeEmpty: true }, (c, cn) => { if (cn < 2 || cn > nf) return; c.border = { ...c.border, bottom: { style: 'double', color: { argb: 'FF1A1A1A' } } }; });
+        if (dO.sep.has(r)) row.eachCell({ includeEmpty: true }, (c, cn) => { if (cn < 2 || cn > nf || cn === 13) return; /* 10.44: linia podziału obiegu nie przechodzi przez Uwagi przejścia */ c.border = { ...c.border, bottom: { style: 'double', color: { argb: 'FF1A1A1A' } } }; });
         rn++;
       });
       // UWAGI PRZEJŚCIA scalone jak w Excelu: puste odcinki obiegu w jedną komórkę, wpis (PALIWO) osobno
       { const uwc = 13, r0 = rn - dO.rows.length; let st = null;
         const flush = e => { if (st != null && e > st) ws.mergeCells(st, uwc, e, uwc); st = null; };
-        dO.rows.forEach((r, i) => { const R = r0 + i; if (r.uw) { flush(R - 1); const c = ws.getRow(R).getCell(uwc); c.font = { bold: true, color: { argb: 'FFC00000' } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = { ...B, top: { style: 'medium' }, bottom: { style: 'medium' } }; } else if (st == null) st = R; });
+        dO.rows.forEach((r, i) => { const R = r0 + i; if (r.uw) { flush(R - 1); const c = ws.getRow(R).getCell(uwc); c.font = { bold: true, color: { argb: 'FFC00000' } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = { ...B }; /* 10.44: bez grubych kresek przy wpisie w Uwagach przejścia */ } else if (st == null) st = R; });
         flush(r0 + dO.rows.length - 1); }
       // nazwa obiegu bokiem, scalona na cały obieg (jak w Pracy)
       const ezt = ob.rows.some(r => /EN\d|\dWE/i.test(r.seria || ''));
@@ -15543,7 +15761,7 @@ async function exportExcel() {
     }
     ws.getColumn(1).width = 14; for (let i = 4; i < 4 + nd; i++) ws.getColumn(i).width = 5;
   }
-  } finally { try { if (S.prace.some(p => p.id === cur0)) S.cur = cur0; openTab(back); } catch (e) { } } /* 10.31: wraca do tej samej Pracy i miesiąca */
+  } finally { try { if (S.prace.some(p => p.id === cur0)) S.cur = cur0; if (curTabKey() === back && S.view === 'grid') { S.tab = back; if (back.startsWith('p:')) { try { $('#pracaSel').value = S.cur; } catch (e) { } } save(); } else openTab(back); } catch (e) { } } /* 10.44: ta sama zakładka – bez ponownego rysowania */ /* 10.31: wraca do tej samej Pracy i miesiąca */
   if (typeof xlWmAll === 'function') await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
   const okx = await saveBlob(dlName(`Praca EZT SA ${monTxt(mon0 ? mon0 + '-01' : (((S.prace || []).find(p => p.id === S.cur) || {}).from || todayIso()))}`, 'xlsx'), new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   if (okx) { toast('Zapisano skoroszyt Excel', 'ok'); logChange('Eksport do Excela'); }
@@ -16515,7 +16733,7 @@ const XA = {
   cur() { const sh = XA.sh(); return sh ? { r: sh.sel.r, c: sh.sel.c } : { r: G.sel.r, c: G.sel.c }; },
   matrix(R) { R = R || XA.rect(); const out = []; for (let r = R.r0; r <= R.r1; r++) { const a = []; for (let c = R.c0; c <= R.c1; c++) a.push(XA.txt(r, c)); out.push(a); } return out; },
   select(r0, c0, r1, c1) { const sh = XA.sh(); r1 = r1 == null ? r0 : r1; c1 = c1 == null ? c0 : c1;
-    if (sh) { Object.assign(sh.sel, { ar: r0, ac: c0, r: r1, c: c1 }); sh.paint ? sh.paint() : sh.render(); return; }
+    if (sh) { Object.assign(sh.sel, { ar: r0, ac: c0, r: r1, c: c1 }); sh.paint ? sh.paint() : sh.render(); /* 10.44 MECHANIZM (19.12.2026): jak w Pracy (ensureVisible) – aktywna komórka zawsze przewinięta na ekran, też szeroka ostatnia kolumna (EWIDENCJA NAPRAW „Uwagi”). Nie usuwać. */ try { if (sh.vis) sh.vis(); } catch (e) { } return; }
     const mr = Math.max(0, G.rows.length - 1), mc = Math.max(0, G.cols.length - 1), cl = (v, m) => Math.max(0, Math.min(m, v)); Object.assign(G.sel, { ar: cl(r0, mr), ac: cl(c0, mc), r: cl(r1, mr), c: cl(c1, mc) }); paintSel(); try { ensureVisible(r1, c1); } catch (e) { } },
   // wpis macierzy od lewego górnego rogu zaznaczenia (jedna operacja = jedno Ctrl+Z)
   write(M) { const clean = v => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' '); const tsv = M.map(a => a.map(clean).join('\t')).join('\n');
@@ -17743,7 +17961,7 @@ function x2TbInit() {
 }
 function x2TbExport() { return (S.view === 'grid' && !curTabKey().startsWith('p:') && !(typeof XA !== 'undefined' && XA.allTabs)) ? x2ExportSheet() : exportExcel(); }
 async function x2ExportSheet() {
-  const k = curTabKey(); if (/^[yl]:/.test(k)) return sytuExport(k.slice(2, 9), [k[0], k.slice(2)]);
+  const k = curTabKey(); if (/^[yl]:/.test(k)) return sytuExport(monthOfKey(k) || k.slice(2, 9), [k[0], k.slice(2)]);
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
   const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) { toast('Brak arkusza do zapisania', 'warn'); return; }
   const t = (sheetTabsAll().find(x => (x.key || x.k) === k) || {}).title || sh.cfg.name || 'Arkusz';
@@ -19063,7 +19281,7 @@ function ssOvPatch(cfg) {
 /* ---------- style ---------- */
 (function () {
   const st = document.createElement('style'); st.id = 'agGcss';
-  st.textContent = `#sheethost .grid.ss tbody td.pkpast:not(.fmtbg){background:#d5f3e3!important;background-color:#d5f3e3!important}
+  st.textContent = `#sheethost .grid.ss tbody td.pkpast:not(.fmtbg){background:#e2efda!important;background-color:#e2efda!important} /* 10.44: odkreślony (miniony) dzień = ten sam jasny zielony co ręcznie zaznaczone dni (#e2efda) – w całym PK+PH, każdy miesiąc i rok */
 #sheethost thead th.sshsel,#sheethost th.title.sshsel{outline:3px solid #217346!important;outline-offset:-3px}
 #sheethost .grid.ss td.ssov{font-style:normal}
 .uidlg.vehnew select.inp{min-width:260px}`;
@@ -20230,7 +20448,7 @@ TUT.splice(Math.max(0, TUT.findIndex(t => t.g === 'Nowości')), 0,
   { g: 'Nowości', t: 'Kopiuj i wklej razem z kolorami – między zakładkami i z Excelem', ic: '📋', kw: 'kopiuj wklej ctrl c ctrl v schowek formaty kolor tło pogrubienie excel między zakładkami wklej wartości formatowanie powielanie',
     s: ['Zaznacz komórki i naciśnij <b>Ctrl+C</b>. Przejdź do innej zakładki (np. z Sytuacji do Liczników albo do Pracy), kliknij komórkę i naciśnij <b>Ctrl+V</b> – wklei się tekst <b>razem z kolorem, tłem i pogrubieniem</b>.', 'Tak samo działa kopiowanie z Excela do programu i z programu do Excela.', 'Jeśli zaznaczysz większy obszar (np. 3 razy więcej wierszy), skopiowany blok powieli się – jak w Excelu.', 'Prawy przycisk → <b>Wklej wartości</b> wkleja sam tekst, <b>Wklej formatowanie</b> – same kolory. Wklejone wpisy są zawsze wpisami ręcznymi.'] },
   { g: 'Nowości', t: 'Uchwyt wypełniania: serie i dwuklik', ic: '⬛', kw: 'uchwyt wypełniania kwadracik seria liczby daty godziny dni tygodnia miesiące dwuklik do końca ctrl kopiuj',
-    s: ['Zaznacz komórkę – w jej prawym dolnym rogu jest mały <b>kwadracik</b>. Złap go myszą i przeciągnij w dół lub w bok – wartość się skopiuje.', 'Gdy zaznaczysz np. <b>1</b> i <b>2</b> albo datę – przeciągnięcie robi serię: 3, 4, 5… / kolejne dni. Przytrzymaj <b>Ctrl</b>, żeby zamiast serii skopiować.', '<b>Dwuklik</b> na kwadraciku wypełnia w dół do końca danych w sąsiedniej kolumnie. W Pracy pojazdy zawsze się kopiują (bez serii).'] },
+    s: ['Od łatki 10.44 <b>nie ma</b> niebieskiego kwadracika w rogu zaznaczenia – na życzenie dyspozytora usunięty w całym programie.', 'Wypełniasz: zaznacz komórkę i obszar pod nią → <b>Ctrl+D</b> (w dół), obszar w prawo → <b>Ctrl+R</b>, albo menu prawego przycisku → Wypełnij.'] },
   { g: 'Nowości', t: 'Skróty jak w Excelu w każdej zakładce', ic: '⌨', kw: 'skróty klawiatura ctrl pgdn pgup zakładka środkowy przycisk myszy autoprzewijanie alt enter nowy wiersz w komórce shift f10 menu',
     s: ['<b>Ctrl+PgDn</b> / <b>Ctrl+PgUp</b> – następna / poprzednia zakładka (jeśli przeglądarka ich nie przejmie, działa też <b>Alt+PgDn</b> / <b>Alt+PgUp</b>).', 'Kliknij <b>środkowym przyciskiem myszy</b> (kółkiem) w arkusz i rusz myszą – arkusz sam się przewija. Kolejne kliknięcie kończy.', 'W trakcie pisania w komórce <b>Alt+Enter</b> robi nowy wiersz w tej samej komórce.', '<b>Shift+F10</b> albo klawisz menu otwiera menu jak prawy przycisk myszy.'] },
   { g: 'Nowości', t: 'Przenoszenie myszą, Enter w obszarze, szerokość kolumny', ic: '↔', kw: 'przenieś przeciągnij krawędź zaznaczenia ctrl kopia enter tab w zaznaczeniu autodopasowanie szerokość kolumny dwuklik krawędź f7 pisownia ctrl 0 ukryj kolumnę alt = autosumowanie',
@@ -20975,7 +21193,7 @@ function agmCss(p, emBase) {
   if (p.i != null) s += `font-style:${p.i ? 'italic' : 'normal'}!important;`;
   if (p.u != null || p.s != null) { const L = [p.u && 'underline', p.s && 'line-through'].filter(Boolean).join(' '); s += `text-decoration:${L || 'none'}!important;`; }
   if (p.fc && agmOkC(p.fc)) s += `color:${p.fc}!important;`;
-  if (+p.fs > 0) s += emBase ? `font-size:${(+p.fs / emBase).toFixed(3)}em!important;` : `font-size:${+p.fs}px!important;`;
+  if (+p.fs > 0) s += emBase ? `font-size:${(+p.fs / emBase).toFixed(3)}em!important;` : `font-size:calc(${+p.fs}px * var(--gfs, 1))!important;`; /* 10.44: ta sama skala co reszta komórek */
   return s;
 }
 function agmSegs(T, ch) { const o = []; let i = 0; while (i < T.length) { const j0 = agmJ(ch[i]); let j = i + 1; while (j < T.length && agmJ(ch[j]) === j0) j++; o.push([T.slice(i, j), ch[i] && Object.keys(ch[i]).length ? ch[i] : null]); i = j; } return o; }
@@ -21696,7 +21914,7 @@ try {
         '<b>Ctrl+Q</b> szybka analiza (suma, średnia, licznik, min, max), <b>Ctrl+T</b> (albo Ctrl+L) formatuj jako tabelę, <b>Ctrl+Shift+O</b> zaznacza komórki z notatkami.',
         '<b>Ctrl+Shift+8</b> zaznacza cały blok danych, <b>Ctrl+Shift+Spacja</b> wszystko, <b>Ctrl+.</b> skacze po rogach zaznaczenia, <b>Ctrl+Backspace</b> pokazuje aktywną komórkę. <b>Scroll Lock</b> – strzałki przewijają (na dole napis SCROLL LOCK).'] },
     { g: 'Nowości', t: 'Mysz jak w Excelu', ic: '🖱', kw: 'mysz uchwyt wypełniania prawy przycisk kopiuj komórki wypełnij serią tylko formaty bez formatów wysokość wiersza zaznacz wszystko róg shift przeciąganie wstaw zakładka kopia pole adresu',
-      s: ['Złap <b>prawym</b> przyciskiem kwadracik w rogu zaznaczenia i przeciągnij – po puszczeniu wybierz: <b>Kopiuj komórki</b>, <b>Wypełnij serią</b>, <b>Tylko formaty</b> albo <b>Bez formatów</b>.',
+      s: ['(10.44: kwadracika w rogu zaznaczenia już nie ma – wypełnianie: Ctrl+D / Ctrl+R albo menu prawego przycisku.)',
         'Dolną krawędź komórki w pierwszej kolumnie przeciągnij w dół – wiersz będzie wyższy. Dwuklik na tej krawędzi przywraca wysokość automatyczną.',
         'Szary trójkąt w lewym górnym rogu arkusza – kliknij, aby zaznaczyć wszystko.',
         'Przytrzymaj <b>Shift</b> i przeciągnij krawędź zaznaczenia – komórki przeniosą się, a pozostałe rozsuną (jak „wstaw wycięte”).',
@@ -22645,9 +22863,9 @@ try {
       'Kliknij miejsce docelowe i naciśnij <b>Ctrl+V</b>.',
       'Działa między zakładkami, miesiącami i z Excelem – razem z kolorami.',
       'To samo jest pod prawym przyciskiem myszy.'] });
-  add(GP, { t: 'Wypełnianie: Ctrl+D, Ctrl+R, kwadracik w rogu, F4', ic: '⬇', kw: 'wypełnij wypełnianie ctrl+d ctrl+r uchwyt kwadracik róg f4 powtórz seria w dół w prawo',
+  add(GP, { t: 'Wypełnianie: Ctrl+D, Ctrl+R, F4', ic: '⬇', kw: 'wypełnij wypełnianie ctrl+d ctrl+r uchwyt kwadracik róg f4 powtórz seria w dół w prawo',
     s: ['<b>Ctrl+D</b> – kopiuje górną komórkę w dół zaznaczenia. <b>Ctrl+R</b> – lewą w prawo.',
-      'Mały <b>kwadracik w prawym dolnym rogu</b> zaznaczenia – złap i przeciągnij, żeby wypełnić. Dwuklik na nim – wypełnia do końca.',
+      'Niebieskiego kwadracika w rogu zaznaczenia już nie ma (od 10.44) – wypełniasz klawiszami <b>Ctrl+D</b> (w dół) i <b>Ctrl+R</b> (w prawo) albo z menu prawego przycisku.',
       '<b>F4</b> – powtarza ostatni wpis w zaznaczonych komórkach.',
       '<b>Ctrl+Enter</b> – ten sam pojazd na cały obieg.'] });
   add(GP, { t: 'Edycja rozkładu – poprawić godzinę, relację albo numer pociągu', ic: '✎', kw: 'edycja rozkładu godzina odjazd przyjazd relacja numer pociągu poprawić zmienić kolumny',
@@ -22949,6 +23167,7 @@ const AGU_PHR = [
   [/\b(zaloguj|logow|wyloguj|login)/, ['Czy trzeba się logować? – Nie', 'Bezpieczeństwo – link, hasła i dane z pracy']],
   [/\b(naczelnik|link dla|podglad dla)/, ['Praca na żywo – udostępnij innym / link podglądu', 'Podgląd na żywo – co widzi osoba z linkiem podglądu']],
   [/\bmaszynist/, ['Maszynista i numer służby']],
+  [/\bpendriv/, ['Kopia na pendrive i wczytanie kopii z pliku', 'Kopia na koniec dyżuru']], /* 10.44: „pendrive” → najpierw rozdział o kopii na pendrive (test tU) */
   [/\b(zmien\w* miesiac|inny miesiac|wybor miesiac|zmien\w* rok|inny rok)/, ['Wybór roku i miesiąca', 'Wybór miesiąca']],
   [/\b(drukow\w* sytuac|wydruk\w* sytuac|drukuj\w* sytuac)/, ['Wydrukować albo wysłać sytuację']],
   [/\b(awari\w* pojazd|usterk|napraw)/, ['Oznaczyć PALIWO albo NAPRAWĘ', 'Dopiski w komórce: PALIWO, PK+PM, ADBLUE, NAPRAWA, NB, ŁĄCZ.']],
@@ -23387,7 +23606,7 @@ xtPdfBlob = (function () { return function (pages, title) { const nm = title; pa
    ====================================================================== */
 const TITLE = { el: null, tick: 0 };
 function titleScene(o) {
-  o = o || {}; const hr = new Date().getHours() + new Date().getMinutes() / 60, mo = new Date().getMonth();
+  o = o || {}; const _pp = plParts(new Date()), hr = _pp.h + _pp.mi / 60, mo = _pp.mo - 1; /* 10.44: czas polski (CET/CEST) */
   const sr = [7.7, 7.1, 6.1, 6.0, 5.1, 4.5, 4.6, 5.3, 6.2, 7.0, 7.0, 7.7][mo], ss = [15.8, 16.8, 17.8, 19.7, 20.5, 21.2, 21.1, 20.3, 19.1, 17.9, 15.9, 15.4][mo]; // Gdynia: wschód/zachód (czas lokalny)
   const ph = hr < sr - 0.7 || hr > ss + 0.9 ? 'noc' : (hr < sr + 0.8 || hr > ss - 0.8 ? 'zmierzch' : 'dzien');
   const SKY = { noc: ['#07090d', '#141821', '#3a0a12', '#15171c'], zmierzch: ['#1b2440', '#5b2a4a', '#d5462e', '#2a1c1c'], dzien: ['#3e7fc1', '#86b6e0', '#e8eef3', '#4a4f57'] }[ph];
@@ -23735,7 +23954,7 @@ if (typeof TUT !== 'undefined') {
     { g: G, t: 'Tankowania (PALIWO)', ic: '6️⃣', kw: 'pierwszy dzień paliwo tankowanie litry dyspozytor',
       s: ['Zakładka <b>PALIWO</b> → wpisz dzień, godzinę, pojazd i litry.', 'Twoje nazwisko w kolumnie <b>DYSPOZYTOR</b> wpisze się samo przy nowym tankowaniu.'], show: { view: 'grid', sel: '#sheettabs', text: 'PALIWO' } },
     { g: G, t: 'Kopia na koniec dyżuru', ic: '7️⃣', kw: 'pierwszy dzień kopia pendrive zapis koniec dyżuru plik',
-      s: ['Program zapisuje się sam i robi automatyczne kopie.', 'Na koniec dyżuru możesz zapisać kopię do pliku (np. na pendrive): <b>⚙ Ustawienia</b> → kopia do pliku.'], show: { view: 'ust' } });
+      s: ['Program zapisuje się sam i robi automatyczne kopie.', 'Na koniec dyżuru możesz zapisać kopię do pliku (np. na pendrive): <b>⚙ Ustawienia</b> → kopia do pliku.'], show: { view: 'ust', sel: 'body', text: 'Zapisz kopię do pliku' } });
   const N35 =
     { g: 'Nowości', t: 'Łatka 10.35 – kto dyżuruje, sprawdzenie przed drukiem, „Co nowego”', ic: '🆕', kw: 'dyspozytor nazwisko dyżur paliwo drukuj szare położenie co nowego pierwszy dzień samouczek',
       s: ['<b>Kto dziś dyżuruje?</b> – przy pierwszym wejściu program pyta o nazwisko dyspozytora. Pokazuje się ono na górnym pasku; kliknij je, żeby zmienić.', 'W <b>PALIWIE</b> nazwisko wpisuje się samo w kolumnie DYSPOZYTOR przy nowym tankowaniu (możesz je zmienić ręcznie).', '<b>🖨 Drukuj A4</b> w Sytuacji: jeśli zostały szare podpowiedzi albo pojazd bez położenia, program o tym powie. Do wyboru: <b>Wpisz szare i drukuj</b> albo <b>Drukuj tak jak jest</b>.', 'Nowa łatka pobiera się na czerwonym ekranie startowym. Na dole <b>menu</b> jest przycisk <b>📰 Co nowego w łatce…</b> – otwiera opis zmian (zaraz po instalacji jest czerwony).', 'W Samouczku na samej górze: <b>Pierwszy dzień – krok po kroku</b> (7 kroków).'] };
@@ -23809,7 +24028,11 @@ async function kkLayout(html, land) {
     const alignH = cs => cs.textAlign === 'right' || cs.textAlign === 'end' ? 'right' : cs.textAlign === 'center' || cs.textAlign === '-webkit-center' ? 'center' : 'left';
     /* jeden element z tekstem (komórka tabeli, tytuł, stopka…): tło, ramka, wyrównanie, „plakietki” */
     const emit = (el, isCell) => { const cs = gcs(el); if (cs.display === 'none' || cs.visibility === 'hidden') return; const rc = R(el); if (rc.r - rc.l < 1 || rc.b - rc.t < 1) return;
-      const ha = alignH(cs), va = isCell ? (cs.verticalAlign === 'top' ? 'top' : cs.verticalAlign === 'bottom' ? 'bottom' : 'middle') : 'middle';
+      /* 10.44 MECHANIZM (19.12.2026, prośba użytkownika: hala I/II/III RZUT od lewej w Excelu jak w programie i PDF): gdy w komórce kartki tekst ma własne
+         wyrównanie (div .x ze stylem text-align / justify-content – tak zapisuje je wydruk programu), Excel bierze TO wyrównanie, a nie wyrównanie całej komórki. Tylko wiersze hali (tr.hz) – reszta kartki bez zmian. */
+      let ha = alignH(cs); if (isCell && el.closest && el.closest('tr.hz')) { const xi = [...el.children].find(c => c.classList && c.classList.contains('x')); if (xi && xi.style) { const ta = xi.style.textAlign, jc = xi.style.justifyContent;
+          if (ta === 'left' || jc === 'flex-start' || jc === 'start' || jc === 'left') ha = 'left'; else if (ta === 'right' || jc === 'flex-end' || jc === 'end' || jc === 'right') ha = 'right'; else if (ta === 'center' || jc === 'center') ha = 'center'; } }
+      const va = isCell ? (cs.verticalAlign === 'top' ? 'top' : cs.verticalAlign === 'bottom' ? 'bottom' : 'middle') : 'middle';
       const B = { top: side(cs, 'Top'), bottom: side(cs, 'Bottom'), left: side(cs, 'Left'), right: side(cs, 'Right') }; const bg = isCell ? bgOf(el) : cssArgb(cs.backgroundColor);
       shadowB(cs, B);
       const loose = !isCell && !bg && !B.top && !B.bottom && !B.left && !B.right;
@@ -23970,7 +24193,7 @@ function koszRestore(i) {
   const a = koszList(); const x = a[i]; if (!x) return; const k0 = x.key[0], id = x.key.slice(2), D = x.d || {}; let ok = false;
   const done = () => { a.splice(i, 1); koszSave(a); closeModal(); toast('Przywrócono zakładkę ' + x.name, 'ok'); };
   if (k0 === 'y' || k0 === 'l') { const box = k0 === 'y' ? S.sytu : S.lk; if (box[id]) { toast('Ta zakładka już istnieje – nie nadpisuję', 'warn'); return; }
-    ok = sytuUndoable('Przywrócenie z kosza ' + x.name, () => { box[id] = D[k0 === 'y' ? 'sytu' : 'lk']; Object.assign(S.fmt ||= {}, D.fmt || {}); const na = S.sytu._noAuto; if (Array.isArray(na)) S.sytu._noAuto = na.filter(m => m !== id.slice(0, 7)); S.tab = x.key; }, () => { renderAll(); openTab(x.key); });
+    ok = sytuUndoable('Przywrócenie z kosza ' + x.name, () => { box[id] = D[k0 === 'y' ? 'sytu' : 'lk']; Object.assign(S.fmt ||= {}, D.fmt || {}); const na = S.sytu._noAuto; if (Array.isArray(na)) S.sytu._noAuto = na.filter(m => m !== id.slice(0, 7) && m !== k0 + ':' + (k0 === 'y' && typeof syMon === 'function' ? syMon(id) : id.slice(0, 7))); S.tab = x.key; }, () => { renderAll(); openTab(x.key); });
   } else {
     if (k0 === 'p' && S.prace.some(p => p.id === id)) { toast('Ta zakładka już istnieje – nie nadpisuję', 'warn'); return; }
     if (k0 === 'k' && S.pkph && S.pkph[id]) { toast('Ta zakładka już istnieje – nie nadpisuję', 'warn'); return; }
@@ -23984,7 +24207,7 @@ function koszRestore(i) {
 }
 function kkH(html) { const d = document.createElement('div'); d.innerHTML = html; return d; }
 function koszOpen() {
-  const a = koszList(); const dt = t => { const d = new Date(t); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const a = koszList(); const dt = t => { const d = plParts(new Date(t)); return `${String(d.d).padStart(2, '0')}.${String(d.mo).padStart(2, '0')} ${String(d.h).padStart(2, '0')}:${String(d.mi).padStart(2, '0')}`; }; /* 10.44: czas polski */
   const left = t => Math.max(0, Math.ceil((t + KOSZ_DNI * 864e5 - Date.now()) / 864e5));
   const body = a.length ? `<div class="koszl">${a.map((x, i) => `<div class="koszr"><b>${esc(x.name)}</b><span class="muted">usunięta ${dt(x.t)} · zostanie jeszcze ${left(x.t)} ${plN(left(x.t), 'dzień', 'dni', 'dni')}</span><button class="btn pri" data-ki="${i}">↺ Przywróć</button></div>`).reverse().join('')}</div>` : '<p class="muted">Kosz jest pusty. Usunięte zakładki czekają tu 30 dni.</p>';
   modal('🗑 Kosz zakładek', kkH(body + '<p class="muted" style="margin-top:8px">Przywrócenie wstawia zakładkę z powrotem – nic innego nie zmienia (Ctrl+Z cofa).</p>'), h('button', { class: 'btn', onclick: () => closeModal() }, 'Zamknij'));
@@ -24042,7 +24265,7 @@ if (typeof TUT !== 'undefined') {
     { g: 'Zakładki', t: 'Przejście z boku między ekranami', ic: '➡', kw: 'przejście animacja wjazd z boku płynne menu zakładki ekran startowy',
       s: ['Każde przełączenie – zakładka na dole, menu u góry, ekran startowy – wjeżdża płynnie z boku.', 'Zakładka dalej w prawo wjeżdża z prawej, wcześniejsza z lewej.', 'Jeśli w systemie włączysz „ogranicz ruch”, program przełącza od razu, bez animacji.'] },
     { g: 'Ustawienia', t: 'Duży tryb (słabszy wzrok)', ic: '👓', kw: 'duży tryb wzrok większe przyciski litery komunikaty',
-      s: ['<b>⚙ Ustawienia</b> → karta <b>👓 Duży tryb</b> → zaznacz.', 'Przyciski i okna są większe, komunikaty wiszą dłużej. Arkusze i wydruki się nie zmieniają.', 'To ustawienie jest tylko na tym komputerze (nie zmienia nic innym).'], show: { view: 'ust' } },
+      s: ['<b>⚙ Ustawienia</b> → karta <b>👓 Duży tryb</b> → zaznacz.', 'Przyciski i okna są większe, komunikaty wiszą dłużej. Arkusze i wydruki się nie zmieniają.', 'To ustawienie jest tylko na tym komputerze (nie zmienia nic innym).'], show: { view: 'ust', sel: '.dcard.bigcard' } },
     { g: 'Wydruki', t: 'Excel wygląda jak PDF i wydruk', ic: '🖨', kw: 'excel pdf wydruk 1:1 kartka a4 ukryty arkusz import',
       s: ['Pobierz Excel z dowolnej zakładki – pierwszy arkusz to kartka A4 1:1 jak w PDF.', 'Drukuj z Excela normalnie (Ctrl+P) – wyjdzie cała kartka.', 'Dane do wczytania z powrotem są w ukrytym arkuszu „_d …” – nie usuwaj go, jeśli chcesz plik wczytać do programu.'] } ];
   const put = () => { for (const x of [N36, ...T1]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-8]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N36); for (const x of T1) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
@@ -24155,6 +24378,11 @@ if (typeof TUT !== 'undefined') {
   if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put(); } catch (e) { } }; }
 }
 
+/* ===== NADRZĘDNA ZASADA DYSPOZYTORA (powtarzana wielokrotnie – NIE POMIJAĆ) =====
+   Przed KAŻDYM wydaniem łatki: na OSTATECZNEJ wersji (po zamrożeniu zmian) przetestować na kopii danych
+   (1) każdy nowy punkt 400–500+ razy – wynik musi być 100%; 99% = szukać przyczyny, poprawić, testować od nowa;
+   (2) PEŁNĄ regresję wszystkich łatek i wszystkich próśb z rozmów od początku (10.0 … bieżąca) – każdy naprawiony błąd ma nigdy nie wrócić.
+   Dopiero potem Nowości + Samouczek i wydanie. */
 /* agZ (10.39): KOPIUJ DO TAB – Sytuacja taborowa 1:1 do arkusza „TAB” (Warszawa).
    Arkusz TAB ma własną listę i kolejność pojazdów (np. EN57 678, 682, których nie ma w naszej Sytuacji),
    więc zwykłe kopiowanie kolumny przesuwa położenia na złe pojazdy. Tu: raz wklejasz listę Seria + Numer z TAB,
@@ -24336,7 +24564,7 @@ function agzDzis(d0) {
   const inp = h('input', { type: 'search', placeholder: 'Szukaj: pociąg, pojazd, służba, stacja…', class: 'agzdzq', oninput: e => { q = e.target.value.trim().toUpperCase(); fill(); } });
   const head = h('div', { class: 'rdh' });
   const fill = () => {
-    const now = new Date(); const nowM = d === todayIso() ? now.getHours() * 60 + now.getMinutes() : null; const R = [];
+    const now = plParts(new Date()); const nowM = d === todayIso() ? now.h * 60 + now.mi : null; /* 10.44: czas polski */ const R = [];
     for (const p of S.prace.filter(p => pracaDates(p).includes(d))) for (const ob of p.obiegi) for (const r of ob.rows) {
       if (!runsOn(r, d) || r.strike) continue; const v = getCell(p, r.uid, d) || '';
       const crew = [r.m1, r.m2].filter(x => x && x !== 'X').join(' / ');
@@ -24476,6 +24704,257 @@ function agzDupDlg(pid) {
   const put43 = () => { const j = TUT.indexOf(N43); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N43); };
   try { put43(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put43(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put43(); } catch (e) { } }; } } catch (e) { console.warn('agZ N43', e); }
+})();
+
+/* ===== 10.44 – BEZ KOMUNIKATÓW O EDYCJI (zasada stała użytkownika): żadnych dymków „Wyczyszczono / Dodano / Usunięto / Skopiowano /
+   Wklejono / Wpisano / Wypełniono / Ukryto / Przeniesiono / … (Ctrl+Z cofa)” – w każdej zakładce, także w przyszłych (wszystko idzie przez toast()).
+   Zostają: ostrzeżenia i błędy (warn/err), zapis i wczytanie plików, podpowiedzi „Zaznacz… / Najpierw… / Brak… / Nie…”. ===== */
+const AGZ_EDIT_MSG = /^\s*(Wyczyszczono|Wyczyszczon|Dodano|Dodan[oay]|Usunięto|Usunięt[oay]|Skopiowano|Wklejono|Wycięto|Wypełniono|Wpisano|Wstawiono|Przeniesiono|Przesunięto|Ukryto|Odkryto|Pokazano|Zastosowano|Sformatowano|Scalono|Rozdzielono|Posortowano|Zmieniono|Zamieniono|Cofnięto|Ponowiono|Powielono|Zaznaczono|Szerokość|Wysokość|Filtr|Malarz|Wypełnianie|Przywrócono (wiersz|zakładkę|niezatwierdzony|stan|domyślny)|Utworzono kopię|Zapisano$|Zapisano (cykle|ustawienia|makro|scenariusz)|Arkusz:|Kolumna ukryta)/i;
+toast = (o => function (msg, kind) {
+  try { if (kind !== 'warn' && kind !== 'err') { const t = String(msg && msg.textContent != null ? msg.textContent : msg); if (AGZ_EDIT_MSG.test(t) || /Ctrl\+Z (cofa|przywraca)|– gotowe/.test(t)) return; } } catch (e) { }
+  return o.apply(this, arguments);
+})(toast);
+(() => {
+  const N44 = { g: 'Nowości', t: 'Łatka 10.44 – wszystkie zmiany', ic: '🆕', kw: 'hala rzut od lewej wyrównanie ramka nocka dniówka do końca ekran tytułowy wyśrodkowany ewidencja napraw mistrzowie wagony 120A rowerowe grupy linie pasek obieg miesiąc utwórz rozkład obiegi koniec 13 14 dyżur zmiana dniówka nocka 7:01 19:01 czas letni zimowy zegar komunikat dymek czcionka delete backspace sytuacja położenie kropki szare excel szybciej chojnice bydgoszcz poza gdynią kreski czerwony przenoszenie dni linie obramowanie uwagi paliwo kolory nagłówki taśmy odbarwianie przyjazd opóźnienie kwadracik uchwyt',
+    s: ['<b>Bez dymków o edycji</b> – nie ma już komunikatów „Wyczyszczono…”, „Wklejono…”, „(Ctrl+Z cofa)” itp. Zostają ostrzeżenia, błędy i zapis plików. Ctrl+Z działa jak zawsze.',
+      '<b>Równe czcionki</b> – ręczny rozmiar (np. 16) jest w tej samej skali co reszta komórek; wpis nie powiększa czcionki.',
+      '<b>Delete / Backspace</b> czyści każdą komórkę w każdej zakładce (też w Sytuacji). Ctrl+Z przywraca ją 1:1.',
+      '<b>Sytuacja – położenie</b> przy częściowo wypełnionej Pracy jest liczone poprawnie (np. Cisowa zostaje Cisową).',
+      '<b>Szare kropki „……”</b> w Sytuacji przyjmują formatowanie (kolor, pogrubienie) jak zwykły tekst.',
+      '<b>Excel</b> zapisuje się szybciej (bez zbędnego przerysowania), wynik ten sam.',
+      '<b>PK+PH – pojazd poza Gdynią</b> (Chojnice, Bydgoszcz, każda wpisana miejscowość, np. TORUŃ – dopisze się sama): cały wiersz czerwony i zawsze <b>4 kreski „—”</b>: Licznik, Do P1, Km od PK, Prognoza. Każdy tabor: spalinowy, hybrydowy, elektryczny.',
+      '<b>Sytuacja – zmiana przechodzi dalej</b>: poprawka w dniu D (np. dopisany tor) sama trafia do skopiowanych dni D+1, D+2… – w każdej zakładce, wierszu i komórce. Ctrl+Z cofa wszystko naraz.',
+      '<b>Bez czarnych linii</b> przy Uwagach przejścia (PALIWO, „W (6) 1xSA”) i linia rozdzielająca części obiegu nie przechodzi przez Uwagi – w każdej Pracy. Własne obramowanie dalej możesz dodać.',
+      '<b>Kolory</b>: PALIWO – wiersze białe; nagłówki PALIWO, PK+PH, Oznaczenia SA, Parametry taboru – ciemnoszare jak w Pracy; Taśmy – Lp na czarno.',
+      '<b>Odbarwianie po przyjeździe</b>: kolorowa komórka dnia w Pracy (np. żółte „1367”) sama robi się biała, gdy pociąg dojedzie do stacji końcowej (czas polski + opóźnienie, jak na mapie 3D). Kolor nie jest kasowany; kolor nadany po przyjeździe zostaje.',
+      '<b>SA133-004 i SA133-005</b>: P1 co 10 dni (tylko dni), P2 co 30 000 km ±10% albo co równe 3 miesiące – co pierwsze (P2 19.01 → do 19.04). Widać w PK+PH → LEGENDA i CYKLE.',
+      '<b>Bez niebieskiego kwadracika</b> w rogu zaznaczenia – usunięty w całym programie. Wypełnianie: Ctrl+D (w dół), Ctrl+R (w prawo) albo menu prawego przycisku.',
+      '<b>PK+PH – powrót do Gdyni</b>: gdy zmienisz lokalizację pojazdu z powrotem na Gdynię, wiersz od razu robi się zielony, a 4 kreski znikają (wracają licznik, Do P1, Km od PK, prognoza).',
+      '<b>PK+PH – czarne linie między grupami</b> przez cały wiersz (z kalendarzem): autobusy SA | wagony rowerowe 120A | hybrydy 36WEhb | EZT. Odkreślone (minione) dni – jasnozielone jak Twoje formatowanie (#e2efda).',
+      '<b>Wagony rowerowe 120A</b>: w Gdyni (PK+PH) – są w Sytuacji taborowej; w Chojnicach / innej miejscowości – znikają z Sytuacji. Nigdy nie ma ich w Licznikach (wagony nie mają liczników).',
+      '<b>EWIDENCJA NAPRAW</b> (nowa zakładka na dole): przycisk <b>📥 Wczytaj plik mistrzów</b> – plik roczny (karty STYCZEŃ…GRUDZIEŃ) wczytuje się 1:1, każdy miesiąc osobno; miesiąc wybierasz z listy obok przycisku. Ctrl+Z cofa wczytanie.',
+      '<b>Praca – pasek między obiegami</b> idzie równo od kolumny OBIEG do końca kalendarza (bez czarnej kreski nad paskiem) i jest też za ostatnim obiegiem. Wiersze kalendarza zawsze równo z lewą stroną – w każdej Pracy D/C, każdym miesiącu i roku.',
+      '<b>Sytuacja na przełomie miesiąca</b>: sytuacja z ostatniego dnia na 1. dzień (np. 31/01, 30/01, 28/01 lub 29/01 w lutym) jest w <b>nowym miesiącu</b> – tak jak Liczniki. „＋ Nowy dzień” z 30/31 robi 31/01 i od razu otwiera nowy miesiąc.',
+      '<b>Nowy miesiąc</b>: automatycznie 5 dni przed końcem miesiąca albo ręcznie: rok u góry → miesiąc z napisem <b>＋ utwórz</b> – wynik ten sam (wszystkie zakładki: Praca D i C, PALIWO, PK+PH, Sytuacja, Liczniki…). Ctrl+Z cofa.',
+      '<b>Koniec rozkładu obiegów w środku miesiąca</b> (np. plik do 13.03): Praca ma kursy do 13.03, a nad tabelą czerwony pasek „Obiegi tylko do 13.03 – od 14.03 brak nowych obiegów” z przyciskiem <b>📥 Wczytaj nowe obiegi</b>. Po wczytaniu nowego pliku (np. od 14.03) program sam uzupełnia Pracę od 14.03 i dalsze miesiące; Twoje wpisy zostają.',
+      '<b>Zmiana dyżuru</b> (czas polski, także przy zmianie czasu letni/zimowy): dniówka 7–19, nocka 19–7. O <b>7:01</b> i <b>19:01</b> program sam pyta „kto teraz dyżuruje na trakcji?” – kliknij swoje nazwisko (albo wpisz) i OK. W jednej zmianie pyta tylko raz; nie przerywa wpisywania.',
+      '<b>Zegary i godziny</b> w całym programie – zawsze czas polski (24 h, z letnim/zimowym), niezależnie od ustawień komputera.',
+      '<b>Ramka zmiany na czerwonym pasku</b> (w wolnym miejscu między miesiącem a „na żywo”): <b>🌙 Nocka 18/19.12 · 19:00–7:00 · do końca 1:05:48</b> albo <b>☀ Dniówka 19.12 · 7:00–19:00 · do końca …</b> – odlicza co do sekundy, czas polski z letnim/zimowym. Kliknięcie = zmiana dyżurnego. Reszta paska bez zmian; na wąskim ekranie krótszy napis albo ramka schowana.',
+      '<b>Sytuacja – I, II i III RZUT – HALA</b>: wpisy (np. „SA136-016 - PH”) stoją <b>od lewej</b>, zaraz za numerem 1, 2, 3 – tak samo w programie, na wydruku, w PDF i w Excelu. Tytuł „RZUT – HALA” zostaje na środku.',
+      '<b>Ctrl+Z w Sytuacji cofa dokładnie</b>: po Delete na polu „km” / „……” wraca „km” / „……”; zmiana przeniesiona na kolejne dni (D+1…) cofa się na wszystkich dniach razem z położeniem w PK+PH; samo cofanie niczego już nie przenosi dalej.',
+      '<b>Ekran tytułowy</b> – cały środek (herb … „Co nowego w łatce”) wyśrodkowany także w pionie, na każdym ekranie (PC, laptop, telefon, tablet).'] };
+  const T44 = [
+    { g: 'Szukanie i sprawdzanie', t: 'Zmiana dyżuru (7:01 i 19:01) i ramka Nocka/Dniówka', ic: '🔄', kw: 'zmiana dyżuru nocka dniówka 7:01 19:01 kto dyżuruje ramka do końca czas polski',
+      s: ['Dniówka trwa 7:00–19:00, nocka 19:00–7:00 (czas polski, także w noc zmiany czasu).', 'Na czerwonym pasku ramka pokazuje bieżącą zmianę i ile zostało do jej końca (co do sekundy).', 'O <b>7:01</b> i <b>19:01</b> pojawia się okienko „kto teraz dyżuruje na trakcji?” – kliknij swoje nazwisko (albo wpisz) i <b>OK</b>.', 'Zmienić dyżurnego możesz zawsze: kliknij ramkę albo nazwisko na pasku.'] },
+    { g: 'Szukanie i sprawdzanie', t: 'Nowy miesiąc i koniec rozkładu obiegów', ic: '🗓️', kw: 'nowy miesiąc utwórz rok automatycznie 5 dni rozkład koniec obiegi brak wczytaj',
+      s: ['Nowy miesiąc tworzy się sam 5 dni przed końcem bieżącego.', 'Ręcznie: kliknij rok u góry → miesiąc z napisem <b>＋ utwórz</b> (wynik ten sam). Ctrl+Z cofa.', 'Gdy rozkład obiegów kończy się w środku miesiąca, nad Pracą jest czerwony pasek „brak nowych obiegów od …”.', 'Kliknij <b>📥 Wczytaj nowe obiegi</b> i wybierz nowy plik – Praca uzupełni się sama od tego dnia.'] },
+    { g: 'Szukanie i sprawdzanie', t: 'EWIDENCJA NAPRAW – plik mistrzów', ic: '🛠️', kw: 'ewidencja napraw mistrzowie plik wczytaj roczny miesiąc',
+      s: ['Na dole kliknij zakładkę <b>EWIDENCJA NAPRAW</b>.', 'Kliknij <b>📥 Wczytaj plik mistrzów</b> i wybierz plik roczny.', 'Miesiąc wybierasz z listy obok przycisku – wszystko 1:1 jak w pliku.', 'Ctrl+Z cofa wczytanie.'] },
+    { g: 'Szukanie i sprawdzanie', t: 'Sytuacja – RZUT HALA, wydruk, PDF i Excel', ic: '🖨️', kw: 'sytuacja rzut hala od lewej wydruk pdf excel drukuj',
+      s: ['W Sytuacji w wierszach <b>I / II / III RZUT – HALA</b> wpisz np. „SA136-016 - PH”.', 'Wpis stoi <b>od lewej</b>, zaraz za numerem 1, 2, 3; tytuł „RZUT – HALA” zostaje na środku.', 'Tak samo wychodzi na wydruku z programu, w <b>PDF</b> i w <b>Excelu</b>.', 'Zmiana w Sytuacji przechodzi też do skopiowanych dalszych dni (D+1…).'] },
+    { g: 'Szukanie i sprawdzanie', t: 'PK+PH – pojazd poza Gdynią', ic: '🚆', kw: 'pk+ph poza gdynią czerwony kreski licznik prognoza zielony powrót',
+      s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
+    { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
+      s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44);
+    for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
+  try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
+    if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }
+})();
+
+/* ===== 10.44 – Sytuacja: Delete / Backspace w Położeniu NAPRAWDĘ czyści (zasada użytkownika 19.12.2026 – zastępuje 10.38 „puste po Delete = GDYNIA CIS.”).
+   Pole wyczyszczone przez dyspozytora zostaje puste; „GDYNIA CIS.” pojawia się tylko w polu, którego nikt nie czyścił. Nowy plan z Pracy nadal wygrywa (sytuGet0). ===== */
+const AGZ_SYA0 = sytuAuto; /* plan z Pracy bez poprawki 10.44 – do porównania z planem z chwili czyszczenia */
+sytuGet = (o => function (day, r, k) {
+  try { if (k === 'pol' && r && !r.lbl && !r.hala && syIsClr(day, r, 'pol')) { const ob = syObj(day, r) || {};
+      if (ob._ca && 'pol' in ob._ca && !(ob._cw && 'pol' in ob._cw && ob._cw.pol !== syWorkSig(r.id, day))) { const a0 = AGZ_SYA0(day, r.id); if (String((a0 && a0.pol) || '') === String(ob._ca.pol || '')) return ''; }
+      return sytuGet0(day, r, k); } } catch (e) { }
+  return o.apply(this, arguments);
+})(sytuGet);
+
+/* ===== 10.44 – szara podpowiedź przyjmuje formatowanie komórki (kolor, pogrubienie, rozmiar, kursywa) – np. „……” na czarno. Każda zakładka. ===== */
+(() => { const st = document.createElement('style');
+  st.textContent = `.grid.ss tr.pkr.syr td.fmtc .syhint,.grid td.fmtc .syhint{color:inherit!important;opacity:1!important}.grid.ss tr.pkr.syr td.fmtb .syhint,.grid td.fmtb .syhint{font-weight:inherit!important}.grid.ss tr.pkr.syr td.fmti .syhint{font-style:inherit!important}.grid.ss tr.pkr.syr td.fmtfs .syhint{font-size:inherit!important}.grid.ss tr.pkr.syr td.fmtff .syhint{font-family:inherit!important}td.fmtc .hint{color:inherit!important;opacity:1!important}td.fmtb .hint{font-weight:inherit!important}td.fmtfs .hint{font-size:inherit!important}td.fmti .hint{font-style:inherit!important}td.fmtff .hint{font-family:inherit!important}`;
+  document.head.appendChild(st); })();
+
+/* ZASADA GŁÓWNA UŻYTKOWNIKA (19.12.2026, priorytet nr 1): każda poprawka – test na kopii danych, multum powtórzeń; wynik musi być 100%.
+   Błąd → poprawka → cały test od nowa, aż 100%. Dopiero wtedy dalej / wydanie. */
+/* ===== 10.44 – BEZBŁĘDNY MECHANIZM: Sytuacja d/d+1 – położenie na noc, gdy Praca dnia d jest wpisana tylko do połowy dnia.
+   Przykład (19.12.2026): 1380 wpisany w PKM 2 do 16:15 (Osowa), dalsze kursy obiegu jeszcze puste → nie wiadomo, gdzie nocuje.
+   Zasada: ostatni wpisany kurs pojazdu NIE jest noclegiem, gdy w tym samym obiegu tego dnia są później kursy z PUSTĄ komórką, a pojazd:
+     – skończył na zwykłej stacji (Osowa, Wrzeszcz…), albo
+     – zjechał do GP/Cisowej bez dopisku postoju (np. „85+87-ROZŁĄCZ.”), a obieg dalej wyjeżdża z GP/Cisowej.
+   Wtedy położenie = koniec obiegu tego dnia (np. Kartuzy); gdy koniec niejednoznaczny (zjazd do GP albo Cisowej) → położenie z poprzedniej sytuacji („dalej” tam, gdzie był).
+   Zjazd z dopiskiem postoju (PK, P1–P5, PH, NAPRAWA, MYCIE, PUC, ODSTAW…) – pojazd stoi tam (np. „23-PK” → Cisowa). Wpis ręczny położenia zawsze wygrywa. ===== */
+let _agzSyC = new Map(), _agzSyU = null, _agzSyDepth = 0;
+const AGZ_STAY = /\b(PK|P[1-5]|PH|NAPR|NAPRAWA|MYCIE|MYJNIA|PUC\d?|ODSTAW|POSTÓJ|POSTOJ|WYŁ|WYL|USTERK|AWARIA|REZERWA)/i;
+function agzObEnd(p, ob, d) {
+  const R = ob.rows.filter(r => !r.strike && runsOn(r, d)).slice().sort((a, b) => syMin(a.odj) - syMin(b.odj)); if (!R.length) return '';
+  let i = R.length; while (i > 0 && /^P/i.test(R[i - 1].rodz || '')) i--;
+  const tail = R.slice(i).filter(r => !/^X$/i.test(String(getCell(p, r.uid, d) || '').trim()));
+  if (!tail.length) return R[i - 1] ? R[i - 1].do : '';
+  const ds = new Set(tail.map(r => stDep(r.do) || norm(r.do))); return ds.size === 1 ? tail[tail.length - 1].do : '';
+}
+function agzSyOpen(day, id) { /* {open:true, end:'…'} gdy ostatni wpisany kurs nie mówi, gdzie pojazd nocuje */
+  const U = fleetUsage(); const o = (U.get(id) || {})[day]; const L = ((o || {}).rows || []).filter(x => x.r && !x.r.strike); if (!L.length) return null;
+  const last = L.slice().sort((a, b) => syMin(a.r.odj) - syMin(b.r.odj)).pop(); const { p, ob, r, v } = last; const t0 = syMin(r.odj);
+  const cv = x => String(getCell(p, x.uid, day) || '').trim();
+  const later = ob.rows.filter(x => x !== r && !x.strike && runsOn(x, day) && syMin(x.odj) > t0 && !/^X$/i.test(cv(x))).sort((a, b) => syMin(a.odj) - syMin(b.odj)); if (!later.length) return null; /* „X” = tym kursem nie jedzie – pomijamy */
+  if (cv(later[0])) return null; /* następny kurs obiegu już wpisany (inny pojazd / X) – ostatni kurs = nocleg */
+  const res = { open: true, end: '', ob: ob.id, at: r.do, t: r.odj };
+  if (/NA\s*POC/i.test(String(v || ''))) return res; /* „NA POC. 96710” – jedzie dalej innym pociągiem, którego jeszcze nie ma w Pracy: nie wiadomo, gdzie nocuje */
+  if (stDep(r.do)) { /* zjazd do GP / Cisowej: zostaje tam (podmiana, PK…), chyba że rozłączenie / łączenie składu – wtedy jedzie dalej obiegiem */
+    if (!/[-–]\s*(ROZ)?[ŁL][AĄ]CZ/i.test(String(v || ''))) return null; res.end = agzObEnd(p, ob, day); return res; }
+  /* stoi na zwykłej stacji: najpierw zjazd z tej stacji do bazy (podmiana) → baza; inaczej jedzie dalej obiegiem → koniec obiegu */
+  const here = norm(r.do); const zj = []; for (const x of later) { if (/^P/i.test(x.rodz || '') && norm(x.od) === here && stDep(x.do)) { zj.push(x); continue; } break; }
+  if (zj.length) { const ds = new Set(zj.map(x => stDep(x.do))); res.end = ds.size === 1 ? zj[0].do : ''; res.zj = 1; return res; }
+  res.end = agzObEnd(p, ob, day); return res;
+}
+sytuAuto = (o => function (day, id) {
+  const res = o.apply(this, arguments); if (!res || !res.pol) return res;
+  try {
+    const U = fleetUsage(); if (U !== _agzSyU) { _agzSyU = U; _agzSyC = new Map(); }
+    const k = day + '|' + id; let x; if (_agzSyC.has(k)) x = _agzSyC.get(k); else { x = agzSyOpen(day, id); _agzSyC.set(k, x); }
+    if (!x || res.pol !== sytuSt(x.at)) return res; /* położenie nie z ostatniego kursu dnia d (np. wyjazd z GP na d+1) – bez zmian */
+    let pol = x.end ? sytuSt(x.end) : '', why;
+    if (pol) why = `${plDate(day)}: Praca wpisana do ${x.t} (${sytuSt(x.at)}), dalsze kursy obiegu ${x.ob} puste – położenie = ${x.zj ? 'zjazd do' : 'koniec obiegu'} ${pol}`;
+    else { if (_agzSyDepth < 3) { _agzSyDepth++; try { const pd = addDays(day, -1); const f = (S.fleet || []).find(q => q.id === id); pol = String(sytuGet(pd, { id, f }, 'pol') || ''); if (!stDep(pol)) pol = ''; } catch (e) { pol = ''; } finally { _agzSyDepth--; } }
+      why = `${plDate(day)}: Praca wpisana do ${x.t} (${sytuSt(x.at)}), dalsze kursy obiegu ${x.ob} puste, nocleg GP albo Cisowa – ${pol ? 'położenie z poprzedniej sytuacji (' + pol + ')' : 'wpisz położenie'}`; }
+    return { ...res, pol, src: [...(res.src || []), why] };
+  } catch (e) { return res; }
+})(sytuAuto);
+sytuSet = (o => function () { _agzSyC = new Map(); return o.apply(this, arguments); })(sytuSet);
+syClr = (o => function () { _agzSyC = new Map(); return o.apply(this, arguments); })(syClr);
+
+/* ===== 10.44 – „85-PK+88”: dopisek przy pierwszym pojeździe nie ucina kolejnych pojazdów składu (88 też jedzie, np. zjazd na PK obu).
+   Tylko dopisek ze słów (PK, NA PK, ROZŁĄCZ., ŁĄCZENIE…) przed „+liczba”; „69-NA POC. 90305” bez zmian (to numer pociągu, nie pojazd). ===== */
+vehTokens_ = (o => function (v) {
+  try { if (v && /-/.test(String(v)) && /\+/.test(String(v))) { const s = String(v).toUpperCase().replace(/\s*-\s*[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ.\s]*?(?=\s*\+\s*(?:(?:SA|SN|EN)\d{2,3}[A-Z]{0,3}-)?\d{1,4}[A-Z]?\b)/g, ''); if (s !== String(v).toUpperCase()) return o.call(this, s); } } catch (e) { }
+  return o.apply(this, arguments);
+})(vehTokens_);
+try { _vtC.clear(); } catch (e) { }
+
+/* ==== 10.44 NIEZAWODNY MECHANIZM „ODBARWIANIE PO PRZYJEŹDZIE” (19.12.2026, na życzenie dyspozytora) ====
+   Komórka dnia w Pracy (np. „1367” na żółto – dowolny kolor tła) robi się biała SAMA, gdy pociąg z tego wiersza dojedzie do stacji końcowej:
+   godzina przyjazdu (PRZYJ.) wg czasu polskiego + opóźnienie (to samo co na mapie 3D: wpisane opóźnienia, przeniesione na kolejne pociągi obiegu).
+   Każdy pociąg (ROJ, PWJ, PWM, MAN…), EZT i SA, Praca D i C, każdy miesiąc i rok – także przyszłe Prace.
+   Zapisany kolor NIE jest kasowany (dane dyspozytora zostają) – tylko wyświetlany na biało; kolor nadany PO przyjeździe zostaje (dyspozytor zdecydował).
+   Pociąg, który w tym dniu nie kursuje (X), zostaje z kolorem.
+   SŁOWNIK (od dyspozytora): ROJ – pociąg elektryczny (trakcja elektryczna, pantograf); ROM – spalinowy; PWJ / PWM – próżny (jazda bez pasażerów)
+   elektryczny / spalinowy (np. zjazd do Cisowej / GP); MAN – jazda manewrowa; „ROM/ROJ” (albo ROJ/ROM) – pociąg na pół: hybryda 36WEhb
+   jedzie część trasy na pantografie (sieć jest), część na dwóch silnikach spalinowych (bez sieci), np. Gdynia Gł.–Reda na pantografie,
+   Reda–Hel na dieslu; PKM: Wrzeszcz–Kiełpinek na pantografie, Kiełpinek–Kartuzy / Somonino (bajpas kartuski albo linia 201) na dieslu i z powrotem.
+   Odbarwianie dotyczy KAŻDEGO z nich – liczy się tylko wiersz obiegu i jego przyjazd. */
+const ODB = { off: new Map(), sch: new Map(), schK: '' };
+function odbWawMs(d, min) { /* data + minuty od północy (czas polski) → ms UTC */
+  const [y, m, dd] = d.split('-').map(Number); const g = Date.UTC(y, m - 1, dd) + min * 60000;
+  const off = ms => { const k = Math.floor(ms / 36e5); if (ODB.off.has(k)) return ODB.off.get(k); const P = {}; for (const x of new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Warsaw', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms))) P[x.type] = x.value;
+    const v = (Date.UTC(+P.year, +P.month - 1, +P.day, +P.hour, +P.minute) - Math.floor(ms / 60000) * 60000) / 60000; ODB.off.set(k, v); return v; };
+  let t = g - off(g) * 60000; t = g - off(t) * 60000; return t; }
+function odbSched(pid, d) { const p = (S.prace || []).find(x => x.id === pid); if (!p) return null;
+  const gk = JSON.stringify(S.delays || {}) + '|' + (S.settings && S.settings.minTurn) + '|' + (S._t || 0) + '|' + (MECH._rev || 0); if (gk !== ODB.schK) { ODB.schK = gk; ODB.sch.clear(); }
+  const k = pid + '|' + d; if (ODB.sch.has(k)) return ODB.sch.get(k); let E = null; try { E = effSchedule(p, d); E = new Map(E); } catch (e) { E = null; } ODB.sch.set(k, E); return E; }
+function odbArrMs(pid, uid, d) { const E = odbSched(pid, d); const e = E && E.get(uid); if (!e || !isFinite(e.arr)) return null; return odbWawMs(d, e.arr); }
+function odbNow() { return typeof window !== 'undefined' && typeof window.ODB_NOW === 'number' ? window.ODB_NOW : Date.now(); }
+function odbF(key, f) { try { if (!f || !f.bg) return f; const m = /^g\|([^|]+)\|([^|]+)\|d:(\d{4}-\d\d-\d\d)$/.exec(String(key || '')); if (!m) return f;
+    const a = odbArrMs(m[1], m[2], m[3]); if (a == null || odbNow() < a || (f.bgT && f.bgT >= a)) return f; const g = { ...f }; delete g.bg; delete g.bgT; return g; } catch (e) { return f; } }
+fmtEff = (o => function (key, f) { return o.call(this, key, odbF(key, f)); })(fmtEff);
+fmtPut = (o => function (keys, arr) { try { const st = fmtStore(); (arr || []).forEach((n, i) => { if (n && n.bg && !(st[keys[i]] && st[keys[i]].bg === n.bg && st[keys[i]].bgT)) { if (!(st[keys[i]] && st[keys[i]].bg === n.bg)) arr[i] = { ...n, bgT: Date.now() }; } }); } catch (e) { } return o.apply(this, arguments); })(fmtPut);
+/* co 30 s: gdy jakiś pociąg właśnie dojechał – odśwież widok Pracy (nie w trakcie wpisywania) */
+ODB.sig = ''; setInterval(() => { try { if (document.hidden || S.view !== 'grid' || !/^p:/.test(curTabKey()) || G.ed) return; const pid = curTabKey().slice(2); let n = 0, h = 0;
+    for (const [k, f] of Object.entries(S.fmt || {})) { if (!f || !f.bg || !k.startsWith('g|' + pid + '|')) continue; const g = odbF(k, f); if (g !== f) { n++; h = (h * 31 + k.length + k.charCodeAt(k.length - 1)) | 0; } }
+    const sig = pid + ':' + n + ':' + h; if (ODB.sig && sig !== ODB.sig && ODB.sig.startsWith(pid + ':')) renderGrid(true); ODB.sig = sig; } catch (e) { } }, 30000);
+
+/* 10.44 MECHANIZM (19.12.2026, dyspozytor): KONIEC ROZKŁADU OBIEGÓW W ŚRODKU MIESIĄCA.
+   Każdy kurs z pliku obiegów ma datę „kursuje do” (np. cykl „od 13.12.2026 do 13.03.2027” → do 13.03). Praca na miesiąc (automatem 5 dni przed końcem albo ręcznie „＋ utwórz”)
+   zawiera kursy tylko do tej daty; od dnia następnego (14.03) nic nie kursuje, dopóki nie wczytasz NOWEGO pliku obiegów (Rozkład / import) – wtedy program sam uzupełnia
+   ten miesiąc od 14.03 i dalsze miesiące (genApplyAuto). Tu: wyraźny komunikat w Pracy (pasek nad tabelą) i po założeniu miesiąca. Działa dla każdej daty, miesiąca i roku. Nie usuwać. */
+function planEndOf(p) { if (!p || !p.obiegi || !p.obiegi.length) return null; let mx = ''; for (const ob of p.obiegi) for (const r of ob.rows) { if (!r.vt) return null; if (r.vt > mx) mx = r.vt; } return mx || null; }
+function planGapOf(p) { const e = planEndOf(p); if (!e || e >= p.to) return null; const from = addDays(e, 1); const ds = pracaDates(p).filter(d => d >= from); if (!ds.length) return null; return { end: e, from, to: p.to, days: ds.length }; }
+function planGapTxt(g) { return `⚠ Obiegi (rozkład) są tylko do ${plDate(g.end)}. Od ${plDate(g.from)} brak nowych obiegów – wczytaj nowy plik obiegów (Rozkład / import). Program sam uzupełni Pracę od ${plDate(g.from)} i dalsze miesiące.`; }
+function planGapBar(p) {
+  const wrap = $('#gridwrap'); if (!wrap) return; let bar = document.getElementById('planGapBar'); const g = p && S.view === 'grid' && /^p:/.test(curTabKey() || 'p:') ? planGapOf(p) : null;
+  if (!g) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = h('div', { id: 'planGapBar', style: 'background:#fdecea;border:2px solid #c00000;color:#7a0000;font-weight:800;padding:6px 12px;margin:4px 0;border-radius:6px;display:flex;gap:12px;align-items:center' }); wrap.parentNode.insertBefore(bar, wrap); }
+  const t = planGapTxt(g); if (bar.dataset.t === t) return; bar.dataset.t = t; bar.innerHTML = '';
+  bar.append(h('span', {}, t), h('button', { class: 'btn pri', onclick: () => { showView('rozklad'); setTimeout(() => { const i = $('.gen input[type=file]'); if (i) i.click(); }, 80); } }, '📥 Wczytaj nowe obiegi'));
+}
+(function () { const o = renderGrid; renderGrid = function () { const r = o.apply(this, arguments); try { planGapBar(curPraca()); } catch (e) { } return r; }; })();
+(function () { const o = ensureMonths; ensureMonths = function (s) { const made = o.apply(this, arguments); try { if (s === S && made && made.length) { const gs = []; for (const n of made) { const q = S.prace.find(x => x.name === n); const g = q && planGapOf(q); if (g) gs.push(`${n}: obiegi tylko do ${plDate(g.end)}, od ${plDate(g.from)} brak nowych obiegów`); } if (gs.length) setTimeout(() => toast('⚠ ' + gs.join(' · ') + ' – wczytaj nowy plik obiegów (Rozkład / import)', 'warn'), 2600); } } catch (e) { } return made; }; })();
+
+/* 10.44 MECHANIZM (19.12.2026, dyspozytor): ZMIANA DYŻURU DYSPOZYTORA TRAKCJI – zawsze CZAS POLSKI (Europe/Warsaw, także zmiana czasu letni/zimowy).
+   Dniówka 7:00–19:00, nocka 19:00–7:00. O 7:01 i o 19:01 (i przy pierwszym otwarciu programu w nowej zmianie) program sam pyta „Kto teraz dyżuruje?” –
+   nowy dyspozytor klika swoje nazwisko (albo wpisuje) → OK. W jednej zmianie pyta tylko raz (S.settings.dyspShift = klucz zmiany, osobisty na każdym komputerze).
+   Nie pyta w trakcie wpisywania w komórce ani gdy otwarte jest inne okienko (czeka, aż się zamknie). Podgląd na żywo (tylko oglądanie) – bez pytania. */
+function dyspShiftKey(dt) { const p = plParts(dt || new Date()), m = p.h * 60 + p.mi, d = `${p.y}-${pad(p.mo)}-${pad(p.d)}`;
+  if (m >= 7 * 60 + 1 && m < 19 * 60 + 1) return d + '|D'; return (m >= 19 * 60 + 1 ? d : addDays(d, -1)) + '|N'; }
+function dyspShiftTxt(k) { const [d, z] = String(k).split('|'); return z === 'D' ? `dniówka ${plDate(d)} 7:00–19:00` : `nocka ${plDate(d)}/${plDate(addDays(d, 1)).slice(0, 5)} 19:00–7:00`; }
+function dyspShiftCheck(dt) {
+  try { if (typeof LIVE !== 'undefined' && LIVE && LIVE.mode === 'view') return false; } catch (e) { }
+  const k = dyspShiftKey(dt); const st = S.settings;
+  if (!st.dyspShift) { st.dyspShift = k; save(); return false; } /* pierwsze uruchomienie po łatce – bez pytania, od następnej zmiany */
+  if (st.dyspShift === k) return false;
+  if (document.querySelector('.modal-bg,.uiov,.twov,.twload') || (typeof G !== 'undefined' && G.ed) || (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed)) return false;
+  st.dyspShift = k; save(); dyspPick(false, k); return true;
+}
+(function () {
+  const oP = dyspPick; dyspPick = function (first, k) { const r = oP.apply(this, arguments); if (k) try { const t = $('.modal-bg .modal h3, .modal-bg .mhd, .modal-bg h2'); if (t) t.textContent = `🔄 Zmiana dyżuru – ${dyspShiftTxt(k)}: kto teraz dyżuruje na trakcji?`; } catch (e) { } return r; };
+  if (!LIVE_KEEP_SET.includes('dyspShift')) LIVE_KEEP_SET.push('dyspShift');
+  setInterval(() => { try { if (!window.__dyspTest) dyspShiftCheck(); } catch (e) { } }, 10000); /* __dyspTest: tylko testy z fikcyjnym czasem */
+})();
+
+/* 10.44 MECHANIZM (19.12.2026) – RAMKA ZMIANY na czerwonym pasku (prośba użytkownika: puste miejsce między miesiącem a „NA ŻYWO”):
+   „☀ Dniówka DD.MM · 7:00–19:00 · do końca h:mm” albo „🌙 Nocka DD/DD.MM · 19:00–7:00 · do końca h:mm”.
+   Czas ZAWSZE polski (Europe/Warsaw, 24 h, z przejściem letni↔zimowy – liczy prawdziwe minuty, więc w noc zmiany czasu nocka trwa 11 h albo 13 h).
+   Zmienia się o 7:01 i 19:01 – ten sam klucz co okienko „kto teraz dyżuruje” (dyspShiftKey).
+   UŻYTKOWNIK: „nic nie dotykać tego, co jest w menu” – logo, rok, miesiąc, na żywo, dyspozytor, wersja i zegar zostają 1:1 na swoich miejscach;
+   ramka wchodzi TYLKO w pustą szparę (position:absolute na środku szpary między miesiącem a następnym widocznym elementem – nic w pasku się nie przesuwa). Gdy szpara za mała – krótszy napis, potem ikona z czasem, na końcu ramka schowana. */
+function plInstant(y, mo, d, h, mi) { /* chwila (ms) odpowiadająca polskiej godzinie lokalnej */
+  for (const off of [1, 2]) { const t = Date.UTC(y, mo - 1, d, h - off, mi || 0); const p = plParts(new Date(t)); if (p.h === h && (p.mi | 0) === (mi | 0) && p.d === d) return t; }
+  return Date.UTC(y, mo - 1, d, h - 1, mi || 0);
+}
+function shiftInfo(dt) { /* ramka liczy się od 7:00:00 i 19:00:00 co do sekundy (okienko „kto dyżuruje” – o 7:01 / 19:01) */
+  const now = dt || new Date(), p = plParts(now), m = p.h * 60 + p.mi, d = `${p.y}-${pad(p.mo)}-${pad(p.d)}`;
+  const kind = (m >= 420 && m < 1140) ? 'D' : 'N', sd = kind === 'D' ? d : (m >= 1140 ? d : addDays(d, -1));
+  const [y, mo, dd] = sd.split('-').map(Number);
+  let endMs, txt, short, ic;
+  if (kind === 'D') { endMs = plInstant(y, mo, dd, 19, 0); ic = '☀'; txt = `Dniówka ${pad(dd)}.${pad(mo)} · 7:00–19:00`; short = 'Dniówka'; }
+  else { const n = addDays(sd, 1).split('-').map(Number); endMs = plInstant(n[0], n[1], n[2], 7, 0); ic = '🌙'; txt = `Nocka ${pad(dd)}${n[1] === mo ? '' : '.' + pad(mo)}/${pad(n[2])}.${pad(n[1])} · 19:00–7:00`; short = 'Nocka'; }
+  const left = Math.max(0, Math.ceil((endMs - now.getTime()) / 1000) - 0), lt = `${Math.floor(left / 3600)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
+  return { k: sd + '|' + kind, kind, ic, full: `${ic} ${txt} · do końca ${lt}`, mid: `${ic} ${short} · do końca ${lt}`, min: `${ic} ${lt}`, left, endMs };
+}
+const SHIFT_BOX = { lvl: 0, k: '' };
+/* Ramka leży NAD szparą (position:absolute) – nie zajmuje miejsca w pasku, więc logo, rok, miesiąc, na żywo, dyspozytor, wersja i zegar
+   są co do piksela tam, gdzie były. Szpara = od prawej krawędzi wyboru miesiąca do lewej krawędzi następnego elementu w tej samej linii.
+   Ramka na środku szpary (poziomo) i na środku wysokości przycisków roku/miesiąca (pionowo). Za mało miejsca → krótszy napis → sama ikona z czasem → schowana. */
+function shiftBoxUpd(force) {
+  try {
+    const top = document.querySelector('header.top'), mon = document.getElementById('monSel'); if (!top || !mon) return;
+    let b = document.getElementById('shiftBox');
+    if (!b) { b = document.createElement('span'); b.id = 'shiftBox'; b.className = 'shiftbox'; b.onclick = () => { try { dyspPick(false); } catch (e) { } }; top.appendChild(b); }
+    const si = shiftInfo(); b.classList.toggle('night', si.kind === 'N');
+    b.title = si.full + ' – bieżąca zmiana dyspozytora (czas polski). Dniówka 7:00–19:00, nocka 19:00–7:00. Kliknij, aby zmienić dyżurnego.';
+    const T = top.getBoundingClientRect(), M = mon.getBoundingClientRect();
+    if (mon.offsetParent === null || M.width === 0) { b.style.display = 'none'; return; }
+    const cy = (M.top + M.bottom) / 2; let right = T.right - parseFloat(getComputedStyle(top).paddingRight);
+    for (const e of top.children) { if (e === b || e === mon || e.classList.contains('sp')) continue; const r = e.getBoundingClientRect();
+      if (!r.width || getComputedStyle(e).display === 'none') continue; if (r.left >= M.right - 1 && r.top < cy && r.bottom > cy && r.left < right) right = r.left; }
+    const gapW = right - M.right, MARG = 12;
+    for (const t of [si.full, si.mid, si.min]) { b.style.display = ''; if (b.textContent !== t) b.textContent = t; const w = b.offsetWidth, h = b.offsetHeight;
+      if (w + 2 * MARG <= gapW) { b.style.left = Math.round(M.right - T.left + (gapW - w) / 2) + 'px'; b.style.top = Math.round(cy - T.top - h / 2) + 'px'; return; } }
+    b.style.display = 'none';
+  } catch (e) { }
+}
+(function () {
+  const st = document.createElement('style'); st.textContent = `
+.top{position:relative}
+.top .shiftbox{position:absolute;z-index:2;white-space:nowrap;cursor:pointer;font:800 12.5px "Segoe UI",Arial;letter-spacing:.2px;font-variant-numeric:tabular-nums;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:4px 12px}
+.top .shiftbox.night{background:rgba(20,28,60,.35)}
+.top .shiftbox:hover{background:rgba(255,255,255,.22)}
+@media print{.top .shiftbox{display:none}}`;
+  document.head.appendChild(st);
+  shiftBoxUpd(true); (function tick() { shiftBoxUpd(false); setTimeout(tick, 1000 - (Date.now() % 1000) + 5); })(); /* równo z pełną sekundą, jak zegar */
+  addEventListener('resize', () => { clearTimeout(SHIFT_BOX.rt); SHIFT_BOX.rt = setTimeout(() => shiftBoxUpd(true), 120); });
 })();
 
 </script>

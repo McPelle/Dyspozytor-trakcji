@@ -373,7 +373,7 @@ function ssOvPatch(cfg) {
 /* ---------- style ---------- */
 (function () {
   const st = document.createElement('style'); st.id = 'agGcss';
-  st.textContent = `#sheethost .grid.ss tbody td.pkpast:not(.fmtbg){background:#d5f3e3!important;background-color:#d5f3e3!important}
+  st.textContent = `#sheethost .grid.ss tbody td.pkpast:not(.fmtbg){background:#e2efda!important;background-color:#e2efda!important} /* 10.44: odkreślony (miniony) dzień = ten sam jasny zielony co ręcznie zaznaczone dni (#e2efda) – w całym PK+PH, każdy miesiąc i rok */
 #sheethost thead th.sshsel,#sheethost th.title.sshsel{outline:3px solid #217346!important;outline-offset:-3px}
 #sheethost .grid.ss td.ssov{font-style:normal}
 .uidlg.vehnew select.inp{min-width:260px}`;

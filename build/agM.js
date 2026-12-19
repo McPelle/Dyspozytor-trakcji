@@ -36,7 +36,7 @@ function agmCss(p, emBase) {
   if (p.i != null) s += `font-style:${p.i ? 'italic' : 'normal'}!important;`;
   if (p.u != null || p.s != null) { const L = [p.u && 'underline', p.s && 'line-through'].filter(Boolean).join(' '); s += `text-decoration:${L || 'none'}!important;`; }
   if (p.fc && agmOkC(p.fc)) s += `color:${p.fc}!important;`;
-  if (+p.fs > 0) s += emBase ? `font-size:${(+p.fs / emBase).toFixed(3)}em!important;` : `font-size:${+p.fs}px!important;`;
+  if (+p.fs > 0) s += emBase ? `font-size:${(+p.fs / emBase).toFixed(3)}em!important;` : `font-size:calc(${+p.fs}px * var(--gfs, 1))!important;`; /* 10.44: ta sama skala co reszta komórek */
   return s;
 }
 function agmSegs(T, ch) { const o = []; let i = 0; while (i < T.length) { const j0 = agmJ(ch[i]); let j = i + 1; while (j < T.length && agmJ(ch[j]) === j0) j++; o.push([T.slice(i, j), ch[i] && Object.keys(ch[i]).length ? ch[i] : null]); i = j; } return o; }

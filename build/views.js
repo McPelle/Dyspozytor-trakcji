@@ -219,8 +219,8 @@ VR.mapa = function () {
   if (!el.dataset.init) {
     el.dataset.init = 1; el.innerHTML = '';
     const bar = h('div', { class: 'vhead' }, h('h2', { html: icon('cube', 20) + ' Mapa 3D – ruch wg Pracy EZT + SA' }),
-      h('button', { class: 'btn sm', onclick: () => { MECH.goLive(); try { const n = new Date(), p2 = x => String(x).padStart(2, '0'); const t = $('#mvt'), dd = $('#mvd'); if (t) t.value = p2(n.getHours()) + ':' + p2(n.getMinutes()); if (dd) dd.value = todayIso(); } catch (e) { } toast('Czas rzeczywisty'); } }, '● teraz'),
-      h('input', { type: 'date', class: 'inp', id: 'mvd', value: viewDate(GV) }), h('input', { type: 'time', class: 'inp', id: 'mvt', value: (() => { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); })() }),
+      h('button', { class: 'btn sm', onclick: () => { MECH.goLive(); try { const n = plParts(new Date()), p2 = x => String(x).padStart(2, '0'); const t = $('#mvt'), dd = $('#mvd'); if (t) t.value = p2(n.h) + ':' + p2(n.mi); if (dd) dd.value = todayIso(); } catch (e) { } toast('Czas rzeczywisty'); } }, '● teraz'),
+      h('input', { type: 'date', class: 'inp', id: 'mvd', value: viewDate(GV) }), h('input', { type: 'time', class: 'inp', id: 'mvt', value: (() => { const n = plParts(new Date()); return String(n.h).padStart(2, '0') + ':' + String(n.mi).padStart(2, '0'); })() }),
       h('button', { class: 'btn sm pri', onclick: () => { MECH.setSim($('#mvd').value, tmin($('#mvt').value), MV.speed); toast('Odtwarzanie dnia ×' + MV.speed); } }, '▶ odtwórz'),
       h('select', { class: 'inp', onchange: e => { MV.speed = +e.target.value; MECH.clock.speed = MV.speed; }, html: [1, 10, 60, 300, 900].map(x => `<option ${x === 60 ? 'selected' : ''} value="${x}">×${x}</option>`).join('') }),
       h('button', { class: 'btn sm', title: 'Przybliż (też kółko myszy albo klawisz +)', onclick: () => MV.ctl && MV.ctl.zoomBy(0.55) }, '🔍＋ Przybliż'), h('button', { class: 'btn sm', title: 'Oddal (też kółko myszy albo klawisz −)', onclick: () => MV.ctl && MV.ctl.zoomBy(1.8) }, '🔍－ Oddal'),

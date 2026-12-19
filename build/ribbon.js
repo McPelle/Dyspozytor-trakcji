@@ -22,7 +22,7 @@ const XA = {
   cur() { const sh = XA.sh(); return sh ? { r: sh.sel.r, c: sh.sel.c } : { r: G.sel.r, c: G.sel.c }; },
   matrix(R) { R = R || XA.rect(); const out = []; for (let r = R.r0; r <= R.r1; r++) { const a = []; for (let c = R.c0; c <= R.c1; c++) a.push(XA.txt(r, c)); out.push(a); } return out; },
   select(r0, c0, r1, c1) { const sh = XA.sh(); r1 = r1 == null ? r0 : r1; c1 = c1 == null ? c0 : c1;
-    if (sh) { Object.assign(sh.sel, { ar: r0, ac: c0, r: r1, c: c1 }); sh.paint ? sh.paint() : sh.render(); return; }
+    if (sh) { Object.assign(sh.sel, { ar: r0, ac: c0, r: r1, c: c1 }); sh.paint ? sh.paint() : sh.render(); /* 10.44 MECHANIZM (19.12.2026): jak w Pracy (ensureVisible) – aktywna komórka zawsze przewinięta na ekran, też szeroka ostatnia kolumna (EWIDENCJA NAPRAW „Uwagi”). Nie usuwać. */ try { if (sh.vis) sh.vis(); } catch (e) { } return; }
     const mr = Math.max(0, G.rows.length - 1), mc = Math.max(0, G.cols.length - 1), cl = (v, m) => Math.max(0, Math.min(m, v)); Object.assign(G.sel, { ar: cl(r0, mr), ac: cl(c0, mc), r: cl(r1, mr), c: cl(c1, mc) }); paintSel(); try { ensureVisible(r1, c1); } catch (e) { } },
   // wpis macierzy od lewego górnego rogu zaznaczenia (jedna operacja = jedno Ctrl+Z)
   write(M) { const clean = v => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' '); const tsv = M.map(a => a.map(clean).join('\t')).join('\n');

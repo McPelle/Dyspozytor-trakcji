@@ -21,7 +21,7 @@ function fmtCss(f) {
   if (f.i) s += 'font-style:italic!important;';
   const td = [f.u && 'underline', f.s && 'line-through'].filter(Boolean).join(' ');
   if (td) s += `text-decoration:${td}!important;`;
-  if (f.fs && +f.fs > 0) s += `font-size:${+f.fs}px!important;`;
+  if (f.fs && +f.fs > 0) s += `font-size:calc(${+f.fs}px * var(--gfs, 1))!important;`; /* 10.44: ręczny rozmiar w tej samej skali co automatyczny (pasek pokazuje px / --gfs) – „16” ręcznie = „16” obok, w każdej zakładce */
   if (f.ff) s += `font-family:'${String(f.ff).replace(/["'<>;{}\\&]/g, "")}',sans-serif!important;`;
   if (/^(left|center|right|justify)$/.test(f.al)) s += `text-align:${f.al}!important;`;
   if (/^(top|middle|bottom)$/.test(f.va)) s += `vertical-align:${f.va}!important;`;
@@ -61,7 +61,7 @@ function fmtApply(label, fn) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { if (typeof liveRoWarn === 'function') liveRoWarn(); return; } 
   const t = fmtTarget(); if (!t || !t.keys.length) { toast('Zaznacz komórki do sformatowania'); return; }
   const st = fmtStore(); const olds = t.keys.map(k => st[k] ? { ...st[k] } : null);
-  const news = t.keys.map((k, i) => { const n = fn(olds[i] ? { ...olds[i] } : {}, t.pos ? t.pos[i] : null, t); if (!n) return null; if (n.fc && n.fc !== (olds[i] && olds[i].fc)) n.fcM = 1; else if (!n.fc) delete n.fcM; if (n.fs && n.fs !== (olds[i] && olds[i].fs)) n.fsM = 1; else if (!n.fs) delete n.fsM; /* Łatka 10.12: kolor czcionki wybrany w programie = ręczny */ for (const x in n) if (n[x] == null || n[x] === '' || n[x] === false) delete n[x]; return Object.keys(n).length ? n : null; });
+  const news = t.keys.map((k, i) => { const n = fn(olds[i] ? { ...olds[i] } : {}, t.pos ? t.pos[i] : null, t); if (!n) return null; if (n.fc && n.fc !== (olds[i] && olds[i].fc)) n.fcM = 1; else if (!n.fc) delete n.fcM; if (n.fs && n.fs !== (olds[i] && olds[i].fs)) n.fsM = 1; else if (!n.fs) delete n.fsM; if (n.bg && n.bg !== (olds[i] && olds[i].bg)) n.bgT = Date.now(); else if (!n.bg) delete n.bgT; /* 10.44: chwila nadania koloru (odbarwianie po przyjeździe) */ /* Łatka 10.12: kolor czcionki wybrany w programie = ręczny */ for (const x in n) if (n[x] == null || n[x] === '' || n[x] === false) delete n[x]; return Object.keys(n).length ? n : null; });
   const put = arr => { const st = fmtStore(); t.keys.forEach((k, i) => { if (arr[i]) st[k] = arr[i]; else delete st[k]; }); save(); t.refresh(); fmtSync(); };
   put(news);
   undoStack.push({ label: 'Formatowanie: ' + label, custom: true, snap: true, undo: () => put(olds), redo: () => put(news), view: S.view }); redoStack.length = 0;

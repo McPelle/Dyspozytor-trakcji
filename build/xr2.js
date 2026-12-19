@@ -359,7 +359,7 @@ function x2TbInit() {
 }
 function x2TbExport() { return (S.view === 'grid' && !curTabKey().startsWith('p:') && !(typeof XA !== 'undefined' && XA.allTabs)) ? x2ExportSheet() : exportExcel(); }
 async function x2ExportSheet() {
-  const k = curTabKey(); if (/^[yl]:/.test(k)) return sytuExport(k.slice(2, 9), [k[0], k.slice(2)]);
+  const k = curTabKey(); if (/^[yl]:/.test(k)) return sytuExport(monthOfKey(k) || k.slice(2, 9), [k[0], k.slice(2)]);
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return; }
   const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) { toast('Brak arkusza do zapisania', 'warn'); return; }
   const t = (sheetTabsAll().find(x => (x.key || x.k) === k) || {}).title || sh.cfg.name || 'Arkusz';

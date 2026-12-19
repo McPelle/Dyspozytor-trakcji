@@ -357,8 +357,7 @@ select.inp,input.inp,.inp{background:#fff;color:var(--ink);border:1px solid var(
 
 /* UWAGI PRZEJŚCIA – scalone pole w obiegu, PALIWO osobno między dwiema kreskami */
 .grid tbody td.uw.uwm{border-bottom-color:transparent!important}
-.grid tbody td.uw.uwset{border-bottom:2px solid #333!important;font-weight:900}
-.grid tbody td.uw.uwtop{border-top:2px solid #333!important}
+.grid tbody td.uw.uwset{font-weight:900} /* 10.44: bez czarnych kresek przy wpisie w Uwagach przejścia (na życzenie dyspozytora – nigdy więcej) */
 .grid tbody td.uw.uwpal{color:#c00000!important;font:900 14px "Segoe UI",Arial!important;letter-spacing:.5px}
 
 /* OBIEG – nazwa bokiem, jedno scalone pole na cały obieg */
@@ -1092,3 +1091,31 @@ td.kkflash{outline:3px solid #d4001a!important;outline-offset:-3px}
 .top #pracaInfo{display:none!important}
 /* Łatka 10.38: wiersze hal (I–III RZUT) – zaznaczenie widać na niebiesko jak w Excelu (białe tło hali go zakrywało) */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.insel:not(.cur),#sheethost.syhost .grid.ss tbody tr.pkr.syr.syh td.insel.fz:not(.cur){background-image:linear-gradient(rgba(33,115,230,.24),rgba(33,115,230,.24))!important}
+
+/* 10.44 MECHANIZM: linia podziału obiegu (np. zjazd Gdynia Gł. → Cisowa) NIE przechodzi przez kolumnę Uwagi przejścia – tam zwykła cienka linia jak w każdej komórce (każda Praca EZT/SA, D/C, każdy miesiąc i rok) */
+.grid tbody tr.zsep td.uw{border-bottom-width:1px!important;border-bottom-style:solid!important}
+.grid tbody tr.zsep td.uw:not(.uwm){border-bottom-color:var(--uwline,#c9d1dc)!important}
+
+/* 10.44 (19.12.2026, dyspozytor): nagłówki kolumn PALIWO, PK+PH, OZNACZENIA SA, PARAMETRY TABORU = ten sam ciemnoszary kolor co w Pracy EZT+SA
+   (kolumny dni w PK+PH – kolory dni tygodnia jak w Pracy; zaznaczona kolumna – jak w Pracy). ZMIANY PARAMETRÓW i PRZEKROCZENIE GODZIN – bez zmian. */
+#sheethost.fuhost .grid.ss thead th:not(.title):not(.colhl):not(.colsel),#sheethost.pkhost .grid.ss thead th:not(.title):not(.colhl):not(.colsel):not([class*="dw"]):not(.dow),#sheethost.ozhost .grid.ss thead th:not(.title):not(.colhl):not(.colsel),#sheethost.pqhost .grid.ss thead th:not(.title):not(.colhl):not(.colsel){background:#d8d8d8!important;background-image:none!important;color:#1d2530!important}
+/* 10.44: PALIWO – wszystkie wiersze białe (bez zielonego co drugiego bloku); kolor wybrany ręcznie (Formatowanie) zostaje */
+#sheethost.fuhost .grid.ss tr.obB td:not(.fmtbg){background-color:#fff}
+#sheethost.fuhost .grid.ss tr.obB td.fz:not(.fmtbg){background-color:#fff!important}
+/* 10.44: TAŚMY PRĘDKOŚCIOMIERZY – liczba porządkowa (Lp) czarna */
+#sheethost.tshost .grid.ss tbody tr td:first-child:not(.fmtc){color:#000!important}
+/* 10.44 MECHANIZM (19.12.2026, zasada użytkownika): BEZ niebieskiego kwadracika (uchwytu wypełniania) – w Pracy i w każdej zakładce/arkuszu, też przyszłych.
+   Nie przywracać. Wypełnianie dalej: Ctrl+D (w dół), Ctrl+R (w prawo), menu Wypełnij. */
+#xlFill,.ssfh,.gridwrap .ssfh,.gridwrap.ss .ssfh{display:none!important;visibility:hidden!important;pointer-events:none!important;width:0!important;height:0!important}
+
+/* 10.44 MECHANIZM: czarna kreska między grupami taboru w PK+PH (SA | wagony 120A | hybrydy | EZT) – przez cały wiersz, też kalendarz */
+#sheethost.pkhost .grid.ss tbody tr.pkgrp>td{border-top:3px solid #000!important}
+/* 10.44 MECHANIZM (19.12.2026, dyspozytor): w kolumnie OBIEG nad paskiem między obiegami NIE ma żadnej czarnej kreski – pasek ma być jednolity od kolumny OBIEG do końca kalendarza (każda Praca D/C, EZT/SA, każdy miesiąc i rok). Nie przywracać. */
+.grid tbody td.ob.obfirst .obv{border-bottom:0!important}
+/* 10.44 MECHANIZM (19.12.2026): ekran tytułowy – cały blok od herbu do „Co nowego w łatce” wyśrodkowany w PIONIE tak samo jak w poziomie
+   (równy odstęp od góry i od dołu ekranu, przy każdej wysokości okna; gdy okno za niskie – zaczyna się od góry i można przewinąć, nic nie ucięte).
+   Odstęp nad herbem (22 px + 6 px) = odstęp pod paskiem wersji (28 px), żeby środek był co do piksela. */
+.twov.photo>.tw-scene{margin-top:auto!important}
+.twov.photo>.tw-panel{flex:0 0 auto!important;margin-bottom:auto!important;padding-bottom:28px!important}
+/* ZASADA UŻYTKOWNIKA (19.12.2026, po akceptacji 10.44): górne menu – od czerwonego paska do szarego paska Pracy (przyciski, wstążka, pasek fx) –
+   ZOSTAJE DOKŁADNIE TAK JAK W 10.44. Jedyna zmiana 10.44 to ramka Nocka/Dniówka w dawnej szparze. NICZEGO tu nie zmieniać bez wyraźnej prośby. */

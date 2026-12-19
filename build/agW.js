@@ -8,7 +8,7 @@
    ====================================================================== */
 const TITLE = { el: null, tick: 0 };
 function titleScene(o) {
-  o = o || {}; const hr = new Date().getHours() + new Date().getMinutes() / 60, mo = new Date().getMonth();
+  o = o || {}; const _pp = plParts(new Date()), hr = _pp.h + _pp.mi / 60, mo = _pp.mo - 1; /* 10.44: czas polski (CET/CEST) */
   const sr = [7.7, 7.1, 6.1, 6.0, 5.1, 4.5, 4.6, 5.3, 6.2, 7.0, 7.0, 7.7][mo], ss = [15.8, 16.8, 17.8, 19.7, 20.5, 21.2, 21.1, 20.3, 19.1, 17.9, 15.9, 15.4][mo]; // Gdynia: wschód/zachód (czas lokalny)
   const ph = hr < sr - 0.7 || hr > ss + 0.9 ? 'noc' : (hr < sr + 0.8 || hr > ss - 0.8 ? 'zmierzch' : 'dzien');
   const SKY = { noc: ['#07090d', '#141821', '#3a0a12', '#15171c'], zmierzch: ['#1b2440', '#5b2a4a', '#d5462e', '#2a1c1c'], dzien: ['#3e7fc1', '#86b6e0', '#e8eef3', '#4a4f57'] }[ph];
@@ -356,7 +356,7 @@ if (typeof TUT !== 'undefined') {
     { g: G, t: 'Tankowania (PALIWO)', ic: '6️⃣', kw: 'pierwszy dzień paliwo tankowanie litry dyspozytor',
       s: ['Zakładka <b>PALIWO</b> → wpisz dzień, godzinę, pojazd i litry.', 'Twoje nazwisko w kolumnie <b>DYSPOZYTOR</b> wpisze się samo przy nowym tankowaniu.'], show: { view: 'grid', sel: '#sheettabs', text: 'PALIWO' } },
     { g: G, t: 'Kopia na koniec dyżuru', ic: '7️⃣', kw: 'pierwszy dzień kopia pendrive zapis koniec dyżuru plik',
-      s: ['Program zapisuje się sam i robi automatyczne kopie.', 'Na koniec dyżuru możesz zapisać kopię do pliku (np. na pendrive): <b>⚙ Ustawienia</b> → kopia do pliku.'], show: { view: 'ust' } });
+      s: ['Program zapisuje się sam i robi automatyczne kopie.', 'Na koniec dyżuru możesz zapisać kopię do pliku (np. na pendrive): <b>⚙ Ustawienia</b> → kopia do pliku.'], show: { view: 'ust', sel: 'body', text: 'Zapisz kopię do pliku' } });
   const N35 =
     { g: 'Nowości', t: 'Łatka 10.35 – kto dyżuruje, sprawdzenie przed drukiem, „Co nowego”', ic: '🆕', kw: 'dyspozytor nazwisko dyżur paliwo drukuj szare położenie co nowego pierwszy dzień samouczek',
       s: ['<b>Kto dziś dyżuruje?</b> – przy pierwszym wejściu program pyta o nazwisko dyspozytora. Pokazuje się ono na górnym pasku; kliknij je, żeby zmienić.', 'W <b>PALIWIE</b> nazwisko wpisuje się samo w kolumnie DYSPOZYTOR przy nowym tankowaniu (możesz je zmienić ręcznie).', '<b>🖨 Drukuj A4</b> w Sytuacji: jeśli zostały szare podpowiedzi albo pojazd bez położenia, program o tym powie. Do wyboru: <b>Wpisz szare i drukuj</b> albo <b>Drukuj tak jak jest</b>.', 'Nowa łatka pobiera się na czerwonym ekranie startowym. Na dole <b>menu</b> jest przycisk <b>📰 Co nowego w łatce…</b> – otwiera opis zmian (zaraz po instalacji jest czerwony).', 'W Samouczku na samej górze: <b>Pierwszy dzień – krok po kroku</b> (7 kroków).'] };

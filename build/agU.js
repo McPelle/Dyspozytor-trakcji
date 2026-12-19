@@ -154,9 +154,9 @@
       'Kliknij miejsce docelowe i naciśnij <b>Ctrl+V</b>.',
       'Działa między zakładkami, miesiącami i z Excelem – razem z kolorami.',
       'To samo jest pod prawym przyciskiem myszy.'] });
-  add(GP, { t: 'Wypełnianie: Ctrl+D, Ctrl+R, kwadracik w rogu, F4', ic: '⬇', kw: 'wypełnij wypełnianie ctrl+d ctrl+r uchwyt kwadracik róg f4 powtórz seria w dół w prawo',
+  add(GP, { t: 'Wypełnianie: Ctrl+D, Ctrl+R, F4', ic: '⬇', kw: 'wypełnij wypełnianie ctrl+d ctrl+r uchwyt kwadracik róg f4 powtórz seria w dół w prawo',
     s: ['<b>Ctrl+D</b> – kopiuje górną komórkę w dół zaznaczenia. <b>Ctrl+R</b> – lewą w prawo.',
-      'Mały <b>kwadracik w prawym dolnym rogu</b> zaznaczenia – złap i przeciągnij, żeby wypełnić. Dwuklik na nim – wypełnia do końca.',
+      'Niebieskiego kwadracika w rogu zaznaczenia już nie ma (od 10.44) – wypełniasz klawiszami <b>Ctrl+D</b> (w dół) i <b>Ctrl+R</b> (w prawo) albo z menu prawego przycisku.',
       '<b>F4</b> – powtarza ostatni wpis w zaznaczonych komórkach.',
       '<b>Ctrl+Enter</b> – ten sam pojazd na cały obieg.'] });
   add(GP, { t: 'Edycja rozkładu – poprawić godzinę, relację albo numer pociągu', ic: '✎', kw: 'edycja rozkładu godzina odjazd przyjazd relacja numer pociągu poprawić zmienić kolumny',
@@ -458,6 +458,7 @@ const AGU_PHR = [
   [/\b(zaloguj|logow|wyloguj|login)/, ['Czy trzeba się logować? – Nie', 'Bezpieczeństwo – link, hasła i dane z pracy']],
   [/\b(naczelnik|link dla|podglad dla)/, ['Praca na żywo – udostępnij innym / link podglądu', 'Podgląd na żywo – co widzi osoba z linkiem podglądu']],
   [/\bmaszynist/, ['Maszynista i numer służby']],
+  [/\bpendriv/, ['Kopia na pendrive i wczytanie kopii z pliku', 'Kopia na koniec dyżuru']], /* 10.44: „pendrive” → najpierw rozdział o kopii na pendrive (test tU) */
   [/\b(zmien\w* miesiac|inny miesiac|wybor miesiac|zmien\w* rok|inny rok)/, ['Wybór roku i miesiąca', 'Wybór miesiąca']],
   [/\b(drukow\w* sytuac|wydruk\w* sytuac|drukuj\w* sytuac)/, ['Wydrukować albo wysłać sytuację']],
   [/\b(awari\w* pojazd|usterk|napraw)/, ['Oznaczyć PALIWO albo NAPRAWĘ', 'Dopiski w komórce: PALIWO, PK+PM, ADBLUE, NAPRAWA, NB, ŁĄCZ.']],

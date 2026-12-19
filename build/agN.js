@@ -423,7 +423,7 @@ try {
         '<b>Ctrl+Q</b> szybka analiza (suma, średnia, licznik, min, max), <b>Ctrl+T</b> (albo Ctrl+L) formatuj jako tabelę, <b>Ctrl+Shift+O</b> zaznacza komórki z notatkami.',
         '<b>Ctrl+Shift+8</b> zaznacza cały blok danych, <b>Ctrl+Shift+Spacja</b> wszystko, <b>Ctrl+.</b> skacze po rogach zaznaczenia, <b>Ctrl+Backspace</b> pokazuje aktywną komórkę. <b>Scroll Lock</b> – strzałki przewijają (na dole napis SCROLL LOCK).'] },
     { g: 'Nowości', t: 'Mysz jak w Excelu', ic: '🖱', kw: 'mysz uchwyt wypełniania prawy przycisk kopiuj komórki wypełnij serią tylko formaty bez formatów wysokość wiersza zaznacz wszystko róg shift przeciąganie wstaw zakładka kopia pole adresu',
-      s: ['Złap <b>prawym</b> przyciskiem kwadracik w rogu zaznaczenia i przeciągnij – po puszczeniu wybierz: <b>Kopiuj komórki</b>, <b>Wypełnij serią</b>, <b>Tylko formaty</b> albo <b>Bez formatów</b>.',
+      s: ['(10.44: kwadracika w rogu zaznaczenia już nie ma – wypełnianie: Ctrl+D / Ctrl+R albo menu prawego przycisku.)',
         'Dolną krawędź komórki w pierwszej kolumnie przeciągnij w dół – wiersz będzie wyższy. Dwuklik na tej krawędzi przywraca wysokość automatyczną.',
         'Szary trójkąt w lewym górnym rogu arkusza – kliknij, aby zaznaczyć wszystko.',
         'Przytrzymaj <b>Shift</b> i przeciągnij krawędź zaznaczenia – komórki przeniosą się, a pozostałe rozsuną (jak „wstaw wycięte”).',

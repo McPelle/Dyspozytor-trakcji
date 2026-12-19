@@ -7,7 +7,7 @@ async function exportExcel() {
   const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } }; const B = { top: thin, left: thin, bottom: thin, right: thin };
   const fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } });
   // formatowanie użytkownika (wstążka) → Excel
-  const xlFmt = (c, key) => { const f = S.fmt && S.fmt[key]; if (typeof agmXlCell === 'function' && !f) agmXlCell(c, key, f); if (!f) return; const fo = { ...(c.font || {}) };
+  const xlFmt = (c, key) => { const f = typeof odbF === 'function' ? odbF(key, S.fmt && S.fmt[key]) : S.fmt && S.fmt[key]; /* 10.44: kolor po przyjeździe – biały, jak w programie */ if (typeof agmXlCell === 'function' && !f) agmXlCell(c, key, f); if (!f) return; const fo = { ...(c.font || {}) };
     if (f.fc) fo.color = { argb: 'FF' + f.fc.slice(1).toUpperCase() }; if (f.b != null) fo.bold = !!f.b; if (f.i) fo.italic = true; if (f.u) fo.underline = true; if (f.s) fo.strike = true; if (f.fs) fo.size = +f.fs; if (f.ff) fo.name = f.ff;
     c.font = fo; if (f.bg) c.fill = fill(f.bg.slice(1).toUpperCase()); if (f.al) c.alignment = { ...(c.alignment || {}), horizontal: f.al }; if (typeof agmXlCell === 'function') agmXlCell(c, key, f); };
   // nazwy arkuszy Excela: bez znaków zabronionych, max 31 znaków, bez powtórzeń
@@ -28,7 +28,7 @@ async function exportExcel() {
   const KKP = [];
   try {
   for (const p of S.prace) {
-    let F = {}; try { openTab('p:' + p.id); await wait(80); F = pfont(); } catch (e) { F = {}; }
+    let F = {}; try { if (!(curTabKey() === 'p:' + p.id && S.view === 'grid' && document.querySelector('#gridwrap td'))) { openTab('p:' + p.id); await wait(80); } F = pfont(); } catch (e) { F = {}; } /* 10.44: zakładka już narysowana – bez ponownego rysowania (szybszy zapis, ten sam wynik) */
     let PRH = null; try { if (typeof pracaHtmls === 'function') PRH = pracaHtmls('p:' + p.id); } catch (e) { PRH = null; } /* 10.37: kartki 1:1 */
     const ws = wb.addWorksheet(wsName(p.name), { views: [{ state: 'frozen', xSplit: 6, ySplit: 3 }] });
     if (PRH && PRH.htmls.length) KKP.push([ws, PRH]);
@@ -78,13 +78,13 @@ async function exportExcel() {
           dates.forEach((d, k) => { if (!runsOn(r, d)) return; ap(row.getCell(nf + 1 + k), cfRule(getCell(p, r.uid, d) || '', { k: 'd:' + d, date: d }, true)); });
         }
         if (i === 0) row.eachCell(c => { c.border = { ...c.border, top: { style: 'medium', color: { argb: 'FFD5001C' } } }; });
-        if (dO.sep.has(r)) row.eachCell({ includeEmpty: true }, (c, cn) => { if (cn < 2 || cn > nf) return; c.border = { ...c.border, bottom: { style: 'double', color: { argb: 'FF1A1A1A' } } }; });
+        if (dO.sep.has(r)) row.eachCell({ includeEmpty: true }, (c, cn) => { if (cn < 2 || cn > nf || cn === 13) return; /* 10.44: linia podziału obiegu nie przechodzi przez Uwagi przejścia */ c.border = { ...c.border, bottom: { style: 'double', color: { argb: 'FF1A1A1A' } } }; });
         rn++;
       });
       // UWAGI PRZEJŚCIA scalone jak w Excelu: puste odcinki obiegu w jedną komórkę, wpis (PALIWO) osobno
       { const uwc = 13, r0 = rn - dO.rows.length; let st = null;
         const flush = e => { if (st != null && e > st) ws.mergeCells(st, uwc, e, uwc); st = null; };
-        dO.rows.forEach((r, i) => { const R = r0 + i; if (r.uw) { flush(R - 1); const c = ws.getRow(R).getCell(uwc); c.font = { bold: true, color: { argb: 'FFC00000' } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = { ...B, top: { style: 'medium' }, bottom: { style: 'medium' } }; } else if (st == null) st = R; });
+        dO.rows.forEach((r, i) => { const R = r0 + i; if (r.uw) { flush(R - 1); const c = ws.getRow(R).getCell(uwc); c.font = { bold: true, color: { argb: 'FFC00000' } }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = { ...B }; /* 10.44: bez grubych kresek przy wpisie w Uwagach przejścia */ } else if (st == null) st = R; });
         flush(r0 + dO.rows.length - 1); }
       // nazwa obiegu bokiem, scalona na cały obieg (jak w Pracy)
       const ezt = ob.rows.some(r => /EN\d|\dWE/i.test(r.seria || ''));
@@ -124,7 +124,7 @@ async function exportExcel() {
     }
     ws.getColumn(1).width = 14; for (let i = 4; i < 4 + nd; i++) ws.getColumn(i).width = 5;
   }
-  } finally { try { if (S.prace.some(p => p.id === cur0)) S.cur = cur0; openTab(back); } catch (e) { } } /* 10.31: wraca do tej samej Pracy i miesiąca */
+  } finally { try { if (S.prace.some(p => p.id === cur0)) S.cur = cur0; if (curTabKey() === back && S.view === 'grid') { S.tab = back; if (back.startsWith('p:')) { try { $('#pracaSel').value = S.cur; } catch (e) { } } save(); } else openTab(back); } catch (e) { } } /* 10.44: ta sama zakładka – bez ponownego rysowania */ /* 10.31: wraca do tej samej Pracy i miesiąca */
   if (typeof xlWmAll === 'function') await xlWmAll(wb); const buf = await wb.xlsx.writeBuffer();
   const okx = await saveBlob(dlName(`Praca EZT SA ${monTxt(mon0 ? mon0 + '-01' : (((S.prace || []).find(p => p.id === S.cur) || {}).from || todayIso()))}`, 'xlsx'), new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   if (okx) { toast('Zapisano skoroszyt Excel', 'ok'); logChange('Eksport do Excela'); }

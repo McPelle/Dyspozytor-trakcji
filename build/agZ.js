@@ -1,3 +1,8 @@
+/* ===== NADRZĘDNA ZASADA DYSPOZYTORA (powtarzana wielokrotnie – NIE POMIJAĆ) =====
+   Przed KAŻDYM wydaniem łatki: na OSTATECZNEJ wersji (po zamrożeniu zmian) przetestować na kopii danych
+   (1) każdy nowy punkt 400–500+ razy – wynik musi być 100%; 99% = szukać przyczyny, poprawić, testować od nowa;
+   (2) PEŁNĄ regresję wszystkich łatek i wszystkich próśb z rozmów od początku (10.0 … bieżąca) – każdy naprawiony błąd ma nigdy nie wrócić.
+   Dopiero potem Nowości + Samouczek i wydanie. */
 /* agZ (10.39): KOPIUJ DO TAB – Sytuacja taborowa 1:1 do arkusza „TAB” (Warszawa).
    Arkusz TAB ma własną listę i kolejność pojazdów (np. EN57 678, 682, których nie ma w naszej Sytuacji),
    więc zwykłe kopiowanie kolumny przesuwa położenia na złe pojazdy. Tu: raz wklejasz listę Seria + Numer z TAB,
@@ -179,7 +184,7 @@ function agzDzis(d0) {
   const inp = h('input', { type: 'search', placeholder: 'Szukaj: pociąg, pojazd, służba, stacja…', class: 'agzdzq', oninput: e => { q = e.target.value.trim().toUpperCase(); fill(); } });
   const head = h('div', { class: 'rdh' });
   const fill = () => {
-    const now = new Date(); const nowM = d === todayIso() ? now.getHours() * 60 + now.getMinutes() : null; const R = [];
+    const now = plParts(new Date()); const nowM = d === todayIso() ? now.h * 60 + now.mi : null; /* 10.44: czas polski */ const R = [];
     for (const p of S.prace.filter(p => pracaDates(p).includes(d))) for (const ob of p.obiegi) for (const r of ob.rows) {
       if (!runsOn(r, d) || r.strike) continue; const v = getCell(p, r.uid, d) || '';
       const crew = [r.m1, r.m2].filter(x => x && x !== 'X').join(' / ');
@@ -319,4 +324,255 @@ function agzDupDlg(pid) {
   const put43 = () => { const j = TUT.indexOf(N43); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N43); };
   try { put43(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put43(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put43(); } catch (e) { } }; } } catch (e) { console.warn('agZ N43', e); }
+})();
+
+/* ===== 10.44 – BEZ KOMUNIKATÓW O EDYCJI (zasada stała użytkownika): żadnych dymków „Wyczyszczono / Dodano / Usunięto / Skopiowano /
+   Wklejono / Wpisano / Wypełniono / Ukryto / Przeniesiono / … (Ctrl+Z cofa)” – w każdej zakładce, także w przyszłych (wszystko idzie przez toast()).
+   Zostają: ostrzeżenia i błędy (warn/err), zapis i wczytanie plików, podpowiedzi „Zaznacz… / Najpierw… / Brak… / Nie…”. ===== */
+const AGZ_EDIT_MSG = /^\s*(Wyczyszczono|Wyczyszczon|Dodano|Dodan[oay]|Usunięto|Usunięt[oay]|Skopiowano|Wklejono|Wycięto|Wypełniono|Wpisano|Wstawiono|Przeniesiono|Przesunięto|Ukryto|Odkryto|Pokazano|Zastosowano|Sformatowano|Scalono|Rozdzielono|Posortowano|Zmieniono|Zamieniono|Cofnięto|Ponowiono|Powielono|Zaznaczono|Szerokość|Wysokość|Filtr|Malarz|Wypełnianie|Przywrócono (wiersz|zakładkę|niezatwierdzony|stan|domyślny)|Utworzono kopię|Zapisano$|Zapisano (cykle|ustawienia|makro|scenariusz)|Arkusz:|Kolumna ukryta)/i;
+toast = (o => function (msg, kind) {
+  try { if (kind !== 'warn' && kind !== 'err') { const t = String(msg && msg.textContent != null ? msg.textContent : msg); if (AGZ_EDIT_MSG.test(t) || /Ctrl\+Z (cofa|przywraca)|– gotowe/.test(t)) return; } } catch (e) { }
+  return o.apply(this, arguments);
+})(toast);
+(() => {
+  const N44 = { g: 'Nowości', t: 'Łatka 10.44 – wszystkie zmiany', ic: '🆕', kw: 'hala rzut od lewej wyrównanie ramka nocka dniówka do końca ekran tytułowy wyśrodkowany ewidencja napraw mistrzowie wagony 120A rowerowe grupy linie pasek obieg miesiąc utwórz rozkład obiegi koniec 13 14 dyżur zmiana dniówka nocka 7:01 19:01 czas letni zimowy zegar komunikat dymek czcionka delete backspace sytuacja położenie kropki szare excel szybciej chojnice bydgoszcz poza gdynią kreski czerwony przenoszenie dni linie obramowanie uwagi paliwo kolory nagłówki taśmy odbarwianie przyjazd opóźnienie kwadracik uchwyt',
+    s: ['<b>Bez dymków o edycji</b> – nie ma już komunikatów „Wyczyszczono…”, „Wklejono…”, „(Ctrl+Z cofa)” itp. Zostają ostrzeżenia, błędy i zapis plików. Ctrl+Z działa jak zawsze.',
+      '<b>Równe czcionki</b> – ręczny rozmiar (np. 16) jest w tej samej skali co reszta komórek; wpis nie powiększa czcionki.',
+      '<b>Delete / Backspace</b> czyści każdą komórkę w każdej zakładce (też w Sytuacji). Ctrl+Z przywraca ją 1:1.',
+      '<b>Sytuacja – położenie</b> przy częściowo wypełnionej Pracy jest liczone poprawnie (np. Cisowa zostaje Cisową).',
+      '<b>Szare kropki „……”</b> w Sytuacji przyjmują formatowanie (kolor, pogrubienie) jak zwykły tekst.',
+      '<b>Excel</b> zapisuje się szybciej (bez zbędnego przerysowania), wynik ten sam.',
+      '<b>PK+PH – pojazd poza Gdynią</b> (Chojnice, Bydgoszcz, każda wpisana miejscowość, np. TORUŃ – dopisze się sama): cały wiersz czerwony i zawsze <b>4 kreski „—”</b>: Licznik, Do P1, Km od PK, Prognoza. Każdy tabor: spalinowy, hybrydowy, elektryczny.',
+      '<b>Sytuacja – zmiana przechodzi dalej</b>: poprawka w dniu D (np. dopisany tor) sama trafia do skopiowanych dni D+1, D+2… – w każdej zakładce, wierszu i komórce. Ctrl+Z cofa wszystko naraz.',
+      '<b>Bez czarnych linii</b> przy Uwagach przejścia (PALIWO, „W (6) 1xSA”) i linia rozdzielająca części obiegu nie przechodzi przez Uwagi – w każdej Pracy. Własne obramowanie dalej możesz dodać.',
+      '<b>Kolory</b>: PALIWO – wiersze białe; nagłówki PALIWO, PK+PH, Oznaczenia SA, Parametry taboru – ciemnoszare jak w Pracy; Taśmy – Lp na czarno.',
+      '<b>Odbarwianie po przyjeździe</b>: kolorowa komórka dnia w Pracy (np. żółte „1367”) sama robi się biała, gdy pociąg dojedzie do stacji końcowej (czas polski + opóźnienie, jak na mapie 3D). Kolor nie jest kasowany; kolor nadany po przyjeździe zostaje.',
+      '<b>SA133-004 i SA133-005</b>: P1 co 10 dni (tylko dni), P2 co 30 000 km ±10% albo co równe 3 miesiące – co pierwsze (P2 19.01 → do 19.04). Widać w PK+PH → LEGENDA i CYKLE.',
+      '<b>Bez niebieskiego kwadracika</b> w rogu zaznaczenia – usunięty w całym programie. Wypełnianie: Ctrl+D (w dół), Ctrl+R (w prawo) albo menu prawego przycisku.',
+      '<b>PK+PH – powrót do Gdyni</b>: gdy zmienisz lokalizację pojazdu z powrotem na Gdynię, wiersz od razu robi się zielony, a 4 kreski znikają (wracają licznik, Do P1, Km od PK, prognoza).',
+      '<b>PK+PH – czarne linie między grupami</b> przez cały wiersz (z kalendarzem): autobusy SA | wagony rowerowe 120A | hybrydy 36WEhb | EZT. Odkreślone (minione) dni – jasnozielone jak Twoje formatowanie (#e2efda).',
+      '<b>Wagony rowerowe 120A</b>: w Gdyni (PK+PH) – są w Sytuacji taborowej; w Chojnicach / innej miejscowości – znikają z Sytuacji. Nigdy nie ma ich w Licznikach (wagony nie mają liczników).',
+      '<b>EWIDENCJA NAPRAW</b> (nowa zakładka na dole): przycisk <b>📥 Wczytaj plik mistrzów</b> – plik roczny (karty STYCZEŃ…GRUDZIEŃ) wczytuje się 1:1, każdy miesiąc osobno; miesiąc wybierasz z listy obok przycisku. Ctrl+Z cofa wczytanie.',
+      '<b>Praca – pasek między obiegami</b> idzie równo od kolumny OBIEG do końca kalendarza (bez czarnej kreski nad paskiem) i jest też za ostatnim obiegiem. Wiersze kalendarza zawsze równo z lewą stroną – w każdej Pracy D/C, każdym miesiącu i roku.',
+      '<b>Sytuacja na przełomie miesiąca</b>: sytuacja z ostatniego dnia na 1. dzień (np. 31/01, 30/01, 28/01 lub 29/01 w lutym) jest w <b>nowym miesiącu</b> – tak jak Liczniki. „＋ Nowy dzień” z 30/31 robi 31/01 i od razu otwiera nowy miesiąc.',
+      '<b>Nowy miesiąc</b>: automatycznie 5 dni przed końcem miesiąca albo ręcznie: rok u góry → miesiąc z napisem <b>＋ utwórz</b> – wynik ten sam (wszystkie zakładki: Praca D i C, PALIWO, PK+PH, Sytuacja, Liczniki…). Ctrl+Z cofa.',
+      '<b>Koniec rozkładu obiegów w środku miesiąca</b> (np. plik do 13.03): Praca ma kursy do 13.03, a nad tabelą czerwony pasek „Obiegi tylko do 13.03 – od 14.03 brak nowych obiegów” z przyciskiem <b>📥 Wczytaj nowe obiegi</b>. Po wczytaniu nowego pliku (np. od 14.03) program sam uzupełnia Pracę od 14.03 i dalsze miesiące; Twoje wpisy zostają.',
+      '<b>Zmiana dyżuru</b> (czas polski, także przy zmianie czasu letni/zimowy): dniówka 7–19, nocka 19–7. O <b>7:01</b> i <b>19:01</b> program sam pyta „kto teraz dyżuruje na trakcji?” – kliknij swoje nazwisko (albo wpisz) i OK. W jednej zmianie pyta tylko raz; nie przerywa wpisywania.',
+      '<b>Zegary i godziny</b> w całym programie – zawsze czas polski (24 h, z letnim/zimowym), niezależnie od ustawień komputera.',
+      '<b>Ramka zmiany na czerwonym pasku</b> (w wolnym miejscu między miesiącem a „na żywo”): <b>🌙 Nocka 18/19.12 · 19:00–7:00 · do końca 1:05:48</b> albo <b>☀ Dniówka 19.12 · 7:00–19:00 · do końca …</b> – odlicza co do sekundy, czas polski z letnim/zimowym. Kliknięcie = zmiana dyżurnego. Reszta paska bez zmian; na wąskim ekranie krótszy napis albo ramka schowana.',
+      '<b>Sytuacja – I, II i III RZUT – HALA</b>: wpisy (np. „SA136-016 - PH”) stoją <b>od lewej</b>, zaraz za numerem 1, 2, 3 – tak samo w programie, na wydruku, w PDF i w Excelu. Tytuł „RZUT – HALA” zostaje na środku.',
+      '<b>Ctrl+Z w Sytuacji cofa dokładnie</b>: po Delete na polu „km” / „……” wraca „km” / „……”; zmiana przeniesiona na kolejne dni (D+1…) cofa się na wszystkich dniach razem z położeniem w PK+PH; samo cofanie niczego już nie przenosi dalej.',
+      '<b>Ekran tytułowy</b> – cały środek (herb … „Co nowego w łatce”) wyśrodkowany także w pionie, na każdym ekranie (PC, laptop, telefon, tablet).'] };
+  const T44 = [
+    { g: 'Szukanie i sprawdzanie', t: 'Zmiana dyżuru (7:01 i 19:01) i ramka Nocka/Dniówka', ic: '🔄', kw: 'zmiana dyżuru nocka dniówka 7:01 19:01 kto dyżuruje ramka do końca czas polski',
+      s: ['Dniówka trwa 7:00–19:00, nocka 19:00–7:00 (czas polski, także w noc zmiany czasu).', 'Na czerwonym pasku ramka pokazuje bieżącą zmianę i ile zostało do jej końca (co do sekundy).', 'O <b>7:01</b> i <b>19:01</b> pojawia się okienko „kto teraz dyżuruje na trakcji?” – kliknij swoje nazwisko (albo wpisz) i <b>OK</b>.', 'Zmienić dyżurnego możesz zawsze: kliknij ramkę albo nazwisko na pasku.'] },
+    { g: 'Szukanie i sprawdzanie', t: 'Nowy miesiąc i koniec rozkładu obiegów', ic: '🗓️', kw: 'nowy miesiąc utwórz rok automatycznie 5 dni rozkład koniec obiegi brak wczytaj',
+      s: ['Nowy miesiąc tworzy się sam 5 dni przed końcem bieżącego.', 'Ręcznie: kliknij rok u góry → miesiąc z napisem <b>＋ utwórz</b> (wynik ten sam). Ctrl+Z cofa.', 'Gdy rozkład obiegów kończy się w środku miesiąca, nad Pracą jest czerwony pasek „brak nowych obiegów od …”.', 'Kliknij <b>📥 Wczytaj nowe obiegi</b> i wybierz nowy plik – Praca uzupełni się sama od tego dnia.'] },
+    { g: 'Szukanie i sprawdzanie', t: 'EWIDENCJA NAPRAW – plik mistrzów', ic: '🛠️', kw: 'ewidencja napraw mistrzowie plik wczytaj roczny miesiąc',
+      s: ['Na dole kliknij zakładkę <b>EWIDENCJA NAPRAW</b>.', 'Kliknij <b>📥 Wczytaj plik mistrzów</b> i wybierz plik roczny.', 'Miesiąc wybierasz z listy obok przycisku – wszystko 1:1 jak w pliku.', 'Ctrl+Z cofa wczytanie.'] },
+    { g: 'Szukanie i sprawdzanie', t: 'Sytuacja – RZUT HALA, wydruk, PDF i Excel', ic: '🖨️', kw: 'sytuacja rzut hala od lewej wydruk pdf excel drukuj',
+      s: ['W Sytuacji w wierszach <b>I / II / III RZUT – HALA</b> wpisz np. „SA136-016 - PH”.', 'Wpis stoi <b>od lewej</b>, zaraz za numerem 1, 2, 3; tytuł „RZUT – HALA” zostaje na środku.', 'Tak samo wychodzi na wydruku z programu, w <b>PDF</b> i w <b>Excelu</b>.', 'Zmiana w Sytuacji przechodzi też do skopiowanych dalszych dni (D+1…).'] },
+    { g: 'Szukanie i sprawdzanie', t: 'PK+PH – pojazd poza Gdynią', ic: '🚆', kw: 'pk+ph poza gdynią czerwony kreski licznik prognoza zielony powrót',
+      s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
+    { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
+      s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44);
+    for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
+  try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
+    if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }
+})();
+
+/* ===== 10.44 – Sytuacja: Delete / Backspace w Położeniu NAPRAWDĘ czyści (zasada użytkownika 19.12.2026 – zastępuje 10.38 „puste po Delete = GDYNIA CIS.”).
+   Pole wyczyszczone przez dyspozytora zostaje puste; „GDYNIA CIS.” pojawia się tylko w polu, którego nikt nie czyścił. Nowy plan z Pracy nadal wygrywa (sytuGet0). ===== */
+const AGZ_SYA0 = sytuAuto; /* plan z Pracy bez poprawki 10.44 – do porównania z planem z chwili czyszczenia */
+sytuGet = (o => function (day, r, k) {
+  try { if (k === 'pol' && r && !r.lbl && !r.hala && syIsClr(day, r, 'pol')) { const ob = syObj(day, r) || {};
+      if (ob._ca && 'pol' in ob._ca && !(ob._cw && 'pol' in ob._cw && ob._cw.pol !== syWorkSig(r.id, day))) { const a0 = AGZ_SYA0(day, r.id); if (String((a0 && a0.pol) || '') === String(ob._ca.pol || '')) return ''; }
+      return sytuGet0(day, r, k); } } catch (e) { }
+  return o.apply(this, arguments);
+})(sytuGet);
+
+/* ===== 10.44 – szara podpowiedź przyjmuje formatowanie komórki (kolor, pogrubienie, rozmiar, kursywa) – np. „……” na czarno. Każda zakładka. ===== */
+(() => { const st = document.createElement('style');
+  st.textContent = `.grid.ss tr.pkr.syr td.fmtc .syhint,.grid td.fmtc .syhint{color:inherit!important;opacity:1!important}.grid.ss tr.pkr.syr td.fmtb .syhint,.grid td.fmtb .syhint{font-weight:inherit!important}.grid.ss tr.pkr.syr td.fmti .syhint{font-style:inherit!important}.grid.ss tr.pkr.syr td.fmtfs .syhint{font-size:inherit!important}.grid.ss tr.pkr.syr td.fmtff .syhint{font-family:inherit!important}td.fmtc .hint{color:inherit!important;opacity:1!important}td.fmtb .hint{font-weight:inherit!important}td.fmtfs .hint{font-size:inherit!important}td.fmti .hint{font-style:inherit!important}td.fmtff .hint{font-family:inherit!important}`;
+  document.head.appendChild(st); })();
+
+/* ZASADA GŁÓWNA UŻYTKOWNIKA (19.12.2026, priorytet nr 1): każda poprawka – test na kopii danych, multum powtórzeń; wynik musi być 100%.
+   Błąd → poprawka → cały test od nowa, aż 100%. Dopiero wtedy dalej / wydanie. */
+/* ===== 10.44 – BEZBŁĘDNY MECHANIZM: Sytuacja d/d+1 – położenie na noc, gdy Praca dnia d jest wpisana tylko do połowy dnia.
+   Przykład (19.12.2026): 1380 wpisany w PKM 2 do 16:15 (Osowa), dalsze kursy obiegu jeszcze puste → nie wiadomo, gdzie nocuje.
+   Zasada: ostatni wpisany kurs pojazdu NIE jest noclegiem, gdy w tym samym obiegu tego dnia są później kursy z PUSTĄ komórką, a pojazd:
+     – skończył na zwykłej stacji (Osowa, Wrzeszcz…), albo
+     – zjechał do GP/Cisowej bez dopisku postoju (np. „85+87-ROZŁĄCZ.”), a obieg dalej wyjeżdża z GP/Cisowej.
+   Wtedy położenie = koniec obiegu tego dnia (np. Kartuzy); gdy koniec niejednoznaczny (zjazd do GP albo Cisowej) → położenie z poprzedniej sytuacji („dalej” tam, gdzie był).
+   Zjazd z dopiskiem postoju (PK, P1–P5, PH, NAPRAWA, MYCIE, PUC, ODSTAW…) – pojazd stoi tam (np. „23-PK” → Cisowa). Wpis ręczny położenia zawsze wygrywa. ===== */
+let _agzSyC = new Map(), _agzSyU = null, _agzSyDepth = 0;
+const AGZ_STAY = /\b(PK|P[1-5]|PH|NAPR|NAPRAWA|MYCIE|MYJNIA|PUC\d?|ODSTAW|POSTÓJ|POSTOJ|WYŁ|WYL|USTERK|AWARIA|REZERWA)/i;
+function agzObEnd(p, ob, d) {
+  const R = ob.rows.filter(r => !r.strike && runsOn(r, d)).slice().sort((a, b) => syMin(a.odj) - syMin(b.odj)); if (!R.length) return '';
+  let i = R.length; while (i > 0 && /^P/i.test(R[i - 1].rodz || '')) i--;
+  const tail = R.slice(i).filter(r => !/^X$/i.test(String(getCell(p, r.uid, d) || '').trim()));
+  if (!tail.length) return R[i - 1] ? R[i - 1].do : '';
+  const ds = new Set(tail.map(r => stDep(r.do) || norm(r.do))); return ds.size === 1 ? tail[tail.length - 1].do : '';
+}
+function agzSyOpen(day, id) { /* {open:true, end:'…'} gdy ostatni wpisany kurs nie mówi, gdzie pojazd nocuje */
+  const U = fleetUsage(); const o = (U.get(id) || {})[day]; const L = ((o || {}).rows || []).filter(x => x.r && !x.r.strike); if (!L.length) return null;
+  const last = L.slice().sort((a, b) => syMin(a.r.odj) - syMin(b.r.odj)).pop(); const { p, ob, r, v } = last; const t0 = syMin(r.odj);
+  const cv = x => String(getCell(p, x.uid, day) || '').trim();
+  const later = ob.rows.filter(x => x !== r && !x.strike && runsOn(x, day) && syMin(x.odj) > t0 && !/^X$/i.test(cv(x))).sort((a, b) => syMin(a.odj) - syMin(b.odj)); if (!later.length) return null; /* „X” = tym kursem nie jedzie – pomijamy */
+  if (cv(later[0])) return null; /* następny kurs obiegu już wpisany (inny pojazd / X) – ostatni kurs = nocleg */
+  const res = { open: true, end: '', ob: ob.id, at: r.do, t: r.odj };
+  if (/NA\s*POC/i.test(String(v || ''))) return res; /* „NA POC. 96710” – jedzie dalej innym pociągiem, którego jeszcze nie ma w Pracy: nie wiadomo, gdzie nocuje */
+  if (stDep(r.do)) { /* zjazd do GP / Cisowej: zostaje tam (podmiana, PK…), chyba że rozłączenie / łączenie składu – wtedy jedzie dalej obiegiem */
+    if (!/[-–]\s*(ROZ)?[ŁL][AĄ]CZ/i.test(String(v || ''))) return null; res.end = agzObEnd(p, ob, day); return res; }
+  /* stoi na zwykłej stacji: najpierw zjazd z tej stacji do bazy (podmiana) → baza; inaczej jedzie dalej obiegiem → koniec obiegu */
+  const here = norm(r.do); const zj = []; for (const x of later) { if (/^P/i.test(x.rodz || '') && norm(x.od) === here && stDep(x.do)) { zj.push(x); continue; } break; }
+  if (zj.length) { const ds = new Set(zj.map(x => stDep(x.do))); res.end = ds.size === 1 ? zj[0].do : ''; res.zj = 1; return res; }
+  res.end = agzObEnd(p, ob, day); return res;
+}
+sytuAuto = (o => function (day, id) {
+  const res = o.apply(this, arguments); if (!res || !res.pol) return res;
+  try {
+    const U = fleetUsage(); if (U !== _agzSyU) { _agzSyU = U; _agzSyC = new Map(); }
+    const k = day + '|' + id; let x; if (_agzSyC.has(k)) x = _agzSyC.get(k); else { x = agzSyOpen(day, id); _agzSyC.set(k, x); }
+    if (!x || res.pol !== sytuSt(x.at)) return res; /* położenie nie z ostatniego kursu dnia d (np. wyjazd z GP na d+1) – bez zmian */
+    let pol = x.end ? sytuSt(x.end) : '', why;
+    if (pol) why = `${plDate(day)}: Praca wpisana do ${x.t} (${sytuSt(x.at)}), dalsze kursy obiegu ${x.ob} puste – położenie = ${x.zj ? 'zjazd do' : 'koniec obiegu'} ${pol}`;
+    else { if (_agzSyDepth < 3) { _agzSyDepth++; try { const pd = addDays(day, -1); const f = (S.fleet || []).find(q => q.id === id); pol = String(sytuGet(pd, { id, f }, 'pol') || ''); if (!stDep(pol)) pol = ''; } catch (e) { pol = ''; } finally { _agzSyDepth--; } }
+      why = `${plDate(day)}: Praca wpisana do ${x.t} (${sytuSt(x.at)}), dalsze kursy obiegu ${x.ob} puste, nocleg GP albo Cisowa – ${pol ? 'położenie z poprzedniej sytuacji (' + pol + ')' : 'wpisz położenie'}`; }
+    return { ...res, pol, src: [...(res.src || []), why] };
+  } catch (e) { return res; }
+})(sytuAuto);
+sytuSet = (o => function () { _agzSyC = new Map(); return o.apply(this, arguments); })(sytuSet);
+syClr = (o => function () { _agzSyC = new Map(); return o.apply(this, arguments); })(syClr);
+
+/* ===== 10.44 – „85-PK+88”: dopisek przy pierwszym pojeździe nie ucina kolejnych pojazdów składu (88 też jedzie, np. zjazd na PK obu).
+   Tylko dopisek ze słów (PK, NA PK, ROZŁĄCZ., ŁĄCZENIE…) przed „+liczba”; „69-NA POC. 90305” bez zmian (to numer pociągu, nie pojazd). ===== */
+vehTokens_ = (o => function (v) {
+  try { if (v && /-/.test(String(v)) && /\+/.test(String(v))) { const s = String(v).toUpperCase().replace(/\s*-\s*[A-ZĄĆĘŁŃÓŚŹŻ][A-ZĄĆĘŁŃÓŚŹŻ.\s]*?(?=\s*\+\s*(?:(?:SA|SN|EN)\d{2,3}[A-Z]{0,3}-)?\d{1,4}[A-Z]?\b)/g, ''); if (s !== String(v).toUpperCase()) return o.call(this, s); } } catch (e) { }
+  return o.apply(this, arguments);
+})(vehTokens_);
+try { _vtC.clear(); } catch (e) { }
+
+/* ==== 10.44 NIEZAWODNY MECHANIZM „ODBARWIANIE PO PRZYJEŹDZIE” (19.12.2026, na życzenie dyspozytora) ====
+   Komórka dnia w Pracy (np. „1367” na żółto – dowolny kolor tła) robi się biała SAMA, gdy pociąg z tego wiersza dojedzie do stacji końcowej:
+   godzina przyjazdu (PRZYJ.) wg czasu polskiego + opóźnienie (to samo co na mapie 3D: wpisane opóźnienia, przeniesione na kolejne pociągi obiegu).
+   Każdy pociąg (ROJ, PWJ, PWM, MAN…), EZT i SA, Praca D i C, każdy miesiąc i rok – także przyszłe Prace.
+   Zapisany kolor NIE jest kasowany (dane dyspozytora zostają) – tylko wyświetlany na biało; kolor nadany PO przyjeździe zostaje (dyspozytor zdecydował).
+   Pociąg, który w tym dniu nie kursuje (X), zostaje z kolorem.
+   SŁOWNIK (od dyspozytora): ROJ – pociąg elektryczny (trakcja elektryczna, pantograf); ROM – spalinowy; PWJ / PWM – próżny (jazda bez pasażerów)
+   elektryczny / spalinowy (np. zjazd do Cisowej / GP); MAN – jazda manewrowa; „ROM/ROJ” (albo ROJ/ROM) – pociąg na pół: hybryda 36WEhb
+   jedzie część trasy na pantografie (sieć jest), część na dwóch silnikach spalinowych (bez sieci), np. Gdynia Gł.–Reda na pantografie,
+   Reda–Hel na dieslu; PKM: Wrzeszcz–Kiełpinek na pantografie, Kiełpinek–Kartuzy / Somonino (bajpas kartuski albo linia 201) na dieslu i z powrotem.
+   Odbarwianie dotyczy KAŻDEGO z nich – liczy się tylko wiersz obiegu i jego przyjazd. */
+const ODB = { off: new Map(), sch: new Map(), schK: '' };
+function odbWawMs(d, min) { /* data + minuty od północy (czas polski) → ms UTC */
+  const [y, m, dd] = d.split('-').map(Number); const g = Date.UTC(y, m - 1, dd) + min * 60000;
+  const off = ms => { const k = Math.floor(ms / 36e5); if (ODB.off.has(k)) return ODB.off.get(k); const P = {}; for (const x of new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Warsaw', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms))) P[x.type] = x.value;
+    const v = (Date.UTC(+P.year, +P.month - 1, +P.day, +P.hour, +P.minute) - Math.floor(ms / 60000) * 60000) / 60000; ODB.off.set(k, v); return v; };
+  let t = g - off(g) * 60000; t = g - off(t) * 60000; return t; }
+function odbSched(pid, d) { const p = (S.prace || []).find(x => x.id === pid); if (!p) return null;
+  const gk = JSON.stringify(S.delays || {}) + '|' + (S.settings && S.settings.minTurn) + '|' + (S._t || 0) + '|' + (MECH._rev || 0); if (gk !== ODB.schK) { ODB.schK = gk; ODB.sch.clear(); }
+  const k = pid + '|' + d; if (ODB.sch.has(k)) return ODB.sch.get(k); let E = null; try { E = effSchedule(p, d); E = new Map(E); } catch (e) { E = null; } ODB.sch.set(k, E); return E; }
+function odbArrMs(pid, uid, d) { const E = odbSched(pid, d); const e = E && E.get(uid); if (!e || !isFinite(e.arr)) return null; return odbWawMs(d, e.arr); }
+function odbNow() { return typeof window !== 'undefined' && typeof window.ODB_NOW === 'number' ? window.ODB_NOW : Date.now(); }
+function odbF(key, f) { try { if (!f || !f.bg) return f; const m = /^g\|([^|]+)\|([^|]+)\|d:(\d{4}-\d\d-\d\d)$/.exec(String(key || '')); if (!m) return f;
+    const a = odbArrMs(m[1], m[2], m[3]); if (a == null || odbNow() < a || (f.bgT && f.bgT >= a)) return f; const g = { ...f }; delete g.bg; delete g.bgT; return g; } catch (e) { return f; } }
+fmtEff = (o => function (key, f) { return o.call(this, key, odbF(key, f)); })(fmtEff);
+fmtPut = (o => function (keys, arr) { try { const st = fmtStore(); (arr || []).forEach((n, i) => { if (n && n.bg && !(st[keys[i]] && st[keys[i]].bg === n.bg && st[keys[i]].bgT)) { if (!(st[keys[i]] && st[keys[i]].bg === n.bg)) arr[i] = { ...n, bgT: Date.now() }; } }); } catch (e) { } return o.apply(this, arguments); })(fmtPut);
+/* co 30 s: gdy jakiś pociąg właśnie dojechał – odśwież widok Pracy (nie w trakcie wpisywania) */
+ODB.sig = ''; setInterval(() => { try { if (document.hidden || S.view !== 'grid' || !/^p:/.test(curTabKey()) || G.ed) return; const pid = curTabKey().slice(2); let n = 0, h = 0;
+    for (const [k, f] of Object.entries(S.fmt || {})) { if (!f || !f.bg || !k.startsWith('g|' + pid + '|')) continue; const g = odbF(k, f); if (g !== f) { n++; h = (h * 31 + k.length + k.charCodeAt(k.length - 1)) | 0; } }
+    const sig = pid + ':' + n + ':' + h; if (ODB.sig && sig !== ODB.sig && ODB.sig.startsWith(pid + ':')) renderGrid(true); ODB.sig = sig; } catch (e) { } }, 30000);
+
+/* 10.44 MECHANIZM (19.12.2026, dyspozytor): KONIEC ROZKŁADU OBIEGÓW W ŚRODKU MIESIĄCA.
+   Każdy kurs z pliku obiegów ma datę „kursuje do” (np. cykl „od 13.12.2026 do 13.03.2027” → do 13.03). Praca na miesiąc (automatem 5 dni przed końcem albo ręcznie „＋ utwórz”)
+   zawiera kursy tylko do tej daty; od dnia następnego (14.03) nic nie kursuje, dopóki nie wczytasz NOWEGO pliku obiegów (Rozkład / import) – wtedy program sam uzupełnia
+   ten miesiąc od 14.03 i dalsze miesiące (genApplyAuto). Tu: wyraźny komunikat w Pracy (pasek nad tabelą) i po założeniu miesiąca. Działa dla każdej daty, miesiąca i roku. Nie usuwać. */
+function planEndOf(p) { if (!p || !p.obiegi || !p.obiegi.length) return null; let mx = ''; for (const ob of p.obiegi) for (const r of ob.rows) { if (!r.vt) return null; if (r.vt > mx) mx = r.vt; } return mx || null; }
+function planGapOf(p) { const e = planEndOf(p); if (!e || e >= p.to) return null; const from = addDays(e, 1); const ds = pracaDates(p).filter(d => d >= from); if (!ds.length) return null; return { end: e, from, to: p.to, days: ds.length }; }
+function planGapTxt(g) { return `⚠ Obiegi (rozkład) są tylko do ${plDate(g.end)}. Od ${plDate(g.from)} brak nowych obiegów – wczytaj nowy plik obiegów (Rozkład / import). Program sam uzupełni Pracę od ${plDate(g.from)} i dalsze miesiące.`; }
+function planGapBar(p) {
+  const wrap = $('#gridwrap'); if (!wrap) return; let bar = document.getElementById('planGapBar'); const g = p && S.view === 'grid' && /^p:/.test(curTabKey() || 'p:') ? planGapOf(p) : null;
+  if (!g) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = h('div', { id: 'planGapBar', style: 'background:#fdecea;border:2px solid #c00000;color:#7a0000;font-weight:800;padding:6px 12px;margin:4px 0;border-radius:6px;display:flex;gap:12px;align-items:center' }); wrap.parentNode.insertBefore(bar, wrap); }
+  const t = planGapTxt(g); if (bar.dataset.t === t) return; bar.dataset.t = t; bar.innerHTML = '';
+  bar.append(h('span', {}, t), h('button', { class: 'btn pri', onclick: () => { showView('rozklad'); setTimeout(() => { const i = $('.gen input[type=file]'); if (i) i.click(); }, 80); } }, '📥 Wczytaj nowe obiegi'));
+}
+(function () { const o = renderGrid; renderGrid = function () { const r = o.apply(this, arguments); try { planGapBar(curPraca()); } catch (e) { } return r; }; })();
+(function () { const o = ensureMonths; ensureMonths = function (s) { const made = o.apply(this, arguments); try { if (s === S && made && made.length) { const gs = []; for (const n of made) { const q = S.prace.find(x => x.name === n); const g = q && planGapOf(q); if (g) gs.push(`${n}: obiegi tylko do ${plDate(g.end)}, od ${plDate(g.from)} brak nowych obiegów`); } if (gs.length) setTimeout(() => toast('⚠ ' + gs.join(' · ') + ' – wczytaj nowy plik obiegów (Rozkład / import)', 'warn'), 2600); } } catch (e) { } return made; }; })();
+
+/* 10.44 MECHANIZM (19.12.2026, dyspozytor): ZMIANA DYŻURU DYSPOZYTORA TRAKCJI – zawsze CZAS POLSKI (Europe/Warsaw, także zmiana czasu letni/zimowy).
+   Dniówka 7:00–19:00, nocka 19:00–7:00. O 7:01 i o 19:01 (i przy pierwszym otwarciu programu w nowej zmianie) program sam pyta „Kto teraz dyżuruje?” –
+   nowy dyspozytor klika swoje nazwisko (albo wpisuje) → OK. W jednej zmianie pyta tylko raz (S.settings.dyspShift = klucz zmiany, osobisty na każdym komputerze).
+   Nie pyta w trakcie wpisywania w komórce ani gdy otwarte jest inne okienko (czeka, aż się zamknie). Podgląd na żywo (tylko oglądanie) – bez pytania. */
+function dyspShiftKey(dt) { const p = plParts(dt || new Date()), m = p.h * 60 + p.mi, d = `${p.y}-${pad(p.mo)}-${pad(p.d)}`;
+  if (m >= 7 * 60 + 1 && m < 19 * 60 + 1) return d + '|D'; return (m >= 19 * 60 + 1 ? d : addDays(d, -1)) + '|N'; }
+function dyspShiftTxt(k) { const [d, z] = String(k).split('|'); return z === 'D' ? `dniówka ${plDate(d)} 7:00–19:00` : `nocka ${plDate(d)}/${plDate(addDays(d, 1)).slice(0, 5)} 19:00–7:00`; }
+function dyspShiftCheck(dt) {
+  try { if (typeof LIVE !== 'undefined' && LIVE && LIVE.mode === 'view') return false; } catch (e) { }
+  const k = dyspShiftKey(dt); const st = S.settings;
+  if (!st.dyspShift) { st.dyspShift = k; save(); return false; } /* pierwsze uruchomienie po łatce – bez pytania, od następnej zmiany */
+  if (st.dyspShift === k) return false;
+  if (document.querySelector('.modal-bg,.uiov,.twov,.twload') || (typeof G !== 'undefined' && G.ed) || (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed)) return false;
+  st.dyspShift = k; save(); dyspPick(false, k); return true;
+}
+(function () {
+  const oP = dyspPick; dyspPick = function (first, k) { const r = oP.apply(this, arguments); if (k) try { const t = $('.modal-bg .modal h3, .modal-bg .mhd, .modal-bg h2'); if (t) t.textContent = `🔄 Zmiana dyżuru – ${dyspShiftTxt(k)}: kto teraz dyżuruje na trakcji?`; } catch (e) { } return r; };
+  if (!LIVE_KEEP_SET.includes('dyspShift')) LIVE_KEEP_SET.push('dyspShift');
+  setInterval(() => { try { if (!window.__dyspTest) dyspShiftCheck(); } catch (e) { } }, 10000); /* __dyspTest: tylko testy z fikcyjnym czasem */
+})();
+
+/* 10.44 MECHANIZM (19.12.2026) – RAMKA ZMIANY na czerwonym pasku (prośba użytkownika: puste miejsce między miesiącem a „NA ŻYWO”):
+   „☀ Dniówka DD.MM · 7:00–19:00 · do końca h:mm” albo „🌙 Nocka DD/DD.MM · 19:00–7:00 · do końca h:mm”.
+   Czas ZAWSZE polski (Europe/Warsaw, 24 h, z przejściem letni↔zimowy – liczy prawdziwe minuty, więc w noc zmiany czasu nocka trwa 11 h albo 13 h).
+   Zmienia się o 7:01 i 19:01 – ten sam klucz co okienko „kto teraz dyżuruje” (dyspShiftKey).
+   UŻYTKOWNIK: „nic nie dotykać tego, co jest w menu” – logo, rok, miesiąc, na żywo, dyspozytor, wersja i zegar zostają 1:1 na swoich miejscach;
+   ramka wchodzi TYLKO w pustą szparę (position:absolute na środku szpary między miesiącem a następnym widocznym elementem – nic w pasku się nie przesuwa). Gdy szpara za mała – krótszy napis, potem ikona z czasem, na końcu ramka schowana. */
+function plInstant(y, mo, d, h, mi) { /* chwila (ms) odpowiadająca polskiej godzinie lokalnej */
+  for (const off of [1, 2]) { const t = Date.UTC(y, mo - 1, d, h - off, mi || 0); const p = plParts(new Date(t)); if (p.h === h && (p.mi | 0) === (mi | 0) && p.d === d) return t; }
+  return Date.UTC(y, mo - 1, d, h - 1, mi || 0);
+}
+function shiftInfo(dt) { /* ramka liczy się od 7:00:00 i 19:00:00 co do sekundy (okienko „kto dyżuruje” – o 7:01 / 19:01) */
+  const now = dt || new Date(), p = plParts(now), m = p.h * 60 + p.mi, d = `${p.y}-${pad(p.mo)}-${pad(p.d)}`;
+  const kind = (m >= 420 && m < 1140) ? 'D' : 'N', sd = kind === 'D' ? d : (m >= 1140 ? d : addDays(d, -1));
+  const [y, mo, dd] = sd.split('-').map(Number);
+  let endMs, txt, short, ic;
+  if (kind === 'D') { endMs = plInstant(y, mo, dd, 19, 0); ic = '☀'; txt = `Dniówka ${pad(dd)}.${pad(mo)} · 7:00–19:00`; short = 'Dniówka'; }
+  else { const n = addDays(sd, 1).split('-').map(Number); endMs = plInstant(n[0], n[1], n[2], 7, 0); ic = '🌙'; txt = `Nocka ${pad(dd)}${n[1] === mo ? '' : '.' + pad(mo)}/${pad(n[2])}.${pad(n[1])} · 19:00–7:00`; short = 'Nocka'; }
+  const left = Math.max(0, Math.ceil((endMs - now.getTime()) / 1000) - 0), lt = `${Math.floor(left / 3600)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
+  return { k: sd + '|' + kind, kind, ic, full: `${ic} ${txt} · do końca ${lt}`, mid: `${ic} ${short} · do końca ${lt}`, min: `${ic} ${lt}`, left, endMs };
+}
+const SHIFT_BOX = { lvl: 0, k: '' };
+/* Ramka leży NAD szparą (position:absolute) – nie zajmuje miejsca w pasku, więc logo, rok, miesiąc, na żywo, dyspozytor, wersja i zegar
+   są co do piksela tam, gdzie były. Szpara = od prawej krawędzi wyboru miesiąca do lewej krawędzi następnego elementu w tej samej linii.
+   Ramka na środku szpary (poziomo) i na środku wysokości przycisków roku/miesiąca (pionowo). Za mało miejsca → krótszy napis → sama ikona z czasem → schowana. */
+function shiftBoxUpd(force) {
+  try {
+    const top = document.querySelector('header.top'), mon = document.getElementById('monSel'); if (!top || !mon) return;
+    let b = document.getElementById('shiftBox');
+    if (!b) { b = document.createElement('span'); b.id = 'shiftBox'; b.className = 'shiftbox'; b.onclick = () => { try { dyspPick(false); } catch (e) { } }; top.appendChild(b); }
+    const si = shiftInfo(); b.classList.toggle('night', si.kind === 'N');
+    b.title = si.full + ' – bieżąca zmiana dyspozytora (czas polski). Dniówka 7:00–19:00, nocka 19:00–7:00. Kliknij, aby zmienić dyżurnego.';
+    const T = top.getBoundingClientRect(), M = mon.getBoundingClientRect();
+    if (mon.offsetParent === null || M.width === 0) { b.style.display = 'none'; return; }
+    const cy = (M.top + M.bottom) / 2; let right = T.right - parseFloat(getComputedStyle(top).paddingRight);
+    for (const e of top.children) { if (e === b || e === mon || e.classList.contains('sp')) continue; const r = e.getBoundingClientRect();
+      if (!r.width || getComputedStyle(e).display === 'none') continue; if (r.left >= M.right - 1 && r.top < cy && r.bottom > cy && r.left < right) right = r.left; }
+    const gapW = right - M.right, MARG = 12;
+    for (const t of [si.full, si.mid, si.min]) { b.style.display = ''; if (b.textContent !== t) b.textContent = t; const w = b.offsetWidth, h = b.offsetHeight;
+      if (w + 2 * MARG <= gapW) { b.style.left = Math.round(M.right - T.left + (gapW - w) / 2) + 'px'; b.style.top = Math.round(cy - T.top - h / 2) + 'px'; return; } }
+    b.style.display = 'none';
+  } catch (e) { }
+}
+(function () {
+  const st = document.createElement('style'); st.textContent = `
+.top{position:relative}
+.top .shiftbox{position:absolute;z-index:2;white-space:nowrap;cursor:pointer;font:800 12.5px "Segoe UI",Arial;letter-spacing:.2px;font-variant-numeric:tabular-nums;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:4px 12px}
+.top .shiftbox.night{background:rgba(20,28,60,.35)}
+.top .shiftbox:hover{background:rgba(255,255,255,.22)}
+@media print{.top .shiftbox{display:none}}`;
+  document.head.appendChild(st);
+  shiftBoxUpd(true); (function tick() { shiftBoxUpd(false); setTimeout(tick, 1000 - (Date.now() % 1000) + 5); })(); /* równo z pełną sekundą, jak zegar */
+  addEventListener('resize', () => { clearTimeout(SHIFT_BOX.rt); SHIFT_BOX.rt = setTimeout(() => shiftBoxUpd(true), 120); });
 })();
