@@ -308,3 +308,15 @@ function agzDupDlg(pid) {
   try { put42(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put42(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put42(); } catch (e) { } }; } } catch (e) { console.warn('agZ N42', e); }
 })();
+
+/* ===== 10.43 – Nowości ===== */
+(() => {
+  const N43 = { g: 'Nowości', t: 'Łatka 10.43 – Excel: PALIWO i PK+PH drukują się 1:1', ic: '🆕', kw: 'excel druk 1:1 paliwo pk+ph kartka zapisz do excela hasło chrome klucz plk',
+    s: ['<b>Zapisz do Excela</b> (cały program): arkusze PALIWO i PK+PH są teraz kartkami 1:1 – wydruk z Excela wygląda jak wydruk z programu (tak jak Praca). Dane do ponownego wczytania są w ukrytym arkuszu „_d …”.',
+      'Sprawdzone: wszystkie arkusze w Excelu mają obszar wydruku i kartkę 1:1.',
+      '<b>Chrome „Zapisać hasło?”</b> – w programie nie ma żadnego pola hasła (od łatki 10.10). Jeśli okienko się pojawi – kliknij „Nigdy” albo „Nie teraz”. Nic nie trzeba wpisywać.',
+      '<b>Klucz PKP PLK</b> – sprawdzisz go tak: Ustawienia → karta „Opóźnienia PKP PLK” → <b>🔌 Sprawdź klucz</b>. Klucz zostaje tylko na Twoim komputerze.'] };
+  const put43 = () => { const j = TUT.indexOf(N43); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N43); };
+  try { put43(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put43(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
+    if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put43(); } catch (e) { } }; } } catch (e) { console.warn('agZ N43', e); }
+})();

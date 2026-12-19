@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="6456d93edd56">
+<head><meta name="app-ver" content="b1dab03d8eea">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1968,7 +1968,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 01:45</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 02:14</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -15521,7 +15521,7 @@ async function exportExcel() {
   for (const m of months()) {
     const nm = MONTHS[+m.slice(5) - 1];
     fuelOrdFix(); const recs = fuelDayOrder(S.fuel.filter(f => String(f.date || '').startsWith(m)).sort(fuelCmp));
-    const fromView = async (key, nm2) => { try { if (!sheetTabsAll().some(x => (x.key || x.k) === key)) return false; { const pp = typeof XP !== 'undefined' && XP.printing; if (typeof XP !== 'undefined') XP.printing = true; try { openTab(key); } finally { if (typeof XP !== 'undefined') XP.printing = pp; } } await wait(120); const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) return false; XL_HINTS = []; const w = xlSheetFromView(wb, sh, wsName(nm2), [{ t: xlTitleOf(sh) || String(sh.cfg.name || nm2) }]); XL_HINTS = null; return !!w; } catch (e) { XL_HINTS = null; return false; } };
+    const fromView = async (key, nm2) => { try { if (!sheetTabsAll().some(x => (x.key || x.k) === key)) return false; { const pp = typeof XP !== 'undefined' && XP.printing; if (typeof XP !== 'undefined') XP.printing = true; try { openTab(key); } finally { if (typeof XP !== 'undefined') XP.printing = pp; } } await wait(120); const sh = SimpleSheet.active; if (!sh || !sh.wrap || !sh.wrap.isConnected) return false; XL_HINTS = []; const w = xlSheetFromView(wb, sh, wsName(nm2), [{ t: xlTitleOf(sh) || String(sh.cfg.name || nm2) }]); XL_HINTS = null; if (w && typeof kkSwap === 'function' && typeof pgGenHtmls === 'function') { try { const g = pgGenHtmls(key); if (g && g.htmls.length) await kkSwap(wb, w, g.htmls, g.land); } catch (e) { console.warn('kkSwap ' + key, e); } } /* 10.43: PALIWO i PK+PH też jako kartka 1:1 (jak zapis pojedynczej zakładki), dane w ukrytym „_d …” */ return !!w; } catch (e) { XL_HINTS = null; return false; } };
     const ySfx = months().some(x => x !== m && x.slice(5) === m.slice(5)) ? ' ' + m.slice(0, 4) : '';
     if (recs.length && await fromView('f:' + m, `PALIWO ${nm}${ySfx}`)) { /* 1:1 z widoku */ } else
     if (recs.length) {
@@ -24464,6 +24464,18 @@ function agzDupDlg(pid) {
     if (TUT.indexOf(T42) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T42); } };
   try { put42(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put42(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put42(); } catch (e) { } }; } } catch (e) { console.warn('agZ N42', e); }
+})();
+
+/* ===== 10.43 – Nowości ===== */
+(() => {
+  const N43 = { g: 'Nowości', t: 'Łatka 10.43 – Excel: PALIWO i PK+PH drukują się 1:1', ic: '🆕', kw: 'excel druk 1:1 paliwo pk+ph kartka zapisz do excela hasło chrome klucz plk',
+    s: ['<b>Zapisz do Excela</b> (cały program): arkusze PALIWO i PK+PH są teraz kartkami 1:1 – wydruk z Excela wygląda jak wydruk z programu (tak jak Praca). Dane do ponownego wczytania są w ukrytym arkuszu „_d …”.',
+      'Sprawdzone: wszystkie arkusze w Excelu mają obszar wydruku i kartkę 1:1.',
+      '<b>Chrome „Zapisać hasło?”</b> – w programie nie ma żadnego pola hasła (od łatki 10.10). Jeśli okienko się pojawi – kliknij „Nigdy” albo „Nie teraz”. Nic nie trzeba wpisywać.',
+      '<b>Klucz PKP PLK</b> – sprawdzisz go tak: Ustawienia → karta „Opóźnienia PKP PLK” → <b>🔌 Sprawdź klucz</b>. Klucz zostaje tylko na Twoim komputerze.'] };
+  const put43 = () => { const j = TUT.indexOf(N43); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N43); };
+  try { put43(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put43(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
+    if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put43(); } catch (e) { } }; } } catch (e) { console.warn('agZ N43', e); }
 })();
 
 </script>
