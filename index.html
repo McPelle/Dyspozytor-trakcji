@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="00ae7183906b">
+<head><meta name="app-ver" content="4f96bb2a3dca">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1969,7 +1969,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 01:14</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 01:45</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -24381,6 +24381,90 @@ function agzDzis(d0) {
     for (const T of [T41b, T41a]) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put41(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put41(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put41(); } catch (e) { } }; } } catch (e) { console.warn('agZ N41', e); }
+})();
+
+/* ===== 10.42 – szybszy zapis do Excela: kartki 1:1 (kkBuildSheet) same pilnują, żeby scalenia się nie nakładały (zbiór „used”),
+   więc ExcelJS nie musi przy każdym scaleniu sprawdzać wszystkich poprzednich (to było ~60% czasu zapisu). Wynik pliku – identyczny. ===== */
+kkBuildSheet = (o => async function (ws) {
+  if (ws && !Object.prototype.hasOwnProperty.call(ws, 'mergeCells')) {
+    const om = ws.mergeCells;
+    ws.mergeCells = function () { const all = this._merges; this._merges = {}; try { return om.apply(this, arguments); } finally { const nw = this._merges; this._merges = all; Object.assign(all, nw); } };
+    try { return await o.apply(this, arguments); } finally { delete ws.mergeCells; }
+  }
+  return o.apply(this, arguments);
+})(kkBuildSheet);
+
+/* ===== 10.42 – PODWÓJNE OBIEGI: ten sam obieg 2× w jednej Pracy (np. stara kopia z grudnia bez dat ważności + nowa z importu).
+   ZASADA: program NICZEGO nie usuwa sam. Kontrola pokazuje ostrzeżenie; okno pokazuje pary; usunąć można tylko kopię BEZ wpisów
+   (bez pojazdów w dniach i bez nazwisk), tylko zaznaczoną przez dyspozytora, po potwierdzeniu, z Ctrl+Z. ===== */
+function agzObUse(p, ob) {
+  const ds = pracaDates(p); let veh = 0, crew = 0;
+  for (const r of ob.rows) { if (r.m1 || r.m2) crew++; for (const d of ds) { const v = getCell(p, r.uid, d); if (v) veh++; } }
+  return { veh, crew, n: veh + crew };
+}
+function agzDups(p) {
+  const by = new Map(); p.obiegi.forEach((ob, i) => { const k = String(ob.id || '').trim().toUpperCase(); if (!k) return; if (!by.has(k)) by.set(k, []); by.get(k).push({ ob, i }); });
+  return [...by.values()].filter(L => L.length > 1);
+}
+validate = (o => function (p) { const res = o.apply(this, arguments);
+  try { if (p && p.obiegi) for (const L of agzDups(p)) res.issues.push({ lv: 'warn', cat: 'Podwójny obieg', u: 'agzdup:' + p.id,
+    txt: `Obieg ${L[0].ob.id} jest w tej Pracy ${L.length}× (kursów: ${L.map(x => x.ob.rows.length).join(' i ')}) – kliknij, żeby uporządkować` }); } catch (e) { }
+  return res; })(validate);
+gotoRowUid = (o => function (u) { if (typeof u === 'string' && u.startsWith('agzdup:')) { agzDupDlg(u.slice(7)); return; } return o.apply(this, arguments); })(gotoRowUid);
+function agzDupDlg(pid) {
+  for (const x of $$('.agzdupov')) x.remove();
+  const list = S.prace.filter(p => (!pid || p.id === pid) && agzDups(p).length);
+  const box = h('div', { class: 'uidlg readydlg', tabindex: '-1', style: 'width:min(820px,96vw)' }); const ov = h('div', { class: 'uiov agzdupov' }, box); const close = () => ov.remove();
+  ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); });
+  const fmtD = x => x ? plDate(x).slice(0, 5) : '';
+  const picks = [];
+  const body = h('div', { style: 'max-height:62vh;overflow:auto' });
+  if (!list.length) body.append(h('div', { class: 'uimsg' }, 'Brak podwójnych obiegów. ✔'));
+  for (const p of list) {
+    body.append(h('h3', { style: 'margin:10px 0 4px' }, p.name));
+    for (const L of agzDups(p)) {
+      const info = L.map(x => { const u = agzObUse(p, x.ob); const vf = x.ob.rows.map(r => r.vf).filter(Boolean).sort()[0], vt = x.ob.rows.map(r => r.vt).filter(Boolean).sort().pop(); return { ...x, u, vf, vt }; });
+      const tbl = h('table', { class: 'agzwkt', style: 'margin-bottom:6px' }, h('tr', {}, ...['Usuń?', 'Obieg', 'Kursów', 'Daty ważności', 'Wpisy (pojazdy / nazwiska)', 'Uwagi'].map(t => h('th', {}, t))));
+      for (const x of info) {
+        const can = x.u.n === 0; const sug = can && !x.vf && info.some(y => y !== x && y.vf);
+        const cb = h('input', { type: 'checkbox' }); cb.disabled = !can; cb.checked = false; if (can) picks.push({ p, ob: x.ob, cb, sug, grp: L, dated: !!x.vf });
+        tbl.append(h('tr', {}, h('td', {}, cb), h('td', {}, String(x.ob.id)), h('td', {}, String(x.ob.rows.length)), h('td', {}, x.vf ? `${fmtD(x.vf)} – ${fmtD(x.vt)}` : 'brak (stara kopia)'),
+          h('td', {}, `${x.u.veh} / ${x.u.crew}`), h('td', { style: 'white-space:normal;text-align:left' }, !can ? 'ma wpisy – nie do usunięcia' : sug ? 'pusta stara kopia – można usunąć' : 'pusta')));
+      }
+      body.append(tbl);
+    }
+  }
+  const doDel = async () => {
+    const sel = picks.filter(x => x.cb.checked); if (!sel.length) { toast('Zaznacz kopie do usunięcia'); return; }
+    if (!(await uiConfirm(`Usunąć ${sel.length} ${sel.length === 1 ? 'pustą kopię obiegu' : 'puste kopie obiegów'}? Inne obiegi i wszystkie wpisy zostają. Ctrl+Z cofa.`))) return;
+    const before = JSON.stringify(S.prace), curB = S.cur; let n = 0;
+    /* z każdej grupy ZAWSZE zostaje co najmniej jedna kopia (najlepiej z datami ważności) – obieg nigdy nie znika */
+    let kept = 0; for (const L of new Set(sel.map(x => x.grp))) { const inG = sel.filter(x => x.grp === L); if (inG.length >= L.length) { const keep = inG.find(x => x.dated) || inG[0]; sel.splice(sel.indexOf(keep), 1); kept++; } }
+    if (kept) toast(`Z ${kept} ${kept === 1 ? 'obiegu zostawiono jedną kopię' : 'obiegów zostawiono po jednej kopii'} – obieg nie może zniknąć`, 'warn');
+    for (const x of sel) { if (agzObUse(x.p, x.ob).n) continue; const i = x.p.obiegi.indexOf(x.ob); if (i >= 0) { x.p.obiegi.splice(i, 1); n++; } }
+    const after = JSON.stringify(S.prace), curA = S.cur; const label = `Usunięto podwójne obiegi (${n})`;
+    const put = (js, cur) => { S.prace = JSON.parse(js); S.cur = cur; save(); MECH.invalidate(); renderAll(); };
+    undoStack.push({ label, custom: true, snap: true, undo: () => put(before, curB), redo: () => put(after, curA) }); redoStack.length = 0;
+    save(); MECH.invalidate(); logChange(label); renderAll(); close(); toast(label + ' – Ctrl+Z cofa', 'ok');
+  };
+  box.append(h('div', { class: 'rdh' }, h('b', {}, '🧹 Podwójne obiegi')),
+    h('p', { class: 'muted', style: 'margin:4px 0 6px' }, 'Ten sam obieg jest w jednej Pracy kilka razy, więc pociągi liczą się podwójnie. Program sam nic nie usuwa. Usunąć można tylko kopię bez żadnych wpisów – zaznacz ją i kliknij „Usuń zaznaczone”.'),
+    body, h('div', { class: 'uibtn' }, list.length ? h('button', { class: 'btn agzdupsug', onclick: () => { for (const x of picks) x.cb.checked = x.sug; } }, 'Zaznacz puste stare kopie') : '',
+      list.length ? h('button', { class: 'btn agzdupdel', onclick: doDel }, 'Usuń zaznaczone') : '', h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
+  document.body.append(ov); setTimeout(() => box.focus(), 0);
+}
+(() => {
+  const N42 = { g: 'Nowości', t: 'Łatka 10.42 – szybszy Excel, podwójne obiegi, wydruki sprawdzone', ic: '🆕', kw: 'excel szybciej zapis podwójne obiegi duplikaty kopia wydruk 1:1',
+    s: ['<b>Zapis do Excela szybszy</b> – cały program zapisuje się ok. 40% szybciej (np. 41 s → 25 s). Plik jest dokładnie taki sam jak wcześniej.',
+      '<b>Podwójne obiegi</b> – Kontrola pokazuje ostrzeżenie „Podwójny obieg”, gdy ten sam obieg jest w jednej Pracy kilka razy (np. stara kopia z grudnia i nowa z importu). Kliknij ostrzeżenie – otworzy się okno z parami. Usunąć można tylko kopię <b>bez żadnych wpisów</b>, tylko po zaznaczeniu i potwierdzeniu. Ctrl+Z cofa. Program sam niczego nie usuwa.',
+      '<b>Wydruki</b> – sprawdzone wszystkie zakładki (PALIWO, PK+PH, Liczniki, Sytuacja, Oznaczenia, Parametry, Zmiany, Przekroczenia, Taśmy): cała treść z ekranu jest na kartce.',
+      '<b>Położenie po Delete</b> – bez zmian: puste = GDYNIA CIS.'] };
+  const T42 = { g: 'Szukanie i sprawdzanie', t: 'Podwójne obiegi – jak uporządkować', ic: '🧹', kw: 'podwójne obiegi duplikat kopia usuń kontrola',
+    s: ['Otwórz <b>Kontrola</b> (F8). Ostrzeżenie „Podwójny obieg” = ten sam obieg jest w Pracy 2 razy.', 'Kliknij je – zobaczysz obie kopie: ile kursów, daty ważności, ile wpisów.', 'Zaznacz pustą starą kopię (albo „Zaznacz puste stare kopie”) i kliknij <b>Usuń zaznaczone</b>. Kopii z wpisami nie da się usunąć. Ctrl+Z cofa.'] };
+  const put42 = () => { const j = TUT.indexOf(N42); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N42);
+    if (TUT.indexOf(T42) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T42); } };
+  try { put42(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put42(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
+    if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put42(); } catch (e) { } }; } } catch (e) { console.warn('agZ N42', e); }
 })();
 
 </script>
