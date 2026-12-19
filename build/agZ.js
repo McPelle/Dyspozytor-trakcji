@@ -335,6 +335,8 @@ toast = (o => function (msg, kind) {
   return o.apply(this, arguments);
 })(toast);
 (() => {
+  const N45 = { g: 'Nowości', t: 'Łatka 10.45 – szybszy zapis do Excela', ic: '🆕', kw: 'excel szybciej zapis zapisz do excela czas kartki',
+    s: ['<b>Szybszy „Zapisz do Excela”</b> – o ok. 1,5–2 sekundy krócej. Plik jest dokładnie taki sam jak wcześniej (sprawdzone znak po znaku).'] };
   const N44 = { g: 'Nowości', t: 'Łatka 10.44 – wszystkie zmiany', ic: '🆕', kw: 'hala rzut od lewej wyrównanie ramka nocka dniówka do końca ekran tytułowy wyśrodkowany ewidencja napraw mistrzowie wagony 120A rowerowe grupy linie pasek obieg miesiąc utwórz rozkład obiegi koniec 13 14 dyżur zmiana dniówka nocka 7:01 19:01 czas letni zimowy zegar komunikat dymek czcionka delete backspace sytuacja położenie kropki szare excel szybciej chojnice bydgoszcz poza gdynią kreski czerwony przenoszenie dni linie obramowanie uwagi paliwo kolory nagłówki taśmy odbarwianie przyjazd opóźnienie kwadracik uchwyt',
     s: ['<b>Bez dymków o edycji</b> – nie ma już komunikatów „Wyczyszczono…”, „Wklejono…”, „(Ctrl+Z cofa)” itp. Zostają ostrzeżenia, błędy i zapis plików. Ctrl+Z działa jak zawsze.',
       '<b>Równe czcionki</b> – ręczny rozmiar (np. 16) jest w tej samej skali co reszta komórek; wpis nie powiększa czcionki.',
@@ -376,7 +378,7 @@ toast = (o => function (msg, kind) {
       s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
     { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
       s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
-  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44);
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); }
     for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }

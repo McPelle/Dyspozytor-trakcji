@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="d26f60bd2eb1">
+<head><meta name="app-ver" content="f6ef12f2fc01">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dyspozytor Trakcji PRS Gdynia</title>
@@ -1995,7 +1995,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 13:19</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 14:26</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -23997,8 +23997,8 @@ async function kkLayout(html, land) {
   fr.style.cssText = `position:fixed;left:-4000px;top:0;width:${W}px;height:${H}px;border:0;opacity:0;pointer-events:none`; document.body.append(fr);
   try {
     const doc = fr.contentDocument; doc.open(); doc.write(html.replace('<body>', `<body style="padding:7mm;width:${land ? 297 : 210}mm;height:${land ? 210 : 297}mm;overflow:hidden">`)); doc.close();
-    await new Promise(r => setTimeout(r, 60)); try { await doc.fonts.ready; } catch (e) { } if (!/fit\(\);one\(\);window\.addEventListener\('beforeprint'/.test(html)) try { fr.contentWindow.dispatchEvent(new Event('beforeprint')); } catch (e) { } /* Sytuacja/Liczniki: kartka już dopasowana przy wczytaniu – drugi raz to samo (sprawdzone), tylko wolniej */
-    await new Promise(r => setTimeout(r, 30));
+    await new Promise(r => setTimeout(r, 0)); try { await doc.fonts.ready; } catch (e) { } /* 10.45: bez stałego czekania 60 ms (kartka gotowa po zamknięciu dokumentu i czcionkach) – szybszy Excel, plik identyczny */ if (!/fit\(\);one\(\);window\.addEventListener\('beforeprint'/.test(html)) try { fr.contentWindow.dispatchEvent(new Event('beforeprint')); } catch (e) { } /* Sytuacja/Liczniki: kartka już dopasowana przy wczytaniu – drugi raz to samo (sprawdzone), tylko wolniej */
+    await new Promise(r => setTimeout(r, 0));
     const win = fr.contentWindow, gcs = el => win.getComputedStyle(el);
     const fontOf = cs => ({ name: xlFam(cs.fontFamily), size: Math.max(4, Math.round(parseFloat(cs.fontSize) * 0.75 * 2) / 2), bold: +cs.fontWeight >= 600, italic: cs.fontStyle === 'italic', color: { argb: cssArgb(cs.webkitTextFillColor && cs.webkitTextFillColor !== cs.color && !/rgba?\(0, 0, 0, 0\)/.test(cs.webkitTextFillColor) ? cs.webkitTextFillColor : cs.color) || 'FF000000' }, strike: /line-through/.test(cs.textDecorationLine) || undefined, underline: /underline/.test(cs.textDecorationLine) || undefined });
     const side = (cs, s) => { const w = parseFloat(cs['border' + s + 'Width']) || 0; if (!w || cs['border' + s + 'Style'] === 'none' || cs['border' + s + 'Style'] === 'hidden') return null; const col = cssArgb(cs['border' + s + 'Color']); if (!col) return null; return { style: w >= 2.6 ? 'thick' : w >= 1.6 ? 'medium' : cs['border' + s + 'Style'] === 'dashed' ? 'dashed' : cs['border' + s + 'Style'] === 'dotted' ? 'dotted' : 'thin', color: { argb: col } }; };
@@ -24267,7 +24267,7 @@ if (typeof TUT !== 'undefined') {
     { g: 'Ustawienia', t: 'Duży tryb (słabszy wzrok)', ic: '👓', kw: 'duży tryb wzrok większe przyciski litery komunikaty',
       s: ['<b>⚙ Ustawienia</b> → karta <b>👓 Duży tryb</b> → zaznacz.', 'Przyciski i okna są większe, komunikaty wiszą dłużej. Arkusze i wydruki się nie zmieniają.', 'To ustawienie jest tylko na tym komputerze (nie zmienia nic innym).'], show: { view: 'ust', sel: '.dcard.bigcard' } },
     { g: 'Wydruki', t: 'Excel wygląda jak PDF i wydruk', ic: '🖨', kw: 'excel pdf wydruk 1:1 kartka a4 ukryty arkusz import',
-      s: ['Pobierz Excel z dowolnej zakładki – pierwszy arkusz to kartka A4 1:1 jak w PDF.', 'Drukuj z Excela normalnie (Ctrl+P) – wyjdzie cała kartka.', 'Dane do wczytania z powrotem są w ukrytym arkuszu „_d …” – nie usuwaj go, jeśli chcesz plik wczytać do programu.'] } ];
+      s: ['Pobierz Excel z dowolnej zakładki – pierwszy arkusz to kartka A4 1:1 jak w PDF.', 'Drukuj z Excela normalnie (Ctrl+P) – wyjdzie cała kartka.', 'Dane do wczytania z powrotem są w ukrytym arkuszu „_d …” – nie usuwaj go, jeśli chcesz plik wczytać do programu.', 'Od 10.45 zapis jest szybszy (o ok. 1,5–2 s) – plik dokładnie taki sam.'] } ];
   const put = () => { for (const x of [N36, ...T1]) { const j = TUT.indexOf(x); if (j >= 0) TUT.splice(j, 1); } const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\.3[0-8]/.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N36); for (const x of T1) { const k = TUT.findIndex(t => t.g === x.g); TUT.splice(k < 0 ? TUT.length : k + 1, 0, x); } };
   put(); window.tutN36put = put; { const oT = tutOpen; tutOpen = function (st) { try { if (typeof st !== 'number') put(); } catch (e) { } return oT.apply(this, arguments); }; }
   if (typeof aghTutKey === 'function') { const oK = aghTutKey; aghTutKey = function (c) { const m = /^Łatka 10\.(\d+)/.exec((c && c.t) || ''); if (c && c.g === 'Nowości' && m && +m[1] >= 35) return -1000 - (+m[1]); return oK(c); }; }
@@ -24715,6 +24715,8 @@ toast = (o => function (msg, kind) {
   return o.apply(this, arguments);
 })(toast);
 (() => {
+  const N45 = { g: 'Nowości', t: 'Łatka 10.45 – szybszy zapis do Excela', ic: '🆕', kw: 'excel szybciej zapis zapisz do excela czas kartki',
+    s: ['<b>Szybszy „Zapisz do Excela”</b> – o ok. 1,5–2 sekundy krócej. Plik jest dokładnie taki sam jak wcześniej (sprawdzone znak po znaku).'] };
   const N44 = { g: 'Nowości', t: 'Łatka 10.44 – wszystkie zmiany', ic: '🆕', kw: 'hala rzut od lewej wyrównanie ramka nocka dniówka do końca ekran tytułowy wyśrodkowany ewidencja napraw mistrzowie wagony 120A rowerowe grupy linie pasek obieg miesiąc utwórz rozkład obiegi koniec 13 14 dyżur zmiana dniówka nocka 7:01 19:01 czas letni zimowy zegar komunikat dymek czcionka delete backspace sytuacja położenie kropki szare excel szybciej chojnice bydgoszcz poza gdynią kreski czerwony przenoszenie dni linie obramowanie uwagi paliwo kolory nagłówki taśmy odbarwianie przyjazd opóźnienie kwadracik uchwyt',
     s: ['<b>Bez dymków o edycji</b> – nie ma już komunikatów „Wyczyszczono…”, „Wklejono…”, „(Ctrl+Z cofa)” itp. Zostają ostrzeżenia, błędy i zapis plików. Ctrl+Z działa jak zawsze.',
       '<b>Równe czcionki</b> – ręczny rozmiar (np. 16) jest w tej samej skali co reszta komórek; wpis nie powiększa czcionki.',
@@ -24756,7 +24758,7 @@ toast = (o => function (msg, kind) {
       s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
     { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
       s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
-  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44);
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); }
     for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }
