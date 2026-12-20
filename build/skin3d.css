@@ -434,7 +434,7 @@ body.offline #offBadge{display:block}
 .grid tbody td.d{padding-left:2px!important;padding-right:2px!important;text-align:center}
 .grid td.d .swp{display:none!important}
 .grid.ss tbody td.syp2:not([style*="color"]){color:#7b0a1e!important} /* Sytuacja: P2 domyślnie bordo (ręczny kolor ma pierwszeństwo) */
-.grid.ss tbody td.sypuc:not([style*="color"]){color:#1f3864!important} /* Sytuacja: PUC4 domyślnie granat */
+.grid.ss tbody td.sypuc:not([style*="color"]){color:#0070c0!important} /* 10.48: Sytuacja: PUC4 zawsze jasny niebieski */
 /* ===== Siatka bez czerwonych linii: kreski pod nagłówkami, separatory obiegów, znaczniki komórek – szare jak reszta siatki ===== */
 .grid{--prL:#33435a}
 .grid.ss thead th,.grid thead tr.h1 th[rowspan],.grid thead tr.h2 th{border-bottom-color:#33435a!important}

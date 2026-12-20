@@ -37,9 +37,11 @@ function fmtCls(f) {
 }
 // atrybuty dla <td>: dodatkowe klasy + styl (dokleja się do istniejącego left:…)
 /* Łatka 10.12: Sytuacja – P2 zawsze bordo, Mycie PUC4 zawsze granat; kolor z Excela (wczytany/wklejony/skopiowany) tego nie zmienia, tylko kolor wybrany ręcznie w programie */
-const SY_DEFC = { p2: '#7b0a1e', puc: '#1f3864' };
+/* 10.48 MECHANIZM (20.12.2026, dyspozytor): Sytuacja – kolumna „P2” ZAWSZE bordo, kolumna „Mycie PUC4” ZAWSZE jasny niebieski (#0070c0), w każdej komórce,
+   na ekranie, w wydruku, PDF i Excelu – niezależnie od koloru z Excela, wklejenia, kopiowania dnia i koloru wybranego ręcznie. Dane nie są zmieniane (tylko wyświetlanie). Nie zmieniać. */
+const SY_DEFC = { p2: '#7b0a1e', puc: '#0070c0' };
 /* Łatka 10.13: rozmiar czcionki wklejony/wczytany z Excela nie zmienia rozmiaru programu (te same liczby = ta sama wielkość w każdej zakładce); liczy się tylko rozmiar wybrany w programie (fsM) */
-function fmtEff(key, f) { if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc || f.fcM) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
+function fmtEff(key, f) { if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
 function fmtAttr(key) { const f = fmtEff(key, S.fmt && S.fmt[key]); return f ? { cls: fmtCls(f), css: fmtCss(f), nt: f.nt || '' } : null; }
 
 /* --- cel formatowania: zaznaczenie w głównym rozkładzie albo w arkuszu --- */

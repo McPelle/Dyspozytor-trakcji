@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="db497ccff8f6">
+<head><meta name="app-ver" content="f53e7ce045af">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* 10.46 MECHANIZM (19.12.2026, decyzja dyspozytora: „2”): telefon i tablet = WYGLĄD 1:1 JAK LAPTOP – ten sam układ, menu i kolumny,
@@ -1937,7 +1937,7 @@ body.offline #offBadge{display:block}
 .grid tbody td.d{padding-left:2px!important;padding-right:2px!important;text-align:center}
 .grid td.d .swp{display:none!important}
 .grid.ss tbody td.syp2:not([style*="color"]){color:#7b0a1e!important} /* Sytuacja: P2 domyślnie bordo (ręczny kolor ma pierwszeństwo) */
-.grid.ss tbody td.sypuc:not([style*="color"]){color:#1f3864!important} /* Sytuacja: PUC4 domyślnie granat */
+.grid.ss tbody td.sypuc:not([style*="color"]){color:#0070c0!important} /* 10.48: Sytuacja: PUC4 zawsze jasny niebieski */
 /* ===== Siatka bez czerwonych linii: kreski pod nagłówkami, separatory obiegów, znaczniki komórek – szare jak reszta siatki ===== */
 .grid{--prL:#33435a}
 .grid.ss thead th,.grid thead tr.h1 th[rowspan],.grid thead tr.h2 th{border-bottom-color:#33435a!important}
@@ -1998,7 +1998,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 19.12.2026 15:01</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 20.12.2026 18:52</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -10447,7 +10447,7 @@ async function sytuExportOrig(m, only) {
         if (r.grp !== g && g !== -1) ws.addRow([]); g = r.grp;
         const v = k => sytuGet(d, r, k); const num = r.id.replace(/^.*-/, '');
         const x = ws.addRow([r.lp, syFree(r.id) ? '' : sytuSer(r.id), /^\d+$/.test(num) ? +num : num, v('pd'), v('pg'), v('p2'), v('puc'), v('pr'), v('pol'), v('uw')]);
-        x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.font = { name: 'Calibri', size: i === 10 ? 20 : 22, bold: true, ...(i === 6 ? { color: { argb: 'FF7B0A1E' } } : i === 7 ? { color: { argb: 'FF1F3864' } } : {}) }; c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i >= 8 }; fmtCellX(c, `s|SYTU ${d}|${r.id}|${['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'][i - 1]}`); }); x.height = 34;
+        x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.font = { name: 'Calibri', size: i === 10 ? 20 : 22, bold: true, ...(i === 6 ? { color: { argb: 'FF7B0A1E' } } : i === 7 ? { color: { argb: 'FF0070C0' } } : {}) }; c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i >= 8 }; fmtCellX(c, `s|SYTU ${d}|${r.id}|${['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'][i - 1]}`); }); x.height = 34;
         if (!x.getCell(2).font || !x.getCell(2).font.color) x.getCell(2).font = x.getCell(3).font = { ...x.getCell(2).font, bold: true,  };
       }
       ws.views = [{ state: 'frozen', ySplit: 4 }]; ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, horizontalCentered: true, margins: { left: 0.2, right: 0.2, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }; ws.pageSetup.printTitlesRow = '2:4';
@@ -10488,7 +10488,7 @@ function sytuPrintHtml(kind, d) {
       if (r.hala) { body += `<tr><td class="c">${r.n}</td><td colspan="9">${E(SYTU_F.map(k => sytuGet(d, r, k)).filter(Boolean).join(' · '))}</td></tr>`; continue; }
       const fk = k => `s|${fn}|${r.id}|${k}`; const ch = ''; /* Sytuacja: numer i seria zawsze czarne (także pojazd z Chojnic dopisany do Gdyni) */
       body += `<tr><td class="c"${st(fk('lp'))}>${E(sytuGet(d, r, 'lp') || (syIsClr(d, r, 'lp') ? '' : syIdDef(r, 'lp')))}</td><td class="c b"${st(fk('ser'), ch)}>${E(sytuGet(d, r, 'ser') || (syIsClr(d, r, 'ser') ? '' : syIdDef(r, 'ser')))}</td><td class="c b"${st(fk('nr'), ch)}>${E(sytuGet(d, r, 'nr') || (syIsClr(d, r, 'nr') ? '' : syIdDef(r, 'nr')))}</td>` +
-        ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'].map(k => `<td class="${k === 'uw' || k === 'pr' ? 'w' : 'c'}"${st(fk(k), k === 'p2' ? 'color:#7b0a1e;' : k === 'puc' ? 'color:#1f3864;' : '')}>${E(sytuGet(d, r, k))}</td>`).join('') + '</tr>';
+        ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'].map(k => `<td class="${k === 'uw' || k === 'pr' ? 'w' : 'c'}"${st(fk(k), k === 'p2' ? 'color:#7b0a1e;' : k === 'puc' ? 'color:#0070c0;' : '')}>${E(sytuGet(d, r, k))}</td>`).join('') + '</tr>';
     }
   }
   return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(syDocBase(kind, d))}</title><style>
@@ -12034,9 +12034,11 @@ function fmtCls(f) {
 }
 // atrybuty dla <td>: dodatkowe klasy + styl (dokleja się do istniejącego left:…)
 /* Łatka 10.12: Sytuacja – P2 zawsze bordo, Mycie PUC4 zawsze granat; kolor z Excela (wczytany/wklejony/skopiowany) tego nie zmienia, tylko kolor wybrany ręcznie w programie */
-const SY_DEFC = { p2: '#7b0a1e', puc: '#1f3864' };
+/* 10.48 MECHANIZM (20.12.2026, dyspozytor): Sytuacja – kolumna „P2” ZAWSZE bordo, kolumna „Mycie PUC4” ZAWSZE jasny niebieski (#0070c0), w każdej komórce,
+   na ekranie, w wydruku, PDF i Excelu – niezależnie od koloru z Excela, wklejenia, kopiowania dnia i koloru wybranego ręcznie. Dane nie są zmieniane (tylko wyświetlanie). Nie zmieniać. */
+const SY_DEFC = { p2: '#7b0a1e', puc: '#0070c0' };
 /* Łatka 10.13: rozmiar czcionki wklejony/wczytany z Excela nie zmienia rozmiaru programu (te same liczby = ta sama wielkość w każdej zakładce); liczy się tylko rozmiar wybrany w programie (fsM) */
-function fmtEff(key, f) { if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc || f.fcM) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
+function fmtEff(key, f) { if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
 function fmtAttr(key) { const f = fmtEff(key, S.fmt && S.fmt[key]); return f ? { cls: fmtCls(f), css: fmtCss(f), nt: f.nt || '' } : null; }
 
 /* --- cel formatowania: zaznaczenie w głównym rozkładzie albo w arkuszu --- */
@@ -23322,7 +23324,7 @@ try {
     { g: 'Nowości', t: 'Łatka 10.12 – „90404-PH”: numer pociągu z Pracy przed wpisem w Sytuacji; bez czerwonych ramek w Pracy', ic: '✨', kw: 'sytuacja praca usterka rezerwa ph przegląd hamulca numer pociągu dopisek 90404 ramka czerwona kontrola konflikt',
       s: ['<b>Numer pociągu przed wpisem:</b> gdy w Sytuacji w kolumnie PRACA / USTERKA / REZERWA jest wpis (np. „PH” – przegląd hamulca), a pojazd ma w Pracy pociąg nazajutrz (np. 90404), program pokazuje „90404-PH” – wpis zostaje, numer pociągu jest z przodu. Działa przy każdym wpisie, pojeździe i dniu.',
         'Gdy sam wpiszesz inny numer pociągu (np. „9999-PH”), Twój wpis wygrywa. Położenie dalej przychodzi z Pracy.',
-        '<b>Kolory w Sytuacji:</b> data w kolumnie „P2” zawsze bordowa, w kolumnie „Mycie PUC4” zawsze granatowa – także gdy wkleisz lub wczytasz z Excela inny kolor. Kolor, który sam wybierzesz w programie (A – kolor czcionki), ma pierwszeństwo.',
+        '<b>Kolory w Sytuacji:</b> data w kolumnie „P2” zawsze bordowa, w kolumnie „Mycie PUC4” zawsze jasnoniebieska (od 10.48) – w każdej komórce, na ekranie, w wydruku i w Excelu, także gdy wkleisz, skopiujesz dzień, wczytasz z Excela albo wybierzesz inny kolor czcionki.',
         '<b>Bez dubli:</b> ten sam pojazd jest w Sytuacji i w Licznikach tylko raz, nawet jeśli w taborze był zapisany dwa razy (np. „SA138-005” i „SA 138-5”). Zostaje wiersz z Twoimi wpisami.',
         '<b>Pojazd zawsze da się dodać do Sytuacji:</b> „＋ Dodaj wiersz” i wpisz np. 133-029 – jeśli pojazdu nie widać w tym dniu (z jakiegokolwiek powodu), program go dodaje i zostaje w kolejnych dniach.',
         '<b>PK+PH – zmiana lokalizacji „na stałe”:</b> np. Gdynia na stałe od 17 – usuwa stare wpisy Chojnic (i innych miejscowości) w kolejnych dniach, więc pojazd od razu wraca do Sytuacji.',
@@ -24727,6 +24729,8 @@ toast = (o => function (msg, kind) {
   return o.apply(this, arguments);
 })(toast);
 (() => {
+  const N48 = { g: 'Nowości', t: 'Łatka 10.48 – Sytuacja: PUC4 zawsze jasnoniebieski, P2 zawsze bordo', ic: '🆕', kw: 'puc4 mycie p2 kolor niebieski bordo sytuacja kolumna',
+    s: ['Kolumna <b>„Mycie PUC4”</b> w Sytuacji taborowej – każda data <b>zawsze jasnoniebieska</b>, w każdym dniu.', 'Kolumna <b>„P2”</b> – jak dotąd <b>zawsze bordowa</b>.', 'Działa na ekranie, w wydruku, PDF i Excelu – także po wklejeniu, skopiowaniu dnia, wczytaniu z Excela czy zmianie koloru czcionki. Wpisane dane się nie zmieniają.'] };
   const N47 = { g: 'Nowości', t: 'Łatka 10.47 – szybsze wejście do Pracy i szybszy Excel', ic: '🆕', kw: 'excel szybciej zapis praca przełączanie zakładek szerokość kolumn',
     s: ['<b>Praca D/C otwiera się szybciej</b> – program pamięta dopasowane szerokości kolumn, więc tabela rysuje się raz, a nie dwa razy.', '<b>„Zapisz do Excela” szybszy</b> o kolejne ok. 1,5–3 s (gdy Prace były już otwarte). Plik i wygląd dokładnie takie same jak wcześniej.'] };
   const N46 = { g: 'Nowości', t: 'Łatka 10.46 – telefon i tablet wyglądają 1:1 jak laptop', ic: '🆕', kw: 'telefon iphone android tablet ipad wygląd 1:1 laptop przybliżanie palcami pomniejszone',
@@ -24774,7 +24778,7 @@ toast = (o => function (msg, kind) {
       s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
     { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
       s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
-  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); }
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); } { const j8 = TUT.indexOf(N48); if (j8 >= 0) TUT.splice(j8, 1); TUT.splice(TUT.indexOf(N47), 0, N48); }
     for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }
