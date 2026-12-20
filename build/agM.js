@@ -100,7 +100,7 @@ function agmRich(c) {
   const T0 = String(el.value); let a0 = T0.length, b0 = T0.length; try { a0 = el.selectionStart ?? a0; b0 = el.selectionEnd ?? b0; } catch (e) { }
   const oT = agmEdOrig(c); const f = S.fmt && S.fmt[key]; const ch = agmMap(oT, agmChars(oT, agmRunsOf(f, oT)), T0);
   const td = agmEdTd(c); const cs = td ? getComputedStyle(td) : null;
-  const base = cs ? { b: +cs.fontWeight >= 600 ? 1 : 0, i: cs.fontStyle === 'italic' ? 1 : 0, u: /underline/.test(cs.textDecorationLine) ? 1 : 0, s: /line-through/.test(cs.textDecorationLine) ? 1 : 0, fc: cs.color, fs: parseFloat(cs.fontSize) || 14 } : { b: 0, i: 0, u: 0, s: 0, fc: '#000', fs: 14 };
+  const base = cs ? { b: +cs.fontWeight >= 600 ? 1 : 0, i: cs.fontStyle === 'italic' ? 1 : 0, u: /underline/.test(cs.textDecorationLine) ? 1 : 0, s: /line-through/.test(cs.textDecorationLine) ? 1 : 0, fc: cs.color, fs: Math.round((parseFloat(cs.fontSize) || 14) / (parseFloat(cs.getPropertyValue('--gfs')) || 1) * 10) / 10 } : { b: 0, i: 0, u: 0, s: 0, fc: '#000', fs: 14 }; /* 10.49: rozmiar bazowy w tej samej skali co pole rozmiaru i przebiegi (px / --gfs) – przy zoomie ≠ 100% A+ na fragmencie zawsze powiększa */
   const div = h('div', { class: 'editor agmrte', contenteditable: 'true', spellcheck: 'false' });
   div.style.cssText = el.style.cssText; const H0 = el.offsetHeight || parseFloat(el.style.height) || 24;
   if (cs) Object.assign(div.style, { fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: cs.color });
@@ -315,6 +315,20 @@ document.head.append(h('style', {}, `
 /* ---------------- Samouczek ---------------- */
 TUT.splice(Math.max(0, TUT.findIndex(t => t.g === 'Nowości')), 0,
   { g: 'Nowości', t: 'Pogrubienie lub kolor tylko części tekstu w komórce', ic: '🅱', kw: 'fragment tekstu część komórki pogrubienie kolor czcionki kursywa podkreślenie przekreślenie rozmiar f2 dwuklik zaznacz litery ctrl b ctrl i ctrl u ctrl 5 rich text',
-    s: ['Kliknij dwa razy komórkę (albo naciśnij <b>F2</b>) – zaczynasz pisać w komórce.', 'Zaznacz myszą lub <b>Shift+strzałkami</b> tylko część tekstu, np. „PK” w „1482-PK”.', 'Naciśnij <b>Ctrl+B</b> (pogrubienie), <b>Ctrl+I</b> (kursywa), <b>Ctrl+U</b> (podkreślenie), <b>Ctrl+5</b> (przekreślenie) albo kliknij na wstążce <b>B</b>, <b>I</b>, <b>U</b>, <b>kolor czcionki</b> lub rozmiar. Zmieni się tylko zaznaczony fragment.', 'Naciśnij <b>Enter</b>. Formatowanie zostaje zapisane, kopiuje się (Ctrl+C / Ctrl+V, także do Excela), drukuje i trafia do pliku Excela. Gdy nie edytujesz – B, I, U i kolory działają na całą komórkę, jak dawniej.'] },
+    s: ['Kliknij dwa razy komórkę (albo naciśnij <b>F2</b>) – zaczynasz pisać w komórce.', 'Zaznacz myszą lub <b>Shift+strzałkami</b> tylko część tekstu, np. „PK” w „1482-PK”.', 'Naciśnij <b>Ctrl+B</b> (pogrubienie), <b>Ctrl+I</b> (kursywa), <b>Ctrl+U</b> (podkreślenie), <b>Ctrl+5</b> (przekreślenie) albo kliknij na wstążce <b>B</b>, <b>I</b>, <b>U</b>, <b>kolor czcionki</b> lub rozmiar. Zmieni się tylko zaznaczony fragment.', 'Naciśnij <b>Enter</b>. Formatowanie zostaje zapisane, kopiuje się (Ctrl+C / Ctrl+V, także do Excela), drukuje i trafia do pliku Excela. Gdy nie edytujesz – B, I, U i kolory działają na całą komórkę, jak dawniej.', 'Od 10.49 pole <b>rozmiaru czcionki</b> na wstążce pokazuje rozmiar zaznaczonego fragmentu (np. „PK” po A+ → od razu nowa liczba), a A+ / A− działa dobrze przy każdym zoomie.'] },
   { g: 'Nowości', t: 'Ukrywanie wierszy (Ctrl+9) – jak w Excelu', ic: '🙈', kw: 'ukryj wiersze odkryj wiersze odkryj wszystkie wiersze ctrl 9 ctrl shift 9 podwójna linia schowaj wiersz wydruk',
     s: ['Zaznacz wiersz lub kilka wierszy (wystarczy jedna komórka w każdym) i naciśnij <b>Ctrl+9</b> – albo kliknij prawym przyciskiem i wybierz <b>Ukryj wiersze</b>.', 'W miejscu ukrytych wierszy widać <b>podwójną zieloną linię</b>. Dane nie znikają – liczą się w sumach i formułach, tylko nie są pokazane ani drukowane.', 'Aby pokazać je z powrotem: zaznacz komórki nad i pod podwójną linią i naciśnij <b>Ctrl+Shift+9</b> albo prawy przycisk → <b>Odkryj wiersze</b> / <b>Odkryj wszystkie wiersze</b>. Jeśli przeglądarka zajmuje Ctrl+9 – użyj prawego przycisku myszy.'] });
+/* 10.49 MECHANIZM (20.12.2026, dyspozytor): pole ROZMIARU czcionki na wstążce pokazuje rozmiar ZAZNACZONEGO FRAGMENTU tekstu w trakcie edycji
+   (np. samo „PK” powiększone A+ → w polu od razu nowy rozmiar), jak w Excelu. Różne rozmiary w zaznaczeniu → pole puste (jak Excel).
+   Odświeżane po A+ / A− / wyborze rozmiaru i przy każdej zmianie zaznaczenia w edytowanej komórce. Nie usuwać. */
+function agmFsOfSel() {
+  const el = document.activeElement; const R = el && el._agmR; if (!R || !R.ch) return null;
+  const [a, b] = R.sel(); const bs = R.base && R.base.fs != null ? +R.base.fs : null; const v = x => x && x.fs != null ? +x.fs : bs;
+  if (a === b) return v({ ...(R.ch[a - 1] || {}), ...(R.pend || {}) });
+  const set = new Set(); for (let i = a; i < b; i++) set.add(v(R.ch[i])); return set.size === 1 ? [...set][0] : '';
+}
+(function () {
+  const oS = fmtSync; fmtSync = function () { const r = oS.apply(this, arguments); try { if (agmEdCtx() && FMT.ui && FMT.ui.fs) { const fs = agmFsOfSel(); if (fs !== null && fs !== undefined) { const s = fs === '' ? '' : String(Math.round(+fs * 10) / 10); if (s && ![...FMT.ui.fs.options].some(o => o.value === s)) FMT.ui.fs.append(h('option', { value: s }, s)); FMT.ui.fs.value = s; } } } catch (e) { } return r; }; window.fmtSync = fmtSync;
+  const oA = agmEdApply; agmEdApply = function () { const r = oA.apply(this, arguments); try { fmtSync(); } catch (e) { } return r; };
+  let t = 0; document.addEventListener('selectionchange', () => { const a = document.activeElement; if (!a || !a._agmR) return; cancelAnimationFrame(t); t = requestAnimationFrame(() => { try { fmtSync(); } catch (e) { } }); });
+})();

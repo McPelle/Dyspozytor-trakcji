@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="f53e7ce045af">
+<head><meta name="app-ver" content="93f4bd1eaa9d">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* 10.46 MECHANIZM (19.12.2026, decyzja dyspozytora: „2”): telefon i tablet = WYGLĄD 1:1 JAK LAPTOP – ten sam układ, menu i kolumny,
@@ -1177,6 +1177,9 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.lkhost .grid.ss thead tr:not(.h0) th:not(.title):not(.fmtbg){background:#e2efda!important;background-color:#e2efda!important;color:#1d2b3e}
 #sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td:not(.fmtbg),#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td.fz:not(.fmtbg){background:#ddebf7!important;background-color:#ddebf7!important}
 #sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td{border-top:8px solid #fff!important;border-bottom:0!important;box-shadow:inset 0 1.5px #33435a,inset 0 -1.5px #33435a!important;background-clip:padding-box!important}
+/* 10.49 MECHANIZM (20.12.2026, dyspozytor): ostatni wiersz grupy (np. EN57ALd 2233 przed „HYBRYDOWE…”) ma ZAWSZE dolną linię na całej szerokości – rysowana wewnątrz komórki,
+   więc biała przerwa nad paskiem grupy (8px) nie może jej zasłonić w żadnej przeglądarce i przy żadnym zoomie. Sytuacja i Liczniki. Nie usuwać. */
+#sheethost.syhost .grid.ss tbody tr.pkr:has(+ tr.sylbl) > td:not(.cur):not(.conflict):not(.rowhov):not(.cyl-ok):not(.cyl-warn):not(.cyl-err),#sheethost.lkhost .grid.ss tbody tr.pkr:has(+ tr.sylbl) > td:not(.cur):not(.conflict):not(.rowhov):not(.cyl-ok):not(.cyl-warn):not(.cyl-err){box-shadow:inset 0 -1px 0 #a9b2be!important}
 #sheethost.lkhost .grid.ss thead tr:last-child th{border-bottom:1.5px solid #33435a!important}
 #sheethost.lkhost .grid.ss thead th,#sheethost.lkhost .grid.ss thead th *,#sheethost.lkhost .ssttlw table.ssttlt th.title,#sheethost.lkhost .ssttlw table.ssttlt th.title *,#sheethost.lkhost .grid.ss th.title .sytt,#sheethost.lkhost .grid.ss th.title .sytd,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl td,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-family:Calibri,Carlito,'Segoe UI',Arial!important;font-weight:700!important}
 #sheethost.lkhost .grid.ss thead th,#sheethost.lkhost .ssttlw table.ssttlt th.title,#sheethost.lkhost .grid.ss th.title .sytt,#sheethost.lkhost .grid.ss tbody tr.pkr.syr.sylbl .sylt{font-size:calc(22px * var(--gfs,1))!important}
@@ -1998,7 +2001,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 20.12.2026 18:52</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 20.12.2026 19:26</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -21270,7 +21273,7 @@ function agmRich(c) {
   const T0 = String(el.value); let a0 = T0.length, b0 = T0.length; try { a0 = el.selectionStart ?? a0; b0 = el.selectionEnd ?? b0; } catch (e) { }
   const oT = agmEdOrig(c); const f = S.fmt && S.fmt[key]; const ch = agmMap(oT, agmChars(oT, agmRunsOf(f, oT)), T0);
   const td = agmEdTd(c); const cs = td ? getComputedStyle(td) : null;
-  const base = cs ? { b: +cs.fontWeight >= 600 ? 1 : 0, i: cs.fontStyle === 'italic' ? 1 : 0, u: /underline/.test(cs.textDecorationLine) ? 1 : 0, s: /line-through/.test(cs.textDecorationLine) ? 1 : 0, fc: cs.color, fs: parseFloat(cs.fontSize) || 14 } : { b: 0, i: 0, u: 0, s: 0, fc: '#000', fs: 14 };
+  const base = cs ? { b: +cs.fontWeight >= 600 ? 1 : 0, i: cs.fontStyle === 'italic' ? 1 : 0, u: /underline/.test(cs.textDecorationLine) ? 1 : 0, s: /line-through/.test(cs.textDecorationLine) ? 1 : 0, fc: cs.color, fs: Math.round((parseFloat(cs.fontSize) || 14) / (parseFloat(cs.getPropertyValue('--gfs')) || 1) * 10) / 10 } : { b: 0, i: 0, u: 0, s: 0, fc: '#000', fs: 14 }; /* 10.49: rozmiar bazowy w tej samej skali co pole rozmiaru i przebiegi (px / --gfs) – przy zoomie ≠ 100% A+ na fragmencie zawsze powiększa */
   const div = h('div', { class: 'editor agmrte', contenteditable: 'true', spellcheck: 'false' });
   div.style.cssText = el.style.cssText; const H0 = el.offsetHeight || parseFloat(el.style.height) || 24;
   if (cs) Object.assign(div.style, { fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: cs.color });
@@ -21485,9 +21488,23 @@ document.head.append(h('style', {}, `
 /* ---------------- Samouczek ---------------- */
 TUT.splice(Math.max(0, TUT.findIndex(t => t.g === 'Nowości')), 0,
   { g: 'Nowości', t: 'Pogrubienie lub kolor tylko części tekstu w komórce', ic: '🅱', kw: 'fragment tekstu część komórki pogrubienie kolor czcionki kursywa podkreślenie przekreślenie rozmiar f2 dwuklik zaznacz litery ctrl b ctrl i ctrl u ctrl 5 rich text',
-    s: ['Kliknij dwa razy komórkę (albo naciśnij <b>F2</b>) – zaczynasz pisać w komórce.', 'Zaznacz myszą lub <b>Shift+strzałkami</b> tylko część tekstu, np. „PK” w „1482-PK”.', 'Naciśnij <b>Ctrl+B</b> (pogrubienie), <b>Ctrl+I</b> (kursywa), <b>Ctrl+U</b> (podkreślenie), <b>Ctrl+5</b> (przekreślenie) albo kliknij na wstążce <b>B</b>, <b>I</b>, <b>U</b>, <b>kolor czcionki</b> lub rozmiar. Zmieni się tylko zaznaczony fragment.', 'Naciśnij <b>Enter</b>. Formatowanie zostaje zapisane, kopiuje się (Ctrl+C / Ctrl+V, także do Excela), drukuje i trafia do pliku Excela. Gdy nie edytujesz – B, I, U i kolory działają na całą komórkę, jak dawniej.'] },
+    s: ['Kliknij dwa razy komórkę (albo naciśnij <b>F2</b>) – zaczynasz pisać w komórce.', 'Zaznacz myszą lub <b>Shift+strzałkami</b> tylko część tekstu, np. „PK” w „1482-PK”.', 'Naciśnij <b>Ctrl+B</b> (pogrubienie), <b>Ctrl+I</b> (kursywa), <b>Ctrl+U</b> (podkreślenie), <b>Ctrl+5</b> (przekreślenie) albo kliknij na wstążce <b>B</b>, <b>I</b>, <b>U</b>, <b>kolor czcionki</b> lub rozmiar. Zmieni się tylko zaznaczony fragment.', 'Naciśnij <b>Enter</b>. Formatowanie zostaje zapisane, kopiuje się (Ctrl+C / Ctrl+V, także do Excela), drukuje i trafia do pliku Excela. Gdy nie edytujesz – B, I, U i kolory działają na całą komórkę, jak dawniej.', 'Od 10.49 pole <b>rozmiaru czcionki</b> na wstążce pokazuje rozmiar zaznaczonego fragmentu (np. „PK” po A+ → od razu nowa liczba), a A+ / A− działa dobrze przy każdym zoomie.'] },
   { g: 'Nowości', t: 'Ukrywanie wierszy (Ctrl+9) – jak w Excelu', ic: '🙈', kw: 'ukryj wiersze odkryj wiersze odkryj wszystkie wiersze ctrl 9 ctrl shift 9 podwójna linia schowaj wiersz wydruk',
     s: ['Zaznacz wiersz lub kilka wierszy (wystarczy jedna komórka w każdym) i naciśnij <b>Ctrl+9</b> – albo kliknij prawym przyciskiem i wybierz <b>Ukryj wiersze</b>.', 'W miejscu ukrytych wierszy widać <b>podwójną zieloną linię</b>. Dane nie znikają – liczą się w sumach i formułach, tylko nie są pokazane ani drukowane.', 'Aby pokazać je z powrotem: zaznacz komórki nad i pod podwójną linią i naciśnij <b>Ctrl+Shift+9</b> albo prawy przycisk → <b>Odkryj wiersze</b> / <b>Odkryj wszystkie wiersze</b>. Jeśli przeglądarka zajmuje Ctrl+9 – użyj prawego przycisku myszy.'] });
+/* 10.49 MECHANIZM (20.12.2026, dyspozytor): pole ROZMIARU czcionki na wstążce pokazuje rozmiar ZAZNACZONEGO FRAGMENTU tekstu w trakcie edycji
+   (np. samo „PK” powiększone A+ → w polu od razu nowy rozmiar), jak w Excelu. Różne rozmiary w zaznaczeniu → pole puste (jak Excel).
+   Odświeżane po A+ / A− / wyborze rozmiaru i przy każdej zmianie zaznaczenia w edytowanej komórce. Nie usuwać. */
+function agmFsOfSel() {
+  const el = document.activeElement; const R = el && el._agmR; if (!R || !R.ch) return null;
+  const [a, b] = R.sel(); const bs = R.base && R.base.fs != null ? +R.base.fs : null; const v = x => x && x.fs != null ? +x.fs : bs;
+  if (a === b) return v({ ...(R.ch[a - 1] || {}), ...(R.pend || {}) });
+  const set = new Set(); for (let i = a; i < b; i++) set.add(v(R.ch[i])); return set.size === 1 ? [...set][0] : '';
+}
+(function () {
+  const oS = fmtSync; fmtSync = function () { const r = oS.apply(this, arguments); try { if (agmEdCtx() && FMT.ui && FMT.ui.fs) { const fs = agmFsOfSel(); if (fs !== null && fs !== undefined) { const s = fs === '' ? '' : String(Math.round(+fs * 10) / 10); if (s && ![...FMT.ui.fs.options].some(o => o.value === s)) FMT.ui.fs.append(h('option', { value: s }, s)); FMT.ui.fs.value = s; } } } catch (e) { } return r; }; window.fmtSync = fmtSync;
+  const oA = agmEdApply; agmEdApply = function () { const r = oA.apply(this, arguments); try { fmtSync(); } catch (e) { } return r; };
+  let t = 0; document.addEventListener('selectionchange', () => { const a = document.activeElement; if (!a || !a._agmR) return; cancelAnimationFrame(t); t = requestAnimationFrame(() => { try { fmtSync(); } catch (e) { } }); });
+})();
 
 /* agO: mapa 3D – podpisy stacji nie są ucinane krawędzią ani chowane pod kartą pogody, płynna kamera,
    słońce wg pory roku (zmiany w gfx3d.js: layoutLabels, camStep, sunDay/skyState) + wpis do Samouczka. */
@@ -24729,6 +24746,8 @@ toast = (o => function (msg, kind) {
   return o.apply(this, arguments);
 })(toast);
 (() => {
+  const N49 = { g: 'Nowości', t: 'Łatka 10.49 – rozmiar fragmentu tekstu i linia pod ostatnim wierszem grupy', ic: '🆕', kw: 'rozmiar czcionki pole a+ a- fragment pk zoom linia 2233 grupa hybrydowe sytuacja',
+    s: ['<b>Rozmiar czcionki:</b> gdy w edycji (F2) zaznaczysz część tekstu, np. „PK”, i dasz A+ / A−, pole rozmiaru na wstążce od razu pokazuje nowy rozmiar tego fragmentu. Przy zoomie innym niż 100% (np. 85%) A+ zawsze powiększa.', '<b>Sytuacja i Liczniki:</b> ostatni wiersz grupy (np. EN57ALd 2233 przed „HYBRYDOWE ZESPOŁY TRAKCYJNE”) ma zawsze dolną linię na całej szerokości.'] };
   const N48 = { g: 'Nowości', t: 'Łatka 10.48 – Sytuacja: PUC4 zawsze jasnoniebieski, P2 zawsze bordo', ic: '🆕', kw: 'puc4 mycie p2 kolor niebieski bordo sytuacja kolumna',
     s: ['Kolumna <b>„Mycie PUC4”</b> w Sytuacji taborowej – każda data <b>zawsze jasnoniebieska</b>, w każdym dniu.', 'Kolumna <b>„P2”</b> – jak dotąd <b>zawsze bordowa</b>.', 'Działa na ekranie, w wydruku, PDF i Excelu – także po wklejeniu, skopiowaniu dnia, wczytaniu z Excela czy zmianie koloru czcionki. Wpisane dane się nie zmieniają.'] };
   const N47 = { g: 'Nowości', t: 'Łatka 10.47 – szybsze wejście do Pracy i szybszy Excel', ic: '🆕', kw: 'excel szybciej zapis praca przełączanie zakładek szerokość kolumn',
@@ -24778,7 +24797,7 @@ toast = (o => function (msg, kind) {
       s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
     { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
       s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
-  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); } { const j8 = TUT.indexOf(N48); if (j8 >= 0) TUT.splice(j8, 1); TUT.splice(TUT.indexOf(N47), 0, N48); }
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); } { const j8 = TUT.indexOf(N48); if (j8 >= 0) TUT.splice(j8, 1); TUT.splice(TUT.indexOf(N47), 0, N48); } { const j9 = TUT.indexOf(N49); if (j9 >= 0) TUT.splice(j9, 1); TUT.splice(TUT.indexOf(N48), 0, N49); }
     for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }
