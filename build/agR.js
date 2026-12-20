@@ -29,7 +29,7 @@ function ymKey(e) { if (!YM.open) return; if (e.key === 'Escape') { e.preventDef
   i = Math.max(0, Math.min(L.length - 1, i + Math.sign(d))); e.preventDefault(); e.stopPropagation(); L[i].focus(); L[i].scrollIntoView({ block: 'nearest' }); }
 function ymPanel() {
   const old = $('#ymPanel'), keepScroll = old ? old.querySelector('.ymyl').scrollTop : 0; if (old) old.remove();
-  const anchor = $('#monSel'); if (!anchor) return;
+  const anchor = ($('#monSel') && $('#monSel').getBoundingClientRect().width) ? $('#monSel') : ($('#monSel .ymyb') || $('#monSel')); if (!anchor) return; /* 10.50: #monSel bywa display:contents (równe kafelki) */
   const cur = curMonth(), now = todayIso().slice(0, 7), first = months()[0] || now, nowY = +now.slice(0, 4), years = ymYears();
   const ro = typeof LIVE !== 'undefined' && LIVE.mode === 'view';
   const list = h('div', { class: 'ymyl' });

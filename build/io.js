@@ -59,7 +59,7 @@ async function exportExcel() {
         row.getCell(1).font = { bold: true, size: 12, color: { argb: 'FFD5001C' } };
         row.getCell(2).font = { bold: true, color: { argb: 'FF663300' } };
         row.getCell(5).font = { bold: true, size: 12, color: { argb: pw ? 'FF7030A0' : 'FF000000' } };
-        row.getCell(8).font = { bold: true, color: { argb: 'FF00B0F0' } };
+        row.getCell(8).font = { bold: true, size: 15, color: { argb: 'FF00B0F0' } }; /* 10.50: Seria taboru 15 */
         row.getCell(13).font = { color: { argb: 'FFC00000' } };
         row.getCell(10).font = { bold: true, size: 12 }; row.getCell(12).font = { bold: true, size: 12 };
         row.getCell(7).numFmt = '0';

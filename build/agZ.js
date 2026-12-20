@@ -335,6 +335,8 @@ toast = (o => function (msg, kind) {
   return o.apply(this, arguments);
 })(toast);
 (() => {
+  const N50 = { g: 'Nowości', t: 'Łatka 10.50 – kopiowanie i klawiatura wszędzie, Sytuacja 1:1, PH zostaje, czcionki, seria 15, MAN, PK+PH bez liczników', ic: '🆕', kw: 'kopiuj wklej ctrl+c ctrl+v klawiatura strzałki schowek tab arkusz pasek nocka dniówka czcionka rozmiar wpisz seria 15 man jazda manewr pk+ph licznik prognoza sytuacja ph pk p2 puc mycie praca hel 90402 zmiana planu położenie uwagi ukryte wiersze podwójna linia kreska ctrl 9',
+    s: ['Gdy w Sytuacji jest <b>PH</b> (albo PK, P1–P5, PUC, MYCIE), a potem zmienisz plan w Pracy – np. pojazd zamiast zjazdu na Cisową jedzie na Hel i wraca 90402 – w kolumnie PRACA będzie <b>„90402 - PH”</b>, położenie <b>HEL</b>, a Uwagi zostają bez zmian.', 'Działa także, gdy PH było przepisane z poprzedniego dnia (wcześniej wtedy znikało).', '<b>Kopiowanie i klawiatura w każdej zakładce:</b> Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Insert, Shift+Insert, strzałki, Delete, F2, Home/End działają także wtedy, gdy wcześniej kliknąłeś przycisk, zakładkę dnia albo tabela odświeżyła się „na żywo” – program sam wraca do tabeli.', '<b>Sytuacja → arkusz TAB:</b> kopiuje się dokładnie to, co widać w komórce (np. GDYNIA CIS., daty) – bez pustych miejsc.', '<b>Sytuacja na następny dzień 1:1:</b> NAPRAWA, położenie i Uwagi (z kolorami fragmentów, np. czarne „ROZŁADOWANE BATERIE”) przechodzą dokładnie tak samo.', '<b>Pasek u góry:</b> kafelki od roku do zegara w równych odstępach; Nocka/Dniówka zawsze z godzinami (19:00–7:00 / 7:00–19:00) i czasem do końca – PC, Android, iPhone.', '<b>Czcionki:</b> pełna lista czcionek jak w Excelu; rozmiar można <b>wpisać</b> (np. 15 + Enter). A+ / A− działają od pierwszego kliknięcia.', '<b>Seria taboru</b> w każdej Pracy (D, C, każdy miesiąc) – zawsze rozmiar 15 i identyczny wygląd.', '<b>„jazda manewr.”</b> – rodzaj pociągu zawsze <b>MAN</b> (przy wczytaniu i w istniejących danych).', '<b>PK+PH:</b> usunięte szare/niebieskie podpowiedzi i liczniki (Licznik dziś, Do P1, Km od PK, Prognoza) – widać tylko to, co wpiszecie. Wasze wpisy bez zmian.', '<b>Gruba zielona podwójna kreska</b> w Pracy = w tym miejscu są <b>ukryte wiersze</b> (Ctrl+9). Żeby je pokazać i usunąć kreskę: zaznacz wiersz nad i pod kreską → <b>Ctrl+Shift+9</b> albo prawy przycisk → <b>Odkryj wszystkie wiersze</b>.'] };
   const N49 = { g: 'Nowości', t: 'Łatka 10.49 – rozmiar fragmentu tekstu i linia pod ostatnim wierszem grupy', ic: '🆕', kw: 'rozmiar czcionki pole a+ a- fragment pk zoom linia 2233 grupa hybrydowe sytuacja',
     s: ['<b>Rozmiar czcionki:</b> gdy w edycji (F2) zaznaczysz część tekstu, np. „PK”, i dasz A+ / A−, pole rozmiaru na wstążce od razu pokazuje nowy rozmiar tego fragmentu. Przy zoomie innym niż 100% (np. 85%) A+ zawsze powiększa.', '<b>Sytuacja i Liczniki:</b> ostatni wiersz grupy (np. EN57ALd 2233 przed „HYBRYDOWE ZESPOŁY TRAKCYJNE”) ma zawsze dolną linię na całej szerokości.'] };
   const N48 = { g: 'Nowości', t: 'Łatka 10.48 – Sytuacja: PUC4 zawsze jasnoniebieski, P2 zawsze bordo', ic: '🆕', kw: 'puc4 mycie p2 kolor niebieski bordo sytuacja kolumna',
@@ -386,7 +388,7 @@ toast = (o => function (msg, kind) {
       s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
     { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
       s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
-  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); } { const j8 = TUT.indexOf(N48); if (j8 >= 0) TUT.splice(j8, 1); TUT.splice(TUT.indexOf(N47), 0, N48); } { const j9 = TUT.indexOf(N49); if (j9 >= 0) TUT.splice(j9, 1); TUT.splice(TUT.indexOf(N48), 0, N49); }
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); } { const j8 = TUT.indexOf(N48); if (j8 >= 0) TUT.splice(j8, 1); TUT.splice(TUT.indexOf(N47), 0, N48); } { const j9 = TUT.indexOf(N49); if (j9 >= 0) TUT.splice(j9, 1); TUT.splice(TUT.indexOf(N48), 0, N49); } { const j0 = TUT.indexOf(N50); if (j0 >= 0) TUT.splice(j0, 1); TUT.splice(TUT.indexOf(N49), 0, N50); { const K = { g: 'Praca', t: 'Kopiuj i wklej klawiaturą (każda zakładka)', ic: '⌨️', kw: 'kopiuj wklej ctrl+c ctrl+v ctrl+x insert schowek klawiatura strzałki arkusz tab google', s: ['Zaznacz komórki myszą (przeciągnij) albo Shift+strzałki.', 'Naciśnij <b>Ctrl+C</b> (kopiuj) lub <b>Ctrl+X</b> (wytnij).', 'Kliknij komórkę docelową – także w innym programie, np. arkusz TAB – i naciśnij <b>Ctrl+V</b>.', 'Działa w każdej zakładce: Praca, Sytuacja, PK+PH, PALIWO, Liczniki, Parametry, Oznaczenia. Z Sytuacji kopiuje się to, co widać w komórkach.'] }; if (!TUT.some(t => t.t === K.t)) TUT.push(K); } }
     for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }
@@ -551,26 +553,46 @@ function shiftInfo(dt) { /* ramka liczy się od 7:00:00 i 19:00:00 co do sekundy
   if (kind === 'D') { endMs = plInstant(y, mo, dd, 19, 0); ic = '☀'; txt = `Dniówka ${pad(dd)}.${pad(mo)} · 7:00–19:00`; short = 'Dniówka'; }
   else { const n = addDays(sd, 1).split('-').map(Number); endMs = plInstant(n[0], n[1], n[2], 7, 0); ic = '🌙'; txt = `Nocka ${pad(dd)}${n[1] === mo ? '' : '.' + pad(mo)}/${pad(n[2])}.${pad(n[1])} · 19:00–7:00`; short = 'Nocka'; }
   const left = Math.max(0, Math.ceil((endMs - now.getTime()) / 1000) - 0), lt = `${Math.floor(left / 3600)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
-  return { k: sd + '|' + kind, kind, ic, full: `${ic} ${txt} · do końca ${lt}`, mid: `${ic} ${short} · do końca ${lt}`, min: `${ic} ${lt}`, left, endMs };
+  const hrs = kind === 'D' ? '7:00–19:00' : '19:00–7:00'; /* 10.50: godziny zmiany zawsze widoczne (prośba dyspozytora) */
+  return { k: sd + '|' + kind, kind, ic, hrs: `${ic} ${short} · ${hrs} · do końca ${lt}`, hrs2: `${ic} ${hrs} · do końca ${lt}`, hrs3: `${ic} ${hrs} · ${lt}`, full: `${ic} ${txt} · do końca ${lt}`, mid: `${ic} ${short} · do końca ${lt}`, min: `${ic} ${lt}`, left, endMs };
 }
 const SHIFT_BOX = { lvl: 0, k: '' };
 /* Ramka leży NAD szparą (position:absolute) – nie zajmuje miejsca w pasku, więc logo, rok, miesiąc, na żywo, dyspozytor, wersja i zegar
    są co do piksela tam, gdzie były. Szpara = od prawej krawędzi wyboru miesiąca do lewej krawędzi następnego elementu w tej samej linii.
    Ramka na środku szpary (poziomo) i na środku wysokości przycisków roku/miesiąca (pionowo). Za mało miejsca → krótszy napis → sama ikona z czasem → schowana. */
+/* 10.50 MECHANIZM (20.12.2026, dyspozytor): na komputerze wszystkie kafelki paska (rok, miesiąc, zmiana, na żywo, dyspozytor, wersja, zegar)
+   stoją w JEDNYM rzędzie z IDENTYCZNYMI odstępami – wolne miejsce dzielone po równo (margin-left:auto na każdym kafelku, rok/miesiąc jako
+   osobne kafelki przez display:contents). Działa przy każdej szerokości okna i każdym zoomie. Za mało miejsca → krótszy napis zmiany → sama ikona
+   z czasem → schowana. Telefon (MQ jak w agH) – bez zmian: ramka zmiany nad szparą (position:absolute). */
+const SHIFT_MQ = '(max-width: 820px), (pointer: coarse) and (max-height: 520px)';
+/* najmniejsza szerokość logo: znak + pełny tytuł; dłuższy podpis (small) może się skrócić „…”, żeby zmiana z godzinami się zmieściła */
+function shiftLogoMin(lg) { try { const d = lg.querySelector(':scope>div'), sm = d && d.querySelector('small'); if (!d || !sm) return lg.scrollWidth;
+  const rg = document.createRange(); rg.selectNodeContents(d.firstChild); const tw = rg.getBoundingClientRect().width;
+  return lg.getBoundingClientRect().width - d.getBoundingClientRect().width + Math.max(tw, 0) + 2; } catch (e) { return lg.getBoundingClientRect().width; } }
 function shiftBoxUpd(force) {
   try {
     const top = document.querySelector('header.top'), mon = document.getElementById('monSel'); if (!top || !mon) return;
     let b = document.getElementById('shiftBox');
-    if (!b) { b = document.createElement('span'); b.id = 'shiftBox'; b.className = 'shiftbox'; b.onclick = () => { try { dyspPick(false); } catch (e) { } }; top.appendChild(b); }
+    if (!b) { b = document.createElement('span'); b.id = 'shiftBox'; b.className = 'shiftbox'; b.onclick = () => { try { dyspPick(false); } catch (e) { } }; }
+    if (b.previousElementSibling !== mon) mon.after(b); /* zaraz po miesiącu – kolejność jak na ekranie */
     const si = shiftInfo(); b.classList.toggle('night', si.kind === 'N');
     b.title = si.full + ' – bieżąca zmiana dyspozytora (czas polski). Dniówka 7:00–19:00, nocka 19:00–7:00. Kliknij, aby zmienić dyżurnego.';
+    const mob = matchMedia(SHIFT_MQ).matches; top.classList.toggle('topeq', !mob); if (mob) top.classList.remove('tc1', 'tc2', 'tc3', 'tc4');
+    const kids = () => [...top.children, ...mon.children].filter(e => e !== mon && e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none');
+    if (!mob) { b.style.left = b.style.top = '';
+      const cs = getComputedStyle(top), avail = top.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), G = parseFloat(cs.columnGap) || 0;
+      const fits = () => { const L = kids(); return L.reduce((s, e) => s + (e.classList.contains('logo') ? shiftLogoMin(e) : e.getBoundingClientRect().width), 0) + Math.max(G, 8) * (L.length - 1) <= avail; };
+      /* kolejność: najpierw godziny zmiany zostają (19:00–7:00), w razie ciasnoty chowa się napis „Dyspozytor trakcji” (imię zostaje), potem mniejszy tytuł */
+      for (const c of [0, 1, 2, 3, 4]) { for (let j = 1; j <= 4; j++) top.classList.toggle('tc' + j, c >= j);
+        for (const t of c === 4 ? [si.full, si.hrs, si.hrs2, si.hrs3, si.min] : [si.full, si.hrs, si.hrs2, si.hrs3]) { b.style.display = ''; if (b.textContent !== t) b.textContent = t; if (fits()) return; } }
+      b.style.display = 'none'; return; }
     const T = top.getBoundingClientRect(), M = mon.getBoundingClientRect();
     if (mon.offsetParent === null || M.width === 0) { b.style.display = 'none'; return; }
     const cy = (M.top + M.bottom) / 2; let right = T.right - parseFloat(getComputedStyle(top).paddingRight);
     for (const e of top.children) { if (e === b || e === mon || e.classList.contains('sp')) continue; const r = e.getBoundingClientRect();
       if (!r.width || getComputedStyle(e).display === 'none') continue; if (r.left >= M.right - 1 && r.top < cy && r.bottom > cy && r.left < right) right = r.left; }
     const gapW = right - M.right, MARG = 12;
-    for (const t of [si.full, si.mid, si.min]) { b.style.display = ''; if (b.textContent !== t) b.textContent = t; const w = b.offsetWidth, h = b.offsetHeight;
+    for (const t of [si.full, si.hrs, si.hrs2, si.hrs3, si.min]) { b.style.display = ''; if (b.textContent !== t) b.textContent = t; const w = b.offsetWidth, h = b.offsetHeight;
       if (w + 2 * MARG <= gapW) { b.style.left = Math.round(M.right - T.left + (gapW - w) / 2) + 'px'; b.style.top = Math.round(cy - T.top - h / 2) + 'px'; return; } }
     b.style.display = 'none';
   } catch (e) { }
@@ -581,8 +603,84 @@ function shiftBoxUpd(force) {
 .top .shiftbox{position:absolute;z-index:2;white-space:nowrap;cursor:pointer;font:800 12.5px "Segoe UI",Arial;letter-spacing:.2px;font-variant-numeric:tabular-nums;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);border-radius:16px;padding:4px 12px}
 .top .shiftbox.night{background:rgba(20,28,60,.35)}
 .top .shiftbox:hover{background:rgba(255,255,255,.22)}
-@media print{.top .shiftbox{display:none}}`;
+@media print{.top .shiftbox{display:none}}
+.top.topeq{flex-wrap:nowrap!important;column-gap:10px!important}
+.top.topeq>.sp{display:none!important}
+.top.topeq>#monSel{display:contents!important}
+.top.topeq>*,.top.topeq>#monSel>*{margin-left:auto!important;margin-right:0!important;flex:none!important}
+.top.topeq>:first-child{margin-left:0!important}
+.top.topeq>.logo{flex:0 1 auto!important;min-width:0!important;overflow:hidden}
+.top.topeq>.logo>div{min-width:0;overflow:hidden}
+.top.topeq>.logo small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top.topeq .shiftbox{position:static!important}
+.top.topeq.tc1 .dysp:not(#pracaInfo){font-size:0!important}
+.top.topeq.tc1 .dysp:not(#pracaInfo) b{font-size:12px!important;margin-left:0!important}
+.top.topeq.tc2 .logo>div{font-size:13px!important}
+.top.topeq.tc3 .liveind,.top.topeq.tc3 .appver,.top.topeq.tc3 .shiftbox,.top.topeq.tc3 .dysp:not(#pracaInfo) b{font-size:11px!important}
+.top.topeq.tc3 .mbtn{padding-left:9px!important;padding-right:9px!important}
+.top.topeq.tc4 .logo>div{display:none!important}`;
   document.head.appendChild(st);
   shiftBoxUpd(true); (function tick() { shiftBoxUpd(false); setTimeout(tick, 1000 - (Date.now() % 1000) + 5); })(); /* równo z pełną sekundą, jak zegar */
   addEventListener('resize', () => { clearTimeout(SHIFT_BOX.rt); SHIFT_BOX.rt = setTimeout(() => shiftBoxUpd(true), 120); });
+})();
+
+/* ===== 10.50 MECHANIZM (20.12.2026, dyspozytor): „jazda manewr.” ZAWSZE ma rodzaj pociągu MAN – w każdej Pracy D/C, każdy miesiąc i rok,
+   także gdy w pliku od przewoźnika rodzaj jest pusty albo inny (np. styczeń 2027: pusty). Sprawdzane przy wczytaniu danych, imporcie planu,
+   każdej zmianie, rysowaniu Pracy, liczeniu Sytuacji i zapisie do Excela. Zmienia tylko pole „Rodzaj poc.” tego wiersza. ===== */
+const AGZ_MAN_RE = /manewr/i;
+function agzManFix() { let n = 0; try { for (const p of (S && S.prace) || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) { if (!r || !AGZ_MAN_RE.test(String(r.nr || '').replace(/\s+/g, ' '))) continue; if (String(r.rodz || '').trim().toUpperCase() !== 'MAN') { r.rodz = 'MAN'; n++; } } } catch (e) { } return n; }
+/* ===== 10.50 MECHANIZM (20.12.2026, dyspozytor): Seria taboru = czcionka 15 w każdej Pracy D/C (obecnej i przyszłej). Jednorazowo zdejmuje stare rozmiary
+   z kolumny Seria (też we fragmentach), potem rozmiar zmieniony ręcznie (A+ / A− / wpisany) działa normalnie. ===== */
+function agzSer15() { let n = 0; try { S.settings = S.settings || {}; if (S.settings.ser15 || !S.fmt) return 0; for (const [k, f] of Object.entries(S.fmt)) { if (!/^g\|[^|]+\|[^|]+\|seria$/.test(k) || !f || typeof f !== 'object') continue; if (f.fs != null) { delete f.fs; delete f.fsM; n++; } if (f.rt && typeof f.rt === 'object') for (const T of Object.keys(f.rt)) { const L = (f.rt[T] || []).map(([a, z, q]) => { const p = { ...(q || {}) }; if (p.fs != null) { delete p.fs; n++; } return [a, z, p]; }).filter(x => Object.keys(x[2]).length); if (L.length) f.rt[T] = L; else delete f.rt[T]; } if (f.rt && !Object.keys(f.rt).length) delete f.rt; if (!Object.keys(f).length) delete S.fmt[k]; } S.settings.ser15 = 1; } catch (e) { } return n; }
+function agz50Fix(saveIt) { const ro = typeof LIVE !== 'undefined' && LIVE.mode === 'view'; const a = agzManFix(), b = ro ? 0 : agzSer15(); if ((a || b) && !ro && saveIt) { try { _usageCache = null; MECH.invalidate(); } catch (e) { } try { save(); } catch (e) { } } return a + b; }
+(function () {
+  const oL = applyLoadedState; applyLoadedState = function () { const r = oL.apply(this, arguments); try { agz50Fix(true); } catch (e) { } return r; };
+  const oR = renderGrid; renderGrid = function () { try { agz50Fix(true); } catch (e) { } return oR.apply(this, arguments); };
+  if (typeof exportExcel === 'function') { const oX = exportExcel; exportExcel = async function () { try { agz50Fix(true); } catch (e) { } return oX.apply(this, arguments); }; }
+  if (typeof importPlan_ === 'function') { const oI = importPlan_; importPlan_ = async function () { const r = await oI.apply(this, arguments); try { if (agz50Fix(true)) { try { renderGrid(true); } catch (e) { } } } catch (e) { } return r; }; }
+  const oU = fleetUsage; fleetUsage = function () { if (!_usageCache) try { agzManFix(); } catch (e) { } return oU.apply(this, arguments); };
+  afterChangeHooks.unshift(() => { try { if (agzManFix()) { _usageCache = null; try { save(); } catch (e) { } } } catch (e) { } });
+  setTimeout(() => { try { if (agz50Fix(true) && S.view === 'grid') renderGrid(true); } catch (e) { } }, 0);
+})();
+
+/* ===== 10.50 MECHANIZM (20.12.2026, dyspozytor – zdjęcie 20/21 → 21/22, EN57AP 1603): UWAGI przeniesione na kolejny dzień mają być 1:1 – także kolory
+   części tekstu (np. „ROZŁADOWANE BATERIE” czarne, „ZDEMONTOWANY DŁAWIK…” czerwone). Gdy w dniu D+1 jest ten sam tekst co w D, a format D+1 jest kopią
+   formatu D bez kolorów fragmentów tego tekstu – kolory fragmentów przechodzą z D. Treść nigdy nie jest zmieniana; inny format wpisany w D+1 zostaje. ===== */
+function agzSyRtHeal() { let n = 0; try { const st = fmtStore(); const days = Object.keys(S.sytu || {}).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort();
+  const strip = f => { const x = { ...(f || {}) }; delete x.rt; return JSON.stringify(x); };
+  for (let i = 1; i < days.length; i++) { const d = days[i], p = days[i - 1]; if (addDays(p, 1) !== d) continue; const D = S.sytu[d] || {}, P = S.sytu[p] || {};
+    for (const [id, o] of Object.entries(D)) { if (id[0] === '_' || !o || typeof o !== 'object') continue; const T = String(o.uw || ''); if (!T || T !== String((P[id] || {}).uw || '')) continue;
+      const kd = `s|SYTU ${d}|${id}|uw`, kp = `s|SYTU ${p}|${id}|uw`; const fp = st[kp], fd = st[kd]; if (!fp || !fp.rt || !fp.rt[T]) continue; if (fd && fd.rt && fd.rt[T]) continue;
+      if (fd && strip(fd) !== strip(fp)) continue; const nf = JSON.parse(JSON.stringify(fd || fp)); nf.rt = { ...((fd && fd.rt) || {}), [T]: JSON.parse(JSON.stringify(fp.rt[T])) }; st[kd] = nf; n++; } } } catch (e) { console.warn('agzSyRtHeal', e); } return n; }
+function agzSyHealRun(saveIt) { const ro = typeof LIVE !== 'undefined' && LIVE.mode === 'view'; if (ro) return 0; const n = agzSyRtHeal(); if (n && saveIt) { try { save(); } catch (e) { } } return n; }
+if (typeof renderSheet === 'function') renderSheet = (o => function () { try { if (/^y:/.test(curTabKey())) agzSyHealRun(true); } catch (e) { } return o.apply(this, arguments); })(renderSheet);
+try { afterChangeHooks.push(() => { try { agzSyHealRun(false); } catch (e) { } }); } catch (e) { }
+
+/* 10.50 MECHANIZM (20.12.2026) – KLAWIATURA I SCHOWEK W KAŻDEJ ZAKŁADCE (zgłoszenie: Ctrl+C/Ctrl+V nie działały, klawisze „nie reagowały”,
+   a skopiowana kolumna Położenie z Sytuacji była niepełna w arkuszu TAB).
+   1) Jeśli fokus został na przycisku/zakładce/pasku (nie w polu do pisania), klawisze arkusza (strzałki, Delete, F2, Home/End, PgUp/PgDn,
+      Ctrl+C/X/V, Ctrl+Insert, Shift+Insert) przenoszą fokus do aktywnej tabeli – tak, jakby kliknąć komórkę.
+   2) Ctrl+C / Ctrl+X: gdy przeglądarka nie wywoła zdarzenia kopiowania, program kopiuje tak samo jak „Kopiuj” z menu.
+   3) Sytuacja: kopiowanie = to, co WIDAĆ w komórce: gdy komórka nie ma wpisu, a pokazuje wartość (np. data, GDYNIA CIS. z Pracy), kopiuje się widoczny tekst.
+   Dane użytkownika nie są zmieniane. */
+(function () {
+  const isEd = a => a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable);
+  const gridEl = () => { try { const sh = typeof XA !== 'undefined' && XA.sh ? XA.sh() : null; return sh ? sh.wrap : document.getElementById('gridwrap'); } catch (e) { return null; } };
+  const editing = () => { try { const sh = XA.sh(); return sh ? !!sh.ed : !!(typeof G !== 'undefined' && G.ed); } catch (e) { return false; } };
+  const NAV = /^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Delete|F2|Home|End|PageUp|PageDown)$/;
+  let pend = 0;
+  const oTsv = SimpleSheet.prototype.tsv;
+  SimpleSheet.prototype.tsv = function () { pend = 0; let t; try { const { r0, r1, c0, c1 } = this.rect(); const L = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) { let v = this.val(this.rows[r], this.cols[c]); v = v == null ? '' : String(v); if (!v.trim() && this.wrap && /^y:/.test(curTabKey() || '')) { const td = this.wrap.querySelector(`td[data-r="${r}"][data-c="${c}"]`); if (td) { const d = td.innerText.replace(/▾/g, '').replace(/\s*\n\s*/g, ' ').trim(); if (d && !/^[.\s…·–-]+$/.test(d)) v = d; } } a.push(/[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v); } L.push(a.join('\t')); } t = L.join('\n'); } catch (e) { t = oTsv.call(this); } return t; };
+  if (typeof agfCopy === 'function') { const oC = agfCopy; agfCopy = function (cut) { pend = 0; return oC.apply(this, arguments); }; }
+  document.addEventListener('keydown', e => {
+    try {
+      if (!S || S.view !== 'grid' || uiModalOpen() || e.altKey) return; const a = document.activeElement; if (isEd(a) || editing()) return;
+      const k = String(e.key || ''), lk = k.toLowerCase(), ctl = e.ctrlKey || e.metaKey;
+      const clip = (ctl && !e.shiftKey && (lk === 'c' || lk === 'x' || lk === 'v' || k === 'Insert')) || (e.shiftKey && !ctl && k === 'Insert');
+      const nav = !ctl && NAV.test(k) && !(a && a.closest && a.closest('.ctx,.xr,.ribbon,.tabs,.ymp'));
+      if (!clip && !nav) return; const w = gridEl(); if (!w) return;
+      if (a !== w && !(a && w.contains(a)) && (clip || a === document.body || (a && /^(BUTTON|A|LABEL|DIV|SPAN)$/.test(a.tagName)))) { w.focus({ preventScroll: true }); if (nav) { e.preventDefault(); e.stopImmediatePropagation(); w.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: e.code, shiftKey: e.shiftKey, bubbles: true, cancelable: true })); return; } }
+      if (ctl && (lk === 'c' || lk === 'x' || k === 'Insert')) { const s = getSelection && getSelection(); if (s && String(s).length && s.anchorNode && !w.contains(s.anchorNode)) return; pend = 1; const cut = lk === 'x'; setTimeout(() => { if (pend) { pend = 0; try { xaCopy(cut); } catch (er) { } } }, 0); }
+    } catch (er) { }
+  }, true);
 })();

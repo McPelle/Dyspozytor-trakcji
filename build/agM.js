@@ -328,7 +328,7 @@ function agmFsOfSel() {
   const set = new Set(); for (let i = a; i < b; i++) set.add(v(R.ch[i])); return set.size === 1 ? [...set][0] : '';
 }
 (function () {
-  const oS = fmtSync; fmtSync = function () { const r = oS.apply(this, arguments); try { if (agmEdCtx() && FMT.ui && FMT.ui.fs) { const fs = agmFsOfSel(); if (fs !== null && fs !== undefined) { const s = fs === '' ? '' : String(Math.round(+fs * 10) / 10); if (s && ![...FMT.ui.fs.options].some(o => o.value === s)) FMT.ui.fs.append(h('option', { value: s }, s)); FMT.ui.fs.value = s; } } } catch (e) { } return r; }; window.fmtSync = fmtSync;
+  const oS = fmtSync; fmtSync = function () { const r = oS.apply(this, arguments); try { if (agmEdCtx() && FMT.ui && FMT.ui.fs) { const fs = agmFsOfSel(); if (fs !== null && fs !== undefined) { const s = fs === '' ? '' : String(Math.round(+fs * 10) / 10); if (document.activeElement !== FMT.ui.fs) FMT.ui.fs.value = s; } } } catch (e) { } return r; }; window.fmtSync = fmtSync;
   const oA = agmEdApply; agmEdApply = function () { const r = oA.apply(this, arguments); try { fmtSync(); } catch (e) { } return r; };
   let t = 0; document.addEventListener('selectionchange', () => { const a = document.activeElement; if (!a || !a._agmR) return; cancelAnimationFrame(t); t = requestAnimationFrame(() => { try { fmtSync(); } catch (e) { } }); });
 })();

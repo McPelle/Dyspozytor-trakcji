@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* 10.46 MECHANIZM (19.12.2026, decyzja dyspozytora: „2”): telefon i tablet = WYGLĄD 1:1 JAK LAPTOP – ten sam układ, menu i kolumny,
-   strona szerokości 1366 px pomniejszona do ekranu; przybliżanie dwoma palcami. Laptop/PC bez zmian (ekran ≥ 900 px). Nie usuwać. */
-(function () { try { var w = Math.min(screen.width, screen.height); if (w && w < 900) { var m = document.querySelector('meta[name=viewport]'); if (m) m.setAttribute('content', 'width=1366'); document.documentElement.classList.add('vp1366'); } } catch (e) { } })();</script>
+   strona szerokości 1366 px pomniejszona do ekranu; przybliżanie dwoma palcami. Laptop/PC bez zmian (ekran ≥ 900 px). Nie usuwać.
+   10.50: przeglądarki telefonów nie oddalają bardziej niż ×0,25 – na ekranie 320 pkt (iPhone SE, mniejsze Androidy) strona ma 4×szerokość (1280 px), żeby prawy brzeg (zegar) nie uciekał. */
+(function () { try { var w = Math.min(screen.width, screen.height); if (w && w < 900) { var m = document.querySelector('meta[name=viewport]'); if (m) m.setAttribute('content', 'width=' + Math.min(1366, Math.floor(w * 4))); document.documentElement.classList.add('vp1366'); } } catch (e) { } })();</script>
 <title>Dyspozytor Trakcji PRS Gdynia</title>
 <style>/*__CSS__*/</style>
 </head>
