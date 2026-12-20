@@ -307,9 +307,9 @@ addEventListener('keydown', e => { if (!/^(ArrowUp|ArrowDown|PageUp|PageDown|Ent
 
 document.head.append(h('style', {}, `
 .editor.agmrte{white-space:pre;overflow:hidden;cursor:text;text-align:left;line-height:1.25;box-sizing:border-box}
-#gridwrap tr.agmhb>td,.gridwrap.ss tr.agmhb>td{border-top:3px double #217346!important}
-#gridwrap tr.agmha>td,.gridwrap.ss tr.agmha>td{border-bottom:3px double #217346!important}
-@media print{tr.agmhb>td{border-top-style:solid!important}tr.agmha>td{border-bottom-style:solid!important}}
+/* 10.51 (20.12.2026, zgłoszenie IMG_7999/IMG_8010): BEZ podwójnej zielonej kreski przy ukrytych wierszach – użytkownik nie chce jej widzieć. Ukryte wiersze dalej są ukryte (dane bez zmian); odkrywanie: prawy przycisk → Odkryj wszystkie wiersze / Ctrl+Shift+9. */
+
+
 `));
 
 /* ---------------- Samouczek ---------------- */

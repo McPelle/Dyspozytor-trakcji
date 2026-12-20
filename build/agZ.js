@@ -336,7 +336,7 @@ toast = (o => function (msg, kind) {
 })(toast);
 (() => {
   const N50 = { g: 'Nowości', t: 'Łatka 10.50 – kopiowanie i klawiatura wszędzie, Sytuacja 1:1, PH zostaje, czcionki, seria 15, MAN, PK+PH bez liczników', ic: '🆕', kw: 'kopiuj wklej ctrl+c ctrl+v klawiatura strzałki schowek tab arkusz pasek nocka dniówka czcionka rozmiar wpisz seria 15 man jazda manewr pk+ph licznik prognoza sytuacja ph pk p2 puc mycie praca hel 90402 zmiana planu położenie uwagi ukryte wiersze podwójna linia kreska ctrl 9',
-    s: ['Gdy w Sytuacji jest <b>PH</b> (albo PK, P1–P5, PUC, MYCIE), a potem zmienisz plan w Pracy – np. pojazd zamiast zjazdu na Cisową jedzie na Hel i wraca 90402 – w kolumnie PRACA będzie <b>„90402 - PH”</b>, położenie <b>HEL</b>, a Uwagi zostają bez zmian.', 'Działa także, gdy PH było przepisane z poprzedniego dnia (wcześniej wtedy znikało).', '<b>Kopiowanie i klawiatura w każdej zakładce:</b> Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Insert, Shift+Insert, strzałki, Delete, F2, Home/End działają także wtedy, gdy wcześniej kliknąłeś przycisk, zakładkę dnia albo tabela odświeżyła się „na żywo” – program sam wraca do tabeli.', '<b>Sytuacja → arkusz TAB:</b> kopiuje się dokładnie to, co widać w komórce (np. GDYNIA CIS., daty) – bez pustych miejsc.', '<b>Sytuacja na następny dzień 1:1:</b> NAPRAWA, położenie i Uwagi (z kolorami fragmentów, np. czarne „ROZŁADOWANE BATERIE”) przechodzą dokładnie tak samo.', '<b>Pasek u góry:</b> kafelki od roku do zegara w równych odstępach; Nocka/Dniówka zawsze z godzinami (19:00–7:00 / 7:00–19:00) i czasem do końca – PC, Android, iPhone.', '<b>Czcionki:</b> pełna lista czcionek jak w Excelu; rozmiar można <b>wpisać</b> (np. 15 + Enter). A+ / A− działają od pierwszego kliknięcia.', '<b>Seria taboru</b> w każdej Pracy (D, C, każdy miesiąc) – zawsze rozmiar 15 i identyczny wygląd.', '<b>„jazda manewr.”</b> – rodzaj pociągu zawsze <b>MAN</b> (przy wczytaniu i w istniejących danych).', '<b>PK+PH:</b> usunięte szare/niebieskie podpowiedzi i liczniki (Licznik dziś, Do P1, Km od PK, Prognoza) – widać tylko to, co wpiszecie. Wasze wpisy bez zmian.', '<b>Gruba zielona podwójna kreska</b> w Pracy = w tym miejscu są <b>ukryte wiersze</b> (Ctrl+9). Żeby je pokazać i usunąć kreskę: zaznacz wiersz nad i pod kreską → <b>Ctrl+Shift+9</b> albo prawy przycisk → <b>Odkryj wszystkie wiersze</b>.'] };
+    s: ['Gdy w Sytuacji jest <b>PH</b> (albo PK, P1–P5, PUC, MYCIE), a potem zmienisz plan w Pracy – np. pojazd zamiast zjazdu na Cisową jedzie na Hel i wraca 90402 – w kolumnie PRACA będzie <b>„90402 - PH”</b>, położenie <b>HEL</b>, a Uwagi zostają bez zmian.', 'Działa także, gdy PH było przepisane z poprzedniego dnia (wcześniej wtedy znikało).', '<b>Kopiowanie i klawiatura w każdej zakładce:</b> Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Insert, Shift+Insert, strzałki, Delete, F2, Home/End działają także wtedy, gdy wcześniej kliknąłeś przycisk, zakładkę dnia albo tabela odświeżyła się „na żywo” – program sam wraca do tabeli.', '<b>Sytuacja → arkusz TAB:</b> kopiuje się dokładnie to, co widać w komórce (np. GDYNIA CIS., daty) – bez pustych miejsc.', '<b>Sytuacja na następny dzień 1:1:</b> NAPRAWA, położenie i Uwagi (z kolorami fragmentów, np. czarne „ROZŁADOWANE BATERIE”) przechodzą dokładnie tak samo.', '<b>Pasek u góry:</b> kafelki od roku do zegara w równych odstępach; Nocka/Dniówka zawsze z godzinami (19:00–7:00 / 7:00–19:00) i czasem do końca – PC, Android, iPhone.', '<b>Czcionki:</b> pełna lista czcionek jak w Excelu; rozmiar można <b>wpisać</b> (np. 15 + Enter). A+ / A− działają od pierwszego kliknięcia.', '<b>Seria taboru</b> w każdej Pracy (D, C, każdy miesiąc) – zawsze rozmiar 15 i identyczny wygląd.', '<b>„jazda manewr.”</b> – rodzaj pociągu zawsze <b>MAN</b> (przy wczytaniu i w istniejących danych).', '<b>PK+PH:</b> usunięte szare/niebieskie podpowiedzi i liczniki (Licznik dziś, Do P1, Km od PK, Prognoza) – widać tylko to, co wpiszecie. Wasze wpisy bez zmian.', '<b>10.51: bez zielonej podwójnej kreski</b> w miejscu ukrytych wierszy. Ukryte wiersze pokażesz: zaznacz wiersz nad i pod → <b>Ctrl+Shift+9</b> albo prawy przycisk → <b>Odkryj wszystkie wiersze</b>.'] };
   const N49 = { g: 'Nowości', t: 'Łatka 10.49 – rozmiar fragmentu tekstu i linia pod ostatnim wierszem grupy', ic: '🆕', kw: 'rozmiar czcionki pole a+ a- fragment pk zoom linia 2233 grupa hybrydowe sytuacja',
     s: ['<b>Rozmiar czcionki:</b> gdy w edycji (F2) zaznaczysz część tekstu, np. „PK”, i dasz A+ / A−, pole rozmiaru na wstążce od razu pokazuje nowy rozmiar tego fragmentu. Przy zoomie innym niż 100% (np. 85%) A+ zawsze powiększa.', '<b>Sytuacja i Liczniki:</b> ostatni wiersz grupy (np. EN57ALd 2233 przed „HYBRYDOWE ZESPOŁY TRAKCYJNE”) ma zawsze dolną linię na całej szerokości.'] };
   const N48 = { g: 'Nowości', t: 'Łatka 10.48 – Sytuacja: PUC4 zawsze jasnoniebieski, P2 zawsze bordo', ic: '🆕', kw: 'puc4 mycie p2 kolor niebieski bordo sytuacja kolumna',
@@ -554,7 +554,7 @@ function shiftInfo(dt) { /* ramka liczy się od 7:00:00 i 19:00:00 co do sekundy
   else { const n = addDays(sd, 1).split('-').map(Number); endMs = plInstant(n[0], n[1], n[2], 7, 0); ic = '🌙'; txt = `Nocka ${pad(dd)}${n[1] === mo ? '' : '.' + pad(mo)}/${pad(n[2])}.${pad(n[1])} · 19:00–7:00`; short = 'Nocka'; }
   const left = Math.max(0, Math.ceil((endMs - now.getTime()) / 1000) - 0), lt = `${Math.floor(left / 3600)}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`;
   const hrs = kind === 'D' ? '7:00–19:00' : '19:00–7:00'; /* 10.50: godziny zmiany zawsze widoczne (prośba dyspozytora) */
-  return { k: sd + '|' + kind, kind, ic, hrs: `${ic} ${short} · ${hrs} · do końca ${lt}`, hrs2: `${ic} ${hrs} · do końca ${lt}`, hrs3: `${ic} ${hrs} · ${lt}`, full: `${ic} ${txt} · do końca ${lt}`, mid: `${ic} ${short} · do końca ${lt}`, min: `${ic} ${lt}`, left, endMs };
+  return { k: sd + '|' + kind, kind, ic, hrs: `${ic} ${short} · ${hrs} · do końca ${lt}`, hrs2: `${ic} ${hrs} · do końca ${lt}`, hrs3: `${ic} ${hrs} · ${lt}`, hrs4: `${ic} ${kind === 'D' ? '7–19' : '19–7'} · ${lt}`, /* 10.50: wąskie okno – godziny zmiany zawsze widoczne */ full: `${ic} ${txt} · do końca ${lt}`, mid: `${ic} ${short} · do końca ${lt}`, min: `${ic} ${lt}`, left, endMs };
 }
 const SHIFT_BOX = { lvl: 0, k: '' };
 /* Ramka leży NAD szparą (position:absolute) – nie zajmuje miejsca w pasku, więc logo, rok, miesiąc, na żywo, dyspozytor, wersja i zegar
@@ -577,14 +577,14 @@ function shiftBoxUpd(force) {
     if (b.previousElementSibling !== mon) mon.after(b); /* zaraz po miesiącu – kolejność jak na ekranie */
     const si = shiftInfo(); b.classList.toggle('night', si.kind === 'N');
     b.title = si.full + ' – bieżąca zmiana dyspozytora (czas polski). Dniówka 7:00–19:00, nocka 19:00–7:00. Kliknij, aby zmienić dyżurnego.';
-    const mob = matchMedia(SHIFT_MQ).matches; top.classList.toggle('topeq', !mob); if (mob) top.classList.remove('tc1', 'tc2', 'tc3', 'tc4');
+    const mob = matchMedia(SHIFT_MQ).matches; top.classList.toggle('topeq', !mob); if (mob) top.classList.remove('tc1', 'tc2', 'tc3', 'tc4', 'tc5');
     const kids = () => [...top.children, ...mon.children].filter(e => e !== mon && e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none');
     if (!mob) { b.style.left = b.style.top = '';
       const cs = getComputedStyle(top), avail = top.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), G = parseFloat(cs.columnGap) || 0;
       const fits = () => { const L = kids(); return L.reduce((s, e) => s + (e.classList.contains('logo') ? shiftLogoMin(e) : e.getBoundingClientRect().width), 0) + Math.max(G, 8) * (L.length - 1) <= avail; };
       /* kolejność: najpierw godziny zmiany zostają (19:00–7:00), w razie ciasnoty chowa się napis „Dyspozytor trakcji” (imię zostaje), potem mniejszy tytuł */
-      for (const c of [0, 1, 2, 3, 4]) { for (let j = 1; j <= 4; j++) top.classList.toggle('tc' + j, c >= j);
-        for (const t of c === 4 ? [si.full, si.hrs, si.hrs2, si.hrs3, si.min] : [si.full, si.hrs, si.hrs2, si.hrs3]) { b.style.display = ''; if (b.textContent !== t) b.textContent = t; if (fits()) return; } }
+      for (const c of [0, 1, 2, 3, 4, 5]) { for (let j = 1; j <= 5; j++) top.classList.toggle('tc' + j, c >= j);
+        for (const t of c === 5 ? [si.hrs4, si.min] : [si.full, si.hrs, si.hrs2, si.hrs3, si.hrs4]) { b.style.display = ''; if (b.textContent !== t) b.textContent = t; if (fits()) return; } }
       b.style.display = 'none'; return; }
     const T = top.getBoundingClientRect(), M = mon.getBoundingClientRect();
     if (mon.offsetParent === null || M.width === 0) { b.style.display = 'none'; return; }
@@ -592,7 +592,7 @@ function shiftBoxUpd(force) {
     for (const e of top.children) { if (e === b || e === mon || e.classList.contains('sp')) continue; const r = e.getBoundingClientRect();
       if (!r.width || getComputedStyle(e).display === 'none') continue; if (r.left >= M.right - 1 && r.top < cy && r.bottom > cy && r.left < right) right = r.left; }
     const gapW = right - M.right, MARG = 12;
-    for (const t of [si.full, si.hrs, si.hrs2, si.hrs3, si.min]) { b.style.display = ''; if (b.textContent !== t) b.textContent = t; const w = b.offsetWidth, h = b.offsetHeight;
+    for (const t of [si.full, si.hrs, si.hrs2, si.hrs3, si.hrs4, si.min]) { b.style.display = ''; if (b.textContent !== t) b.textContent = t; const w = b.offsetWidth, h = b.offsetHeight;
       if (w + 2 * MARG <= gapW) { b.style.left = Math.round(M.right - T.left + (gapW - w) / 2) + 'px'; b.style.top = Math.round(cy - T.top - h / 2) + 'px'; return; } }
     b.style.display = 'none';
   } catch (e) { }
@@ -618,7 +618,8 @@ function shiftBoxUpd(force) {
 .top.topeq.tc2 .logo>div{font-size:13px!important}
 .top.topeq.tc3 .liveind,.top.topeq.tc3 .appver,.top.topeq.tc3 .shiftbox,.top.topeq.tc3 .dysp:not(#pracaInfo) b{font-size:11px!important}
 .top.topeq.tc3 .mbtn{padding-left:9px!important;padding-right:9px!important}
-.top.topeq.tc4 .logo>div{display:none!important}`;
+.top.topeq.tc4 .logo>div{display:none!important}
+.top.topeq.tc5 .dysp:not(#pracaInfo) b{display:inline-block;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom} /* 10.50: wąskie okno – długie nazwisko dyspozytora skrócone (…), godziny zmiany zostają */`;
   document.head.appendChild(st);
   shiftBoxUpd(true); (function tick() { shiftBoxUpd(false); setTimeout(tick, 1000 - (Date.now() % 1000) + 5); })(); /* równo z pełną sekundą, jak zegar */
   addEventListener('resize', () => { clearTimeout(SHIFT_BOX.rt); SHIFT_BOX.rt = setTimeout(() => shiftBoxUpd(true), 120); });
@@ -628,7 +629,7 @@ function shiftBoxUpd(force) {
    także gdy w pliku od przewoźnika rodzaj jest pusty albo inny (np. styczeń 2027: pusty). Sprawdzane przy wczytaniu danych, imporcie planu,
    każdej zmianie, rysowaniu Pracy, liczeniu Sytuacji i zapisie do Excela. Zmienia tylko pole „Rodzaj poc.” tego wiersza. ===== */
 const AGZ_MAN_RE = /manewr/i;
-function agzManFix() { let n = 0; try { for (const p of (S && S.prace) || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) { if (!r || !AGZ_MAN_RE.test(String(r.nr || '').replace(/\s+/g, ' '))) continue; if (String(r.rodz || '').trim().toUpperCase() !== 'MAN') { r.rodz = 'MAN'; n++; } } } catch (e) { } return n; }
+function agzManFix() { let n = 0; try { for (const p of (S && S.prace) || []) for (const ob of p.obiegi || []) for (const r of ob.rows || []) { if (!r || !AGZ_MAN_RE.test(String(r.nr || '').replace(/\s+/g, ' '))) continue; if (String(r.rodz || '') !== 'MAN') { r.rodz = 'MAN'; n++; } /* 10.50: zawsze dokładnie „MAN” (też z „man”, „ MAN ”) */ } } catch (e) { } return n; }
 /* ===== 10.50 MECHANIZM (20.12.2026, dyspozytor): Seria taboru = czcionka 15 w każdej Pracy D/C (obecnej i przyszłej). Jednorazowo zdejmuje stare rozmiary
    z kolumny Seria (też we fragmentach), potem rozmiar zmieniony ręcznie (A+ / A− / wpisany) działa normalnie. ===== */
 function agzSer15() { let n = 0; try { S.settings = S.settings || {}; if (S.settings.ser15 || !S.fmt) return 0; for (const [k, f] of Object.entries(S.fmt)) { if (!/^g\|[^|]+\|[^|]+\|seria$/.test(k) || !f || typeof f !== 'object') continue; if (f.fs != null) { delete f.fs; delete f.fsM; n++; } if (f.rt && typeof f.rt === 'object') for (const T of Object.keys(f.rt)) { const L = (f.rt[T] || []).map(([a, z, q]) => { const p = { ...(q || {}) }; if (p.fs != null) { delete p.fs; n++; } return [a, z, p]; }).filter(x => Object.keys(x[2]).length); if (L.length) f.rt[T] = L; else delete f.rt[T]; } if (f.rt && !Object.keys(f.rt).length) delete f.rt; if (!Object.keys(f).length) delete S.fmt[k]; } S.settings.ser15 = 1; } catch (e) { } return n; }
