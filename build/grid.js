@@ -238,6 +238,14 @@ function dayKmList(inf, p, d, t) {
   const sw = (inf.swaps || []).filter(x => x.t === t); const tot2 = tot + sw.reduce((a, x) => a + x.km, 0);
   return `\n— Ten dzień w obiegu: ${L.length} kurs${L.length === 1 ? '' : L.length < 5 ? 'y' : 'ów'}${sw.length ? ' + podmiana' : ''}, ${km1(tot2)} km (≈ ${kmI(tot2)}) —\n` + L.map(r => `${r.nr} ${r.od} ${r.odj} → ${r.do} ${r.prz}: ${km1(r.km)} km`).join('\n') + sw.map(x => '\n' + swapTxt(x)).join('');
 }
+/* 10.58 MECHANIZM (21.12.2026, dyspozytor): tylko przy włączonym „Liczniku km od PK” – w żółtym wierszu „stan na koniec dnia” JEDNA linijka na jednostkę:
+   „1450: 340 → 820/1700 · do 28/12/2026” = km tego dnia → km od PK / limit · termin. Czerwone: ≤200 km do limitu albo termin minął. Wyłączony = po staremu.
+   Tekst do kopiowania/Excela (txt) bez zmian. */
+function sumL54(id, t, dk, used, cyc, st, d) { try {
+  if (typeof lic54On !== 'function' || !lic54On() || !lic54Id(id) || !cyc || !cyc.km) return '';
+  const pd = x => x ? x.slice(8, 10) + '/' + x.slice(5, 7) + '/' + x.slice(0, 4) : ''; const rk = cyc.km - used <= 200, rd = !!(st.due && d >= st.due);
+  return `<span class="s54">${esc(t)}: <i>${kmI(dk)}</i> → <b${rk ? ' class="l54r"' : ''}>${kmI(used)}/${kmI(cyc.km)}</b>${cyc.dni && st.due ? ` · <em${rd ? ' class="l54r"' : ''}>do ${pd(st.due)}</em>` : ''}</span>`;
+} catch (e) { return ''; } }
 function sumDay(ob, d, p) {
   const inf = obiegDayInfo(p, ob, d); const out = []; const txt = [];
   for (const t of inf.veh) {
@@ -248,7 +256,7 @@ function sumDay(ob, d, p) {
     if (!st || st.kmLeft == null) { const R = vehRunKm(id, d); out.push(runSv(t, dk, R, 'brak daty/licznika ostatniego P1 w ewidencji – liczone od ostatniego P1/PK wpisanego w Pracy lub PK+PH (Ctrl+0 = zerówka)' + dayKmList(inf, p, d, t))); txt.push(`${t}: ${Math.round(R.cum)} (+${Math.round(dk)})`); continue; }
     const used = Math.max(0, Math.round(cyc.km - st.kmLeft)); const dd = st.dniLeft != null ? cyc.dni - st.dniLeft : null;
     const lim = st.kmLim != null ? st.kmLim : st.kmLeft;
-    out.push(`<div class="sv ${st.lv}" title="${esc(id)} – P1 co ${kmI(cyc.km)} km${cyc.kmTol ? ' (+' + cyc.kmTol + '%)' : ''}${cyc.dni ? ' / ' + cyc.dni + ' dni' : ''}\nOd ostatniego P1 (${st.last ? plDate(st.last) : '?'}): ${kmI(used)} km${dd != null ? ', ' + dd + ' dni' : ''}\nZostało: ${kmI(lim)} km\n${esc(st.parts.join(' · '))}${esc(dayKmList(inf, p, d, t))}"><span>${esc(t)}</span> <b>${kmI(used)}</b>${dd != null ? `<i>${dd}d</i>` : ''}<u style="width:${Math.min(100, Math.round(used / cyc.km * 100))}%"></u></div>`);
+    out.push(`<div class="sv ${st.lv}" title="${esc(id)} – P1 co ${kmI(cyc.km)} km${cyc.kmTol ? ' (+' + cyc.kmTol + '%)' : ''}${cyc.dni ? ' / ' + cyc.dni + ' dni' : ''}\nOd ostatniego P1 (${st.last ? plDate(st.last) : '?'}): ${kmI(used)} km${dd != null ? ', ' + dd + ' dni' : ''}\nZostało: ${kmI(lim)} km\n${esc(st.parts.join(' · '))}${esc(dayKmList(inf, p, d, t))}">${sumL54(id, t, dk, used, cyc, st, d) || `<span>${esc(t)}</span> <b>${kmI(used)}</b>${dd != null ? `<i>${dd}d</i>` : ''}`}<u style="width:${Math.min(100, Math.round(used / cyc.km * 100))}%"></u></div>`);
     txt.push(`${t}: ${used}`);
   }
   inf.veh.forEach((t, i) => { const id = resolveVeh2(t) || t; const C = S.kmpk && S.kmpk[id]; if (C && C[d] != null && out[i]) out[i] = out[i].replace('<div class="sv ', '<div class="sv kman ').replace('" title="', '" title="✎ Wpis ręczny: ' + kmI(+C[d]) + ' km na koniec dnia (Delete – liczy program)\n'); });
