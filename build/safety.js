@@ -240,7 +240,12 @@ function updFound() {
     toast('Nowa wersja programu – odświeżam…', 'ok'); setTimeout(updReload, 4000); return;
   }
   const bar = h('div', { class: 'updbar' }, h('span', {}, '🔄 Jest nowa wersja programu.'),
-    h('button', { class: 'btn sm pri', onclick: () => { if (busy()) { toast('Najpierw zakończ wpis / zamknij okno', 'warn'); return; } updReload(); } }, 'Odśwież teraz'),
+    h('button', { class: 'btn sm pri', onclick: e => { /* 10.55 (21.12.2026, dyspozytor: „Odśwież teraz nie działa”): wpis w komórce zatwierdzamy sam (jak Enter) i odświeżamy;
+      blokuje tylko otwarte okienko – wtedy WYRAŹNY napis na pasku (dawniej mały dymek, łatwy do przeoczenia). Nie usuwać. */
+      try { if (typeof G !== 'undefined' && G.ed && typeof commitEdit === 'function') commitEdit(0); } catch (x) { }
+      try { if (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed) SimpleSheet.active.commit(); } catch (x) { }
+      if (busy()) { const sp = e.target.closest('.updbar') && e.target.closest('.updbar').querySelector('span'); if (sp) sp.textContent = '⚠ Zamknij otwarte okienko (✕ albo Esc) i kliknij „Odśwież teraz” jeszcze raz.'; toast('Zamknij otwarte okienko (✕ albo Esc) – potem „Odśwież teraz”', 'warn'); return; }
+      updReload(); } }, 'Odśwież teraz'),
     h('button', { class: 'btn sm', title: 'Przypomnę za godzinę', onclick: () => { bar.remove(); setTimeout(() => { UPD_SHOWN = false; updCheck(); }, 3600e3); } }, 'Później'));
   document.body.append(bar);
 }
