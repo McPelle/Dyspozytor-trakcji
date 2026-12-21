@@ -281,9 +281,9 @@ async function titleUpd(el, boot) {
     const name = ls ? 'łatkę ' + ls[0] + '.' + ls[1] : 'nową wersję';
     show(100, 'Pobrano ' + name + '.'); t.textContent = 'Pobrano ' + name + ' – 100%';
     try { sessionStorage.setItem('twUpdDone', name); } catch (e) { }
-    if (boot) { const rt = el.querySelector('.twl-txt'); setTimeout(() => { if (rt) rt.textContent = 'Instaluję ' + name + '… Wczytywanie…'; }, 500); setTimeout(() => { try { save(); } catch (e) { } location.reload(); }, 1700); return 'reload'; }
-    if (!TITLE.el) { try { UPD_SHOWN = false; updFound(); } catch (e) { } return 'none'; } // już pracuje – zwykły pasek „Odśwież”
-    setTimeout(() => titleLoading('Instaluję ' + name + '… Wczytywanie…', 1200).then(() => { try { save(); } catch (e) { } location.reload(); }), 500);
+    if (boot) { const rt = el.querySelector('.twl-txt'); setTimeout(() => { if (rt) rt.textContent = 'Instaluję ' + name + '… Wczytywanie…'; }, 500); setTimeout(() => { try { UPD_V = v; updGo(v); } catch (e) { try { save(); } catch (e2) { } location.reload(); } }, 1700); return 'reload'; } /* 10.53: updGo = adres ?v= (bez starej kopii serwera) */
+    if (!TITLE.el) { try { UPD_SHOWN = false; UPD_V = v; updFound(); } catch (e) { } return 'none'; } // już pracuje – zwykły pasek „Odśwież”
+    setTimeout(() => titleLoading('Instaluję ' + name + '… Wczytywanie…', 1200).then(() => { try { UPD_V = v; updGo(v); } catch (e) { try { save(); } catch (e2) { } location.reload(); } }), 500);
     return 'reload';
   } catch (e) { return fail(); }
 }

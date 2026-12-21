@@ -186,10 +186,47 @@ async function updCheck() {
     UPD_T = Date.now();
     const r = await fetch(new URL('ver.txt', location.href).pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const v = (await r.text()).trim();
-    if (/^[0-9a-f]{6,40}$/.test(v) && v !== APP_VER) { const k = APP_VER + '>' + v; let seen = ''; try { seen = sessionStorage.getItem('updSeen') || ''; } catch (e) { } if (seen === k) return; try { sessionStorage.setItem('updSeen', k); } catch (e) { } updFound(); }
+    if (/^[0-9a-f]{6,40}$/.test(v) && v !== APP_VER) { UPD_V = v; const k = APP_VER + '>' + v; let seen = ''; try { seen = sessionStorage.getItem('updSeen') || ''; } catch (e) { } if (seen === k) return; try { sessionStorage.setItem('updSeen', k); } catch (e) { } updFound(); }
   } catch (e) { }
 }
-function updReload() { try { save(); } catch (e) { } location.reload(); }
+/* 10.53 (20.12.2026) ODŚWIEŻ ZA PIERWSZYM KLIKNIĘCIEM – NIE USUWAĆ.
+   Przyczyna klikania 5–6 razy: zwykłe location.reload() brało stronę spod adresu bez parametru – serwer (GitHub/CDN) przez kilka minut po wydaniu
+   oddaje jeszcze STARĄ wersję, a przy wolnym internecie po 8 s pokazywała się stara kopia z pamięci. Teraz: (1) pobieramy nową wersję pod adresem
+   ?v=<wersja> (omija starą kopię serwera), sprawdzamy, że to ona, (2) wkładamy ją do pamięci programu (offline), (3) otwieramy adres ?v=<wersja>.
+   Gdyby mimo to wczytała się stara – program sam ponawia (maks. 3 razy). Dane: save() przed przeładowaniem, nic nie ginie. */
+let UPD_V = '', UPD_BUSY = false;
+async function updFetch(v, onPct) {
+  const base = new URL('index.html', location.href).pathname.replace(/[^/]*$/, '');
+  const r = await fetch(base + 'index.html?v=' + v + '&t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('http ' + r.status);
+  let buf;
+  if (r.body && r.body.getReader) { const cl = +(r.headers.get('content-length') || 0), enc = r.headers.get('content-encoding'); const est = (!enc && cl) ? cl : Math.max(cl, document.documentElement.outerHTML.length);
+    const rd = r.body.getReader(), parts = []; let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onPct && onPct(Math.min(99, got / est * 100)); }
+    buf = new Uint8Array(got); let o = 0; for (const c of parts) { buf.set(c, o); o += c.length; } }
+  else buf = new Uint8Array(await r.arrayBuffer());
+  const txt = new TextDecoder().decode(buf);
+  if (!txt.includes('name="app-ver" content="' + v + '"') || !/<\/html>\s*$/i.test(txt)) throw new Error('niepełna');
+  try { if (window.caches) { const c = await caches.open('dyspozytor-v3'); await c.put(base + 'index.html', new Response(buf, { headers: { 'content-type': 'text/html; charset=utf-8' } })); } } catch (e) { }
+  return txt;
+}
+function updGo(v) { try { save(); } catch (e) { } try { localStorage.setItem('updWant', JSON.stringify({ v, n: 0, t: Date.now() })); } catch (e) { }
+  const u = new URL(location.href); u.searchParams.set('v', v); u.hash = ''; location.replace(u.pathname + u.search); }
+function updReload() {
+  if (UPD_BUSY) return; const v = UPD_V;
+  if (!v || !/^https?:$/.test(location.protocol)) { try { save(); } catch (e) { } location.reload(); return; }
+  UPD_BUSY = true; const bar = document.querySelector('.updbar'), btn = bar && bar.querySelector('.btn.pri'), sp = bar && bar.querySelector('span');
+  if (btn) { btn.disabled = true; btn.textContent = 'Pobieram…'; }
+  updFetch(v, p => { if (sp) sp.textContent = '🔄 Pobieram nową wersję… ' + Math.floor(p) + '%'; })
+    .then(() => { if (sp) sp.textContent = '🔄 Pobrano – wczytuję nową wersję…'; updGo(v); })
+    .catch(() => { UPD_BUSY = false; if (btn) { btn.disabled = false; btn.textContent = 'Odśwież teraz'; } if (sp) sp.textContent = '🔄 Jest nowa wersja programu.'; toast('Nie udało się pobrać nowej wersji (internet?) – kliknij jeszcze raz za chwilę. Program działa dalej.', 'warn'); });
+}
+/* po wczytaniu: usuń ?v= z adresu; gdy mimo wszystko wczytała się stara wersja – ponów sam (maks. 3 razy) */
+(function () { try {
+  const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+  const w = JSON.parse(localStorage.getItem('updWant') || 'null'); if (!w) return;
+  if (w.v === APP_VER || Date.now() - w.t > 3600e3 || w.n >= 3) { localStorage.removeItem('updWant'); return; }
+  w.n++; localStorage.setItem('updWant', JSON.stringify(w)); setTimeout(() => { updFetch(w.v).then(() => updGo2(w)).catch(() => { }); }, 300);
+  function updGo2(w) { const u2 = new URL(location.href); u2.searchParams.set('v', w.v + '-' + w.n); location.replace(u2.pathname + u2.search); }
+} catch (e) { } })();
 function updFound() {
   UPD_SHOWN = true;
   const busy = () => (typeof G !== 'undefined' && G.ed) || (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed) || $('.uiov,.modal-bg');
