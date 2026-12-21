@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="0386d16dff9e">
+<head><meta name="app-ver" content="9ef48e7178f8">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* 10.46 MECHANIZM (19.12.2026, decyzja dyspozytora: „2”): telefon i tablet = WYGLĄD 1:1 JAK LAPTOP – ten sam układ, menu i kolumny,
@@ -2004,7 +2004,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 21.12.2026 03:44</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 21.12.2026 05:22</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -16372,7 +16372,12 @@ function updFound() {
     toast('Nowa wersja programu – odświeżam…', 'ok'); setTimeout(updReload, 4000); return;
   }
   const bar = h('div', { class: 'updbar' }, h('span', {}, '🔄 Jest nowa wersja programu.'),
-    h('button', { class: 'btn sm pri', onclick: () => { if (busy()) { toast('Najpierw zakończ wpis / zamknij okno', 'warn'); return; } updReload(); } }, 'Odśwież teraz'),
+    h('button', { class: 'btn sm pri', onclick: e => { /* 10.55 (21.12.2026, dyspozytor: „Odśwież teraz nie działa”): wpis w komórce zatwierdzamy sam (jak Enter) i odświeżamy;
+      blokuje tylko otwarte okienko – wtedy WYRAŹNY napis na pasku (dawniej mały dymek, łatwy do przeoczenia). Nie usuwać. */
+      try { if (typeof G !== 'undefined' && G.ed && typeof commitEdit === 'function') commitEdit(0); } catch (x) { }
+      try { if (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed) SimpleSheet.active.commit(); } catch (x) { }
+      if (busy()) { const sp = e.target.closest('.updbar') && e.target.closest('.updbar').querySelector('span'); if (sp) sp.textContent = '⚠ Zamknij otwarte okienko (✕ albo Esc) i kliknij „Odśwież teraz” jeszcze raz.'; toast('Zamknij otwarte okienko (✕ albo Esc) – potem „Odśwież teraz”', 'warn'); return; }
+      updReload(); } }, 'Odśwież teraz'),
     h('button', { class: 'btn sm', title: 'Przypomnę za godzinę', onclick: () => { bar.remove(); setTimeout(() => { UPD_SHOWN = false; updCheck(); }, 3600e3); } }, 'Później'));
   document.body.append(bar);
 }
@@ -24896,8 +24901,8 @@ toast = (o => function (msg, kind) {
   /* 10.54 (21.12.2026) – Nowości + Samouczek. Nie usuwać. */
   const N54 = { g: 'Nowości', t: 'Łatka 10.54 – PK+PH: cykle przeglądów w Uwagach, pasek przewijania bez skoków, „Odśwież” z czerwonym ekranem pobierania', ic: '🆕', kw: 'wagony 120a pm wysokość wierszy kreska rozmiar czcionki lista uwagi cykle p1 p2 ph utk pk+ph pasek przewijanie skok odśwież łatka pobieranie szerokość kolumny uchwyt',
     s: ['<b>PK+PH – Uwagi:</b> przy każdej jednostce znowu widać jej <b>cykle przeglądów P1 / P2 / PH</b> (zniknęły w 10.50 razem z kolumnami P1/P2/PH). Zostaje „POJAZD WYŁĄCZONY DECYZJĄ UTK”. Stare dopiski typu „Data nast. P2: P3” nie są już pokazywane.', 'Uwagi można <b>edytować</b> – wpisz swoją uwagę; <b>Delete</b> przywraca cykle. Kolumna Uwagi jest szersza, tekst się zawija – nic nie jest ucięte.', '<b>Szerokość kolumn:</b> uchwyt do przeciągania na krawędzi nagłówka jest szerszy (łatwiej złapać myszą) i podświetla się na niebiesko.', '<b>Dolny pasek przewijania</b> (PK+PH, Sytuacja, Liczniki…): przy powolnym przeciąganiu nie „wciąga” już nagle do końca – pasek jedzie płynnie za myszą.', '<b>PK+PH – wygląd:</b> wszystkie wiersze (EZT, SA, hybrydy) mają tę samą wysokość i kreskę oddzielającą także w kolumnach Pojazd i Lokalizacja; obie kolumny są trochę węższe; napis „WAGONY ROWEROWE 120A” jest cały i wyśrodkowany.', '<b>Wagony 120A:</b> w Uwagach cykl „PM co 5 dni – tylko dni, bez km, od następnego dnia: PM 21 → ważny 22–26”.', '<b>Lista rozmiarów czcionki (▾)</b> jak w Excelu – każdy rozmiar w osobnym, wyraźnym wierszu, bieżący podświetlony.', '<b>„Odśwież teraz”</b> pokazuje czerwony ekran startowy z paskiem „Pobieranie nowej łatki… %”, potem „Instaluję… Wczytywanie…” i otwiera nową wersję (jak przy starcie programu). Twoje dane zostają.'] };
-  const N55 = { g: 'Nowości', t: 'Łatka 10.55 – Licznik km od PK (na razie WYŁĄCZONY – włączasz w Ustawieniach)', ic: '🆕', kw: 'licznik km od pk p1 p2 ewidencja napraw wyłącznik ustawienia en57 ap ald 36wehb sa133 sa136 1700 kratka dziś',
-    s: ['<b>Licznik km od PK</b> dla EN57, EN57AP, EN57ALd, 36WEhb-005…008, SA133-029…031 i SA136-013…019. Domyślnie <b>wyłączony</b> – wszystko wygląda jak dotąd.', 'Włączasz w <b>Ustawieniach</b> (niebieska ramka „Licznik km od PK”).', 'W PK+PH w kratce <b>dzisiejszego dnia</b> jeden licznik: góra <b>km / limit</b> (np. 340/1700), dół <b>do DD/MM/RRRR</b> (serie z dniami). Po północy przechodzi do następnej kratki.', 'Kolory: km <b>czerwone</b>, gdy do limitu zostało 200 km lub mniej; data <b>czerwona</b> od ostatniego dnia ważności.', 'Km z Pracy – pociąg po pociągu, z dojazdami do GP / Cisowej; każda jednostka w składzie (max 3) ma swój licznik.', '<b>Ewidencja napraw</b> wczytana raz (📥 w zakładce EWIDENCJA NAPRAW) – program sam bierze z każdego miesiąca ostatnie P1/PK i P2 każdej jednostki. Wpis P1 w PK+PH też zeruje licznik.'] };
+  const N55 = { g: 'Nowości', t: 'Łatka 10.56 / 10.55 – „Odśwież teraz” zawsze działa; Licznik km od PK (na razie WYŁĄCZONY – włączasz w Ustawieniach)', ic: '🆕', kw: 'licznik km od pk p1 p2 ewidencja napraw wyłącznik ustawienia en57 ap ald 36wehb sa133 sa136 1700 kratka dziś',
+    s: ['<b>10.56: „Odśwież teraz”</b> działa także w trakcie wpisu – program sam zatwierdza wpis (jak Enter) i pobiera nową łatkę. Gdy otwarte jest okienko, na pasku pojawia się wyraźny napis: zamknij okienko (✕ albo Esc) i kliknij jeszcze raz.', '<b>Licznik km od PK</b> dla EN57, EN57AP, EN57ALd, 36WEhb-005…008, SA133-029…031 i SA136-013…019. Domyślnie <b>wyłączony</b> – wszystko wygląda jak dotąd.', 'Włączasz w <b>Ustawieniach</b> (niebieska ramka „Licznik km od PK”).', 'W PK+PH w kratce <b>dzisiejszego dnia</b> jeden licznik: góra <b>km / limit</b> (np. 340/1700), dół <b>do DD/MM/RRRR</b> (serie z dniami). Po północy przechodzi do następnej kratki.', 'Kolory: km <b>czerwone</b>, gdy do limitu zostało 200 km lub mniej; data <b>czerwona</b> od ostatniego dnia ważności.', 'Km z Pracy – pociąg po pociągu, z dojazdami do GP / Cisowej; każda jednostka w składzie (max 3) ma swój licznik.', '<b>Ewidencja napraw</b> wczytana raz (📥 w zakładce EWIDENCJA NAPRAW) – program sam bierze z każdego miesiąca ostatnie P1/PK i P2 każdej jednostki. Wpis P1 w PK+PH też zeruje licznik.'] };
   const T55 = { g: 'PK+PH', t: 'Licznik km od PK – jak włączyć i czytać', ic: '🔢', kw: 'licznik km od pk włącz ustawienia ewidencja kratka dziś 1700 czerwony',
     s: ['Otwórz <b>Ustawienia</b> i zaznacz <b>„Licznik km od PK”</b>.', 'Raz wczytaj plik ewidencji napraw: zakładka <b>EWIDENCJA NAPRAW</b> → <b>📥 Wczytaj plik ewidencji</b>.', 'W <b>PK+PH</b> w dzisiejszej kratce zobaczysz np. <b>340/1700</b> i <b>do 28/12/2026</b>.', 'Czerwone km = zostało ≤ 200 km. Czerwona data = ostatni dzień ważności lub po terminie.', 'Po P1 wpisz w kratce <b>P1</b> – licznik liczy od nowa. Wyłączenie w Ustawieniach = wszystko po staremu.'] };
   const T54 = { g: 'PK+PH', t: 'Uwagi w PK+PH – cykle przeglądów i własny wpis', ic: '📝', kw: 'uwagi cykle p1 p2 ph utk wpis delete pk+ph szerokość',
