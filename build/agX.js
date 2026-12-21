@@ -77,6 +77,7 @@ async function kkLayout(html, land) {
   } finally { fr.remove(); }
 }
 /* krawędzie → siatka kolumn/wierszy Excela */
+let KK_M = { x: [0, 0], y: [0, 0] }; const KK_CW = 0.942; /* 10.58: 7 / 7,43 px – cyfra Calibri 11 na ekranie vs na drukarce */
 function kkSnap(vals, tol) { const s = [...vals].sort((a, b) => a - b); const out = []; for (const v of s) { if (out.length && v - out[out.length - 1] <= tol) continue; out.push(v); } return out; }
 function kkIdx(edges, v) { let bi = 0, bd = Infinity; for (let i = 0; i < edges.length; i++) { const d = Math.abs(edges[i] - v); if (d < bd) { bd = d; bi = i; } } return bi; }
 async function kkBuildSheet(ws, htmls, land, wb) {
@@ -86,13 +87,19 @@ async function kkBuildSheet(ws, htmls, land, wb) {
   /* wspólne kolumny dla wszystkich kartek (te same szerokości na każdej) */
   const xs = new Set([0, W]); for (const p of pages) { for (const g of p.regs) { if (g.loose) continue; xs.add(Math.round(g.l)); xs.add(Math.round(g.r)); } for (const b of p.boxes) { xs.add(Math.round(b.l)); xs.add(Math.round(b.r)); } }
   const X = kkSnap(xs, tol); X[0] = 0; X[X.length - 1] = W;
-  for (let c = 1; c < X.length; c++) { const px = X[c] - X[c - 1]; ws.getColumn(c).width = px < 12 ? Math.max(0.05, Math.round(px / 12 * 1000) / 1000) : Math.round(px / 7 * 1000) / 1000; } /* Excel: kolumna < 1 znaku = 12 px na jednostkę, szersza = 7 px (Calibri 11) */ /* szerokość zapisana w pliku × 7 = piksele (Calibri 11) */
+  for (let c = 1; c < X.length; c++) { const px = (X[c] - X[c - 1]) * KK_CW; /* 10.58: Excel przy druku liczy kolumny czcionką drukarki (~6% szersze niż na ekranie) → kartka wychodziła mniejsza niż PDF; kolumny węższe o tyle samo = wydruk 1:1 z PDF */ ws.getColumn(c).width = px < 12 ? Math.max(0.05, Math.round(px / 12 * 1000) / 1000) : Math.round(px / 7 * 1000) / 1000; } /* Excel: kolumna < 1 znaku = 12 px na jednostkę, szersza = 7 px (Calibri 11) */ /* szerokość zapisana w pliku × 7 = piksele (Calibri 11) */
   const NC = X.length - 1; let row0 = 0; const breaks = [];
+  /* 10.58 MECHANIZM (21.12.2026, dyspozytor – zdjęcie 3 wydruków): biały brzeg kartki (7 mm) był w komórkach, a Excel przy marginesach 0 i tak
+     drukuje w obszarze drukarki (~96%) → kartka z Excela mniejsza niż z programu. Teraz brzeg = marginesy strony Excela (7 mm jak w programie),
+     kolumna/wiersz brzegowy prawie zerowy → ramka drukuje się w tym samym miejscu i rozmiarze co z programu. */
+  const PAD = 27, mx = [NC > 2 && X[1] <= PAD ? 1 : 0, NC > 2 && W - X[NC - 1] <= PAD ? 1 : 0]; let my = [0, 0];
+  if (mx[0]) ws.getColumn(1).width = 0.05; if (mx[1]) ws.getColumn(NC).width = 0.05;
   for (const p of pages) {
     const ys = new Set([0, H]); for (const g of p.regs) { ys.add(Math.round(g.t)); ys.add(Math.round(g.b)); } for (const b of p.boxes) { ys.add(Math.round(b.t)); ys.add(Math.round(b.b)); }
     const Y = kkSnap(ys, 2); Y[0] = 0; Y[Y.length - 1] = H;
     for (let r = 1; r < Y.length; r++) { const row = ws.getRow(row0 + r); row.height = Math.max(0.75, Math.round((Y[r] - Y[r - 1]) * 0.75 * 100) / 100); }
     const NR = Y.length - 1; const used = new Set();
+    const ym = [NR > 2 && Y[1] <= PAD ? 1 : 0, NR > 2 && H - Y[NR - 1] <= PAD ? 1 : 0]; if (row0 === 0) my = ym; if (ym[0]) ws.getRow(row0 + 1).height = 0.75; if (ym[1]) ws.getRow(row0 + NR).height = 0.75; KK_M = { x: mx, y: ym };
     const order = p.regs.slice().sort((a, b) => (a.pill ? 1 : 0) - (b.pill ? 1 : 0));
     for (const g of order) {
       let c1 = kkIdx(X, g.l) + 1, c2 = kkIdx(X, g.r), r1 = kkIdx(Y, g.t) + 1, r2 = kkIdx(Y, g.b);
@@ -125,7 +132,7 @@ async function kkBuildSheet(ws, htmls, land, wb) {
   breaks.slice(0, -1).forEach(r => { try { ws.getRow(r).addPageBreak(); } catch (e) { } });
   const colL = n => { let t = ''; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
   ws.pageSetup = { paperSize: 9, orientation: land ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: pages.length, horizontalCentered: true, verticalCentered: true,
-    margins: { left: 0, right: 0, top: 0, bottom: 0, header: 0, footer: 0 }, printArea: `A1:${colL(NC)}${row0}` };
+    margins: { left: mx[0] ? X[1] / 96 : 0, right: mx[1] ? (W - X[NC - 1]) / 96 : 0, top: my[0] ? 7 / 25.4 : 0, bottom: my[1] ? 7 / 25.4 : 0, header: 0, footer: 0 }, printArea: `A1:${colL(NC)}${row0}` };
   ws.headerFooter = { oddHeader: '', oddFooter: '' }; ws.views = [{ showGridLines: false, zoomScale: 100 }]; ws.__xr = { pages: pages.length, cols: NC, rows: row0 };
   return true;
 }
@@ -147,7 +154,7 @@ async function kkRounds(wb, ws, p, X, Y, row0, land) {
   if (!wb || !p.rounds || !p.rounds.length) return;
   const SC = 2; let page = null;
   if (p.rounds.some(r => r.kind === 'crop')) { const pj = land && typeof pgImg === 'function' ? await pgImg(p.html, true, SC, true) : await a4PageJpeg(p.html, SC, true); if (pj && pj.png) { page = new Image(); page.src = pj.png; await page.decode(); } }
-  const at = (E, v) => { let i = 0; while (i < E.length - 2 && E[i + 1] <= v) i++; return [i, Math.max(0, Math.round((v - E[i]) * 9525))]; };
+  const at = (E, v, k = 1) => { const M = E === X ? KK_M.x : KK_M.y; if (M[0] && v < E[1]) v = E[1]; if (M[1] && v > E[E.length - 2]) v = E[E.length - 2]; /* 10.58: marginesy kartki są marginesami strony Excela (kolumna/wiersz brzegowy prawie zerowy) */ let i = 0; while (i < E.length - 2 && E[i + 1] <= v) i++; return [i, Math.max(0, Math.round((v - E[i]) * 9525 * k))]; };
   /* 10.57 MECHANIZM (21.12.2026): najpierw wycinki (pasek tytułu, plakietka daty), na końcu ramka kartki – ramka zawsze NA WIERZCHU, wycinek nie zasłania jej kreski (prawy górny róg przy tytule). */
   for (const r of p.rounds.filter(q => q.kind === 'crop').concat(p.rounds.filter(q => q.kind !== 'crop'))) { const pad = r.kind === 'crop' ? 4 : 0; /* zapas = tolerancja siatki – bez resztek kresek komórek przy zaokrągleniu */ const l = Math.max(0, r.l - pad), t = Math.max(0, r.t - pad), w = Math.min(p.W, r.r + pad) - l, h = Math.min(p.H, r.b + pad) - t; if (w < 2 || h < 2) continue;
     const cv = document.createElement('canvas'); cv.width = Math.round(w * SC); cv.height = Math.round(h * SC); const cx = cv.getContext('2d');
@@ -155,7 +162,7 @@ async function kkRounds(wb, ws, p, X, Y, row0, land) {
     else { const bw = Math.max(1, r.bw) * SC; cx.strokeStyle = r.bc || '#1d2b3e'; cx.lineWidth = bw; cx.beginPath(); const x0 = bw / 2, y0 = bw / 2, ww = cv.width - bw, hh = cv.height - bw, rr = Math.min(r.rad * SC, ww / 2, hh / 2);
       if (cx.roundRect) cx.roundRect(x0, y0, ww, hh, rr); else { cx.moveTo(x0 + rr, y0); cx.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, rr); cx.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, rr); cx.arcTo(x0, y0 + hh, x0, y0, rr); cx.arcTo(x0, y0, x0 + ww, y0, rr); cx.closePath(); } cx.stroke(); }
     const id = wb.addImage({ base64: cv.toDataURL('image/png').split(',')[1], extension: 'png' });
-    const [c0, co] = at(X, l), [ri, ro] = at(Y, t), [c1, co1] = at(X, l + w), [ri1, ro1] = at(Y, t + h);
+    const [c0, co] = at(X, l, KK_CW), [ri, ro] = at(Y, t), [c1, co1] = at(X, l + w, KK_CW), [ri1, ro1] = at(Y, t + h);
     /* 10.57 MECHANIZM (21.12.2026, dyspozytor – zdjęcie z Excela): ramka/plakietka przypięta do komórek DWOMA rogami (twoCell), a nie stałym rozmiarem w pikselach –
        w każdym Excelu (inna czcionka domyślna, skala ekranu 125%, LibreOffice) ramka kartki rozciąga się razem z kolumnami i cała tabela jest W ŚRODKU ramki. Nie wracać do ext/oneCell. */
     ws.addImage(id, { tl: { nativeCol: c0, nativeColOff: co, nativeRow: row0 + ri, nativeRowOff: ro }, br: { nativeCol: c1, nativeColOff: co1, nativeRow: row0 + ri1, nativeRowOff: ro1 }, editAs: 'twoCell' }); }
