@@ -148,12 +148,15 @@ async function kkRounds(wb, ws, p, X, Y, row0, land) {
   const SC = 2; let page = null;
   if (p.rounds.some(r => r.kind === 'crop')) { const pj = land && typeof pgImg === 'function' ? await pgImg(p.html, true, SC, true) : await a4PageJpeg(p.html, SC, true); if (pj && pj.png) { page = new Image(); page.src = pj.png; await page.decode(); } }
   const at = (E, v) => { let i = 0; while (i < E.length - 2 && E[i + 1] <= v) i++; return [i, Math.max(0, Math.round((v - E[i]) * 9525))]; };
-  for (const r of p.rounds) { const pad = r.kind === 'crop' ? 4 : 0; /* zapas = tolerancja siatki – bez resztek kresek komórek przy zaokrągleniu */ const l = Math.max(0, r.l - pad), t = Math.max(0, r.t - pad), w = Math.min(p.W, r.r + pad) - l, h = Math.min(p.H, r.b + pad) - t; if (w < 2 || h < 2) continue;
+  /* 10.57 MECHANIZM (21.12.2026): najpierw wycinki (pasek tytułu, plakietka daty), na końcu ramka kartki – ramka zawsze NA WIERZCHU, wycinek nie zasłania jej kreski (prawy górny róg przy tytule). */
+  for (const r of p.rounds.filter(q => q.kind === 'crop').concat(p.rounds.filter(q => q.kind !== 'crop'))) { const pad = r.kind === 'crop' ? 4 : 0; /* zapas = tolerancja siatki – bez resztek kresek komórek przy zaokrągleniu */ const l = Math.max(0, r.l - pad), t = Math.max(0, r.t - pad), w = Math.min(p.W, r.r + pad) - l, h = Math.min(p.H, r.b + pad) - t; if (w < 2 || h < 2) continue;
     const cv = document.createElement('canvas'); cv.width = Math.round(w * SC); cv.height = Math.round(h * SC); const cx = cv.getContext('2d');
     if (r.kind === 'crop') { if (!page) continue; cx.drawImage(page, l * SC, t * SC, w * SC, h * SC, 0, 0, cv.width, cv.height); }
     else { const bw = Math.max(1, r.bw) * SC; cx.strokeStyle = r.bc || '#1d2b3e'; cx.lineWidth = bw; cx.beginPath(); const x0 = bw / 2, y0 = bw / 2, ww = cv.width - bw, hh = cv.height - bw, rr = Math.min(r.rad * SC, ww / 2, hh / 2);
       if (cx.roundRect) cx.roundRect(x0, y0, ww, hh, rr); else { cx.moveTo(x0 + rr, y0); cx.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, rr); cx.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, rr); cx.arcTo(x0, y0 + hh, x0, y0, rr); cx.arcTo(x0, y0, x0 + ww, y0, rr); cx.closePath(); } cx.stroke(); }
     const id = wb.addImage({ base64: cv.toDataURL('image/png').split(',')[1], extension: 'png' });
-    const [c0, co] = at(X, l), [ri, ro] = at(Y, t);
-    ws.addImage(id, { tl: { nativeCol: c0, nativeColOff: co, nativeRow: row0 + ri, nativeRowOff: ro }, ext: { width: Math.round(w), height: Math.round(h) }, editAs: 'oneCell' }); }
+    const [c0, co] = at(X, l), [ri, ro] = at(Y, t), [c1, co1] = at(X, l + w), [ri1, ro1] = at(Y, t + h);
+    /* 10.57 MECHANIZM (21.12.2026, dyspozytor – zdjęcie z Excela): ramka/plakietka przypięta do komórek DWOMA rogami (twoCell), a nie stałym rozmiarem w pikselach –
+       w każdym Excelu (inna czcionka domyślna, skala ekranu 125%, LibreOffice) ramka kartki rozciąga się razem z kolumnami i cała tabela jest W ŚRODKU ramki. Nie wracać do ext/oneCell. */
+    ws.addImage(id, { tl: { nativeCol: c0, nativeColOff: co, nativeRow: row0 + ri, nativeRowOff: ro }, br: { nativeCol: c1, nativeColOff: co1, nativeRow: row0 + ri1, nativeRowOff: ro1 }, editAs: 'twoCell' }); }
 }

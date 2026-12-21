@@ -923,7 +923,7 @@ function renderPkphSheet(m) {
     oldVal: (r, c) => r.lbl ? null : PK_OVK.includes(c.k) ? JSON.stringify({ ov: pkOvG(m, r.id, c.k) ?? null }) : c.k === 'lic' ? JSON.stringify({ lic: r.lic ?? null, licData: r.licData ?? null, c: pkIsClr(m, r.id, '_lic') }) : c.k === 'baza' ? JSON.stringify({ bz: MECH.avail(r.id, at), c: pkIsClr(m, r.id, '_baza') }) : c.date && kmpkVeh(r) ? JSON.stringify({ kv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', corr: kCorr(r.id, c.date), c: pkIsClr(m, r.id, c.date) }) : c.date ? JSON.stringify({ pv: (S.pkph[m][r.id] || {})[+c.date.slice(8)] || '', c: pkIsClr(m, r.id, c.date) }) : null,
     cell: (r, c) => {
       if (r.lbl) return c.k === 'id' ? { html: `<button class="pk120tg" tabindex="-1" title="${r.coll ? 'Rozwiń' : 'Zwiń'} wagony rowerowe">${r.coll ? '▸' : '▾'}</button><span class="pk120t">${esc(r.lbl)}</span>${r.coll ? `<span class="pk120n">zwinięte: ${r.cnt} wag.</span>` : ''}<button class="btn sm pk120dat" tabindex="-1" title="Kable, miejsca, wieszaki, fotele – tabela wagonów">📋 Dane wagonów</button>`, cls: 'pk120c', title: 'Kliknij ▸/▾ (albo Enter) – zwiń / rozwiń wagony rowerowe 120A. PM co 5 dni, P2 co 6 miesięcy.' } : { text: '' };
-      if (c.k === 'id') return { html: `<span class="vdot ${MECH.worst(r.id, at)}"></span>${esc(r.id)}`, title: `${r.id} · cykl ${r.cyk}\nOstatni P2: ${r.p2Data ? plDate(r.p2Data) + ' (' + r.p2Typ + ')' : '—'}` };
+      if (c.k === 'id') return { html: `${esc(r.id)}`, /* 10.57 (21.12.2026, dyspozytor): bez kropki przed numerem pojazdu w PK+PH – „usuń to” */ title: `${r.id} · cykl ${r.cyk}\nOstatni P2: ${r.p2Data ? plDate(r.p2Data) + ' (' + r.p2Typ + ')' : '—'}` };
       /* 10.44 MECHANIZM (19.12.2026, zasada użytkownika): pojazd poza Gdynią (Chojnice, Bydgoszcz, każda wpisana miejscowość; spalinowy, hybrydowy, elektryczny – każdy)
          = wiersz czerwony i ZAWSZE 4 kreski „—”: Licznik, Do P1, Km od PK, Prognoza – jednolicie, także gdy wcześniej był wpis ręczny lub Delete
          (wpis ręczny nie ginie – wraca, gdy pojazd jest znów w Gdyni). Nie zmieniać na pusto ani na mniej kresek.
@@ -1576,7 +1576,7 @@ function syProp(day, r, c, fn) {
   const kk = r.hala ? 'pr' : k; let old; try { old = syPropG(day, r, kk); } catch (e) { return fn(); }
   /* 10.44 MECHANIZM (19.12.2026): dni D+1, D+2… będące kopią sprawdzane PRZED wpisem – wpis (np. położenie „TOR 265” u pojazdu z Bydgoszczy) zmienia lokalizację pojazdu,
      więc po wpisie kolejne dni pokazywałyby już co innego i zmiana by nie przeszła. Nie przenosić tego sprawdzenia za fn(). */
-  const pre = []; try { let pd0 = day; for (let i = 0; i < 400; i++) { const d = addDays(pd0, 1); if (!S.sytu[d]) break; if (syPropG(d, r, kk) !== old) break;
+  const pre = []; try { let pd0 = day; for (let i = 0; i < 400; i++) { const d = addDays(pd0, 1); if (!S.sytu[d]) break; if (syPropG(d, r, kk) !== old && !(k === 'pol' && !r.hala && !String((syObj(day, r) || {}).pol || '') && !String((syObj(d, r) || {}).pol || ''))) break; /* 10.57 MECHANIZM (21.12.2026): Położenie nie wpisane ręcznie ani w D, ani w D+1 (puste, domyślne „GDYNIA CIS.” albo lokalizacja z kalendarza – np. hybryda po Delete) = kopia – wpis w D przechodzi na D+1. Test syp 600×. */
       if (!r.hala && (k === 'pr' || k === 'pol')) { let a = null; try { a = sytuAuto(d, r.id); } catch (e) { } if (a && a[k] && !a._loc) break; } /* plan z Pracy wygrywa; lokalizacja z kalendarza nie blokuje */
       pre.push(d); pd0 = d; } } catch (e) { }
   const res = fn(); SY_PROP_BUSY++;
