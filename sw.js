@@ -30,14 +30,30 @@ self.addEventListener('fetch', e => {
   const scope = new URL(self.registration.scope).pathname;
   const isPage = u.origin === self.location.origin && (u.pathname === scope || u.pathname === scope + 'index.html');
   if (isPage) {
-    e.respondWith(new Promise(resolve => {
-      let done = false;
-      const fallback = () => caches.match(PAGE).then(c => { if (!done && c) { done = true; resolve(c); } });
-      // słaba sieć: po 8 s pokaż zapamiętaną kopię (pobieranie leci dalej i odświeży kopię na następny raz)
-      const t = setTimeout(fallback, 8000);
-      pageFromNetwork(req).then(({ res, good }) => { clearTimeout(t); if (done) return; if (good) { done = true; resolve(res); return; } caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || res); } }); }) // błąd serwera / strona logowania Wi-Fi / nie program → zapamiętana kopia
-        .catch(() => { clearTimeout(t); caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || Response.error()); } }); });
-    }));
+    /* 10.53 (20.12.2026) – NIE USUWAĆ: przy otwieraniu / „Odśwież” zawsze NAJNOWSZA wersja za pierwszym razem.
+       Najpierw ver.txt (bez pamięci podręcznej). Zapamiętana kopia = najnowsza → od razu z pamięci (szybko).
+       Jest nowsza → pobierz stronę pod adresem ?v=<wersja> (serwer nie odda starej kopii) i czekaj na nią do 90 s
+       (stara kopia z pamięci tylko gdy brak internetu / błąd). Bez ver.txt (offline) – jak dawniej: sieć, po 8 s pamięć. */
+    e.respondWith((async () => {
+      const verOf = async r => { try { const b = await r.clone().arrayBuffer(); const m = new TextDecoder().decode(new Uint8Array(b, 0, Math.min(b.byteLength, 4096))).match(/name="app-ver" content="([0-9a-f]+)"/); return m ? m[1] : ''; } catch (er) { return ''; } };
+      let v = '';
+      try { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 4000); const r = await fetch(scope + 'ver.txt?t=' + Date.now(), { cache: 'no-store', signal: ac.signal }); clearTimeout(tm); if (r.ok) { const t = (await r.text()).trim(); if (/^[0-9a-f]{6,40}$/.test(t)) v = t; } } catch (er) { }
+      const cached = await caches.match(PAGE);
+      if (v && cached && await verOf(cached) === v) return cached;
+      if (v) {
+        const nreq = new Request(scope + 'index.html?v=' + v);
+        const got = await Promise.race([pageFromNetwork(nreq).then(x => x).catch(() => null), new Promise(r => setTimeout(() => r(null), 90000))]);
+        if (got && got.good && await verOf(got.res) === v) return got.res;
+        return cached || (got && got.res) || Response.error();
+      }
+      return await new Promise(resolve => {
+        let done = false;
+        const fallback = () => caches.match(PAGE).then(c => { if (!done && c) { done = true; resolve(c); } });
+        const t = setTimeout(fallback, 8000);
+        pageFromNetwork(req).then(({ res, good }) => { clearTimeout(t); if (done) return; if (good) { done = true; resolve(res); return; } caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || res); } }); })
+          .catch(() => { clearTimeout(t); caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || Response.error()); } }); });
+      });
+    })());
     return;
   }
   if (req.destination === 'image' && u.origin !== self.location.origin) {
