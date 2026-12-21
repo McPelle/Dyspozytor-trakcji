@@ -17,7 +17,7 @@ const CYKLE = {
   '36WEhb': { P1: { km: 5000, opis: 'wyłącznie 5 000 km' }, P2: { km: 50000, opis: '50 000 km' } },
   /* wagony rowerowe 120A (bez napędu) – PM (przegląd kontrolny, w programie typ P1) co 5 dni; P2 co 6 miesięcy (P2/1 ↔ P2/2, wg arkusza przebiegów) */
   'SA133-CH': { P1: { dni: 10, opis: 'PK co 10 dni (SA133-004, 005 – Chojnice)' }, P2: { km: 30000, kmTol: 10, dni: 90, mies: 3, opis: '30 000 km ±10% lub co 3 miesiące – co pierwsze (P2 19.01 → do 19.04 włącznie)' } /* 10.44 (19.12.2026, dyspozytor): P1 tylko dni (co 10), P2 = 30 000 km ±10% LUB równe 3 miesiące */, PH: { dni: 5, opis: 'PH co 5 dni (SA133-004, 005)' } },
-  '120A':  { P1: { dni: 5, opis: 'PM co 5 dni (wagon rowerowy)' }, P2: { dni: 182, mies: 6, opis: 'P2 co 6 miesięcy (P2/1 ↔ P2/2)' } },
+  '120A':  { P1: { dni: 5, opis: 'PM co 5 dni – tylko dni, bez km, od następnego dnia: PM 21 → ważny 22–26' }, P2: { dni: 182, mies: 6, opis: 'P2 co 6 miesięcy (P2/1 ↔ P2/2)' } },
 };
 const FLEET_SEED = [
   // ---- EZT EN57 (zakładka EZT) – licznik = ostatni P1

@@ -213,6 +213,12 @@ function updGo(v) { try { save(); } catch (e) { } try { localStorage.setItem('up
 function updReload() {
   if (UPD_BUSY) return; const v = UPD_V;
   if (!v || !/^https?:$/.test(location.protocol)) { try { save(); } catch (e) { } location.reload(); return; }
+  /* 10.54: „Odśwież teraz” = czerwony ekran startowy z paskiem „Pobieranie nowej łatki… X%” i „Instaluję… Wczytywanie…” (jak w Dziewiątce), potem nowa wersja.
+     Bez ekranu (stara przeglądarka / błąd) – pobieranie na dolnym pasku jak w 10.53. Nie usuwać. */
+  if (typeof twSplash === 'function' && typeof titleUpd === 'function' && !document.querySelector('.twload')) { UPD_BUSY = true; try { save(); } catch (e) { }
+    const ov = twSplash('Jest nowa łatka – pobieram…'); document.body.append(ov);
+    titleUpd(ov, true).then(r => { if (r === 'reload') return; setTimeout(() => { ov.classList.add('out'); setTimeout(() => ov.remove(), 260); UPD_BUSY = false; if (r === 'fail') toast('Nie udało się pobrać nowej wersji (internet?) – kliknij „Odśwież teraz” jeszcze raz za chwilę. Program działa dalej.', 'warn'); else updGo(v); }, r === 'fail' ? 1800 : 0); }, () => { ov.remove(); UPD_BUSY = false; updGo(v); });
+    return; }
   UPD_BUSY = true; const bar = document.querySelector('.updbar'), btn = bar && bar.querySelector('.btn.pri'), sp = bar && bar.querySelector('span');
   if (btn) { btn.disabled = true; btn.textContent = 'Pobieram…'; }
   updFetch(v, p => { if (sp) sp.textContent = '🔄 Pobieram nową wersję… ' + Math.floor(p) + '%'; })
