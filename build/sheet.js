@@ -959,7 +959,7 @@ function renderPkphSheet(m) {
         if (v || av !== 'GD') kmH = ''; // poza Gdynią bez km; przy wpisie (P1, P2, PH…) – bez liczby km pod spodem
         /* 10.50 MECHANIZM (20.12.2026, dyspozytor): PK+PH pokazuje TYLKO wpisy dyspozytora (P1, P2, PH, CH…) i lokalizację poza Gdynią (CH / X).
            Usunięte: szare/niebieskie podpowiedzi obiegów, km od PK, prognoza P1?/P2/PH – do czasu nowego systemu liczenia P1. Wpisy nie giną. */
-        if (PK_NOCOUNT) return { html: (v ? pkColor(v, av) : '') + fcH + nxH /* 10.51: wyliczane przeglądy (prognoza P1/P2/PH wg cyklu) WRACAJĄ – dyspozytor ich potrzebuje; usunięte zostają tylko obiegi i km */ + (av !== 'GD' && hint ? `${v ? ' ' : ''}<span class="hint">${esc(hint)}</span>` : ''), raw, cls, title: [`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, ...fc.map(x => '🔧 PROGNOZA: ' + x.txt)].join('\n') };
+        if (PK_NOCOUNT) return { html: (v ? pkColor(v, av) : '') + fcH + nxH + lic54Cell(r, c.date, av, v, clr) /* 10.51: wyliczane przeglądy (prognoza P1/P2/PH wg cyklu) WRACAJĄ – dyspozytor ich potrzebuje; usunięte zostają tylko obiegi i km */ + (av !== 'GD' && hint ? `${v ? ' ' : ''}<span class="hint">${esc(hint)}</span>` : ''), raw, cls, title: [`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, ...fc.map(x => '🔧 PROGNOZA: ' + x.txt)].join('\n') };
         return { html: (v ? pkColor(v, av) : '') + fcH + nxH + (hint && (av !== 'GD' || (!v && !clr && !fc.length && !nxH)) ? `${v ? ' ' : ''}<span class="hint">${esc(hint)}</span>` : '') /* poza Gdynią CH / X widać w każdym dniu – także przy wpisie i po Delete */ + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
       }
       if (c.k === 'P1' || c.k === 'P2' || c.k === 'PH') { const s = MECH.status(r.id, c.k, at); return { html: lvChip(s, c.k), title: s ? `${c.k}: ${s.cyc.opis}\nOstatni: ${s.last ? plDate(s.last) : 'brak'}${s.due ? '\nPrognoza terminu: ' + plDate(s.due) : ''}` : 'nie dotyczy' }; }
@@ -1021,6 +1021,48 @@ function renderPkphSheet(m) {
 }
 
 /* ---------- edycja cykli przeglądów (P1 / P2 / PH) – zapis w S.settings.cykle, nadpisuje wartości domyślne ---------- */
+/* NADRZĘDNA ZASADA DYSPOZYTORA (21.12.2026) – NIE USUWAĆ:
+   Każda łatka, a zwłaszcza licznik km od PK (EN57/AP/ALd, 36WEhb-005…008, SA133-029…031, SA136-013…019), przed wydaniem:
+   500–1000 testów na danych dyspozytora (obiegi, Sytuacja taborowa, ewidencja napraw – kopie lokalne) i na fikcyjnych obiegach/ewidencjach/licznikach.
+   Wynik ma być 100%. 99% = szukać błędu, poprawić, testować od nowa. Nie wolno naruszyć niczego, co już działa (porównanie z poprzednią wersją).
+   Wpisy w kratkach kalendarza PK+PH: duże, pogrubione, wyraźne, łatwe do odczytania. */
+/* 10.54: przeglądy z EWIDENCJI NAPRAW (plik wczytany raz na rok – każdy arkusz miesiąca → S.ewid['RRRR-MM']).
+   Rodzaj P1 / PK / P1+S → P1 (zeruje licznik km od PK); P2 / P2+S / P2+NB → P2 (zeruje też licznik od PK). NB, PH, PZ, PM – pomijane.
+   Dzień „4/5” (noc) → drugi dzień. Godzina rozpoczęcia przed 12:00 albo noc → przegląd przed wyjazdem, km tego dnia się liczą; później → liczy się od następnego dnia.
+   Nazwiska mistrzów NIE są czytane ani pokazywane. Wpis ręczny w PK+PH (P1/P2) jest późniejszy/ważniejszy – ostatni przegląd wygrywa. */
+let L54EW = null;
+function lic54EwIdx() {
+  const E = S.ewid || {}; const sig = Object.entries(E).map(([m, L]) => m + ':' + (L || []).length).join('|');
+  if (L54EW && L54EW.sig === sig) return L54EW.ix;
+  const fl = new Map(); for (const f of S.fleet || []) { const m = String(f.id || '').match(/^([A-Za-z0-9]+?)-0*(\d+)$/); if (m) fl.set(m[1].toUpperCase() + '#' + (+m[2]), f.id); }
+  const ix = {};
+  for (const [mon, L] of Object.entries(E)) { if (!/^\d{4}-\d{2}$/.test(mon)) continue;
+    for (const r of L || []) { const rz = String(r.rodz || '').toUpperCase().replace(/\s+/g, ''); let t = null;
+      if (/^(P1|PK)(\+|$)/.test(rz)) t = 'P1'; else if (/^P2(\+|$)/.test(rz)) t = 'P2'; if (!t) continue;
+      const ser = String(r.ser || '').trim().toUpperCase().replace(/\s+/g, ''); const nr = parseInt(String(r.nr || '').replace(',', '.'), 10); if (!ser || !(nr >= 0)) continue;
+      const id = fl.get(ser + '#' + nr); if (!id) continue;
+      const dzs = String(r.dz || '').split(/[\/\-–]/).map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 31); if (!dzs.length) continue;
+      const night = dzs.length > 1; let d = mon + '-' + String(dzs[dzs.length - 1]).padStart(2, '0');
+      if (night && dzs[dzs.length - 1] < dzs[0]) { const [y, mm] = mon.split('-').map(Number); const n = new Date(Date.UTC(y, mm, 1)); d = n.toISOString().slice(0, 8) + String(dzs[dzs.length - 1]).padStart(2, '0'); }
+      const hh = parseInt(String(r.g1 || '').replace(/[^0-9:.,]/g, '').split(/[:.,]/)[0], 10);
+      const man = !(night || !(hh >= 0) || hh < 12);
+      (ix[id] = ix[id] || []).push({ d, man, t2: t, ew: 1 }); } }
+  L54EW = { sig, ix }; return ix;
+}
+function lic54Ew(id, typ) { const L = lic54EwIdx()[id] || []; return L.filter(e => typ === 'P1' ? true : e.t2 === typ).map(e => ({ d: e.d, man: e.man, ew: 1 })); }
+/* 10.54: kratka licznika km od PK – górna linia km/limit, dolna „do DD/MM/RRRR” (serie z dniami). Duże, pogrubione, wyraźne.
+   Kolory: data czerwona od dnia ostatniego (np. 8. dnia EN57) i później; km czerwone, gdy do limitu zostało ≤ 200 km; obie – gdy oba. Wyłącznik off → pusto. */
+function lic54Cell(r, date, av, v, clr) { try {
+  /* JEDEN licznik na jednostkę – tylko w kratce DZISIEJSZEGO dnia; o północy (00:01) przechodzi do następnej kratki. Prognoza P1 w przyszłych dniach – jak dotąd. */
+  if (!lic54Id(r.id) || v || av !== 'GD' || date !== todayIso()) return ''; /* wyczyszczona kratka (Delete) nie blokuje licznika */
+  const st = MECH.status(r.id, 'P1', date); if (!st || !st.last || date < st.last) return '';
+  const cy = st.cyc || {}; const pd = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '';
+  let a = '', b = '';
+  if (cy.km && st.kmLeft != null) { const used = Math.max(0, Math.round(cy.km - st.kmLeft)); const tx = used + '/' + cy.km; /* długie liczby (np. 3390/15000) mniejsze, żeby zawsze mieściły się w kratce */ a = `<span class="l54k${cy.km - used <= 200 ? ' l54r' : ''}"${tx.length > 9 ? ` style="font-size:${tx.length > 10 ? .76 : .84}em"` : ''}>${tx}</span>`; }
+  if (cy.dni && st.due) b = `<span class="l54d${date >= st.due ? ' l54r' : ''}">do ${pd(st.due)}</span>`;
+  return a || b ? `<div class="l54">${a}${a && b ? '<br>' : ''}${b}</div>` : '';
+} catch (e) { return ''; } }
+if (!document.getElementById('l54css')) { const st = document.createElement('style'); st.id = 'l54css'; st.textContent = '.l54{line-height:1.15;font-weight:800;text-align:center;white-space:nowrap;max-width:100%;overflow:hidden;margin:0 auto}.l54 .l54k{font-size:1em;color:#0b3d91}.l54 .l54d{font-size:.74em;letter-spacing:-.2px;color:#1f2937}.l54 .l54r{color:#d4001a!important}'; (document.head || document.documentElement).append(st); }
 /* 10.54: domyślna treść Uwag w PK+PH – cykle przeglądów jednostki (P1, P2, PH) + wyłączenie UTK */
 if (!document.getElementById('pkuwcss')) { const st = document.createElement('style'); st.id = 'pkuwcss'; st.textContent = '.pkuwc{text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:.92em;line-height:1.25} .gridwrap.ss.ssrs th[data-hc]{box-shadow:inset -4px 0 0 #2b6cb0} /* 10.54: kreska między wierszami w kolumnach Pojazd i Lokalizacja (przyklejone kolumny zakrywały linię, np. SA133-029/030, SA137-002/006) – ten sam kolor co reszta */ :where(.grid.ss tbody tr.pkr) td.fz{box-shadow:inset 0 -1px 0 #a9b2be} /* 10.54: wszystkie wiersze PK+PH tej samej wysokości (EZT, SA, hybrydy, wagony) – cykle w Uwagach mają max 3 linie */ .grid.ss tbody tr.pkr:not(.pk120l) > td{height:3.5em!important} /* 10.54: napis WAGONY ROWEROWE 120A cały (bez …) i wyśrodkowany */ .grid.ss tbody tr.pk120l td.pk120c{white-space:normal!important;text-align:center!important;text-overflow:clip!important;overflow:hidden!important} .grid.ss tbody tr.pk120l td.pk120c .pk120t{display:inline-block;white-space:normal;text-overflow:clip;line-height:1.2;text-align:center}'; (document.head || document.documentElement).append(st); }
 function pkUwDef(f) { const L = []; if (/UTK/i.test(String(f.stan || '') + ' ' + String(f.uw || ''))) L.push('POJAZD WYŁĄCZONY DECYZJĄ UTK');
@@ -1089,7 +1131,14 @@ document.addEventListener('mousedown', e => { const b = e.target.closest && e.ta
 /* PK+PH: automatyczne wyliczanie km i prognoz – domyślnie WYŁĄCZONE (stała zasada); wpisy przeglądów P1/P2/PH zawsze zostają */
 const pkCyOn = () => !!(S.settings && S.settings.pkCyc); /* nowy licznik przeglądów w kalendarzu (dni x/y · km x/y, kolory) – domyślnie WYŁ. */
 document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-act="pkcyc"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); S.settings = S.settings || {}; if (pkCyOn()) delete S.settings.pkCyc; else S.settings.pkCyc = true; MECH.invalidate(); save(); renderAll(); toast(pkCyOn() ? 'Licznik przeglądów w kalendarzu – WŁĄCZONY' : 'Licznik przeglądów w kalendarzu – WYŁĄCZONY (widok jak wcześniej)', 'ok'); }, true);
-const pkAuto = id => (id != null && /^(SA\d|120A-)/i.test(String(id))) || !!(S.settings && S.settings.pkAuto); /* autobusy szynowe SA – liczone zawsze */
+/* 10.54 LICZNIK KM OD PK (dyspozytor, 21.12.2026) – ZA WYŁĄCZNIKIEM S.settings.lic54 (Ustawienia), domyślnie WYŁĄCZONY.
+   Wyłączony = PK+PH i Praca liczą i wyglądają 1:1 jak 10.53/10.54. Jednostki: EN57 (wszystkie), EN57AP, EN57ALd, 36WEhb-005…008, SA133-029…031, SA136-013…019.
+   km z Pracy pociąg po pociągu (+ zjazdy do GP / Cisowej), każda jednostka składu dostaje km każdego pociągu, którym jedzie.
+   ZASADA KOLEJOWA: w jednym pociągu max 3 jednostki (3 EZT albo 3 autobusy szynowe) – każda ma własny licznik. Wpis P1 (PK) / P2 w PK+PH zeruje licznik. */
+const LIC54_RE = /^(EN57(AP|ALd)?-\d+|36WEhb-00[5-8]|SA133-0(29|3[01])|SA136-01[3-9])$/;
+const lic54On = () => !!(S.settings && S.settings.lic54);
+const lic54Id = id => lic54On() && id != null && LIC54_RE.test(String(id));
+const pkAuto = id => (id != null && /^(SA\d|120A-)/i.test(String(id))) || !!(S.settings && S.settings.pkAuto) || lic54Id(id); /* autobusy szynowe SA – liczone zawsze */
 document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-act="pkauto"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); S.settings = S.settings || {}; S.settings.pkAuto = !pkAuto(); if (!S.settings.pkAuto) delete S.settings.pkAuto; MECH._st = {}; if (MECH._fc) MECH._fc = {}; save(); renderAll(); toast(pkAuto() ? 'Wyliczanie km i prognoz – WŁĄCZONE' : 'Wyliczanie km i prognoz – WYŁĄCZONE dla EZT i hybryd (autobusy szynowe SA liczone zawsze)', 'ok'); }, true);
 document.addEventListener('mousedown', e => { const b = e.target.closest && e.target.closest('[data-act="cyk"],[data-act="kmz"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (b.dataset.act === 'kmz') kmpkDlg(null); else cykleDlg(); }, true);
 

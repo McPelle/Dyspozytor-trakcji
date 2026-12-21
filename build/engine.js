@@ -196,6 +196,7 @@ const MECH = {
     if (typ === 'P2' && f.p2Data) ev.push({ d: f.p2Data });
     if (typ === 'PH') for (const p of f.ph || []) ev.push({ d: p.d });
     for (const [mon, rows] of Object.entries(S.pkph || {})) { const r = rows[id]; if (!r) continue; for (const [day, v] of Object.entries(r)) { const u = String(v).toUpperCase(); const re = typ === 'P1' ? (isCoachVeh(f) ? /\bP1\b|\bPK\b|\bPM\b|\bP2|\bPU2/ /* wagon 120A: PM = przegląd co 5 dni */ : /\bP1\b|\bPK\b|\bP2|\bPU2/) : /* P2 obejmuje P1 – od P2 liczy się nowy cykl P1 */ typ === 'P2' ? /\bP2|PU2/ : /\bPH\b|\bP1\b|\bPK\b|\bP2|\bPU2/; /* P1 i P2 obejmują próbę hamulca – od nich liczy się nowy cykl PH */ if (re.test(u)) { const tm = /(?:^|[\s+])([01]?\d|2[0-3])[:.]([0-5]\d)(?=$|[\s+])/.exec(u); ev.push({ d: `${mon}-${pad(+day)}`, man: true, t: tm ? pad(+tm[1]) + ':' + tm[2] : null }); } } }
+    try { if (typeof lic54Id === 'function' && lic54Id(id)) ev.push(...lic54Ew(id, typ)); } catch (x) { } /* 10.54: P1/PK i P2 z ewidencji napraw (tylko przy włączonym liczniku) */
     return ev.sort((a, b) => a.d.localeCompare(b.d));
   },
   /* „zerówka” – P1 wykonany przed wyjazdem w dniu `d` (zapis w PK+PH na dzień poprzedni) */
