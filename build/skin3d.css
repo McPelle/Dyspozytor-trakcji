@@ -129,7 +129,8 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#ffffff 0%,#eef1f6 55%,
 .grid tbody td.bold{font-size:calc(18px * var(--gfs,1))!important}
 .grid tbody td.nrc{font-size:calc(19px * var(--gfs,1))!important}
 .grid tbody td.nrc span{font-size:inherit}
-.grid tbody td.seria{font-size:calc(15px * var(--gfs,1))!important} /* 10.50 MECHANIZM: Seria taboru = 15 w każdej Pracy D/C (każdy miesiąc i rok); rozmiar ręczny (A+/A−, pole rozmiaru) nadal działa */
+/* 10.60 MECHANIZM (22.12.2026, dyspozytor): rozkład w Pracy od Rodzaju do Przyjazdu – nic poniżej 16 (Seria, Relacja od/do 15 → 16); Nr poc. 17 i godziny 16,5 bez zmian. Nie usuwać. */
+.grid tbody td.seria{font-size:calc(16px * var(--gfs,1))!important} /* (było 10.50: Seria taboru = 15) w każdej Pracy D/C (każdy miesiąc i rok); rozmiar ręczny (A+/A−, pole rozmiaru) nadal działa */
 .grid tbody td.rel{font-size:calc(17px * var(--gfs,1))!important}
 .grid tbody td.t{font-size:calc(18.5px * var(--gfs,1))!important}
 .grid tbody td.uw,.grid tbody td.uw *{font-size:calc(15.5px * var(--gfs,1))!important}
@@ -249,9 +250,9 @@ td.fmtbg:not(.insel){background-image:none!important}
 #gridwrap .gpane .gmain tbody td.fz{visibility:hidden}
 #gridwrap .gfz{table-layout:fixed}
 /* węższy rozkład (więcej miejsca na dni) */
-.grid tbody td.fz.rel{font-size:calc(15px * var(--gfs,1))!important}
+.grid tbody td.fz.rel{font-size:calc(16px * var(--gfs,1))!important}
 .grid tbody td.fz.t{font-size:calc(16.5px * var(--gfs,1))!important}
-.grid tbody td.fz.seria{font-size:calc(15px * var(--gfs,1))!important}
+.grid tbody td.fz.seria{font-size:calc(16px * var(--gfs,1))!important}
 .grid tbody tr td.seria,.grid tbody tr td.seria *{font-weight:800!important} /* 10.50: wszystkie serie identyczne (tr.zgdp dawało 900) */
 .grid tbody td.fz.nrc{font-size:calc(17px * var(--gfs,1))!important}
 .grid tbody td.fz.m,.grid tbody td.fz.m *{font-size:calc(15.5px * var(--gfs,1))!important}
@@ -483,3 +484,6 @@ td.sydf{box-shadow:none!important}
 
 /* Łatka 10.38: nazwiska i numery służb zawsze w kolorze swojej służby (np. „62 / 54” – każde nazwisko swoim kolorem), także gdy komórka ma zapisany kolor czcionki */
 .grid tbody td .nm.slc,.grid tbody td.fmtc .nm.slc{color:var(--c)!important}
+
+/* 10.60 MECHANIZM (22.12.2026, dyspozytor): PALIWO – wszystkie komórki 17 (było 16,5). PK+PH bez zmian. Nie usuwać. */
+#sheethost.fuhost .grid.ss tbody td{font-size:calc(17px * var(--gfs,1))!important}

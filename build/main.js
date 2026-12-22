@@ -529,7 +529,7 @@ const TUT = [
   { g: 'Praca – codzienne wpisy', t: 'Poprawić albo usunąć wpis', ic: '✏️', kw: 'popraw poprawić zmień zmienić usuń usunąć skasuj delete błąd pomyłka',
     s: ['<b>Zmienić:</b> kliknij komórkę i po prostu wpisz nowy numer – stary zniknie. Enter.',
       '<b>Dopisać coś na końcu:</b> kliknij komórkę dwa razy (albo klawisz F2), dopisz, Enter.',
-      '<b>Dopisać coś na początku albo w środku</b> (np. w Uwagach Sytuacji): kliknij dwa razy dokładnie w miejscu, gdzie chcesz pisać – kursor stanie tam, jak w Excelu (10.59). F2 stawia kursor na końcu.',
+      '<b>Czcionki (10.60)</b>: Sytuacja – Lp…Położenie 22, Uwagi 20 (zawsze, same); hala domyślnie 22 (zmienisz wstążką: Aa Formatowanie → rozmiar). Praca – pojazdy 18, rozkład 16. PALIWO 17. Nic nie trzeba ustawiać.', '<b>Prognoza przeglądów EZT (10.60)</b>: PK+PH → w nagłówku kliknij „🔢 Prognoza EZT: WYŁ.” – zmieni się na WŁ. i w kalendarzu pojawią się przewidywane P1/P2/PH dla EZT. Drugi klik wyłącza.', '<b>Dopisać coś na początku albo w środku</b> (np. w Uwagach Sytuacji): kliknij dwa razy dokładnie w miejscu, gdzie chcesz pisać – kursor stanie tam, jak w Excelu (10.59). F2 stawia kursor na końcu.',
       '<b>Usunąć:</b> kliknij komórkę i naciśnij klawisz <b>Delete</b>.'],
     show: { view: 'grid', tab: 'p', sel: '#gridwrap .gmain td.d' } },
   { g: 'Praca – codzienne wpisy', t: 'Cofnąć pomyłkę', ic: '↶', kw: 'cofnij cofnąć pomyłka ponów ctrl+z przywróć',
