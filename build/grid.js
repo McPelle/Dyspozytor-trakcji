@@ -40,7 +40,8 @@ function fitDayText(tds) {
     else if (sw < cw * 0.9 && fs < mx) { td._fx = 1; el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px'; }
   }
 }
-const FZ15 = new Set(['seria', 'od', 'do']); /* 10.60: kolumny, którym czcionka wzrosła 15→16 */
+const FZ_OLD = { rodz: 16, nr: 17, kurs: 16, km: 16, seria: 15, od: 15, odj: 16.5, do: 15, prz: 16.5 }; /* 10.61: rozmiary z 10.59 – rozkład Rodzaj…Przyj. ma teraz jedną czcionkę 17 (skin3d.css); do decyzji o przypięciu kolumn liczymy „jak w 10.59” */
+const FZ15 = new Set(Object.keys(FZ_OLD));
 function gridCols(p) {
   const hid = new Set(S.settings.ukryte || []);
   const cols = FIXED_COLS.filter(c => !hid.has(c.k)).map(c => ({ ...c }));
@@ -55,7 +56,7 @@ function gridCols(p) {
   /* 10.60 MECHANIZM: czcionka rozkładu 15→16 poszerza kolumny o kilka px – o tym, które kolumny są przypięte, decyduje szerokość „jak przy 15” (wd0 – tylko Seria / Relacja od / do),
      żeby po łatce przypięte zostało dokładnie to samo co przed nią (np. UWAGI PRZEJŚCIA). Nie usuwać. */
   const FZ_B = Object.fromEntries(FIXED_COLS.map(c => [c.k, c.w])); let lim0 = 0; const F0 = G.fitW || {};
-  const wd0 = c => (FZ15.has(c.k) && !c.userW && c.w > FZ_B[c.k]) ? Math.max(FZ_B[c.k], F0['_0' + c.k] || Math.ceil((c.w - 12) * 15 / 16 + 12), F0['_s' + c.k] || 0) : c.w; // szerokość „jak przy 15” – zmierzona w fitCols (_0…)
+  const wd0 = c => (FZ15.has(c.k) && !c.userW && c.w > FZ_B[c.k]) ? Math.max(FZ_B[c.k], Math.min(c.w, F0['_0' + c.k] || Math.ceil((c.w - 12) * FZ_OLD[c.k] / 17 + 12))) /* 10.61: nigdy nie więcej niż w 10.59 → przypięte zostaje CO NAJMNIEJ to samo (np. UWAGI PRZEJŚCIA nie odpada) */ : c.w; // szerokość „jak przy 15” – zmierzona w fitCols (_0…)
   for (const c of cols) { if (!c.fz) continue; const wd = wd0(c); if (stop || (lim0 + wd > limit && c.k !== 'ob')) { stop = true; c.fz = 0; continue; } c.left = left; left += c.w; lim0 += wd; }
   G.fzCut = stop;
   // kolumny zamrożone muszą być ciągłe – przenieś je na początek zachowując kolejność
@@ -269,8 +270,8 @@ function sumDay(ob, d, p) {
   return { html: out.join(''), txt: txt.join('; ') };
 }
 // pojazd w komórce dnia: bez „kafelka”, tekst wypełnia komórkę, idealnie wyśrodkowany (1, 2 lub 3 jednostki); ręczny rozmiar czcionki ma pierwszeństwo
-/* 10.60 MECHANIZM (22.12.2026, dyspozytor): numery pojazdów wpisywane w dni Pracy – czcionka 18 (było 16). Długi wpis nadal lekko się zmniejsza / łamie, żeby kolumna się nie rozciągała. Ręczny rozmiar ma pierwszeństwo. Nie usuwać. */
-const VC_FS = 18;
+/* 10.60 MECHANIZM (22.12.2026, dyspozytor): numery pojazdów wpisywane w dni Pracy – czcionka wg VC_FS (10.60: 18; 10.61: z powrotem 16). Długi wpis nadal lekko się zmniejsza / łamie, żeby kolumna się nie rozciągała. Ręczny rozmiar ma pierwszeństwo. Nie usuwać. */
+const VC_FS = 16; /* 10.61 (dyspozytor 22.12, wieczór): numery jednostek w dniach (kalendarz) – z powrotem 16, wspólny mechanizm dla każdej Pracy D/C, każdego miesiąca i roku */
 function vcFit(inner, txt, col, p, row) {
   let manual = false, wrOn = false; try { const k0 = gridFmtKey(p, row, col), f = fmtEff(k0, S.fmt && S.fmt[k0]); manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); wrOn = !!(f && f.wr); } catch (e) { }
   if (manual) return `<span class="vc vcw">${String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: ręczny rozmiar czcionki też łamie się do nowej linii (wiersz rośnie), nic nie ucięte */
@@ -364,7 +365,7 @@ function fitCols() {
       const tgt = td.firstElementChild && td.children.length === 1 && t === (td.firstElementChild.innerText || '').trim() ? td.firstElementChild : td;
       const f = getComputedStyle(tgt).font; if (f !== lastF) { cx.font = f; lastF = f; }
       const w = cx.measureText(t).width + (tgt !== td ? 14 : 0); if (w > need) need = w;
-      if (z15) { const gq = parseFloat(getComputedStyle(td).getPropertyValue('--gfs')) || 1, px = parseFloat((f.match(/([\d.]+)px/) || [])[1]) || 0; const k16 = Math.abs(px / gq - 16) < 0.05; /* tylko tam, gdzie 10.60 podniosła 15→16 */ let w0 = w; if (k16) { cx.font = f.replace(/([\d.]+)px/, (m, v) => (parseFloat(v) * 15 / 16) + 'px'); w0 = cx.measureText(t).width + (tgt !== td ? 14 : 0); cx.font = f; } if (w0 > need0) need0 = w0; }
+      if (z15) { const gq = parseFloat(getComputedStyle(td).getPropertyValue('--gfs')) || 1, px = parseFloat((f.match(/([\d.]+)px/) || [])[1]) || 0; const k16 = Math.abs(px / gq - 17) < 0.05; /* tylko tam, gdzie jest nowe 17 */ let w0 = w; if (k16) { cx.font = f.replace(/([\d.]+)px/, (m, v) => (parseFloat(v) * FZ_OLD[c.k] / 17) + 'px'); w0 = cx.measureText(t).width + (tgt !== td ? 14 : 0); cx.font = f; } if (w0 > need0) need0 = w0; }
     }
     const th = wrap.querySelector(`thead tr.h1 th[data-hc="${ci}"]`);
     if (th) { const cs = getComputedStyle(th); cx.font = cs.font; lastF = ''; for (const wd of th.textContent.trim().split(/\s+/)) { const w = cx.measureText(cs.textTransform === 'uppercase' ? wd.toUpperCase() : wd).width + wd.length * (parseFloat(cs.letterSpacing) || 0); if (w > need) need = w; if (w > need0) need0 = w; } }

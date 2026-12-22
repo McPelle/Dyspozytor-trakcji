@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="a48ddd5c1654">
+<head><meta name="app-ver" content="bac9639b0064">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* 10.46 MECHANIZM (19.12.2026, decyzja dyspozytora: „2”): telefon i tablet = WYGLĄD 1:1 JAK LAPTOP – ten sam układ, menu i kolumny,
@@ -1126,7 +1126,8 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss,#sheethost.syhost .grid.ss th,#sheethost.syhost .grid.ss td,#sheethost.syhost .grid.ss td *,#sheethost.syhost .grid.ss .sylt,#sheethost.syhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td[data-c].sypr{font-size:calc(22px * var(--gfs,1))!important} /* 10.60 (22.12.2026, dyspozytor): od Lp do Położenia wszystko 22 – także PRACA/USTERKA/REZERWA/PO */
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(20px * var(--gfs,1))!important}
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(22px * var(--gfs,1))!important} /* 10.61 (22.12.2026, dyspozytor): UWAGI też 22 – mechanizm na zawsze (każdy dzień, miesiąc, rok); stary ręczny rozmiar pomijany (fmt.js SY22_RE) */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+10) *{font-size:inherit!important} /* 10.61: także tekst w środku komórki (np. pogrubione „PK”) – ta sama wielkość */
 /* pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA (nr pociągu); zwykłe: Lp, Położenie, UWAGI */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:700!important} /* 10.26: wszystkie kolumny pogrubione (też Lp i Położenie) */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(n+2):nth-child(-n+8):not([style*="font-weight"]){font-weight:700!important}
@@ -1994,6 +1995,9 @@ td.sydf{box-shadow:none!important}
 
 /* 10.60 MECHANIZM (22.12.2026, dyspozytor): PALIWO – wszystkie komórki 17 (było 16,5). PK+PH bez zmian. Nie usuwać. */
 #sheethost.fuhost .grid.ss tbody td{font-size:calc(17px * var(--gfs,1))!important}
+
+/* 10.61 MECHANIZM (dyspozytor: „od Rodzaju pociągu do Przyjazdu – 17, ta sama czcionka, 1:1”): Praca, kolumny rozkładu Rodzaj poc., Nr poc., Kursuje, KM, Seria taboru, Relacja od, odj., Relacja do, przyj. – ZAWSZE 17 (z kratką przypiętą i nie; także wnętrze komórki). UWAGI PRZEJŚCIA bez zmian. Musi być na końcu pliku. Nie usuwać. */
+#gridwrap .grid tbody td.p:not(.uw),#gridwrap .grid tbody td.p:not(.uw) *{font-size:calc(17px * var(--gfs,1))!important}
 </style>
 </head>
 <body>
@@ -2007,7 +2011,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 22.12.2026 20:40</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 22.12.2026 22:14</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -7162,7 +7166,8 @@ function fitDayText(tds) {
     else if (sw < cw * 0.9 && fs < mx) { td._fx = 1; el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px'; }
   }
 }
-const FZ15 = new Set(['seria', 'od', 'do']); /* 10.60: kolumny, którym czcionka wzrosła 15→16 */
+const FZ_OLD = { rodz: 16, nr: 17, kurs: 16, km: 16, seria: 15, od: 15, odj: 16.5, do: 15, prz: 16.5 }; /* 10.61: rozmiary z 10.59 – rozkład Rodzaj…Przyj. ma teraz jedną czcionkę 17 (skin3d.css); do decyzji o przypięciu kolumn liczymy „jak w 10.59” */
+const FZ15 = new Set(Object.keys(FZ_OLD));
 function gridCols(p) {
   const hid = new Set(S.settings.ukryte || []);
   const cols = FIXED_COLS.filter(c => !hid.has(c.k)).map(c => ({ ...c }));
@@ -7177,7 +7182,7 @@ function gridCols(p) {
   /* 10.60 MECHANIZM: czcionka rozkładu 15→16 poszerza kolumny o kilka px – o tym, które kolumny są przypięte, decyduje szerokość „jak przy 15” (wd0 – tylko Seria / Relacja od / do),
      żeby po łatce przypięte zostało dokładnie to samo co przed nią (np. UWAGI PRZEJŚCIA). Nie usuwać. */
   const FZ_B = Object.fromEntries(FIXED_COLS.map(c => [c.k, c.w])); let lim0 = 0; const F0 = G.fitW || {};
-  const wd0 = c => (FZ15.has(c.k) && !c.userW && c.w > FZ_B[c.k]) ? Math.max(FZ_B[c.k], F0['_0' + c.k] || Math.ceil((c.w - 12) * 15 / 16 + 12), F0['_s' + c.k] || 0) : c.w; // szerokość „jak przy 15” – zmierzona w fitCols (_0…)
+  const wd0 = c => (FZ15.has(c.k) && !c.userW && c.w > FZ_B[c.k]) ? Math.max(FZ_B[c.k], Math.min(c.w, F0['_0' + c.k] || Math.ceil((c.w - 12) * FZ_OLD[c.k] / 17 + 12))) /* 10.61: nigdy nie więcej niż w 10.59 → przypięte zostaje CO NAJMNIEJ to samo (np. UWAGI PRZEJŚCIA nie odpada) */ : c.w; // szerokość „jak przy 15” – zmierzona w fitCols (_0…)
   for (const c of cols) { if (!c.fz) continue; const wd = wd0(c); if (stop || (lim0 + wd > limit && c.k !== 'ob')) { stop = true; c.fz = 0; continue; } c.left = left; left += c.w; lim0 += wd; }
   G.fzCut = stop;
   // kolumny zamrożone muszą być ciągłe – przenieś je na początek zachowując kolejność
@@ -7391,8 +7396,8 @@ function sumDay(ob, d, p) {
   return { html: out.join(''), txt: txt.join('; ') };
 }
 // pojazd w komórce dnia: bez „kafelka”, tekst wypełnia komórkę, idealnie wyśrodkowany (1, 2 lub 3 jednostki); ręczny rozmiar czcionki ma pierwszeństwo
-/* 10.60 MECHANIZM (22.12.2026, dyspozytor): numery pojazdów wpisywane w dni Pracy – czcionka 18 (było 16). Długi wpis nadal lekko się zmniejsza / łamie, żeby kolumna się nie rozciągała. Ręczny rozmiar ma pierwszeństwo. Nie usuwać. */
-const VC_FS = 18;
+/* 10.60 MECHANIZM (22.12.2026, dyspozytor): numery pojazdów wpisywane w dni Pracy – czcionka wg VC_FS (10.60: 18; 10.61: z powrotem 16). Długi wpis nadal lekko się zmniejsza / łamie, żeby kolumna się nie rozciągała. Ręczny rozmiar ma pierwszeństwo. Nie usuwać. */
+const VC_FS = 16; /* 10.61 (dyspozytor 22.12, wieczór): numery jednostek w dniach (kalendarz) – z powrotem 16, wspólny mechanizm dla każdej Pracy D/C, każdego miesiąca i roku */
 function vcFit(inner, txt, col, p, row) {
   let manual = false, wrOn = false; try { const k0 = gridFmtKey(p, row, col), f = fmtEff(k0, S.fmt && S.fmt[k0]); manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); wrOn = !!(f && f.wr); } catch (e) { }
   if (manual) return `<span class="vc vcw">${String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: ręczny rozmiar czcionki też łamie się do nowej linii (wiersz rośnie), nic nie ucięte */
@@ -7486,7 +7491,7 @@ function fitCols() {
       const tgt = td.firstElementChild && td.children.length === 1 && t === (td.firstElementChild.innerText || '').trim() ? td.firstElementChild : td;
       const f = getComputedStyle(tgt).font; if (f !== lastF) { cx.font = f; lastF = f; }
       const w = cx.measureText(t).width + (tgt !== td ? 14 : 0); if (w > need) need = w;
-      if (z15) { const gq = parseFloat(getComputedStyle(td).getPropertyValue('--gfs')) || 1, px = parseFloat((f.match(/([\d.]+)px/) || [])[1]) || 0; const k16 = Math.abs(px / gq - 16) < 0.05; /* tylko tam, gdzie 10.60 podniosła 15→16 */ let w0 = w; if (k16) { cx.font = f.replace(/([\d.]+)px/, (m, v) => (parseFloat(v) * 15 / 16) + 'px'); w0 = cx.measureText(t).width + (tgt !== td ? 14 : 0); cx.font = f; } if (w0 > need0) need0 = w0; }
+      if (z15) { const gq = parseFloat(getComputedStyle(td).getPropertyValue('--gfs')) || 1, px = parseFloat((f.match(/([\d.]+)px/) || [])[1]) || 0; const k16 = Math.abs(px / gq - 17) < 0.05; /* tylko tam, gdzie jest nowe 17 */ let w0 = w; if (k16) { cx.font = f.replace(/([\d.]+)px/, (m, v) => (parseFloat(v) * FZ_OLD[c.k] / 17) + 'px'); w0 = cx.measureText(t).width + (tgt !== td ? 14 : 0); cx.font = f; } if (w0 > need0) need0 = w0; }
     }
     const th = wrap.querySelector(`thead tr.h1 th[data-hc="${ci}"]`);
     if (th) { const cs = getComputedStyle(th); cx.font = cs.font; lastF = ''; for (const wd of th.textContent.trim().split(/\s+/)) { const w = cx.measureText(cs.textTransform === 'uppercase' ? wd.toUpperCase() : wd).width + wd.length * (parseFloat(cs.letterSpacing) || 0); if (w > need) need = w; if (w > need0) need0 = w; } }
@@ -12158,8 +12163,8 @@ function fmtCls(f) {
 const SY_DEFC = { p2: '#7b0a1e', puc: '#0070c0' };
 /* Łatka 10.13: rozmiar czcionki wklejony/wczytany z Excela nie zmienia rozmiaru programu (te same liczby = ta sama wielkość w każdej zakładce); liczy się tylko rozmiar wybrany w programie (fsM) */
 /* 10.60 MECHANIZM (22.12.2026, dyspozytor): Sytuacja taborowa – od Lp do Położenia (lp, seria, numer, PK data/godz., P2, PUC4, PRACA/USTERKA/REZERWA/PO, Położenie)
-   ZAWSZE czcionka 22, a UWAGI zawsze 20 (polregio.css). Stary ręczny rozmiar z tych kolumn jest pomijany na ekranie, wydruku i w plikach – dane formatu zostają nietknięte. Nie usuwać. */
-const SY22_RE = /^s\|SYTU [^|]*\|(?!H:).*\|(lp|ser|nr|pd|pg|p2|puc|pr|pol|uw)$/; /* wiersze HALI (H:…) – domyślnie 22, ale ręczny rozmiar działa */ /* 10.60: także UWAGI – zawsze 20 (dyspozytor: „uwagi domyślnie 20, nie 18”) */
+   ZAWSZE czcionka 22, UWAGI też 22 od 10.61 (polregio.css). Stary ręczny rozmiar z tych kolumn jest pomijany na ekranie, wydruku i w plikach – dane formatu zostają nietknięte. Nie usuwać. */
+const SY22_RE = /^s\|SYTU [^|]*\|(?!H:).*\|(lp|ser|nr|pd|pg|p2|puc|pr|pol|uw)$/; /* wiersze HALI (H:…) – domyślnie 22, ale ręczny rozmiar działa */ /* także UWAGI – 10.60: 20, 10.61: 22 (dyspozytor) */
 function fmtEff(key, f) { if (f && f.fs && SY22_RE.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
 function fmtAttr(key) { const f = fmtEff(key, S.fmt && S.fmt[key]); return f ? { cls: fmtCls(f), css: fmtCss(f), nt: f.nt || '' } : null; }
 
@@ -14521,7 +14526,7 @@ const TUT = [
   { g: 'Praca – codzienne wpisy', t: 'Poprawić albo usunąć wpis', ic: '✏️', kw: 'popraw poprawić zmień zmienić usuń usunąć skasuj delete błąd pomyłka',
     s: ['<b>Zmienić:</b> kliknij komórkę i po prostu wpisz nowy numer – stary zniknie. Enter.',
       '<b>Dopisać coś na końcu:</b> kliknij komórkę dwa razy (albo klawisz F2), dopisz, Enter.',
-      '<b>Czcionki (10.60)</b>: Sytuacja – Lp…Położenie 22, Uwagi 20 (zawsze, same); hala domyślnie 22 (zmienisz wstążką: Aa Formatowanie → rozmiar). Praca – pojazdy 18, rozkład 16. PALIWO 17. Nic nie trzeba ustawiać.', '<b>Prognoza przeglądów EZT (10.60)</b>: PK+PH → w nagłówku kliknij „🔢 Prognoza EZT: WYŁ.” – zmieni się na WŁ. i w kalendarzu pojawią się przewidywane P1/P2/PH dla EZT. Drugi klik wyłącza.', '<b>Dopisać coś na początku albo w środku</b> (np. w Uwagach Sytuacji): kliknij dwa razy dokładnie w miejscu, gdzie chcesz pisać – kursor stanie tam, jak w Excelu (10.59). F2 stawia kursor na końcu.',
+      '<b>Czcionki w Pracy (10.61)</b>: rozkład od Rodzaju poc. do Przyj. – zawsze 17 (każda Praca D/C, każdy miesiąc i rok); numery jednostek w dniach – 16. Sytuacja – wszystko od Lp do UWAG – 22. Nic nie trzeba ustawiać.', '<b>Sprawdź plan (10.61)</b>: Ustawienia → zaznacz „✔ Sprawdź plan”. W Pracy kliknij „✔ Sprawdź plan” – z prawej lista błędów; wybierz „Zaznaczony dzień”, „Od dziś” albo „Cały miesiąc”. Kliknij pozycję – komórka zostanie zaznaczona; popraw i kliknij 🔄, Esc zamyka listę.', '<b>Awaria – zastępstwo (10.61)</b>: Ustawienia → zaznacz „🛠 Podpowiedź zastępstwa przy awarii”. W Pracy prawy przycisk na komórce z pojazdem → „🛠 Awaria – podpowiedz zastępstwo”. Najlepsze pojazdy są na górze (żółte = ostrzeżenie, np. mało km do P1). „Podmień” – zmiana tylko w tym obiegu od tego kursu; Ctrl+Z cofa.', '<b>Przekazanie zmiany (10.61)</b>: Ustawienia → zaznacz „Raport przekazania zmiany”. W Sytuacji kliknij „📋 Przekazanie zmiany” – dzień i zmiana (7–19 / 19–7) ustawią się same. Dopisz notatki → „Drukuj” (1 kartka A4). Kolega wpisuje nazwisko lub inicjały → „Przyjąłem”.', '<b>Komunikaty (10.61)</b>: paski z komunikatami nie wyskakują (żadna zakładka). Zostają tylko paski błędów i pytania.', '<b>Czcionki (10.60)</b>: Sytuacja – Lp…Położenie 22, Uwagi 20 (zawsze, same); hala domyślnie 22 (zmienisz wstążką: Aa Formatowanie → rozmiar). PALIWO 17. Nic nie trzeba ustawiać.', '<b>Prognoza przeglądów EZT (10.60)</b>: PK+PH → w nagłówku kliknij „🔢 Prognoza EZT: WYŁ.” – zmieni się na WŁ. i w kalendarzu pojawią się przewidywane P1/P2/PH dla EZT. Drugi klik wyłącza.', '<b>Dopisać coś na początku albo w środku</b> (np. w Uwagach Sytuacji): kliknij dwa razy dokładnie w miejscu, gdzie chcesz pisać – kursor stanie tam, jak w Excelu (10.59). F2 stawia kursor na końcu.',
       '<b>Usunąć:</b> kliknij komórkę i naciśnij klawisz <b>Delete</b>.'],
     show: { view: 'grid', tab: 'p', sel: '#gridwrap .gmain td.d' } },
   { g: 'Praca – codzienne wpisy', t: 'Cofnąć pomyłkę', ic: '↶', kw: 'cofnij cofnąć pomyłka ponów ctrl+z przywróć',
@@ -15860,6 +15865,7 @@ async function exportExcel() {
         row.getCell(8).font = { bold: true, size: 16, color: { argb: 'FF00B0F0' } }; /* 10.60: Seria taboru 16 (jak na ekranie) */
         row.getCell(13).font = { color: { argb: 'FFC00000' } };
         row.getCell(10).font = { bold: true, size: 12 }; row.getCell(12).font = { bold: true, size: 12 };
+        for (let j = 4; j <= 12; j++) { const c = row.getCell(j); c.font = { ...(c.font || {}), bold: true, size: 17 }; } /* 10.61: Rodzaj poc. … Przyj. = 17 (jak na ekranie) */
         row.getCell(7).numFmt = '0';
         dates.forEach((d, k) => {
           const c = row.getCell(nf + 1 + k); c.border = B;
@@ -24952,8 +24958,8 @@ toast = (o => function (msg, kind) {
   /* 10.54 (21.12.2026) – Nowości + Samouczek. Nie usuwać. */
   const N54 = { g: 'Nowości', t: 'Łatka 10.54 – PK+PH: cykle przeglądów w Uwagach, pasek przewijania bez skoków, „Odśwież” z czerwonym ekranem pobierania', ic: '🆕', kw: 'wagony 120a pm wysokość wierszy kreska rozmiar czcionki lista uwagi cykle p1 p2 ph utk pk+ph pasek przewijanie skok odśwież łatka pobieranie szerokość kolumny uchwyt',
     s: ['<b>PK+PH – Uwagi:</b> przy każdej jednostce znowu widać jej <b>cykle przeglądów P1 / P2 / PH</b> (zniknęły w 10.50 razem z kolumnami P1/P2/PH). Zostaje „POJAZD WYŁĄCZONY DECYZJĄ UTK”. Stare dopiski typu „Data nast. P2: P3” nie są już pokazywane.', 'Uwagi można <b>edytować</b> – wpisz swoją uwagę; <b>Delete</b> przywraca cykle. Kolumna Uwagi jest szersza, tekst się zawija – nic nie jest ucięte.', '<b>Szerokość kolumn:</b> uchwyt do przeciągania na krawędzi nagłówka jest szerszy (łatwiej złapać myszą) i podświetla się na niebiesko.', '<b>Dolny pasek przewijania</b> (PK+PH, Sytuacja, Liczniki…): przy powolnym przeciąganiu nie „wciąga” już nagle do końca – pasek jedzie płynnie za myszą.', '<b>PK+PH – wygląd:</b> wszystkie wiersze (EZT, SA, hybrydy) mają tę samą wysokość i kreskę oddzielającą także w kolumnach Pojazd i Lokalizacja; obie kolumny są trochę węższe; napis „WAGONY ROWEROWE 120A” jest cały i wyśrodkowany.', '<b>Wagony 120A:</b> w Uwagach cykl „PM co 5 dni – tylko dni, bez km, od następnego dnia: PM 21 → ważny 22–26”.', '<b>Lista rozmiarów czcionki (▾)</b> jak w Excelu – każdy rozmiar w osobnym, wyraźnym wierszu, bieżący podświetlony.', '<b>„Odśwież teraz”</b> pokazuje czerwony ekran startowy z paskiem „Pobieranie nowej łatki… %”, potem „Instaluję… Wczytywanie…” i otwiera nową wersję (jak przy starcie programu). Twoje dane zostają.'] };
-  const N55 = { g: 'Nowości', t: 'Łatka 10.60 / 10.59 / 10.58 / 10.57 / 10.56 / 10.55 – czcionki: Sytuacja 22 (Uwagi 20), pojazdy w Pracy 18, rozkład 16, PALIWO 17; szybsze przechodzenie zakładek; prognoza przeglądów EZT w PK+PH; Liczniki startowe, Rezerwy i linijka licznika w Pracy; wydruk z Excela i PDF tej samej wielkości co z programu; wydruk z Excela w ramce, kropki usunięte, Sytuacja D→D+1; „Odśwież teraz” zawsze działa; Licznik km od PK (na razie WYŁĄCZONY – włączasz w Ustawieniach); kursor tam, gdzie klikniesz dwa razy', ic: '🆕', kw: 'licznik km od pk p1 p2 ewidencja napraw wyłącznik ustawienia en57 ap ald 36wehb sa133 sa136 1700 kratka dziś',
-    s: ['<b>10.60 – czcionki (stałe, same się ustawiają):</b> Sytuacja taborowa – od Lp do Położenia (także PRACA / USTERKA / REZERWA / PO) zawsze <b>22</b>, Uwagi zawsze <b>20</b> (stare ręczne rozmiary, np. 18, już nie przeszkadzają); hala (I, II, III rzut) domyślnie 22 – można zmienić ręcznie. Praca: numery pojazdów w dniach <b>18</b>, rozkład od Rodzaju do Przyjazdu najmniej <b>16</b> (Seria, Relacja od/do). PALIWO <b>17</b>.', '<b>10.60 – szybciej:</b> powrót do tej samej Pracy (np. z Sytuacji) pokazuje gotową tabelę od razu, bez rysowania od nowa – gdy coś się zmieniło (wpis, Ctrl+Z, kolega na żywo), rysuje się jak zawsze. Samo przejście między zakładkami nie liczy się już jako zmiana danych.', '<b>10.60 – prognoza przeglądów w PK+PH:</b> w nagłówku kalendarza przycisk <b>„🔢 Prognoza EZT”</b> – WŁ. pokazuje przewidywane P1/P2/PH także dla EZT (autobusy SA i wagony 120A – zawsze). Domyślnie WYŁ.; wpisy przeglądów zostają zawsze.', '<b>10.59 – kursor tam, gdzie klikniesz:</b> dwa kliknięcia w komórkę (np. Uwagi w Sytuacji) stawiają kursor dokładnie w tym miejscu – możesz dopisać PRZED istniejącym tekstem albo w środku, jak w Excelu. F2 dalej stawia kursor na końcu.', '<b>10.58 – wydruk:</b> kartka z Excela i z PDF drukuje się tej samej wielkości co z programu (ramka 7 mm od brzegu kartki). Excel: Plik → Drukuj (zostaw „Dopasuj arkusz do jednej strony”). PDF: Drukuj – rozmiar „Rzeczywisty” albo „Dopasuj”, oba dają to samo.', '<b>10.58 – żółty wiersz Pracy (przy włączonym Liczniku km od PK):</b> jedna linijka na jednostkę, np. „1450: 340 → 820/1700 · do 28/12/2026” (km dnia → km od PK / limit · termin); czerwone przy ≤200 km do limitu lub po terminie.', '<b>10.58 (przy włączonym Liczniku km od PK):</b> w PK+PH przycisk <b>📝 Liczniki startowe</b> – wpisujesz km od PK na dziś rano, licznik liczy dalej od tej liczby; przycisk <b>🅡 Rezerwy</b> – jednostki bez pociągu w Pracy dziś: gdzie stoją, km od PK, do kiedy przegląd. Wyłączony licznik = przycisków nie ma.', '<b>10.57: pobieranie PDF / Excel</b> – na czas przygotowania pliku ekran zakrywa spokojna plansza „Przygotowuję plik…”, więc zakładki i ikonki nie skaczą. Plik jest taki sam jak dotąd.', '<b>10.57: wydruk z Excela</b> – w pobranym pliku Excel ramka kartki i plakietka z datą są przypięte do komórek, więc cała Sytuacja (też kolumna UWAGI z prawej) mieści się w ramce na każdym komputerze.', '<b>10.57:</b> w PK+PH nie ma już kropek przed numerami pojazdów. W Sytuacji wpis Położenia w dniu D przechodzi na D+1 także wtedy, gdy wcześniej Położenie było puste.', '<b>10.56: „Odśwież teraz”</b> działa także w trakcie wpisu – program sam zatwierdza wpis (jak Enter) i pobiera nową łatkę. Gdy otwarte jest okienko, na pasku pojawia się wyraźny napis: zamknij okienko (✕ albo Esc) i kliknij jeszcze raz.', '<b>Licznik km od PK</b> dla EN57, EN57AP, EN57ALd, 36WEhb-005…008, SA133-029…031 i SA136-013…019. Domyślnie <b>wyłączony</b> – wszystko wygląda jak dotąd.', 'Włączasz w <b>Ustawieniach</b> (niebieska ramka „Licznik km od PK”).', 'W PK+PH w kratce <b>dzisiejszego dnia</b> jeden licznik: góra <b>km / limit</b> (np. 340/1700), dół <b>do DD/MM/RRRR</b> (serie z dniami). Po północy przechodzi do następnej kratki.', 'Kolory: km <b>czerwone</b>, gdy do limitu zostało 200 km lub mniej; data <b>czerwona</b> od ostatniego dnia ważności.', 'Km z Pracy – pociąg po pociągu, z dojazdami do GP / Cisowej; każda jednostka w składzie (max 3) ma swój licznik.', '<b>Ewidencja napraw</b> wczytana raz (📥 w zakładce EWIDENCJA NAPRAW) – program sam bierze z każdego miesiąca ostatnie P1/PK i P2 każdej jednostki. Wpis P1 w PK+PH też zeruje licznik.'] };
+  const N55 = { g: 'Nowości', t: 'Łatka 10.61 / 10.60 / 10.59 / 10.58 / 10.57 / 10.56 / 10.55 – rozkład w Pracy 17, jednostki w dniach 16, Uwagi w Sytuacji 22; bez wyskakujących komunikatów; nowe (włączasz w Ustawieniach): Sprawdź plan, Awaria – podpowiedz zastępstwo, Przekazanie zmiany; czcionki: Sytuacja 22 (Uwagi 20), PALIWO 17; szybsze przechodzenie zakładek; prognoza przeglądów EZT w PK+PH; Liczniki startowe, Rezerwy i linijka licznika w Pracy; wydruk z Excela i PDF tej samej wielkości co z programu; wydruk z Excela w ramce, kropki usunięte, Sytuacja D→D+1; „Odśwież teraz” zawsze działa; Licznik km od PK (na razie WYŁĄCZONY – włączasz w Ustawieniach); kursor tam, gdzie klikniesz dwa razy', ic: '🆕', kw: 'licznik km od pk p1 p2 ewidencja napraw wyłącznik ustawienia en57 ap ald 36wehb sa133 sa136 1700 kratka dziś',
+    s: ['<b>10.61 – czcionki w Pracy (każda Praca D/C, każdy miesiąc i rok – jeden wspólny mechanizm):</b> rozkład od Rodzaju poc. do Przyj. – wszystkie kolumny ta sama czcionka <b>17</b> (także w Excelu). Numery jednostek w dniach (kalendarz) – z powrotem <b>16</b>. Sytuacja – UWAGI też <b>22</b> (jak Lp…Położenie).', '<b>10.61 – bez komunikatów:</b> przy wpisywaniu (i w ogóle w każdej zakładce, także nowej) nie wyskakują już żadne paski z komunikatami (np. „wpisano automatycznie w 15 innych kursach”). Zostają tylko paski BŁĘDÓW (np. „nie udało się zapisać”) i pytania (np. o drugą nockę).', '<b>10.61 – ✔ Sprawdź plan</b> (włączasz w Ustawieniach): przycisk w Pracy pokazuje listę błędów – ten sam pojazd w 2 obiegach naraz, pojazd niedostępny a jedzie, po terminie P1, kurs bez pojazdu, maszynista na 2 służbach naraz, trzecia nocka z rzędu. Kliknij błąd – program przejdzie do komórki. Niczego nie zmienia.', '<b>10.61 – 🛠 Awaria – podpowiedz zastępstwo</b> (włączasz w Ustawieniach): prawy przycisk na pojeździe w Pracy → lista wolnych pojazdów tej samej serii (gdzie stoją, ile km do P1). „Podmień” zmienia pojazd tylko w tym obiegu, od tego kursu do końca dnia; Ctrl+Z cofa całość.', '<b>10.61 – 📋 Przekazanie zmiany</b> (włączasz w Ustawieniach): przycisk w Sytuacji – jedna kartka A4 dla następnej zmiany: zmiany z tej zmiany, rezerwy, przeglądy na 24 h, usterki, notatki. „Przyjąłem” zapisuje, kto i kiedy przyjął zmianę (wpisy się nie kasują).', '<b>10.60 – czcionki (stałe, same się ustawiają):</b> Sytuacja taborowa – od Lp do Położenia (także PRACA / USTERKA / REZERWA / PO) zawsze <b>22</b>, Uwagi zawsze <b>20</b> (stare ręczne rozmiary, np. 18, już nie przeszkadzają); hala (I, II, III rzut) domyślnie 22 – można zmienić ręcznie. Praca: numery pojazdów w dniach <b>18</b>, rozkład od Rodzaju do Przyjazdu najmniej <b>16</b> (Seria, Relacja od/do). PALIWO <b>17</b>.', '<b>10.60 – szybciej:</b> powrót do tej samej Pracy (np. z Sytuacji) pokazuje gotową tabelę od razu, bez rysowania od nowa – gdy coś się zmieniło (wpis, Ctrl+Z, kolega na żywo), rysuje się jak zawsze. Samo przejście między zakładkami nie liczy się już jako zmiana danych.', '<b>10.60 – prognoza przeglądów w PK+PH:</b> w nagłówku kalendarza przycisk <b>„🔢 Prognoza EZT”</b> – WŁ. pokazuje przewidywane P1/P2/PH także dla EZT (autobusy SA i wagony 120A – zawsze). Domyślnie WYŁ.; wpisy przeglądów zostają zawsze.', '<b>10.59 – kursor tam, gdzie klikniesz:</b> dwa kliknięcia w komórkę (np. Uwagi w Sytuacji) stawiają kursor dokładnie w tym miejscu – możesz dopisać PRZED istniejącym tekstem albo w środku, jak w Excelu. F2 dalej stawia kursor na końcu.', '<b>10.58 – wydruk:</b> kartka z Excela i z PDF drukuje się tej samej wielkości co z programu (ramka 7 mm od brzegu kartki). Excel: Plik → Drukuj (zostaw „Dopasuj arkusz do jednej strony”). PDF: Drukuj – rozmiar „Rzeczywisty” albo „Dopasuj”, oba dają to samo.', '<b>10.58 – żółty wiersz Pracy (przy włączonym Liczniku km od PK):</b> jedna linijka na jednostkę, np. „1450: 340 → 820/1700 · do 28/12/2026” (km dnia → km od PK / limit · termin); czerwone przy ≤200 km do limitu lub po terminie.', '<b>10.58 (przy włączonym Liczniku km od PK):</b> w PK+PH przycisk <b>📝 Liczniki startowe</b> – wpisujesz km od PK na dziś rano, licznik liczy dalej od tej liczby; przycisk <b>🅡 Rezerwy</b> – jednostki bez pociągu w Pracy dziś: gdzie stoją, km od PK, do kiedy przegląd. Wyłączony licznik = przycisków nie ma.', '<b>10.57: pobieranie PDF / Excel</b> – na czas przygotowania pliku ekran zakrywa spokojna plansza „Przygotowuję plik…”, więc zakładki i ikonki nie skaczą. Plik jest taki sam jak dotąd.', '<b>10.57: wydruk z Excela</b> – w pobranym pliku Excel ramka kartki i plakietka z datą są przypięte do komórek, więc cała Sytuacja (też kolumna UWAGI z prawej) mieści się w ramce na każdym komputerze.', '<b>10.57:</b> w PK+PH nie ma już kropek przed numerami pojazdów. W Sytuacji wpis Położenia w dniu D przechodzi na D+1 także wtedy, gdy wcześniej Położenie było puste.', '<b>10.56: „Odśwież teraz”</b> działa także w trakcie wpisu – program sam zatwierdza wpis (jak Enter) i pobiera nową łatkę. Gdy otwarte jest okienko, na pasku pojawia się wyraźny napis: zamknij okienko (✕ albo Esc) i kliknij jeszcze raz.', '<b>Licznik km od PK</b> dla EN57, EN57AP, EN57ALd, 36WEhb-005…008, SA133-029…031 i SA136-013…019. Domyślnie <b>wyłączony</b> – wszystko wygląda jak dotąd.', 'Włączasz w <b>Ustawieniach</b> (niebieska ramka „Licznik km od PK”).', 'W PK+PH w kratce <b>dzisiejszego dnia</b> jeden licznik: góra <b>km / limit</b> (np. 340/1700), dół <b>do DD/MM/RRRR</b> (serie z dniami). Po północy przechodzi do następnej kratki.', 'Kolory: km <b>czerwone</b>, gdy do limitu zostało 200 km lub mniej; data <b>czerwona</b> od ostatniego dnia ważności.', 'Km z Pracy – pociąg po pociągu, z dojazdami do GP / Cisowej; każda jednostka w składzie (max 3) ma swój licznik.', '<b>Ewidencja napraw</b> wczytana raz (📥 w zakładce EWIDENCJA NAPRAW) – program sam bierze z każdego miesiąca ostatnie P1/PK i P2 każdej jednostki. Wpis P1 w PK+PH też zeruje licznik.'] };
   const T55 = { g: 'PK+PH', t: 'Licznik km od PK – jak włączyć i czytać', ic: '🔢', kw: 'licznik km od pk włącz ustawienia ewidencja kratka dziś 1700 czerwony',
     s: ['Otwórz <b>Ustawienia</b> i zaznacz <b>„Licznik km od PK”</b>.', 'Raz wczytaj plik ewidencji napraw: zakładka <b>EWIDENCJA NAPRAW</b> → <b>📥 Wczytaj plik ewidencji</b>.', 'W <b>PK+PH</b> w dzisiejszej kratce zobaczysz np. <b>340/1700</b> i <b>do 28/12/2026</b>.', 'Czerwone km = zostało ≤ 200 km. Czerwona data = ostatni dzień ważności lub po terminie.', 'Start (raz): PK+PH → <b>📝 Liczniki startowe</b> → wpisz km od PK na dziś rano przy jednostkach, które trzeba poprawić → <b>Zapisz</b>. Puste pole = bez zmian.', 'Wolne jednostki: PK+PH → <b>🅡 Rezerwy</b> – lista jednostek bez pociągu w Pracy dziś (gdzie stoją, km od PK, przegląd do). Esc zamyka.', 'W Pracy, w żółtym wierszu <b>„stan na koniec dnia”</b>, każda jednostka ma jedną linijkę, np. <b>1450: 340 → 820/1700 · do 28/12/2026</b> = km tego dnia → km od PK / limit · termin przeglądu. Czerwone = zostało ≤200 km albo termin minął.', 'Po P1 wpisz w kratce <b>P1</b> – licznik liczy od nowa. Wyłączenie w Ustawieniach = wszystko po staremu.'] };
   const T54 = { g: 'PK+PH', t: 'Uwagi w PK+PH – cykle przeglądów i własny wpis', ic: '📝', kw: 'uwagi cykle p1 p2 ph utk wpis delete pk+ph szerokość',
@@ -25390,6 +25396,474 @@ function l54RezDlg() { if (!lic54On()) { toast('Najpierw włącz „Licznik km o
       h('td', { style: L54TD + ';font-weight:700;color:' + (x.due && t >= x.due ? '#d4001a' : '#1f2937') }, l54pd(x.due)))));
   l54Modal(`🅡 Rezerwy – ${l54pd(t)} (bez pociągu w Pracy)`, rows.length ? tb : h('div', { style: 'padding:12px;font-size:16px' }, 'Wszystkie jednostki z licznikiem jadą dziś w Pracy.'), null); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act="l54start"],[data-act="l54rez"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (b.dataset.act === 'l54start') l54StartDlg(); else l54RezDlg(); }, true);
+
+/* 10.60 MECHANIZM (22.12.2026, prośba dyspozytora): Sprawdź plan – lista błędów w Pracy, za przełącznikiem S.settings.chkPlan. Tylko czyta dane, niczego nie zmienia. Nie usuwać. */
+/* Co sprawdza (otwarta Praca, wybrane dni):
+   1) ten sam pojazd w 2 obiegach w tym samym czasie (jak „Konflikt taboru”),
+   2) pojazd niedostępny w PK+PH (Chojnice, wyłączony, UTK, naprawa…), a wpisany do pociągu,
+   3) pojazd po terminie P1 / ponad limit km od P1 (MECH.status … 'P1' = 'err'),
+   4) kurs bez pojazdu (komórka pusta; „X” = nie kursuje – nie jest błędem),
+   5) ten sam maszynista na 2 służbach w tym samym czasie,
+   6) trzecia (i dalsza) nocka z rzędu – te same zasady co „Nocki” (agE: ageIsNight / agePart / ageWork), zasad nie zmieniamy.
+   Klik w pozycję = przejście do komórki w tabeli (zaznaczona). Wyłączony przełącznik = brak przycisku, wszystko po staremu. */
+const CP_CATS = [
+  { k: 'veh2', ic: '🚆', t: 'Ten sam pojazd w 2 obiegach naraz' },
+  { k: 'avail', ic: '🔧', t: 'Pojazd niedostępny (PK+PH), a jedzie' },
+  { k: 'p1', ic: '⏱', t: 'Po terminie P1 / ponad limit km' },
+  { k: 'noveh', ic: '❓', t: 'Kurs bez pojazdu' },
+  { k: 'drv2', ic: '👤', t: 'Maszynista na 2 służbach naraz' },
+  { k: 'n3', ic: '🌙', t: 'Trzecia nocka z rzędu' }
+];
+const CP = { scope: null, el: null, pid: null, t: null, sel: null };
+const cpOn = () => !!(typeof S !== 'undefined' && S && S.settings && S.settings.chkPlan);
+const cpD = d => d ? d.slice(8, 10) + '.' + d.slice(5, 7) : '';
+const cpRes = t => (typeof resolveVeh2 === 'function' && resolveVeh2(t)) || t;
+const cpX = v => /^\s*X\s*$/i.test(String(v || ''));
+const cpHM = m => typeof ageHM === 'function' ? ageHM(m) : tfmt(m);
+
+/* rdzeń – tylko odczyt. p = Praca, dates = lista dni (ISO) z tej Pracy */
+function cpCheck(p, dates) {
+  const out = {}; for (const c of CP_CATS) out[c.k] = [];
+  if (!p || !p.obiegi) return out;
+  const all = new Set(pracaDates(p)); dates = (dates || [...all]).filter(d => all.has(d));
+  const runs = (r, d) => !r.strike && runsOn(r, d);
+  const occD = new Map(); // d -> Map(vid -> [{ob,r,sp}])
+  for (const d of dates) {
+    const occ = new Map();
+    for (const ob of p.obiegi) for (const r of ob.rows) {
+      if (!runs(r, d)) continue; const v = getCell(p, r.uid, d); if (!v) continue;
+      const sp = rowSpan(r, d);
+      for (const vid of [...new Set(vehTokens(v).map(cpRes))]) { if (!occ.has(vid)) occ.set(vid, []); occ.get(vid).push({ ob, r, sp }); }
+    }
+    occD.set(d, occ);
+  }
+  // 1) ten sam pojazd w 2 obiegach w tym samym czasie
+  for (const d of dates) for (const [vid, L] of occD.get(d)) { const done = new Set();
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j];
+      if (a.ob === b.ob || !a.sp || !b.sp) continue;
+      if (a.sp[0] < b.sp[1] - 1 && b.sp[0] < a.sp[1] - 1) { const k = [a.ob.id, b.ob.id].sort().join('/'); if (done.has(k)) continue; done.add(k);
+        out.veh2.push({ k: 'veh2', d, u: b.r.uid, vid, txt: `${cpD(d)}: ${vid} naraz w ${a.ob.id} (${a.r.nr} ${a.r.odj}) i ${b.ob.id} (${b.r.nr} ${b.r.odj})` }); } } }
+  // 2) pojazd niedostępny, a jedzie
+  const avOf = (vid, d) => { try { return MECH.veh(vid) ? MECH.avail(vid, d) : 'GD'; } catch (e) { return 'GD'; } };
+  for (const d of dates) for (const [vid, L] of occD.get(d)) { const av = avOf(vid, d); if (av === 'GD') continue; const seen = new Set();
+    for (const x of L) { if (seen.has(x.ob.id)) continue; seen.add(x.ob.id);
+      const lb = av === 'CH' ? 'w Chojnicach' : ((MECH.availLabel && MECH.availLabel[av]) || av);
+      out.avail.push({ k: 'avail', d, u: x.r.uid, vid, av, txt: `${cpD(d)}: ${vid} – ${lb} (PK+PH), a jedzie w ${x.ob.id} (${x.r.nr} ${x.r.odj})` }); } }
+  // 3) po terminie P1 / ponad limit km (jedno zgłoszenie na pojazd, od pierwszego takiego dnia)
+  { const first = new Map();
+    for (const d of dates) for (const [vid, L] of occD.get(d)) { if (!MECH.veh(vid) || avOf(vid, d) !== 'GD') continue; let st = null; try { st = MECH.status(vid, 'P1', d); } catch (e) { }
+      if (!st || st.lv !== 'err') continue; const f = first.get(vid); if (f) { f.n++; continue; }
+      first.set(vid, { k: 'p1', d, u: L[0].r.uid, vid, n: 1, why: (st.parts || []).filter(s => /przekroczono|po terminie/.test(s)).join(', ') || 'po terminie', ob: L[0].ob.id, nr: L[0].r.nr }); }
+    for (const x of first.values()) { x.txt = `${x.vid}: P1 – ${x.why}; jedzie ${cpD(x.d)} (${x.ob} ${x.nr})${x.n > 1 ? ` i jeszcze ${x.n - 1} dni` : ''}`; delete x.why; delete x.ob; delete x.nr; out.p1.push(x); } }
+  // 4) kurs bez pojazdu (jedna pozycja na obieg i dzień); „X” = nie kursuje – nie liczy się
+  for (const d of dates) for (const ob of p.obiegi) {
+    const rr = ob.rows.filter(r => runs(r, d)); if (!rr.length) continue;
+    const vis = rr.filter(r => !cpX(getCell(p, r.uid, d))); const miss = vis.filter(r => !getCell(p, r.uid, d)); if (!miss.length) continue;
+    out.noveh.push({ k: 'noveh', d, u: miss[0].uid, ob: ob.id, n: miss.length, txt: `${cpD(d)}: ${ob.id} – ${miss.length === vis.length ? 'cały dzień bez pojazdu (' + plN(miss.length, 'kurs', 'kursy', 'kursów') + ')' : plN(miss.length, 'kurs', 'kursy', 'kursów') + ' bez pojazdu, od ' + miss[0].nr + ' ' + miss[0].odj}` });
+  }
+  // maszyniści w tej Pracy: X -> Map(sl -> [wiersze z X])
+  const who = new Map();
+  for (const ob of p.obiegi) for (const r of ob.rows) { if (r.strike) continue; let pr = []; try { pr = ageRowPairs(r); } catch (e) { }
+    for (const [sl, X] of pr) { if (!who.has(X)) who.set(X, new Map()); const m = who.get(X); if (!m.has(sl)) m.set(sl, []); if (!m.get(sl).includes(r)) m.get(sl).push(r); } }
+  // 5) ten sam maszynista na 2 służbach w tym samym czasie
+  { const splitC = new Map(); const split = sl => { if (!splitC.has(sl)) { let s = null; try { s = agsSplit(p, sl); } catch (e) { } splitC.set(sl, s); } return splitC.get(sl); };
+    const ivs = (sl, rows, d) => { const sp = split(sl); const parts = sp ? [rows.filter(r => sp.top.has(r.uid)), rows.filter(r => !sp.top.has(r.uid))] : [rows]; const o = [];
+      for (const P of parts) { let a = null, b = null, r0 = null; for (const r of P) { if (!runs(r, d)) continue; const s = rowSpan(r, d); if (!s) continue; if (a == null || s[0] < a) { a = s[0]; r0 = r; } if (b == null || s[1] > b) b = s[1]; } if (a != null) o.push({ a, b, r: r0 }); } return o; };
+    for (const [X, m] of who) { if (m.size < 2) continue; const sls = [...m.keys()]; const grp = new Map();
+      for (const d of dates) { const I = sls.map(sl => ({ sl, iv: ivs(sl, m.get(sl), d) }));
+        for (let i = 0; i < I.length; i++) for (let j = i + 1; j < I.length; j++) for (const A of I[i].iv) for (const B of I[j].iv) {
+          if (!(A.a < B.b && B.a < A.b)) continue; const k = I[i].sl + '|' + I[j].sl; const g = grp.get(k);
+          if (g) { if (g.last !== d) { g.n++; g.last = d; } continue; }
+          grp.set(k, { k: 'drv2', d, u: B.r.uid, X, n: 1, last: d, txt0: `${X}: służba ${I[i].sl} (${cpHM(A.a)}–${cpHM(A.b)}) i ${I[j].sl} (${cpHM(B.a)}–${cpHM(B.b)}) w tym samym czasie` }); } }
+      for (const g of grp.values()) { g.txt = `${cpD(g.d)}: ${g.txt0}${g.n > 1 ? ` – ${g.n} dni` : ''}`; delete g.txt0; delete g.last; out.drv2.push(g); } } }
+  // 6) trzecia nocka z rzędu – wykrywanie z „Nocek” (agE), bez zmian zasad
+  try { if (typeof ageWork === 'function') { const idx = ageSlIndex(), owner = ageDayOwner(); const dset = new Set(dates);
+    for (const [X, m] of who) { let W = null; const nights = []; // noce w TEJ Pracy
+      for (const [sl, rows0] of idx(p)) { const rows = rows0; if (!rows.some(r => ageRowPairs(r).some(([s, n]) => s === sl && n === X))) continue; const pt = agePart(p, sl, rows, X);
+        for (const d of dates) { if (!owner(p, d)) continue; if (ageStart(pt.rows, d) == null) continue; if (!(pt.night || ageIsNight(pt.rows, d))) continue;
+          const r = pt.rows.find(q => !q.strike && runsOn(q, d) && ageRowPairs(q).some(([s, n]) => s === sl && n === X)) || pt.rows.find(q => !q.strike && runsOn(q, d)); nights.push({ d, sl, r }); } }
+      if (!nights.length) continue; W = W || ageWork(X, new Set(), idx, owner);
+      const isN = d => { const o = W.get(d); return !!(o && o.night); }; const hit = new Map();
+      for (const x of nights) { if (!dset.has(x.d) || hit.has(x.d)) continue; let L = 0; for (let o = addDays(x.d, -1); isN(o); o = addDays(o, -1)) L++; if (L >= 2) hit.set(x.d, { ...x, n: L + 1 }); }
+      if (!hit.size) continue; const H = [...hit.values()].sort((a, b) => a.d.localeCompare(b.d));
+      out.n3.push({ k: 'n3', d: H[0].d, u: H[0].r && H[0].r.uid, X, n: H.length, days: H.map(x => x.d), txt: `${X}: ${H[0].n}. nocka z rzędu (sł. ${H[0].sl}) – ${H.slice(0, 6).map(x => cpD(x.d)).join(', ')}${H.length > 6 ? ` i jeszcze ${H.length - 6}` : ''}` }); } } } catch (e) { console.warn('cp n3', e); }
+  for (const c of CP_CATS) out[c.k].sort((a, b) => a.d.localeCompare(b.d));
+  return out;
+}
+
+/* ---------- okienko (panel z boku – tabela zostaje widoczna) ---------- */
+function cpDates(p) { const all = pracaDates(p), t = todayIso(); const sc = CP.scope || (all.includes(t) || (all[0] < t && all[all.length - 1] > t) ? 'od' : 'mies');
+  if (sc === 'dz') { let d = null; try { const c = G.cols[G.sel.c]; d = c && c.date; } catch (e) { } if (!d || !all.includes(d)) d = all.includes(t) ? t : all[0]; return { sc, ds: d ? [d] : [], lbl: 'dzień ' + plDate(d || t) }; }
+  if (sc === 'od') { const ds = all.filter(d => d >= t); return { sc, ds, lbl: ds.length ? 'od dziś (' + cpD(t) + ') do końca' : 'od dziś – w tej Pracy nie ma już dni (wybierz „Cały miesiąc”)' }; }
+  return { sc, ds: all, lbl: 'cały miesiąc' }; }
+function cpClose() { try { CP.el && CP.el.remove(); } catch (e) { } CP.el = null; clearTimeout(CP.t); }
+function cpOpen() { if (!cpOn()) return; if (CP.el) { cpRender(); return; } const el = h('div', { class: 'cp60', role: 'dialog', 'aria-label': 'Sprawdź plan',
+    style: 'position:fixed;right:10px;top:120px;bottom:44px;width:440px;max-width:94vw;z-index:8500;background:#fff;border:2px solid #0b3d91;border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.3);display:flex;flex-direction:column;font-family:Calibri,Carlito,Arial,sans-serif;color:#1d2b3e' });
+  el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); cpClose(); } });
+  CP.el = el; document.body.append(el); cpRender(); }
+function cpRender() { const el = CP.el; if (!el) return; const p = curPraca(); if (!p) return; CP.pid = p.id;
+  const { sc, ds, lbl } = cpDates(p); let R; try { R = cpCheck(p, ds); } catch (e) { console.warn('cp', e); R = null; }
+  el.innerHTML = '';
+  const sb = (k, t) => h('button', { class: 'btn sm' + (sc === k ? ' pri' : ''), onclick: () => { CP.scope = k; cpRender(); } }, t);
+  el.append(h('div', { style: 'display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:2px solid #0b3d91;font-weight:800;font-size:17px;color:#0b3d91' },
+    h('span', {}, '✔ Sprawdź plan'), h('span', { style: 'display:flex;gap:6px' }, h('button', { class: 'btn sm', title: 'Sprawdź jeszcze raz', onclick: () => cpRender() }, '🔄'), h('button', { class: 'btn sm', title: 'Zamknij (Esc)', onclick: cpClose }, '✕'))),
+    h('div', { style: 'padding:6px 12px;font-size:13px;border-bottom:1px solid #d5dbe3' }, h('div', { style: 'margin-bottom:4px' }, h('b', {}, p.name), ' · ', lbl), h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, sb('dz', 'Zaznaczony dzień'), sb('od', 'Od dziś'), sb('mies', 'Cały miesiąc'))));
+  const body = h('div', { style: 'overflow:auto;padding:6px 12px;flex:1' }); el.append(body);
+  if (!R) { body.append(h('div', { style: 'padding:12px' }, 'Nie udało się sprawdzić – spróbuj 🔄.')); return; }
+  const tot = CP_CATS.reduce((a, c) => a + R[c.k].length, 0);
+  if (!tot) { body.append(h('div', { class: 'cpok', style: 'padding:18px 6px;font-size:20px;font-weight:800;color:#13803d;text-align:center' }, 'Brak błędów ✔')); }
+  for (const c of CP_CATS) { const L = R[c.k]; const n = L.length;
+    const det = h('details', { class: 'cpcat', 'data-k': c.k, style: 'margin:6px 0;border:1px solid #d5dbe3;border-radius:8px' });
+    if (n) det.open = true;
+    det.append(h('summary', { style: 'padding:6px 8px;cursor:pointer;font-weight:800;font-size:15px;color:' + (n ? '#b00018' : '#13803d') }, `${c.ic} ${c.t}: `, h('span', { class: 'cpn' }, String(n)), n ? '' : ' ✔'));
+    const box = h('div', { style: 'padding:0 6px 6px' });
+    for (const it of L.slice(0, 300)) box.append(h('button', { class: 'cpit', style: 'display:block;width:100%;text-align:left;margin:2px 0;padding:5px 8px;border:1px solid #e2e6ec;border-radius:6px;background:#fafbfd;font:inherit;font-size:14px;cursor:pointer', title: 'Kliknij – przejdź do komórki w tabeli', onclick: e => { for (const b of el.querySelectorAll('.cpit.on')) { b.classList.remove('on'); b.style.background = '#fafbfd'; } e.currentTarget.classList.add('on'); e.currentTarget.style.background = '#e6efff'; cpJump(it); } }, it.txt));
+    if (n > 300) box.append(h('div', { class: 'small', style: 'padding:4px' }, `… i jeszcze ${n - 300}`));
+    det.append(box); body.append(det); }
+  body.append(h('div', { class: 'small', style: 'padding:8px 2px;color:#5b6b80' }, 'Tylko sprawdza – niczego nie zmienia. Kliknij pozycję, aby przejść do komórki.')); }
+function cpJump(it) { try {
+    const p = S.prace.find(x => x.id === CP.pid); if (!p) return;
+    if (S.view !== 'grid' || S.tab !== 'p:' + p.id) { if (S.cur !== p.id) { S.cur = p.id; } openTab('p:' + p.id); }
+    const i = G.rows.findIndex(x => !x.sum && x.r && x.r.uid === it.u), j = G.cols.findIndex(c => c.date === it.d);
+    if (i < 0 || j < 0) { toast(i < 0 ? 'Ten wiersz jest teraz ukryty (filtr albo zwinięty obieg) – pokaż wszystkie wiersze' : 'Tego dnia nie ma w tabeli', 'warn'); return; }
+    setSel(i, j); try { updateStatus(); } catch (e) { } const w = $('#gridwrap'); if (w) w.focus({ preventScroll: true });
+  } catch (e) { console.warn('cp jump', e); } }
+/* przycisk w pasku Pracy – tylko gdy włączone w Ustawieniach */
+function cpSync() { const tb = document.getElementById('gridTools'); if (!tb) return; let b = tb.querySelector('.cpbtn');
+  if (!cpOn()) { if (b) b.remove(); if (CP.el) cpClose(); return; }
+  if (!b) { b = h('button', { class: 'btn sm aghro cpbtn', title: 'Sprawdź plan – lista błędów w Pracy (tylko sprawdza, niczego nie zmienia)', onclick: () => cpOpen() }, '✔ Sprawdź plan');
+    const at = tb.querySelector('button[onclick^="openSearch"]'); if (at) tb.insertBefore(b, at); else tb.append(b); }
+  if (CP.el) { clearTimeout(CP.t); CP.t = setTimeout(() => { try { if (CP.el && S.view === 'grid') cpRender(); } catch (e) { } }, 500); } }
+(() => {
+  if (typeof renderGrid === 'function') renderGrid = (o => function () { const r = o.apply(this, arguments); try { cpSync(); } catch (e) { } return r; })(renderGrid);
+  if (typeof VR === 'undefined' || !VR.ust) return; const oU = VR.ust;
+  VR.ust = function () { const r = oU.apply(this, arguments); try {
+    const host = document.getElementById('v-ust'); if (!host || host.querySelector('.cpsw')) return r;
+    const box = h('div', { class: 'card cpsw', style: 'margin:10px 0;padding:12px 14px;border:2px solid #0b3d91;border-radius:10px;background:#f3f7ff' },
+      h('label', { style: 'display:flex;gap:10px;align-items:center;font-weight:800;font-size:16px;cursor:pointer' },
+        h('input', { type: 'checkbox', checked: cpOn(), style: 'width:20px;height:20px', onchange: e => { S.settings = S.settings || {}; S.settings.chkPlan = !!e.target.checked; save(); try { cpSync(); } catch (x) { } toast(S.settings.chkPlan ? '„Sprawdź plan” – WŁĄCZONE (przycisk w Pracy)' : '„Sprawdź plan” – wyłączone'); } }),
+        '✔ Sprawdź plan (lista błędów w Pracy)'),
+      h('div', { class: 'small', style: 'margin-top:6px' }, 'Włączone: w Pracy przycisk „✔ Sprawdź plan” – pokazuje: ten sam pojazd w 2 obiegach naraz, pojazd niedostępny a jedzie, po terminie P1 / limit km, kurs bez pojazdu, maszynista na 2 służbach naraz, trzecia nocka z rzędu. Tylko sprawdza – niczego nie zmienia. Wyłączone: wszystko jak dotąd.'));
+    const l54 = host.querySelector('.l54sw'); if (l54) l54.after(box); else host.prepend(box);
+  } catch (e) { console.warn('cp sw', e); } return r; };
+})();
+
+/* 10.60 MECHANIZM (22.12.2026, prośba dyspozytora): podpowiedź zastępstwa przy awarii – za przełącznikiem S.settings.awZast. Nie usuwać. */
+/* Prawy przycisk na komórce z pojazdem w Pracy → „🛠 Awaria – podpowiedz zastępstwo”. Okno pokazuje najlepsze pojazdy na resztę obiegu
+   w tym dniu (ta sama seria / rodzaj, wolny w tym czasie, położenie, km do P1, ważny P1). „Podmień” zmienia pojazd tylko w tym obiegu,
+   od klikniętego kursu do końca dnia – jako JEDEN krok (Ctrl+Z cofa w całości). Sytuacja liczy się sama z Pracy.
+   Wyłączony przełącznik = nic się nie zmienia (brak pozycji w menu). Program niczego sam nie usuwa. */
+const AW = {
+  on() { return !!(S && S.settings && S.settings.awZast); },
+  fl(id) { return (S.fleet || []).find(f => f.id === id) || null; },
+  grp(f) { try { return sytuGrp(f); } catch (e) { return /^EN/i.test(f.id) ? 0 : /^36WE/i.test(f.id) ? 1 : /^120A/i.test(f.id) ? 3 : 2; } },
+  lbl(f) { const a = String(f.alias || '').split(/[,\s]+/).filter(Boolean)[0]; return a || (/^EN/i.test(f.id) ? f.id.slice(-4) : f.id); },
+  ids(v) { const out = []; for (const t of vehTokens(v)) { const id = resolveVeh2(t); if (id && !out.includes(id)) out.push(id); } return out; },
+  span(r, d) { try { return rowSpan(r, d); } catch (e) { return null; } },
+  hm(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); },
+  st(x) { const a = typeof stAlias === 'function' ? stAlias(x) : ''; if (a === 'GP') return 'GP'; if (a === 'CIS') return 'Cisowa'; if (a === 'GO') return 'Gdynia Gł.'; return String(x || '').trim(); },
+  esc(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); },
+  /* kursy obiegu od klikniętego wiersza (w tym dniu), w których jedzie pojazd z awarią */
+  rest(p, ob, r0, date, oldId) {
+    const i0 = ob.rows.indexOf(r0); if (i0 < 0) return [];
+    return ob.rows.slice(i0).filter(r => runsOn(r, date) && !r.strike && AW.ids(getCell(p, r.uid, date)).includes(oldId));
+  },
+  /* nowy wpis komórki: stary pojazd → nowy, reszta wpisu (dopiski, drugi pojazd) bez zmian; null = nie da się bezpiecznie */
+  swapCell(v, oldId, nf) {
+    const lits = [...new Set(vehTokens(v).filter(t => resolveVeh2(t) === oldId))]; if (!lits.length) return null;
+    let out = String(v), hit = false;
+    for (const lit of lits.sort((a, b) => b.length - a.length)) {
+      const re = new RegExp('(^|[^0-9A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż])(' + AW.esc(lit) + ')(?![0-9])', 'gi');
+      const nl = /^[A-Z]/i.test(lit) ? nf.id : /^\d{3}-\d{3}$/.test(lit) ? nf.id.replace(/^[A-Za-z]+/, '') : AW.lbl(nf);
+      out = out.replace(re, (m, a) => { hit = true; return a + nl; });
+    }
+    if (!hit) return null;
+    const before = AW.ids(v), after = AW.ids(out);
+    const want = before.map(x => x === oldId ? nf.id : x);
+    if (after.length !== want.length || want.some(x => !after.includes(x)) || after.includes(oldId)) return null;
+    return out;
+  },
+  /* lista kandydatów z powodami */
+  rank(p, ob, r0, date, oldId) {
+    const of = AW.fl(oldId); const rows = AW.rest(p, ob, r0, date, oldId); if (!of || !rows.length) return { rows, list: [], skip: {} };
+    let w0 = Infinity, w1 = -Infinity; for (const r of rows) { const s = AW.span(r, date); if (s) { w0 = Math.min(w0, s[0]); w1 = Math.max(w1, s[1]); } }
+    if (!isFinite(w0)) { w0 = 0; w1 = 3000; }
+    const need = rows.reduce((a, r) => a + (+r.km || 0), 0);
+    const g0 = AW.grp(of), from = rows[0].od; const U = fleetUsage(); const cellIds = new Set(); for (const r of rows) for (const x of AW.ids(getCell(p, r.uid, date))) cellIds.add(x);
+    const skip = { zaj: 0, nied: 0 }; const list = [];
+    for (const f of S.fleet || []) {
+      if (f.id === oldId || cellIds.has(f.id)) continue;
+      const g = AW.grp(f); const okG = g === g0 || (g0 === 2 && g === 1) || (g0 === 1 && g === 2); if (!okG) continue;
+      let av = 'GD'; try { av = MECH.avail(f.id, date) || 'GD'; } catch (e) { }
+      if (av !== 'GD' || f.stan === 'UTK') { skip.nied++; continue; }
+      const day = (U.get(f.id) || {})[date]; const L = ((day && day.rows) || []).filter(x => x.r && !x.r.strike);
+      let busy = false, endB = null, begA = null;
+      for (const x of L) { const s = AW.span(x.r, date); if (!s) { busy = true; break; } if (s[0] < w1 && s[1] > w0) { busy = true; break; } if (s[1] <= w0) { if (!endB || s[1] > endB.e) endB = { e: s[1], r: x.r }; } else if (begA == null || s[0] < begA) begA = s[0]; }
+      if (busy) { skip.zaj++; continue; }
+      const why = []; let sc = 0;
+      if (f.ser === of.ser) { sc += 100; why.push('ta sama seria'); } else if (g === g0) { sc += 60; why.push('ten sam rodzaj'); } else { sc += 20; why.push(g === 1 ? 'hybryda zamiast SA' : 'SA zamiast hybrydy'); }
+      if (!L.length) { sc += 50; why.push('wolna cały dzień'); }
+      else { sc += 25; why.push('wolna' + (endB ? ' od ' + AW.hm(endB.e) : '') + (begA != null ? ' do ' + AW.hm(begA) : '')); }
+      let loc = endB ? endB.r.do : ''; if (!loc) { try { loc = sytuGet(addDays(date, -1), { id: f.id, f }, 'pol') || ''; } catch (e) { loc = ''; } }
+      if (loc) { let same = false; try { same = sameSt(loc, from); } catch (e) { } if (same) { sc += 30; why.push('stoi na miejscu (' + AW.st(loc) + ')'); } else { const dp = typeof stDep === 'function' && stDep(loc); if (dp) sc += 10; why.push('stoi ' + AW.st(loc)); } }
+      let st = null; try { st = MECH.status(f.id, 'P1', date); } catch (e) { }
+      let kmL = null;
+      if (st) { kmL = st.kmLim != null ? st.kmLim : null;
+        if (st.lv === 'err') { sc -= 300; why.push('⚠ P1 nieważny'); }
+        else if (st.lv === 'unk' || (kmL == null && st.dniLeft == null)) { sc -= 40; why.push('brak danych o P1 – sprawdź w PK+PH'); }
+        else if (kmL != null && kmL < need) { sc -= 120; why.push('⚠ za mało km do P1 (' + NF0.format(Math.max(0, kmL)) + ' km, trzeba ' + NF0.format(Math.round(need)) + ')'); }
+        else { if (kmL != null) { sc += Math.min(30, Math.max(0, kmL) / 200); why.push('do P1 ' + NF0.format(kmL) + ' km'); } if (st.dniLeft != null) why.push(st.dniLeft > 0 ? 'P1 jeszcze ' + st.dniLeft + ' dni' : 'P1 ostatni dzień'); } }
+      list.push({ f, sc, why, kmL });
+    }
+    list.sort((a, b) => b.sc - a.sc || (b.kmL ?? -1e9) - (a.kmL ?? -1e9) || a.f.id.localeCompare(b.f.id));
+    return { rows, list, skip, need, w0, w1 };
+  },
+  apply(p, ob, r0, date, oldId, nid) {
+    const nf = AW.fl(nid); if (!nf) return 0; if (p !== curPraca()) { toast('Ta Praca nie jest już otwarta – nic nie zmieniono', 'warn'); return 0; }
+    const rows = AW.rest(p, ob, r0, date, oldId); const ch = []; let bad = 0;
+    for (const r of rows) { const v = getCell(p, r.uid, date); const nv = AW.swapCell(v, oldId, nf); if (nv == null) { bad++; continue; } if (nv !== v) ch.push({ u: r.uid, f: 'd:' + date, v: nv }); }
+    if (!ch.length) { toast('Nie udało się podmienić – wpisy w komórkach są nietypowe. Zmień ręcznie.', 'warn'); return 0; }
+    const of = AW.fl(oldId); const n = applyChanges(ch, `Awaria: ${of ? AW.lbl(of) : oldId} → ${AW.lbl(nf)} (obieg ${ob.id}, ${shortDate(date)})`);
+    if (n) toast(`Podmieniono: ${of ? AW.lbl(of) : oldId} → ${AW.lbl(nf)} w obiegu ${ob.id} (${n} kurs${n === 1 ? '' : n < 5 ? 'y' : 'ów'})` + (bad ? ` · ${bad} kom. nietypowych – sprawdź ręcznie` : '') + ' · Ctrl+Z cofa', bad ? 'warn' : undefined);
+    return n;
+  },
+  dlg(p, ob, r0, date, pick) {
+    const ids = AW.ids(getCell(p, r0.uid, date)); if (!ids.length) { toast('W tej komórce nie ma pojazdu', 'warn'); return; }
+    let oldId = pick && ids.includes(pick) ? pick : ids[0];
+    const body = h('div', { class: 'awz', style: 'min-width:520px;max-width:760px' });
+    const draw = () => {
+      body.textContent = '';
+      if (ids.length > 1) body.append(h('div', { style: 'margin-bottom:8px;font-weight:700' }, 'Który pojazd ma awarię? ',
+        h('select', { onchange: e => { oldId = e.target.value; draw(); } }, ...ids.map(id => { const o = h('option', { value: id }, (AW.fl(id) ? AW.lbl(AW.fl(id)) + ' (' + id + ')' : id)); if (id === oldId) o.selected = true; return o; }))));
+      const R = AW.rank(p, ob, r0, date, oldId);
+      body.append(h('div', { class: 'small', style: 'margin-bottom:8px' }, `Obieg ${ob.id}, ${plDate(date)}: od kursu ${r0.nr || ''} do końca dnia – ${R.rows.length} kurs(ów)` + (R.need ? `, ok. ${NF0.format(Math.round(R.need))} km` : '') + (isFinite(R.w0) && R.rows.length ? `, ${AW.hm(R.w0)}–${AW.hm(R.w1)}` : '') + '.'));
+      if (!R.rows.length) body.append(h('div', { style: 'padding:10px;font-weight:700' }, 'Ten kurs nie jedzie w tym dniu (albo jest wykreślony) – nie ma czego podmieniać.'));
+      else if (!R.list.length) body.append(h('div', { style: 'padding:10px;font-weight:700' }, 'Brak wolnego pojazdu tego rodzaju w tym czasie.'));
+      for (const c of R.list.slice(0, 8)) {
+        const warn = c.why.some(x => x.startsWith('⚠'));
+        body.append(h('div', { class: 'awzc', style: `display:flex;gap:10px;align-items:center;padding:7px 8px;margin:4px 0;border:1px solid ${warn ? '#d9a400' : '#9fb4d8'};border-radius:8px;background:${warn ? '#fff8e0' : '#f6f9ff'}` },
+          h('div', { style: 'flex:1' }, h('b', { style: 'font-size:15px' }, AW.lbl(c.f) + ' '), h('span', { class: 'small' }, c.f.id), h('div', { class: 'small' }, c.why.join(', '))),
+          h('button', { class: 'btn pri', 'data-aw': c.f.id, onclick: () => { closeModal(); AW.apply(p, ob, r0, date, oldId, c.f.id); } }, 'Podmień')));
+      }
+      const sk = []; if (R.skip.zaj) sk.push(R.skip.zaj + ' zajętych w tym czasie'); if (R.skip.nied) sk.push(R.skip.nied + ' niedostępnych (naprawa, Chojnice, wyłączone)'); if (R.list.length > 8) sk.push((R.list.length - 8) + ' dalszych');
+      if (sk.length) body.append(h('div', { class: 'small', style: 'margin-top:6px;color:#555' }, 'Nie pokazano: ' + sk.join(', ') + '.'));
+      body.append(h('div', { class: 'small', style: 'margin-top:6px' }, 'Podmiana tylko w tym obiegu i tylko w tym dniu. Cofnięcie: Ctrl+Z.'));
+    };
+    draw();
+    modal('🛠 Awaria – podpowiedź zastępstwa', body, h('button', { class: 'btn', onclick: closeModal }, 'Zamknij'), { w: '640px' });
+  },
+};
+/* menu prawego przycisku w Pracy – pozycja tylko przy włączonym przełączniku */
+(() => {
+  if (typeof gridContextMenu !== 'function') return; const og = gridContextMenu;
+  gridContextMenu = function (x, y) {
+    if (!AW.on()) return og.apply(this, arguments);
+    let it = null; try { const row = G.rows[G.sel.r], col = G.cols[G.sel.c]; if (row && !row.sum && row.r && col && col.date) { const p = curPraca(), v = getCell(p, row.r.uid, col.date); const ob = row.ob, r = row.r, d = col.date;
+      it = { t: '🛠 Awaria – podpowiedz zastępstwo', k: '', f: () => AW.dlg(p, ob, r, d), dis: !AW.ids(v).length }; } } catch (e) { it = null; }
+    if (!it) return og.apply(this, arguments);
+    const sc = showContext; showContext = function (x2, y2, items) { showContext = sc; try { if (Array.isArray(items)) { items = items.slice(); const i = items.findIndex(q => q && /^Wypełnij cały obieg/.test(q.t || '')); items.splice(i >= 0 ? i + 1 : Math.min(1, items.length), 0, it); } } catch (e) { } return sc.apply(this, [x2, y2, items]); };
+    try { return og.apply(this, arguments); } finally { if (showContext !== sc) showContext = sc; }
+  };
+})();
+/* przełącznik w Ustawieniach (domyślnie WYŁĄCZONY) */
+(() => {
+  if (typeof VR === 'undefined' || !VR.ust) return; const oU = VR.ust;
+  VR.ust = function () { const r = oU.apply(this, arguments); try {
+    const host = document.getElementById('v-ust'); if (!host || host.querySelector('.awzsw')) return r;
+    const box = h('div', { class: 'card awzsw', style: 'margin:10px 0;padding:12px 14px;border:2px solid #0b3d91;border-radius:10px;background:#f3f7ff' },
+      h('label', { style: 'display:flex;gap:10px;align-items:center;font-weight:800;font-size:16px;cursor:pointer' },
+        h('input', { type: 'checkbox', checked: AW.on(), style: 'width:20px;height:20px', onchange: e => { S.settings = S.settings || {}; S.settings.awZast = !!e.target.checked; save(); toast(S.settings.awZast ? 'Podpowiedź zastępstwa przy awarii – WŁĄCZONA' : 'Podpowiedź zastępstwa przy awarii – wyłączona'); } }),
+        '🛠 Podpowiedź zastępstwa przy awarii'),
+      h('div', { class: 'small', style: 'margin-top:6px' }, 'Włączona: w Pracy prawy przycisk na pojeździe → „🛠 Awaria – podpowiedz zastępstwo”. Program pokaże wolne pojazdy (seria, położenie, km do P1) i jednym kliknięciem „Podmień” zmieni pojazd do końca obiegu w tym dniu. Ctrl+Z cofa. Wyłączona: wszystko jak dotąd.'));
+    const l54 = host.querySelector('.l54sw'); if (l54) l54.after(box); else host.prepend(box);
+  } catch (e) { console.warn('awZast sw', e); } return r; };
+})();
+
+/* 10.60 MECHANIZM (22.12.2026, prośba dyspozytora): raport przekazania zmiany + „Przyjąłem” – za przełącznikiem S.settings.handRep. Nie usuwać. */
+/* Wyłączony (domyślnie) = brak przycisku, wszystko jak dotąd. Włączony: w nagłówku Sytuacji / Liczników przycisk „📋 Przekazanie zmiany”.
+   Raport tylko CZYTA dane (dziennik zmian, Praca, Sytuacja, PK+PH) – niczego w nich nie zmienia.
+   Jedyny zapis: „Przyjąłem” dopisuje na końcu S.handover {id, kto, kiedy, data, zmiana} – nigdy nie usuwa.
+   Notatki (wersja robocza) – tylko w tej przeglądarce (localStorage 'prs_hrNotes'), nie w danych. */
+const HR_NKEY = 'prs_hrNotes', HR_MAXCH = 30, HR_MAXR = 40, HR_MAXN = 1200;
+const hrOn = () => !!(S && S.settings && S.settings.handRep);
+const hrDd = d => d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '—';
+const hrZLab = z => z === 'noc' ? 'noc (19:00–07:00)' : 'dzień (07:00–19:00)';
+/* zmiana dla chwili (czas polski): 7:00–18:59 = dzień tego dnia; 19:00–23:59 = noc tego dnia; 0:00–6:59 = noc dnia poprzedniego */
+function hrShiftOf(dt) { const p = plParts(dt instanceof Date ? dt : new Date(dt)); const d = `${p.y}-${pad(p.mo)}-${pad(p.d)}`; return p.h >= 7 && p.h < 19 ? { d, z: 'dzień' } : p.h >= 19 ? { d, z: 'noc' } : { d: addDays(d, -1), z: 'noc' }; }
+const hrHm = t => { try { return plHM(new Date(t)); } catch (e) { return ''; } };
+function hrList() { return Array.isArray(S.handover) ? S.handover : []; }
+function hrLast() { const L = hrList(); return L.length ? L[L.length - 1] : null; }
+function hrWhen(iso) { try { const p = plParts(new Date(iso)); return `${pad(p.d)}.${pad(p.mo)}.${p.y} ${pad(p.h)}:${pad(p.mi)}`; } catch (e) { return String(iso || ''); } }
+const hrRow = id => ({ id, f: (S.fleet || []).find(f => f.id === id) });
+const hrSy = (d, id, k) => { try { return S.sytu && S.sytu[d] ? String(sytuGet(d, hrRow(id), k) || '').trim() : ''; } catch (e) { return ''; } };
+
+/* ---------- dane raportu (tylko odczyt) ---------- */
+function hrChanges(d, z) {
+  const out = [];
+  for (const x of S.log || []) { if (!x || !x.t) continue; const s = hrShiftOf(x.t); if (s.d === d && s.z === z) out.push({ t: x.t, who: x.who || '', txt: String(x.txt || '') }); }
+  try { if (typeof agjStore === 'function') for (const n of agjStore().list || []) { if (!n || !n.t) continue; const s = hrShiftOf(n.t); if (s.d !== d || s.z !== z) continue; for (const it of n.items || []) out.push({ t: new Date(n.t).toISOString(), who: n.by || '', txt: '🔔 ' + String(it.txt || ''), live: 1 }); } } catch (e) { }
+  out.sort((a, b) => String(b.t).localeCompare(String(a.t))); return out;
+}
+function hrReserves(d) {
+  let U = null; try { U = fleetUsage(); } catch (e) { U = new Map(); }
+  const out = [];
+  for (const f of S.fleet || []) {
+    if (!f || !f.id || isCoachVeh(f)) continue; let av = 'GD'; try { av = MECH.avail(f.id, d); } catch (e) { }
+    if (av !== 'GD') continue; if ((U.get(f.id) || {})[d]) continue;
+    let pol = hrSy(d, f.id, 'pol') || hrSy(addDays(d, -1), f.id, 'pol') || '—';
+    let km = ''; try { if (typeof lic54Id === 'function' && lic54Id(f.id)) { const st = MECH.status(f.id, 'P1', d); const cy = (st && st.cyc) || {}; if (st && cy.km && st.kmLeft != null) km = Math.max(0, Math.round(cy.km - st.kmLeft)) + '/' + cy.km; } } catch (e) { }
+    out.push({ id: f.id, pol, pr: hrSy(d, f.id, 'pr'), km });
+  }
+  return out;
+}
+const HR_PRZ = /\b(P[1-5]|PK|PH|PUC\d?)\b/;
+function hrInsp(d) {
+  const d1 = addDays(d, 1), days = [d, d1], out = [], seen = new Set();
+  const add = (id, typ, kiedy, src) => { const k = id + '|' + typ + '|' + kiedy; if (seen.has(k)) return; seen.add(k); out.push({ id, typ, kiedy, src }); };
+  for (const f of S.fleet || []) {
+    if (!f || !f.id) continue; let av = 'GD'; try { av = MECH.avail(f.id, d); } catch (e) { } if (av !== 'GD') continue;
+    /* jak w kalendarzu PK+PH: wpis w dniu; prognoza z km i cyklu (SA, 120A, licznik od PK, „Prognoza EZT”); „P1?” wg dni cyklu tylko przy włączonym liczniku przeglądów */
+    for (const day of days) { const m = day.slice(0, 7); const v = String((((S.pkph || {})[m] || {})[f.id] || {})[+day.slice(8)] || '').toUpperCase().trim();
+      let clr = false; try { clr = !v && pkIsClr(m, f.id, day); } catch (e) { } if (clr) continue;
+      if (v && HR_PRZ.test(v)) add(f.id, v, day, 'wpis w PK+PH');
+      const vv = v.replace(/\bPK\b/, 'P1'); let auto = false; try { auto = pkAuto(f.id); } catch (e) { }
+      if (auto) { let fc = []; try { fc = (MECH.forecast(f.id).by[day] || []).filter(x => !new RegExp('\\b' + x.typ + '\\b').test(vv)); } catch (e) { }
+        for (const x of fc) add(f.id, x.typ === 'P1' && isCoachVeh(f) ? 'PM' : x.typ, day, 'prognoza (km / cykl)'); }
+      else if (pkCyOn()) for (const typ of ['P1', 'P2', 'PH']) { if (new RegExp('\\b' + typ + '\\b').test(vv)) continue;
+        let st = null; try { st = MECH.status(f.id, typ, d); } catch (e) { } if (!st || !st.due || !st.last) continue;
+        try { const fut = MECH.events(f.id, typ).filter(e => e.d > d).map(e => e.d); if (fut.length && fut[0] <= addDays(st.due, 1 + ((st.cyc && st.cyc.tolDni) || 0)) && day < fut[0]) continue; } catch (e) { }
+        if (st.due === day) add(f.id, typ, day, 'wg dni cyklu (prognoza)'); else if (st.due < d && day === d) add(f.id, typ, d, `po terminie (wg cyklu był ${hrDd(st.due)})`); }
+    }
+    const pd = hrSy(d, f.id, 'pd'), m = /(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(pd);
+    if (m) { const dd = `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`; if (dd >= d && dd <= d1 && !out.some(x => x.id === f.id && x.kiedy === dd && /\b(P1|PK)\b/.test(x.typ))) { const pg = hrSy(d, f.id, 'pg'); add(f.id, 'PK', dd, 'termin z Sytuacji' + (pg ? ' – godz. ' + pg : '')); } }
+  }
+  out.sort((a, b) => a.kiedy.localeCompare(b.kiedy) || a.id.localeCompare(b.id) || a.typ.localeCompare(b.typ)); return out;
+}
+function hrSyDay(d) { const L = Object.keys(S.sytu || {}).filter(x => /^\d{4}-\d\d-\d\d$/.test(x) && x <= d).sort(); return L.length ? L[L.length - 1] : null; }
+function hrFaults(d) {
+  const dd = hrSyDay(d); if (!dd) return { dd: null, list: [] }; const D = S.sytu[dd] || {}; const list = [];
+  for (const id of Object.keys(D)) { if (id[0] === '_' || !D[id] || typeof D[id] !== 'object') continue;
+    const uw = hrSy(dd, id, 'uw'), pr = hrSy(dd, id, 'pr'); const us = /USTER|AWARI|NAPRAW|USZKODZ|NIESPRAWN/i.test(pr) ? pr : '';
+    if (uw || us) list.push({ id, txt: [us, uw].filter(Boolean).join(' · ') }); }
+  list.sort((a, b) => a.id.localeCompare(b.id)); return { dd, list };
+}
+function hrData(d, z, notes) {
+  return { d, z, notes: String(notes || '').slice(0, HR_MAXN), przek: (S.settings && S.settings.dyspozytor) || '', ch: hrChanges(d, z), rez: hrReserves(d), insp: hrInsp(d), fl: hrFaults(d),
+    acc: hrList().filter(x => x && x.data === d && x.zmiana === z).pop() || null, lic: typeof lic54On === 'function' && lic54On() };
+}
+
+/* ---------- kartka A4 pionowo (HTML do druku i podglądu) ---------- */
+function hrHtml(D) {
+  const e = esc, more = (s, n, max) => `<div class="more" data-s="${s}" data-n="${n}">${n > max ? `…i jeszcze ${n - max}` : ''}</div>`;
+  const cut = x => { x = String(x ?? ''); return x.length > 220 ? x.slice(0, 217) + '…' : x; };
+  const tbl = (head, rows) => `<table><tr>${head.map(x => `<th>${e(x)}</th>`).join('')}</tr>${rows.join('')}</table>`;
+  const td = (s, ...a) => `<tr data-s="${s}">${a.map(x => `<td>${e(cut(x))}</td>`).join('')}</tr>`;
+  const none = t => `<div class="none">${e(t)}</div>`;
+  const sec = (t, n, body) => `<h2>${e(t)}${n != null ? ` <span class="n">(${n})</span>` : ''}</h2>${body}`;
+  const ch = D.ch.slice(0, HR_MAXCH), rz = D.rez.slice(0, HR_MAXR), ip = D.insp.slice(0, HR_MAXR), fl = D.fl.list.slice(0, HR_MAXR);
+  const body = `<div id="pg">
+<div class="hd"><div><b>RAPORT PRZEKAZANIA ZMIANY</b><br><span>Dyspozytor Trakcji PRS Gdynia</span></div>
+<div class="r">Data: <b>${e(hrDd(D.d))}</b><br>Zmiana: <b>${e(hrZLab(D.z))}</b></div></div>
+${sec('1. Zmiany w czasie tej zmiany', D.ch.length, ch.length ? tbl(['Godz.', 'Kto', 'Co zmieniono'], ch.map(x => td('ch', hrHm(x.t), x.who, x.txt))) + more('ch', D.ch.length, HR_MAXCH) : none('Brak zapisanych zmian.'))}
+${sec('2. Rezerwy – pojazdy bez pociągu w Pracy', D.rez.length, rz.length ? tbl(D.lic ? ['Pojazd', 'Gdzie stoi', 'Sytuacja', 'Km od PK'] : ['Pojazd', 'Gdzie stoi', 'Sytuacja'], rz.map(x => D.lic ? td('rz', x.id, x.pol, x.pr, x.km || '—') : td('rz', x.id, x.pol, x.pr))) + more('rz', D.rez.length, HR_MAXR) : none('Wszystkie pojazdy w Gdyni jadą w Pracy.'))}
+${sec('3. Przeglądy w ciągu 24 godzin (P1 / P2 / PH / PK)', D.insp.length, ip.length ? tbl(['Pojazd', 'Przegląd', 'Kiedy', 'Skąd'], ip.map(x => td('ip', x.id, x.typ, hrDd(x.kiedy), x.src))) + more('ip', D.insp.length, HR_MAXR) : none('Brak przeglądów w ciągu 24 godzin.'))}
+${sec('4. Usterki i uwagi (Sytuacja' + (D.fl.dd ? ' ' + hrDd(D.fl.dd) : '') + ')', D.fl.list.length, fl.length ? tbl(['Pojazd', 'Uwaga'], fl.map(x => td('fl', x.id, x.txt))) + more('fl', D.fl.list.length, HR_MAXR) : none(D.fl.dd ? 'Brak uwag.' : 'Brak zakładki Sytuacji.'))}
+${sec('5. Notatki', null, `<div class="notes">${D.notes.trim() ? e(D.notes) : '&nbsp;'}</div>`)}
+<div class="sig"><div>Przekazał: <b>${e(D.przek || '')}</b><span class="ln"></span></div><div>Przyjął: <b>${e(D.acc ? D.acc.kto : '')}</b>${D.acc ? ` <span class="sm">(${e(hrWhen(D.acc.kiedy))})</span>` : ''}<span class="ln"></span></div></div>
+</div>`;
+  const css = `@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;padding:0;background:#fff;color:#000}
+body{font-family:Calibri,Carlito,Arial,sans-serif;font-size:12px}#pg{width:194mm;line-height:1.2}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0b3d91;padding-bottom:4px;margin-bottom:4px}.hd b{font-size:1.6em;color:#0b3d91}.hd .r{text-align:right;font-size:1.1em}
+h2{font-size:1.15em;margin:.7em 0 .25em;color:#0b3d91;border-bottom:1px solid #9fb2d6}h2 .n{color:#555;font-weight:400}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:1px 4px;text-align:left;vertical-align:top}th{background:#e8eef8}
+td{word-break:break-word}.none{color:#444;font-style:italic}.more{color:#444;font-size:.9em}.notes{border:1px solid #888;min-height:3.2em;padding:3px 5px;white-space:pre-wrap;word-break:break-word}
+.hx{display:none}.sig{display:flex;gap:10mm;margin-top:1em}.sig>div{flex:1}.ln{display:block;border-bottom:1px solid #000;height:1.6em}.sm{font-size:.85em;color:#333}`;
+  /* dopasowanie do 1 kartki: najpierw mniejsza czcionka (do 7 px), potem – tylko gdy dalej za dużo – ukrywa ostatnie wiersze najdłuższej listy („…i jeszcze N”) */
+  const fit = `<script>(function(){var H=Math.floor(281*96/25.4)-6;function upd(){var M=document.querySelectorAll('.more[data-s]');for(var i=0;i<M.length;i++){var s=M[i].getAttribute('data-s'),n=+M[i].getAttribute('data-n'),v=document.querySelectorAll('tr[data-s="'+s+'"]:not(.hx)').length;M[i].textContent=n>v?'…i jeszcze '+(n-v):'';}}
+function fit(){var p=document.getElementById('pg');if(!p)return;var X=document.querySelectorAll('tr.hx');for(var i=0;i<X.length;i++)X[i].classList.remove('hx');upd();var f=12;document.body.style.fontSize=f+'px';while(p.scrollHeight>H&&f>7){f-=0.25;document.body.style.fontSize=f+'px';}
+var g=0;while(p.scrollHeight>H&&g++<2000){var best=null,bn=0,S=['ch','rz','ip','fl'];for(var j=0;j<S.length;j++){var R=document.querySelectorAll('tr[data-s="'+S[j]+'"]:not(.hx)');if(R.length>bn){bn=R.length;best=R;}}if(!best||bn<=3)break;best[best.length-1].classList.add('hx');upd();}}
+fit();window.addEventListener('beforeprint',fit);})();<\/script>`;
+  return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>Raport przekazania zmiany ${e(hrDd(D.d))} ${e(D.z)}</title><style>${css}</style></head><body>${body}${fit}</body></html>`;
+}
+
+/* ---------- druk: tylko kartka raportu (osobna ramka) ---------- */
+function hrPrint(html) {
+  const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.className = 'hrprn';
+  fr.style.cssText = 'position:fixed;left:-3000px;top:0;width:210mm;height:297mm;border:0;opacity:0;pointer-events:none'; document.body.append(fr);
+  const doc = fr.contentDocument; doc.open(); doc.write(html); doc.close();
+  let gone = 0; const done = () => { if (gone++) return; setTimeout(() => { try { fr.remove(); } catch (e) { } }, 2000); };
+  setTimeout(() => { try { fr.contentWindow.addEventListener('afterprint', done); fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Nie udało się otworzyć drukowania', 'err'); } setTimeout(done, 60000); }, 120);
+  return fr;
+}
+
+/* ---------- okno ---------- */
+function hrNotesGet() { try { return localStorage.getItem(HR_NKEY) || ''; } catch (e) { return ''; } }
+function hrNotesSet(v) { try { if (v) localStorage.setItem(HR_NKEY, v); else localStorage.removeItem(HR_NKEY); } catch (e) { } }
+function hrAccept(kto, d, z) {
+  kto = String(kto || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!kto) return null;
+  const rec = { id: 'hr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kto, kiedy: new Date().toISOString(), data: d, zmiana: z };
+  if (!Array.isArray(S.handover)) S.handover = []; S.handover.push(rec); save(true); return rec;
+}
+function hrDlg() {
+  if (!hrOn()) { toast('Raport przekazania zmiany jest wyłączony (Ustawienia)', 'warn'); return; }
+  const a = hrShiftOf(new Date()); let D = null;
+  const dIn = h('input', { type: 'date', class: 'inp sm hrd', value: a.d, title: 'Dzień zmiany' });
+  const zIn = h('select', { class: 'inp sm hrz', title: 'Zmiana' }, h('option', { value: 'dzień' }, 'dzień (07:00–19:00)'), h('option', { value: 'noc' }, 'noc (19:00–07:00)')); zIn.value = a.z;
+  const nIn = h('textarea', { class: 'inp hrn', maxlength: String(HR_MAXN), rows: '3', placeholder: 'Notatki dla następnej zmiany (np. co trzeba dopilnować)', style: 'width:100%;font-size:15px;font-family:inherit' }); nIn.value = hrNotesGet();
+  const kIn = h('input', { class: 'inp hrk', placeholder: 'nazwisko lub inicjały', maxlength: '40', style: 'width:220px;font-size:15px;font-weight:700' });
+  const lastBox = h('div', { class: 'hrlast', style: 'padding:6px 10px;border-radius:8px;background:#eef7ee;border:1px solid #7cb87c;font-size:15px;margin-bottom:8px' });
+  const pv = h('iframe', { class: 'hrpv', title: 'Podgląd raportu', style: 'width:100%;height:52vh;border:1px solid #c5cdd8;border-radius:6px;background:#fff' });
+  const showLast = () => { const L = hrLast(); lastBox.textContent = L ? `Ostatnio przyjęte: ${hrWhen(L.kiedy)} – ${L.kto} (zmiana ${L.zmiana}, ${hrDd(L.data)})` : 'Jeszcze nikt nie przyjął zmiany w programie.'; };
+  const build = () => { try { D = hrData(dIn.value || a.d, zIn.value === 'noc' ? 'noc' : 'dzień', nIn.value); pv.srcdoc = hrHtml(D); } catch (e) { console.warn('hr', e); pv.srcdoc = '<p>Nie udało się zbudować raportu: ' + esc(e && e.message || e) + '</p>'; } };
+  let nt = null; nIn.addEventListener('input', () => { hrNotesSet(nIn.value); clearTimeout(nt); nt = setTimeout(build, 400); });
+  dIn.addEventListener('change', build); zIn.addEventListener('change', build);
+  const body = h('div', {}, lastBox,
+    h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px;font-size:15px' }, 'Dzień:', dIn, 'Zmiana:', zIn),
+    h('div', { style: 'margin-bottom:6px' }, nIn), pv,
+    h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:15px' }, h('b', {}, 'Kto przyjmuje zmianę:'), kIn));
+  showLast(); build();
+  const M = l54Modal('📋 Przekazanie zmiany', body, close => [
+    h('button', { class: 'btn', onclick: close }, 'Zamknij'),
+    h('button', { class: 'btn hrprint', onclick: () => { build(); hrPrint(hrHtml(D)); } }, '🖨 Drukuj'),
+    h('button', { class: 'btn pri hracc', onclick: () => { const k = kIn.value.trim(); if (!k) { toast('Wpisz nazwisko lub inicjały dyspozytora, który przyjmuje zmianę', 'warn'); kIn.focus(); return; }
+      const r = hrAccept(k, D.d, D.z); if (!r) return; kIn.value = ''; showLast(); build(); toast(`Zmianę przyjął: ${r.kto} ✓`, 'ok'); } }, '✅ Przyjąłem')]);
+  M.bg.classList.add('hrdlg'); const box = M.bg.firstElementChild; if (box) box.style.maxWidth = '980px';
+  return M;
+}
+
+/* ---------- przycisk w nagłówku Sytuacji / Liczników (tylko gdy włączone) ---------- */
+(() => { if (typeof sytuTitleBtns !== 'function') return; const o = sytuTitleBtns;
+  sytuTitleBtns = function () { const r = o.apply(this, arguments); try { if (hrOn()) return r + ' <button class="btn sm cykbtn hrbtn" data-act="hr-open" title="Raport przekazania zmiany: zmiany, rezerwy, przeglądy na 24 h, usterki, notatki – druk A4 i „Przyjąłem”">📋 Przekazanie zmiany</button>'; } catch (e) { } return r; }; })();
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act="hr-open"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); hrDlg(); }, true);
+
+/* ---------- przełącznik w Ustawieniach (domyślnie WYŁĄCZONY) ---------- */
+(() => {
+  if (typeof VR === 'undefined' || !VR.ust) return; const oU = VR.ust;
+  VR.ust = function () { const r = oU.apply(this, arguments); try {
+    const host = document.getElementById('v-ust'); if (!host || host.querySelector('.hrsw')) return r;
+    const on = hrOn();
+    const box = h('div', { class: 'card hrsw', style: 'margin:10px 0;padding:12px 14px;border:2px solid #0b3d91;border-radius:10px;background:#f3f7ff' },
+      h('label', { style: 'display:flex;gap:10px;align-items:center;font-weight:800;font-size:16px;cursor:pointer' },
+        h('input', { type: 'checkbox', checked: on, style: 'width:20px;height:20px', onchange: e => { S.settings = S.settings || {}; S.settings.handRep = !!e.target.checked; save(); try { renderAll(); } catch (x) { } toast(S.settings.handRep ? 'Raport przekazania zmiany – WŁĄCZONY (przycisk w Sytuacji)' : 'Raport przekazania zmiany – wyłączony'); } }),
+        'Raport przekazania zmiany (📋 w nagłówku Sytuacji)'),
+      h('div', { class: 'small', style: 'margin-top:6px' }, 'Włączony: w Sytuacji przycisk „📋 Przekazanie zmiany” – kartka A4 ze zmianami, rezerwami, przeglądami na 24 h, usterkami i notatkami. „Przyjąłem” zapisuje, kto i kiedy przyjął zmianę. Wyłączony: wszystko jak dotąd.'));
+    const l54 = host.querySelector('.l54sw'); if (l54) l54.after(box); else host.prepend(box);
+  } catch (e) { console.warn('hr sw', e); } return r; };
+})();
+
+/* ---------- na żywo: dwa „Przyjąłem” w tym samym czasie – oba zostają (lista tylko dopisywana) ---------- */
+(() => { if (typeof liveMergeObj !== 'function') return; const o = liveMergeObj;
+  const isHr = a => Array.isArray(a) && a.length && a.every(x => x && typeof x === 'object' && /^hr/.test(String(x.id || '')) && 'kto' in x);
+  liveMergeObj = function (base, mine, theirs) { try { const M = JSON.parse(mine), T = JSON.parse(theirs);
+      if (Array.isArray(M) && Array.isArray(T) && (isHr(M) || isHr(T)) && (!M.length || isHr(M)) && (!T.length || isHr(T))) { const ids = new Set(T.map(x => x.id)); const out = T.concat(M.filter(x => !ids.has(x.id))); out.sort((a, b) => String(a.kiedy).localeCompare(String(b.kiedy))); return JSON.stringify(out); } } catch (e) { }
+    return o.apply(this, arguments); }; })();
+
+/* 10.61 MECHANIZM (22.12.2026, dyspozytor: „przy wpisywaniu nie chcę żadnego komunikatu – w każdej zakładce, także tej, którą będę tworzył”):
+   WSZYSTKIE wyskakujące paski z komunikatami (toast) są wyłączone – w każdej zakładce, obecnej i przyszłej (działa na samą funkcję toast, nie na zakładki).
+   Zostają TYLKO paski błędów ('err' – np. „nie udało się zapisać”, „nie udało się odczytać pliku”), bo chronią dane przed utratą.
+   Pytania (np. o drugą nockę) i okna z przyciskami to nie są paski – działają jak dotąd. Ten plik musi być OSTATNI na liście build.py. Nie usuwać. */
+toast = (o => function (msg, kind) { if (kind === 'err') return o.apply(this, arguments); })(toast);
+(() => { const st = document.createElement('style'); st.textContent = '#toasts>.toast:not(.err){display:none!important}'; document.head.appendChild(st); })();
 
 </script>
 </body>

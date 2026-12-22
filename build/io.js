@@ -62,6 +62,7 @@ async function exportExcel() {
         row.getCell(8).font = { bold: true, size: 16, color: { argb: 'FF00B0F0' } }; /* 10.60: Seria taboru 16 (jak na ekranie) */
         row.getCell(13).font = { color: { argb: 'FFC00000' } };
         row.getCell(10).font = { bold: true, size: 12 }; row.getCell(12).font = { bold: true, size: 12 };
+        for (let j = 4; j <= 12; j++) { const c = row.getCell(j); c.font = { ...(c.font || {}), bold: true, size: 17 }; } /* 10.61: Rodzaj poc. … Przyj. = 17 (jak na ekranie) */
         row.getCell(7).numFmt = '0';
         dates.forEach((d, k) => {
           const c = row.getCell(nf + 1 + k); c.border = B;

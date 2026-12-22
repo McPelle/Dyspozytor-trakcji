@@ -42,8 +42,8 @@ function fmtCls(f) {
 const SY_DEFC = { p2: '#7b0a1e', puc: '#0070c0' };
 /* Łatka 10.13: rozmiar czcionki wklejony/wczytany z Excela nie zmienia rozmiaru programu (te same liczby = ta sama wielkość w każdej zakładce); liczy się tylko rozmiar wybrany w programie (fsM) */
 /* 10.60 MECHANIZM (22.12.2026, dyspozytor): Sytuacja taborowa – od Lp do Położenia (lp, seria, numer, PK data/godz., P2, PUC4, PRACA/USTERKA/REZERWA/PO, Położenie)
-   ZAWSZE czcionka 22, a UWAGI zawsze 20 (polregio.css). Stary ręczny rozmiar z tych kolumn jest pomijany na ekranie, wydruku i w plikach – dane formatu zostają nietknięte. Nie usuwać. */
-const SY22_RE = /^s\|SYTU [^|]*\|(?!H:).*\|(lp|ser|nr|pd|pg|p2|puc|pr|pol|uw)$/; /* wiersze HALI (H:…) – domyślnie 22, ale ręczny rozmiar działa */ /* 10.60: także UWAGI – zawsze 20 (dyspozytor: „uwagi domyślnie 20, nie 18”) */
+   ZAWSZE czcionka 22, UWAGI też 22 od 10.61 (polregio.css). Stary ręczny rozmiar z tych kolumn jest pomijany na ekranie, wydruku i w plikach – dane formatu zostają nietknięte. Nie usuwać. */
+const SY22_RE = /^s\|SYTU [^|]*\|(?!H:).*\|(lp|ser|nr|pd|pg|p2|puc|pr|pol|uw)$/; /* wiersze HALI (H:…) – domyślnie 22, ale ręczny rozmiar działa */ /* także UWAGI – 10.60: 20, 10.61: 22 (dyspozytor) */
 function fmtEff(key, f) { if (f && f.fs && SY22_RE.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
 function fmtAttr(key) { const f = fmtEff(key, S.fmt && S.fmt[key]); return f ? { cls: fmtCls(f), css: fmtCss(f), nt: f.nt || '' } : null; }
 

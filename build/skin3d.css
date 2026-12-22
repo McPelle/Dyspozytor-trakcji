@@ -487,3 +487,6 @@ td.sydf{box-shadow:none!important}
 
 /* 10.60 MECHANIZM (22.12.2026, dyspozytor): PALIWO – wszystkie komórki 17 (było 16,5). PK+PH bez zmian. Nie usuwać. */
 #sheethost.fuhost .grid.ss tbody td{font-size:calc(17px * var(--gfs,1))!important}
+
+/* 10.61 MECHANIZM (dyspozytor: „od Rodzaju pociągu do Przyjazdu – 17, ta sama czcionka, 1:1”): Praca, kolumny rozkładu Rodzaj poc., Nr poc., Kursuje, KM, Seria taboru, Relacja od, odj., Relacja do, przyj. – ZAWSZE 17 (z kratką przypiętą i nie; także wnętrze komórki). UWAGI PRZEJŚCIA bez zmian. Musi być na końcu pliku. Nie usuwać. */
+#gridwrap .grid tbody td.p:not(.uw),#gridwrap .grid tbody td.p:not(.uw) *{font-size:calc(17px * var(--gfs,1))!important}
