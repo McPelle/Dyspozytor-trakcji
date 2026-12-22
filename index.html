@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="6692b8662659">
+<head><meta name="app-ver" content="48287ed248d7">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* 10.46 MECHANIZM (19.12.2026, decyzja dyspozytora: „2”): telefon i tablet = WYGLĄD 1:1 JAK LAPTOP – ten sam układ, menu i kolumny,
@@ -1125,7 +1125,7 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 /* Sytuacja taborowa – domyślnie Calibri; Lp…Mycie, Położenie 22, PRACA i UWAGI 20; wszystko pogrubione (formatowanie użytkownika ma pierwszeństwo) */
 #sheethost.syhost .grid.ss,#sheethost.syhost .grid.ss th,#sheethost.syhost .grid.ss td,#sheethost.syhost .grid.ss td *,#sheethost.syhost .grid.ss .sylt,#sheethost.syhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td[data-c].sypr{font-size:calc(20px * var(--gfs,1))!important} /* PRACA/USTERKA/REZERWA/PO = 20 */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td[data-c].sypr{font-size:calc(22px * var(--gfs,1))!important} /* 10.60 (22.12.2026, dyspozytor): od Lp do Położenia wszystko 22 – także PRACA/USTERKA/REZERWA/PO */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(20px * var(--gfs,1))!important}
 /* pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA (nr pociągu); zwykłe: Lp, Położenie, UWAGI */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:700!important} /* 10.26: wszystkie kolumny pogrubione (też Lp i Położenie) */
@@ -1636,7 +1636,8 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#ffffff 0%,#eef1f6 55%,
 .grid tbody td.bold{font-size:calc(18px * var(--gfs,1))!important}
 .grid tbody td.nrc{font-size:calc(19px * var(--gfs,1))!important}
 .grid tbody td.nrc span{font-size:inherit}
-.grid tbody td.seria{font-size:calc(15px * var(--gfs,1))!important} /* 10.50 MECHANIZM: Seria taboru = 15 w każdej Pracy D/C (każdy miesiąc i rok); rozmiar ręczny (A+/A−, pole rozmiaru) nadal działa */
+/* 10.60 MECHANIZM (22.12.2026, dyspozytor): rozkład w Pracy od Rodzaju do Przyjazdu – nic poniżej 16 (Seria, Relacja od/do 15 → 16); Nr poc. 17 i godziny 16,5 bez zmian. Nie usuwać. */
+.grid tbody td.seria{font-size:calc(16px * var(--gfs,1))!important} /* (było 10.50: Seria taboru = 15) w każdej Pracy D/C (każdy miesiąc i rok); rozmiar ręczny (A+/A−, pole rozmiaru) nadal działa */
 .grid tbody td.rel{font-size:calc(17px * var(--gfs,1))!important}
 .grid tbody td.t{font-size:calc(18.5px * var(--gfs,1))!important}
 .grid tbody td.uw,.grid tbody td.uw *{font-size:calc(15.5px * var(--gfs,1))!important}
@@ -1756,9 +1757,9 @@ td.fmtbg:not(.insel){background-image:none!important}
 #gridwrap .gpane .gmain tbody td.fz{visibility:hidden}
 #gridwrap .gfz{table-layout:fixed}
 /* węższy rozkład (więcej miejsca na dni) */
-.grid tbody td.fz.rel{font-size:calc(15px * var(--gfs,1))!important}
+.grid tbody td.fz.rel{font-size:calc(16px * var(--gfs,1))!important}
 .grid tbody td.fz.t{font-size:calc(16.5px * var(--gfs,1))!important}
-.grid tbody td.fz.seria{font-size:calc(15px * var(--gfs,1))!important}
+.grid tbody td.fz.seria{font-size:calc(16px * var(--gfs,1))!important}
 .grid tbody tr td.seria,.grid tbody tr td.seria *{font-weight:800!important} /* 10.50: wszystkie serie identyczne (tr.zgdp dawało 900) */
 .grid tbody td.fz.nrc{font-size:calc(17px * var(--gfs,1))!important}
 .grid tbody td.fz.m,.grid tbody td.fz.m *{font-size:calc(15.5px * var(--gfs,1))!important}
@@ -1990,6 +1991,9 @@ td.sydf{box-shadow:none!important}
 
 /* Łatka 10.38: nazwiska i numery służb zawsze w kolorze swojej służby (np. „62 / 54” – każde nazwisko swoim kolorem), także gdy komórka ma zapisany kolor czcionki */
 .grid tbody td .nm.slc,.grid tbody td.fmtc .nm.slc{color:var(--c)!important}
+
+/* 10.60 MECHANIZM (22.12.2026, dyspozytor): PALIWO – wszystkie komórki 17 (było 16,5). PK+PH bez zmian. Nie usuwać. */
+#sheethost.fuhost .grid.ss tbody td{font-size:calc(17px * var(--gfs,1))!important}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#d4001a"><link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png"><meta name="application-name" content="Dyspozytor Trakcji PRS Gdynia"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Dyspozytor PRS"><meta name="format-detection" content="telephone=no">
 </head>
@@ -2004,7 +2008,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 22.12.2026 18:12</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 22.12.2026 20:40</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -7159,6 +7163,7 @@ function fitDayText(tds) {
     else if (sw < cw * 0.9 && fs < mx) { td._fx = 1; el.style.fontSize = Math.min(mx, Math.floor(fs * (cw - 4) / sw * 10) / 10) + 'px'; }
   }
 }
+const FZ15 = new Set(['seria', 'od', 'do']); /* 10.60: kolumny, którym czcionka wzrosła 15→16 */
 function gridCols(p) {
   const hid = new Set(S.settings.ukryte || []);
   const cols = FIXED_COLS.filter(c => !hid.has(c.k)).map(c => ({ ...c }));
@@ -7170,7 +7175,11 @@ function gridCols(p) {
   const wr = document.getElementById('gridwrap'); const cw = (wr && wr.clientWidth) || window.innerWidth;
   const limit = S.settings.fzAll ? 1e9 : Math.max(cw * 0.5, cw - 3 * DAY_W * g);
   let left = 0, stop = false;
-  for (const c of cols) { if (!c.fz) continue; if (stop || (left + c.w > limit && c.k !== 'ob')) { stop = true; c.fz = 0; continue; } c.left = left; left += c.w; }
+  /* 10.60 MECHANIZM: czcionka rozkładu 15→16 poszerza kolumny o kilka px – o tym, które kolumny są przypięte, decyduje szerokość „jak przy 15” (wd0 – tylko Seria / Relacja od / do),
+     żeby po łatce przypięte zostało dokładnie to samo co przed nią (np. UWAGI PRZEJŚCIA). Nie usuwać. */
+  const FZ_B = Object.fromEntries(FIXED_COLS.map(c => [c.k, c.w])); let lim0 = 0; const F0 = G.fitW || {};
+  const wd0 = c => (FZ15.has(c.k) && !c.userW && c.w > FZ_B[c.k]) ? Math.max(FZ_B[c.k], F0['_0' + c.k] || Math.ceil((c.w - 12) * 15 / 16 + 12), F0['_s' + c.k] || 0) : c.w; // szerokość „jak przy 15” – zmierzona w fitCols (_0…)
+  for (const c of cols) { if (!c.fz) continue; const wd = wd0(c); if (stop || (lim0 + wd > limit && c.k !== 'ob')) { stop = true; c.fz = 0; continue; } c.left = left; left += c.w; lim0 += wd; }
   G.fzCut = stop;
   // kolumny zamrożone muszą być ciągłe – przenieś je na początek zachowując kolejność
   const fz = cols.filter(c => c.fz), rest = cols.filter(c => !c.fz);
@@ -7383,17 +7392,19 @@ function sumDay(ob, d, p) {
   return { html: out.join(''), txt: txt.join('; ') };
 }
 // pojazd w komórce dnia: bez „kafelka”, tekst wypełnia komórkę, idealnie wyśrodkowany (1, 2 lub 3 jednostki); ręczny rozmiar czcionki ma pierwszeństwo
+/* 10.60 MECHANIZM (22.12.2026, dyspozytor): numery pojazdów wpisywane w dni Pracy – czcionka 18 (było 16). Długi wpis nadal lekko się zmniejsza / łamie, żeby kolumna się nie rozciągała. Ręczny rozmiar ma pierwszeństwo. Nie usuwać. */
+const VC_FS = 18;
 function vcFit(inner, txt, col, p, row) {
   let manual = false, wrOn = false; try { const k0 = gridFmtKey(p, row, col), f = fmtEff(k0, S.fmt && S.fmt[k0]); manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); wrOn = !!(f && f.wr); } catch (e) { }
   if (manual) return `<span class="vc vcw">${String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: ręczny rozmiar czcionki też łamie się do nowej linii (wiersz rośnie), nic nie ucięte */
   const g = +(S.settings.gfs || 1), w = Math.max(40, (col.w || 110) - 8 * g), n = Math.max(1, String(txt).length);
-  if (wrOn) return `<span class="vc vcw" style="font-size:${(16 * g).toFixed(1)}px">${String(inner).replace(/([+\/,\-])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: „Zawijaj tekst” w komórce pojazdu – pełna czcionka, tekst w kilku liniach zamiast pomniejszania */
-  let fs = Math.min(16 * g, w / (n * 0.63)), wrap = ''; /* Łatka 10.10: domyślnie Segoe UI 16 w komórkach jednostek (każda Praca D/C, dni robocze i nierobocze, każdy miesiąc); ręczny rozmiar ma pierwszeństwo */
+  if (wrOn) return `<span class="vc vcw" style="font-size:${(VC_FS * g).toFixed(1)}px">${String(inner).replace(/([+\/,\-])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: „Zawijaj tekst” w komórce pojazdu – pełna czcionka, tekst w kilku liniach zamiast pomniejszania */
+  let fs = Math.min(VC_FS * g, w / (n * 0.63)), wrap = ''; /* Łatka 10.10: domyślnie Segoe UI 16 w komórkach jednostek (każda Praca D/C, dni robocze i nierobocze, każdy miesiąc); ręczny rozmiar ma pierwszeństwo */
   /* 10.14: tekst się nie mieści (np. 1247+1450) → łamiemy po +, / lub spacji i wiersz rośnie, jak przy nazwiskach */
   const segs = String(txt).split(/(?<=[+\/ ,])/).filter(x => x.trim()), L = Math.max(1, ...segs.map(x => x.length));
   /* Łatka 10.38: najpierw lekko mniejsza czcionka w jednej linii (wiersz zostaje domyślny); łamanie i wyższy wiersz dopiero, gdy i tak się nie mieści */
   if (fs >= 11 * g) return `<span class="vc" style="font-size:${fs.toFixed(1)}px">${inner}</span>`;
-  if (fs < 14 * g && segs.length > 1) { fs = Math.max(12 * g, Math.min(16 * g, w / (L * 0.63))); inner = String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>'); return `<span class="vc vcw" style="font-size:${fs.toFixed(1)}px">${inner}</span>`; }
+  if (fs < 14 * g && segs.length > 1) { fs = Math.max(12 * g, Math.min(VC_FS * g, w / (L * 0.63))); inner = String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>'); return `<span class="vc vcw" style="font-size:${fs.toFixed(1)}px">${inner}</span>`; }
   if (fs < 12.5 * g) { const per = Math.ceil(n / 2); fs = Math.max(10 * g, Math.min(13 * g, w / (per * 0.63))); wrap = ' vcw'; }
   return `<span class="vc${wrap}" style="font-size:${fs.toFixed(1)}px">${inner}</span>`;
 }
@@ -7469,16 +7480,19 @@ function fitCols() {
     if (c.date || c.k === 'ob' || c.k === 'uw' || c.userW) return;
     const cx = fitCols.cx || (fitCols.cx = document.createElement('canvas').getContext('2d'));
     let need = 0, lastF = '';
+    const z15 = FZ15.has(c.k); let need0 = 0; // 10.60: równoległy pomiar „jak przy czcionce 15” – tylko do decyzji o przypięciu kolumn (gridCols)
     for (let r = 0; r < G.tds.length; r++) {
       if (G.rows[r] && G.rows[r].sum) continue;
       const td = G.tds[r] && G.tds[r][ci]; if (!td) continue; const t = (td.innerText || '').trim(); if (!t) continue; 
       const tgt = td.firstElementChild && td.children.length === 1 && t === (td.firstElementChild.innerText || '').trim() ? td.firstElementChild : td;
       const f = getComputedStyle(tgt).font; if (f !== lastF) { cx.font = f; lastF = f; }
       const w = cx.measureText(t).width + (tgt !== td ? 14 : 0); if (w > need) need = w;
+      if (z15) { const gq = parseFloat(getComputedStyle(td).getPropertyValue('--gfs')) || 1, px = parseFloat((f.match(/([\d.]+)px/) || [])[1]) || 0; const k16 = Math.abs(px / gq - 16) < 0.05; /* tylko tam, gdzie 10.60 podniosła 15→16 */ let w0 = w; if (k16) { cx.font = f.replace(/([\d.]+)px/, (m, v) => (parseFloat(v) * 15 / 16) + 'px'); w0 = cx.measureText(t).width + (tgt !== td ? 14 : 0); cx.font = f; } if (w0 > need0) need0 = w0; }
     }
     const th = wrap.querySelector(`thead tr.h1 th[data-hc="${ci}"]`);
-    if (th) { const cs = getComputedStyle(th); cx.font = cs.font; lastF = ''; for (const wd of th.textContent.trim().split(/\s+/)) { const w = cx.measureText(cs.textTransform === 'uppercase' ? wd.toUpperCase() : wd).width + wd.length * (parseFloat(cs.letterSpacing) || 0); if (w > need) need = w; } }
+    if (th) { const cs = getComputedStyle(th); cx.font = cs.font; lastF = ''; for (const wd of th.textContent.trim().split(/\s+/)) { const w = cx.measureText(cs.textTransform === 'uppercase' ? wd.toUpperCase() : wd).width + wd.length * (parseFloat(cs.letterSpacing) || 0); if (w > need) need = w; if (w > need0) need0 = w; } }
     need = Math.min(Math.ceil(need + 12), c.k === 'uwagi' || c.k === 'uw' ? 900 : 340); // limit – jeden zły wpis nie rozciągnie kolumny na cały ekran
+    if (z15) { need0 = Math.min(Math.ceil(need0 + 12), 340); const F = (G.fitW ||= {}); if (need0 > (F['_0' + c.k] || 0)) F['_0' + c.k] = need0; }
     if (need > c.w) { c.w = need; pend.push(ci); ch = true; (G.fitW ||= {})[c.k] = need; }
   });
   for (const ci of pend) for (const ce of cg[ci] || []) ce.style.width = G.cols[ci].w + 'px'; // agI: zapis szerokości po wszystkich pomiarach (bez ponownego układania tabeli po każdej kolumnie)
@@ -7486,7 +7500,7 @@ function fitCols() {
   G.cols.forEach((c, ci) => {
     if (c.date || c.k === 'ob' || c.k === 'uw' || (c.userW && !['odj', 'prz'].includes(c.k))) return;
     let need = 0;
-    for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (!td || (G.rows[r] && G.rows[r].sum)) continue; const d = td.scrollWidth - td.clientWidth; if (d > 1) need = Math.max(need, c.w + d + 6); } need = Math.min(need, 340);
+    for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (!td || (G.rows[r] && G.rows[r].sum)) continue; const d = td.scrollWidth - td.clientWidth; if (d > 1) need = Math.max(need, c.w + d + 6); } need = Math.min(need, 340); if (FZ15.has(c.k) && need > c.w) { const F = (G.fitW ||= {}); F['_s' + c.k] = Math.max(F['_s' + c.k] || 0, need); } /* 10.60: szerokość z zabezpieczenia (nie z czcionki) */
     if (need > c.w) { c.w = need; for (const ce of cg[ci] || []) ce.style.width = c.w + 'px'; ch = true; (G.fitW ||= {})[c.k] = need; }
   });
   return ch;
@@ -8946,7 +8960,7 @@ function openTab(key) {
   try { const m1 = monthOfKey(key); if (m1 && !key.startsWith('p:') && !S.prace.some(p => p.from.slice(0, 7) <= m1 && p.to.slice(0, 7) >= m1) && typeof monthWatch === 'function') setTimeout(() => { try { monthWatch(); } catch (e) { } }, 0); } catch (e) { }
   try { const m0 = monthOfKey(key); if (m0 && m0 !== monthOfKey(curTabKey())) sytuAutoMonth(m0); } catch (e) { }
   const tabs = sheetTabs(); const dir = tabs.findIndex(t => t.key === key) >= tabs.findIndex(t => t.key === curTabKey()) ? 1 : -1;
-  S.tab = key; save();
+  S.tab = key; _viewSave = true; try { save(); } finally { _viewSave = false; } /* 10.60: samo przejście na zakładkę to nie zmiana danych (jak showView) – zapamiętane wyliczenia zostają */
   const was = S.view === 'grid';
   if (key.startsWith('p:')) { S.cur = key.slice(2); $('#pracaSel').value = S.cur; }
   if (S.view !== 'grid') showView('grid'); else renderSheet();
@@ -8954,6 +8968,8 @@ function openTab(key) {
   if (was) { const el = key.startsWith('p:') ? $('#gridwrap') : $('#sheethost'); el.style.willChange = 'transform,opacity'; FX.enter(el, 'slide', dir); setTimeout(() => { el.style.willChange = ''; }, 520); }
 }
 function cycleTab(dir) { const t = sheetTabs(); const i = t.findIndex(x => x.key === curTabKey()); openTab(t[(i + dir + t.length) % t.length].key); toast(t[(i + dir + t.length) % t.length].title); }
+function gridKeepKey() { let st = ''; try { st = JSON.stringify(S.settings || {}); } catch (e) { } const sq = document.getElementById('searchInp');
+  return [typeof DATA_REV !== 'undefined' ? DATA_REV : 0, (typeof MECH !== 'undefined' && MECH._rev) || 0, S.cur, (S.prace || []).length, innerWidth, innerHeight, devicePixelRatio, todayIso(), st, sq ? sq.value : '', (typeof XF !== 'undefined' ? (XF.on ? 1 : 0) + JSON.stringify(XF.f || {}) : ''), (typeof LIVE !== 'undefined' ? LIVE.mode : '')].join('\u0001'); }
 function renderSheet() {
   // zakładka dnia, który zniknął (np. Ctrl+Z po „następny dzień”) → najbliższy istniejący dzień tego miesiąca
   { const k0 = curTabKey(); if (/^[yl]:\d{4}-\d\d-\d\d$/.test(k0) && !(k0[0] === 'y' ? S.sytu : S.lk)[k0.slice(2)]) { const all = k0[0] === 'y' ? sytuDays() : lkDays(); const same = all.filter(d => (k0[0] === 'y' ? syMon(d) : d.slice(0, 7)) === monthOfKey(k0)); const d = same.filter(x => x < k0.slice(2)).pop() || same[0] || all[all.length - 1]; S.tab = d ? k0[0] + ':' + d : 'p:' + S.cur; } }
@@ -8963,7 +8979,12 @@ function renderSheet() {
   if (!isP) { const si = $('#stInfo'); if (si) si.innerHTML = ''; }
   $('#sheethost').style.display = isP ? 'none' : 'flex';
   if (typeof XL !== 'undefined' && XL.fill && !isP) XL.fill.style.display = 'none';
-  if (isP) { renderGrid(); $('#gridwrap').focus({ preventScroll: true }); return; }
+  /* 10.60 MECHANIZM (22.12.2026, dyspozytor: „szybciej przechodzenie zakładek, czasem się przycina”): powrót do tej samej Pracy, gdy od ostatniego
+     rysunku NIC się nie zmieniło (DATA_REV, ustawienia, okno, dzień, filtr, szukanie) – tabela zostaje ta sama (była tylko ukryta), bez rysowania od nowa.
+     Każda zmiana danych (wpis, Ctrl+Z, praca na żywo, import) zmienia DATA_REV → zwykły pełny rysunek. Wynik na ekranie 1:1. Nie usuwać. */
+  if (isP) { const wrap = $('#gridwrap'); const rk = gridKeepKey();
+    if (G._rsk === rk && G._hs && G._hs.pid === S.cur && G._pid === S.cur && wrap.firstElementChild === G._hs.node && Date.now() - (G._rst || 0) < 900000 && !wrap.querySelector('input,textarea,.editor,[contenteditable]')) { try { clampSel(); paintSel(); updateStatus(); } catch (e) { } wrap.focus({ preventScroll: true }); return; }
+    renderGrid(); G._rsk = gridKeepKey(); G._rst = Date.now(); wrap.focus({ preventScroll: true }); return; }
   const m = key.slice(2); $('#sheethost').style.flexDirection = '';
   $('#sheethost').classList.toggle('pkhost', key.startsWith('k:')); $('#sheethost').classList.toggle('syhost', key.startsWith('y:')); $('#sheethost').classList.toggle('lkhost', key.startsWith('l:')); for (const [hc, pf] of [['fuhost', 'f:'], ['ozhost', 'o:'], ['pqhost', 'q:'], ['tshost', 't:']]) $('#sheethost').classList.toggle(hc, key.startsWith(pf)); /* 10.44: kolory nagłówków jak w Pracy */ if (key.startsWith('q:')) renderParSheet(m); else if (key.startsWith('o:')) renderOznSheet(m); else if (key.startsWith('f:')) renderFuelSheet(m); else if (key.startsWith('y:')) renderSytuSheet(key.slice(2)); else if (key.startsWith('l:')) renderLkSheet(key.slice(2)); else renderPkphSheet(m);
 }
@@ -9209,7 +9230,7 @@ function pkToggleAll() { S.settings.pkAll = !S.settings.pkAll; save(); renderShe
 /* 10.50 MECHANIZM (20.12.2026, polecenie dyspozytora): w PK+PH NIC się samo nie liczy ani nie podpowiada – usunięte liczniki (Licznik dziś, Do P1, Km od PK,
    Prognoza, cykl/ostatni/następny/zostało, statusy P1/P2/PH) i szare/niebieskie podpowiedzi w dniach. Widać tylko to, co wpisze dyspozytor.
    Wróci dopiero z nowym systemem liczenia P1 (wtedy PK_NOCOUNT = false). Dane wpisane (S.pkph, wpisy ręczne) zostają nietknięte. */
-const PK_NOCOUNT = true;
+const PK_NOCOUNT = true; /* 10.59 (22.12.2026, dyspozytor: „kontrola przeglądów – przywrócić”): w nagłówku wraca przycisk „Prognoza EZT” (data-act=pkauto) – domyślnie WYŁ.; kolumny liczników dalej ukryte */
 function renderPkphSheet(m) {
   const host = $('#sheethost'); host.innerHTML = '';
   S.pkph = S.pkph || {}; S.pkph[m] = S.pkph[m] || {};
@@ -9239,7 +9260,7 @@ function renderPkphSheet(m) {
     title: () => { const t0 = todayIso(), t2 = addDays(t0, 2); let tolB = '';
       if (pkCyOn()) { const tol = []; for (const f of S.fleet) { if (MECH.avail(f.id, t0) !== 'GD' || (isCoachVeh(f) && pk120Coll())) continue; let L = null; try { L = pkCycLine({ id: f.id }, t0, kmpkVeh(f) && t0.slice(0, 7) === m ? (kser(f.id)[t0] || {}).used : null); } catch (e) { } if (L && L.lv === 'err') tol.push(f.id); }
         tolB = tol.length ? ` <button class="btn sm cykbtn pktolb err" data-act="pktol" data-ids="${esc(tol.join(','))}" title="Dziś na tolerancji albo po tolerancji: ${esc(tol.join(', '))} – kliknij, przejdzie do pojazdu (kolejne kliknięcie = następny)">⚠ ${tol.length} na tolerancji</button>` : ` <span class="pktolb ok" title="Dziś żaden pojazd nie jedzie na tolerancji">✓ 0 na tolerancji</span>`; } const near = []; for (const f of S.fleet) { if (!pkAuto(f.id)) continue; const F = MECH.forecast(f.id); for (const t of ['P1', 'P2', 'PH']) { const d = F.next[t]; if (d && d <= t2) near.push({ id: f.id, t, d, late: d < t0 || (F.by[d] || []).some(x => x.k === 'late' && x.typ === t) }); } } near.sort((a, b) => a.d.localeCompare(b.d)); { const NG = near.filter(x => MECH.avail(x.id, t0) === 'GD'); near.length = 0; near.push(...NG); } /* tylko pojazdy w Gdyni (bez Chojnic, wyłączonych, napraw) */
-      if (PK_NOCOUNT) return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} ${lic54On() ? '<button class="btn sm cykbtn" data-act="l54start" title="Wpisz km od PK na dziś rano – licznik liczy dalej od tej liczby">📝 Liczniki startowe</button> <button class="btn sm cykbtn" data-act="l54rez" title="Jednostki z licznikiem bez pociągu w Pracy dziś: gdzie stoją, km od PK, do kiedy przegląd">🅡 Rezerwy</button> ' : ''}<button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory i skróty">📘 LEGENDA</button> <button class="btn sm cykbtn" data-act="pk-addveh" title="Dodaj pojazd do taboru (np. jednostka z innego zakładu) – pojawi się też w Sytuacji, Licznikach, Paliwie, Taborze i w Pracy (Ctrl+Shift++)">＋ Dodaj pojazd</button> <span class="sub pkhint2">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+C Chojnice · Alt+X wyłączony</span><div class="pklegs"><b>LEGENDA:</b> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span></div>`;
+      if (PK_NOCOUNT) return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Prognoza przeglądów P1/P2/PH w kalendarzu także dla EZT (wg cyklu dni i km z Pracy). Autobusy SA i wagony 120A – zawsze. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Prognoza EZT: WŁ.' : '🔢 Prognoza EZT: WYŁ.'}</button> ${lic54On() ? '<button class="btn sm cykbtn" data-act="l54start" title="Wpisz km od PK na dziś rano – licznik liczy dalej od tej liczby">📝 Liczniki startowe</button> <button class="btn sm cykbtn" data-act="l54rez" title="Jednostki z licznikiem bez pociągu w Pracy dziś: gdzie stoją, km od PK, do kiedy przegląd">🅡 Rezerwy</button> ' : ''}<button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory i skróty">📘 LEGENDA</button> <button class="btn sm cykbtn" data-act="pk-addveh" title="Dodaj pojazd do taboru (np. jednostka z innego zakładu) – pojawi się też w Sytuacji, Licznikach, Paliwie, Taborze i w Pracy (Ctrl+Shift++)">＋ Dodaj pojazd</button> <span class="sub pkhint2">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+C Chojnice · Alt+X wyłączony</span><div class="pklegs"><b>LEGENDA:</b> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span></div>`;
       return `Przeglądy i dostępność taboru – ${monName(m).toLowerCase()} ${y} ${fmtBtnHtml()} <button class="btn sm cykbtn" data-act="pkauto" title="Automatyczne wyliczanie: Licznik dziś, Do P1, Km od PK, Prognoza przeglądów. Wpisy przeglądów zostają zawsze.">${pkAuto() ? '🔢 Wyliczanie km EZT: WŁ.' : '🔢 Wyliczanie km EZT: WYŁ.'}</button> ${lic54On() ? '<button class="btn sm cykbtn" data-act="l54start" title="Wpisz km od PK na dziś rano – licznik liczy dalej od tej liczby">📝 Liczniki startowe</button> <button class="btn sm cykbtn" data-act="l54rez" title="Jednostki z licznikiem bez pociągu w Pracy dziś: gdzie stoją, km od PK, do kiedy przegląd">🅡 Rezerwy</button> ' : ''}<button class="btn sm cykbtn pklegbtn" data-act="pkleg" title="Co oznaczają kolory, skróty i cykle przeglądów – prosto, krok po kroku">📘 LEGENDA i CYKLE</button> <button class="btn sm cykbtn" data-act="pkcyc" title="Nowy licznik przeglądów w kalendarzu: dni x/y i km x/y w każdym dniu, kolory zielony / żółty / czerwony, P1? – opis w Samouczku „CYKL PRZEGLĄDÓW krok po kroku”">${pkCyOn() ? '🚦 Licznik przeglądów: WŁ.' : '🚦 Licznik przeglądów: WYŁ.'}</button>${tolB} <button class="btn sm cykbtn adv" data-act="cyk" title="Ustaw co ile km / dni wypada P1, P2, PH dla każdej serii">⚙ Cykle przeglądów</button> <button class="btn sm cykbtn adv" data-act="kmz" title="Zestawienie: km od PK wszystkich EZT, hybryd i SA – kto najbliżej limitu, średnia km/dzień, kiedy PK, historia">🛤 Km od PK</button> <button class="btn sm cykbtn" data-act="pk-addveh" title="Dodaj pojazd do taboru (np. jednostka z innego zakładu) – pojawi się też w Sytuacji, Licznikach, Paliwie, Taborze i w Pracy (Ctrl+Shift++)">＋ Dodaj pojazd</button> <button class="btn sm cykbtn ssimple" data-act="pk-more" title="Pozostałe: cykle przeglądów, km od PK, prognoza, Chojnice, wyłączony">⋯ Więcej</button> ${kmpkSumHtml(at)} <span class="sub pkhint2" title="stan na ${plDate(at)}">👉 Kliknij dzień i wpisz <b>P1</b>, <b>P2</b> albo <b>PH</b></span><span class="sub pkhint">wpisz P1 / P2 / PH w dniu wykonania · Alt+1 P1 · Alt+2 P2 · Alt+H PH · Alt+P z prognozy · Alt+C Chojnice · Alt+X wyłączony · stan na ${plDate(at)}</span>` + `<div class="pklegs"><b>LEGENDA:</b> <span class="lg ok">🟢 dobrze</span> <span class="lg warn">🟡 zbliża się termin</span> <span class="lg err">🔴 jedzie na tolerancji – granica krytyczna</span> <span class="lg err">🔴 ! zaległy (ponad tolerancję)</span> <span class="lg"><b>P1</b> = PK (mały) · <b>P2</b> (duży) · <b>PH</b> (hamulec)</span> <span class="lg"><b>P1?</b> = prognoza (jeszcze nie zrobiony)</span> <span class="lg"><b>CH</b> Chojnice · <b>X</b> wyłączony</span> <span class="lg">„4/6 dni” = dni od przeglądu / granica · „2 100/3 600” = km / granica</span></div>` + (near.length ? `<div class="fcnear">${near.some(x => x.late) ? `<b style="color:#c00">⚠ ZALEGŁE:</b> ${near.filter(x => x.late).map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t === 'P1' && isCoachVeh(x.id) ? 'PM' : x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}` : ''}${near.some(x => !x.late) ? `${near.some(x => x.late) ? ' &nbsp;·&nbsp; ' : ''}🔧 Najbliższe (dziś–${plDate(t2).slice(0, 5)}): ${near.filter(x => !x.late).map(x => `<span class="fct ${x.late ? 'fcerr' : 'fcwarn'}">${esc(x.id)} ${x.t === 'P1' && isCoachVeh(x.id) ? 'PM' : x.t} ${plDate(x.d).slice(0, 5)}</span>`).join(' ')}` : ''}</div>` : ''); },
     rows: () => pkRows(), cols: () => COLS, delRow: r => r && r.id && fleetDelVeh(r.id),
     rowCls: (r, ri) => { if (r.lbl) { const L0 = ssVis(pkRows()); const pv = L0[ri - 1]; return 'pkr pk120l first' + (pv && pkGrp(pv) !== 'W' ? ' pkgrp' : ''); } const L = ssVis(pkRows()); const fam = f => f.ser.replace(/^EN57A.*$/, 'EN57mod'); const prev = L[ri - 1]; const sers = [...new Set(L.map(fam))]; return 'pkr loc-' + (!['GD', 'X', 'UTK', 'NAPR'].includes(MECH.avail(r.id, at)) ? 'CH' : 'GD') + (!prev || fam(prev) !== fam(r) ? ' first' : '') + (prev && pkGrp(prev) !== pkGrp(r) ? ' pkgrp' : '') + ' obA'; },
@@ -12137,7 +12158,10 @@ function fmtCls(f) {
    na ekranie, w wydruku, PDF i Excelu – niezależnie od koloru z Excela, wklejenia, kopiowania dnia i koloru wybranego ręcznie. Dane nie są zmieniane (tylko wyświetlanie). Nie zmieniać. */
 const SY_DEFC = { p2: '#7b0a1e', puc: '#0070c0' };
 /* Łatka 10.13: rozmiar czcionki wklejony/wczytany z Excela nie zmienia rozmiaru programu (te same liczby = ta sama wielkość w każdej zakładce); liczy się tylko rozmiar wybrany w programie (fsM) */
-function fmtEff(key, f) { if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
+/* 10.60 MECHANIZM (22.12.2026, dyspozytor): Sytuacja taborowa – od Lp do Położenia (lp, seria, numer, PK data/godz., P2, PUC4, PRACA/USTERKA/REZERWA/PO, Położenie)
+   ZAWSZE czcionka 22, a UWAGI zawsze 20 (polregio.css). Stary ręczny rozmiar z tych kolumn jest pomijany na ekranie, wydruku i w plikach – dane formatu zostają nietknięte. Nie usuwać. */
+const SY22_RE = /^s\|SYTU [^|]*\|(?!H:).*\|(lp|ser|nr|pd|pg|p2|puc|pr|pol|uw)$/; /* wiersze HALI (H:…) – domyślnie 22, ale ręczny rozmiar działa */ /* 10.60: także UWAGI – zawsze 20 (dyspozytor: „uwagi domyślnie 20, nie 18”) */
+function fmtEff(key, f) { if (f && f.fs && SY22_RE.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
 function fmtAttr(key) { const f = fmtEff(key, S.fmt && S.fmt[key]); return f ? { cls: fmtCls(f), css: fmtCss(f), nt: f.nt || '' } : null; }
 
 /* --- cel formatowania: zaznaczenie w głównym rozkładzie albo w arkuszu --- */
@@ -14498,7 +14522,7 @@ const TUT = [
   { g: 'Praca – codzienne wpisy', t: 'Poprawić albo usunąć wpis', ic: '✏️', kw: 'popraw poprawić zmień zmienić usuń usunąć skasuj delete błąd pomyłka',
     s: ['<b>Zmienić:</b> kliknij komórkę i po prostu wpisz nowy numer – stary zniknie. Enter.',
       '<b>Dopisać coś na końcu:</b> kliknij komórkę dwa razy (albo klawisz F2), dopisz, Enter.',
-      '<b>Dopisać coś na początku albo w środku</b> (np. w Uwagach Sytuacji): kliknij dwa razy dokładnie w miejscu, gdzie chcesz pisać – kursor stanie tam, jak w Excelu (10.59). F2 stawia kursor na końcu.',
+      '<b>Czcionki (10.60)</b>: Sytuacja – Lp…Położenie 22, Uwagi 20 (zawsze, same); hala domyślnie 22 (zmienisz wstążką: Aa Formatowanie → rozmiar). Praca – pojazdy 18, rozkład 16. PALIWO 17. Nic nie trzeba ustawiać.', '<b>Prognoza przeglądów EZT (10.60)</b>: PK+PH → w nagłówku kliknij „🔢 Prognoza EZT: WYŁ.” – zmieni się na WŁ. i w kalendarzu pojawią się przewidywane P1/P2/PH dla EZT. Drugi klik wyłącza.', '<b>Dopisać coś na początku albo w środku</b> (np. w Uwagach Sytuacji): kliknij dwa razy dokładnie w miejscu, gdzie chcesz pisać – kursor stanie tam, jak w Excelu (10.59). F2 stawia kursor na końcu.',
       '<b>Usunąć:</b> kliknij komórkę i naciśnij klawisz <b>Delete</b>.'],
     show: { view: 'grid', tab: 'p', sel: '#gridwrap .gmain td.d' } },
   { g: 'Praca – codzienne wpisy', t: 'Cofnąć pomyłkę', ic: '↶', kw: 'cofnij cofnąć pomyłka ponów ctrl+z przywróć',
@@ -15834,7 +15858,7 @@ async function exportExcel() {
         row.getCell(1).font = { bold: true, size: 12, color: { argb: 'FFD5001C' } };
         row.getCell(2).font = { bold: true, color: { argb: 'FF663300' } };
         row.getCell(5).font = { bold: true, size: 12, color: { argb: pw ? 'FF7030A0' : 'FF000000' } };
-        row.getCell(8).font = { bold: true, size: 15, color: { argb: 'FF00B0F0' } }; /* 10.50: Seria taboru 15 */
+        row.getCell(8).font = { bold: true, size: 16, color: { argb: 'FF00B0F0' } }; /* 10.60: Seria taboru 16 (jak na ekranie) */
         row.getCell(13).font = { color: { argb: 'FFC00000' } };
         row.getCell(10).font = { bold: true, size: 12 }; row.getCell(12).font = { bold: true, size: 12 };
         row.getCell(7).numFmt = '0';
@@ -24929,8 +24953,8 @@ toast = (o => function (msg, kind) {
   /* 10.54 (21.12.2026) – Nowości + Samouczek. Nie usuwać. */
   const N54 = { g: 'Nowości', t: 'Łatka 10.54 – PK+PH: cykle przeglądów w Uwagach, pasek przewijania bez skoków, „Odśwież” z czerwonym ekranem pobierania', ic: '🆕', kw: 'wagony 120a pm wysokość wierszy kreska rozmiar czcionki lista uwagi cykle p1 p2 ph utk pk+ph pasek przewijanie skok odśwież łatka pobieranie szerokość kolumny uchwyt',
     s: ['<b>PK+PH – Uwagi:</b> przy każdej jednostce znowu widać jej <b>cykle przeglądów P1 / P2 / PH</b> (zniknęły w 10.50 razem z kolumnami P1/P2/PH). Zostaje „POJAZD WYŁĄCZONY DECYZJĄ UTK”. Stare dopiski typu „Data nast. P2: P3” nie są już pokazywane.', 'Uwagi można <b>edytować</b> – wpisz swoją uwagę; <b>Delete</b> przywraca cykle. Kolumna Uwagi jest szersza, tekst się zawija – nic nie jest ucięte.', '<b>Szerokość kolumn:</b> uchwyt do przeciągania na krawędzi nagłówka jest szerszy (łatwiej złapać myszą) i podświetla się na niebiesko.', '<b>Dolny pasek przewijania</b> (PK+PH, Sytuacja, Liczniki…): przy powolnym przeciąganiu nie „wciąga” już nagle do końca – pasek jedzie płynnie za myszą.', '<b>PK+PH – wygląd:</b> wszystkie wiersze (EZT, SA, hybrydy) mają tę samą wysokość i kreskę oddzielającą także w kolumnach Pojazd i Lokalizacja; obie kolumny są trochę węższe; napis „WAGONY ROWEROWE 120A” jest cały i wyśrodkowany.', '<b>Wagony 120A:</b> w Uwagach cykl „PM co 5 dni – tylko dni, bez km, od następnego dnia: PM 21 → ważny 22–26”.', '<b>Lista rozmiarów czcionki (▾)</b> jak w Excelu – każdy rozmiar w osobnym, wyraźnym wierszu, bieżący podświetlony.', '<b>„Odśwież teraz”</b> pokazuje czerwony ekran startowy z paskiem „Pobieranie nowej łatki… %”, potem „Instaluję… Wczytywanie…” i otwiera nową wersję (jak przy starcie programu). Twoje dane zostają.'] };
-  const N55 = { g: 'Nowości', t: 'Łatka 10.59 / 10.58 / 10.57 / 10.56 / 10.55 – Liczniki startowe, Rezerwy i linijka licznika w Pracy; wydruk z Excela i PDF tej samej wielkości co z programu; wydruk z Excela w ramce, kropki usunięte, Sytuacja D→D+1; „Odśwież teraz” zawsze działa; Licznik km od PK (na razie WYŁĄCZONY – włączasz w Ustawieniach); kursor tam, gdzie klikniesz dwa razy', ic: '🆕', kw: 'licznik km od pk p1 p2 ewidencja napraw wyłącznik ustawienia en57 ap ald 36wehb sa133 sa136 1700 kratka dziś',
-    s: ['<b>10.59 – kursor tam, gdzie klikniesz:</b> dwa kliknięcia w komórkę (np. Uwagi w Sytuacji) stawiają kursor dokładnie w tym miejscu – możesz dopisać PRZED istniejącym tekstem albo w środku, jak w Excelu. F2 dalej stawia kursor na końcu.', '<b>10.58 – wydruk:</b> kartka z Excela i z PDF drukuje się tej samej wielkości co z programu (ramka 7 mm od brzegu kartki). Excel: Plik → Drukuj (zostaw „Dopasuj arkusz do jednej strony”). PDF: Drukuj – rozmiar „Rzeczywisty” albo „Dopasuj”, oba dają to samo.', '<b>10.58 – żółty wiersz Pracy (przy włączonym Liczniku km od PK):</b> jedna linijka na jednostkę, np. „1450: 340 → 820/1700 · do 28/12/2026” (km dnia → km od PK / limit · termin); czerwone przy ≤200 km do limitu lub po terminie.', '<b>10.58 (przy włączonym Liczniku km od PK):</b> w PK+PH przycisk <b>📝 Liczniki startowe</b> – wpisujesz km od PK na dziś rano, licznik liczy dalej od tej liczby; przycisk <b>🅡 Rezerwy</b> – jednostki bez pociągu w Pracy dziś: gdzie stoją, km od PK, do kiedy przegląd. Wyłączony licznik = przycisków nie ma.', '<b>10.57: pobieranie PDF / Excel</b> – na czas przygotowania pliku ekran zakrywa spokojna plansza „Przygotowuję plik…”, więc zakładki i ikonki nie skaczą. Plik jest taki sam jak dotąd.', '<b>10.57: wydruk z Excela</b> – w pobranym pliku Excel ramka kartki i plakietka z datą są przypięte do komórek, więc cała Sytuacja (też kolumna UWAGI z prawej) mieści się w ramce na każdym komputerze.', '<b>10.57:</b> w PK+PH nie ma już kropek przed numerami pojazdów. W Sytuacji wpis Położenia w dniu D przechodzi na D+1 także wtedy, gdy wcześniej Położenie było puste.', '<b>10.56: „Odśwież teraz”</b> działa także w trakcie wpisu – program sam zatwierdza wpis (jak Enter) i pobiera nową łatkę. Gdy otwarte jest okienko, na pasku pojawia się wyraźny napis: zamknij okienko (✕ albo Esc) i kliknij jeszcze raz.', '<b>Licznik km od PK</b> dla EN57, EN57AP, EN57ALd, 36WEhb-005…008, SA133-029…031 i SA136-013…019. Domyślnie <b>wyłączony</b> – wszystko wygląda jak dotąd.', 'Włączasz w <b>Ustawieniach</b> (niebieska ramka „Licznik km od PK”).', 'W PK+PH w kratce <b>dzisiejszego dnia</b> jeden licznik: góra <b>km / limit</b> (np. 340/1700), dół <b>do DD/MM/RRRR</b> (serie z dniami). Po północy przechodzi do następnej kratki.', 'Kolory: km <b>czerwone</b>, gdy do limitu zostało 200 km lub mniej; data <b>czerwona</b> od ostatniego dnia ważności.', 'Km z Pracy – pociąg po pociągu, z dojazdami do GP / Cisowej; każda jednostka w składzie (max 3) ma swój licznik.', '<b>Ewidencja napraw</b> wczytana raz (📥 w zakładce EWIDENCJA NAPRAW) – program sam bierze z każdego miesiąca ostatnie P1/PK i P2 każdej jednostki. Wpis P1 w PK+PH też zeruje licznik.'] };
+  const N55 = { g: 'Nowości', t: 'Łatka 10.60 / 10.59 / 10.58 / 10.57 / 10.56 / 10.55 – czcionki: Sytuacja 22 (Uwagi 20), pojazdy w Pracy 18, rozkład 16, PALIWO 17; szybsze przechodzenie zakładek; prognoza przeglądów EZT w PK+PH; Liczniki startowe, Rezerwy i linijka licznika w Pracy; wydruk z Excela i PDF tej samej wielkości co z programu; wydruk z Excela w ramce, kropki usunięte, Sytuacja D→D+1; „Odśwież teraz” zawsze działa; Licznik km od PK (na razie WYŁĄCZONY – włączasz w Ustawieniach); kursor tam, gdzie klikniesz dwa razy', ic: '🆕', kw: 'licznik km od pk p1 p2 ewidencja napraw wyłącznik ustawienia en57 ap ald 36wehb sa133 sa136 1700 kratka dziś',
+    s: ['<b>10.60 – czcionki (stałe, same się ustawiają):</b> Sytuacja taborowa – od Lp do Położenia (także PRACA / USTERKA / REZERWA / PO) zawsze <b>22</b>, Uwagi zawsze <b>20</b> (stare ręczne rozmiary, np. 18, już nie przeszkadzają); hala (I, II, III rzut) domyślnie 22 – można zmienić ręcznie. Praca: numery pojazdów w dniach <b>18</b>, rozkład od Rodzaju do Przyjazdu najmniej <b>16</b> (Seria, Relacja od/do). PALIWO <b>17</b>.', '<b>10.60 – szybciej:</b> powrót do tej samej Pracy (np. z Sytuacji) pokazuje gotową tabelę od razu, bez rysowania od nowa – gdy coś się zmieniło (wpis, Ctrl+Z, kolega na żywo), rysuje się jak zawsze. Samo przejście między zakładkami nie liczy się już jako zmiana danych.', '<b>10.60 – prognoza przeglądów w PK+PH:</b> w nagłówku kalendarza przycisk <b>„🔢 Prognoza EZT”</b> – WŁ. pokazuje przewidywane P1/P2/PH także dla EZT (autobusy SA i wagony 120A – zawsze). Domyślnie WYŁ.; wpisy przeglądów zostają zawsze.', '<b>10.59 – kursor tam, gdzie klikniesz:</b> dwa kliknięcia w komórkę (np. Uwagi w Sytuacji) stawiają kursor dokładnie w tym miejscu – możesz dopisać PRZED istniejącym tekstem albo w środku, jak w Excelu. F2 dalej stawia kursor na końcu.', '<b>10.58 – wydruk:</b> kartka z Excela i z PDF drukuje się tej samej wielkości co z programu (ramka 7 mm od brzegu kartki). Excel: Plik → Drukuj (zostaw „Dopasuj arkusz do jednej strony”). PDF: Drukuj – rozmiar „Rzeczywisty” albo „Dopasuj”, oba dają to samo.', '<b>10.58 – żółty wiersz Pracy (przy włączonym Liczniku km od PK):</b> jedna linijka na jednostkę, np. „1450: 340 → 820/1700 · do 28/12/2026” (km dnia → km od PK / limit · termin); czerwone przy ≤200 km do limitu lub po terminie.', '<b>10.58 (przy włączonym Liczniku km od PK):</b> w PK+PH przycisk <b>📝 Liczniki startowe</b> – wpisujesz km od PK na dziś rano, licznik liczy dalej od tej liczby; przycisk <b>🅡 Rezerwy</b> – jednostki bez pociągu w Pracy dziś: gdzie stoją, km od PK, do kiedy przegląd. Wyłączony licznik = przycisków nie ma.', '<b>10.57: pobieranie PDF / Excel</b> – na czas przygotowania pliku ekran zakrywa spokojna plansza „Przygotowuję plik…”, więc zakładki i ikonki nie skaczą. Plik jest taki sam jak dotąd.', '<b>10.57: wydruk z Excela</b> – w pobranym pliku Excel ramka kartki i plakietka z datą są przypięte do komórek, więc cała Sytuacja (też kolumna UWAGI z prawej) mieści się w ramce na każdym komputerze.', '<b>10.57:</b> w PK+PH nie ma już kropek przed numerami pojazdów. W Sytuacji wpis Położenia w dniu D przechodzi na D+1 także wtedy, gdy wcześniej Położenie było puste.', '<b>10.56: „Odśwież teraz”</b> działa także w trakcie wpisu – program sam zatwierdza wpis (jak Enter) i pobiera nową łatkę. Gdy otwarte jest okienko, na pasku pojawia się wyraźny napis: zamknij okienko (✕ albo Esc) i kliknij jeszcze raz.', '<b>Licznik km od PK</b> dla EN57, EN57AP, EN57ALd, 36WEhb-005…008, SA133-029…031 i SA136-013…019. Domyślnie <b>wyłączony</b> – wszystko wygląda jak dotąd.', 'Włączasz w <b>Ustawieniach</b> (niebieska ramka „Licznik km od PK”).', 'W PK+PH w kratce <b>dzisiejszego dnia</b> jeden licznik: góra <b>km / limit</b> (np. 340/1700), dół <b>do DD/MM/RRRR</b> (serie z dniami). Po północy przechodzi do następnej kratki.', 'Kolory: km <b>czerwone</b>, gdy do limitu zostało 200 km lub mniej; data <b>czerwona</b> od ostatniego dnia ważności.', 'Km z Pracy – pociąg po pociągu, z dojazdami do GP / Cisowej; każda jednostka w składzie (max 3) ma swój licznik.', '<b>Ewidencja napraw</b> wczytana raz (📥 w zakładce EWIDENCJA NAPRAW) – program sam bierze z każdego miesiąca ostatnie P1/PK i P2 każdej jednostki. Wpis P1 w PK+PH też zeruje licznik.'] };
   const T55 = { g: 'PK+PH', t: 'Licznik km od PK – jak włączyć i czytać', ic: '🔢', kw: 'licznik km od pk włącz ustawienia ewidencja kratka dziś 1700 czerwony',
     s: ['Otwórz <b>Ustawienia</b> i zaznacz <b>„Licznik km od PK”</b>.', 'Raz wczytaj plik ewidencji napraw: zakładka <b>EWIDENCJA NAPRAW</b> → <b>📥 Wczytaj plik ewidencji</b>.', 'W <b>PK+PH</b> w dzisiejszej kratce zobaczysz np. <b>340/1700</b> i <b>do 28/12/2026</b>.', 'Czerwone km = zostało ≤ 200 km. Czerwona data = ostatni dzień ważności lub po terminie.', 'Start (raz): PK+PH → <b>📝 Liczniki startowe</b> → wpisz km od PK na dziś rano przy jednostkach, które trzeba poprawić → <b>Zapisz</b>. Puste pole = bez zmian.', 'Wolne jednostki: PK+PH → <b>🅡 Rezerwy</b> – lista jednostek bez pociągu w Pracy dziś (gdzie stoją, km od PK, przegląd do). Esc zamyka.', 'W Pracy, w żółtym wierszu <b>„stan na koniec dnia”</b>, każda jednostka ma jedną linijkę, np. <b>1450: 340 → 820/1700 · do 28/12/2026</b> = km tego dnia → km od PK / limit · termin przeglądu. Czerwone = zostało ≤200 km albo termin minął.', 'Po P1 wpisz w kratce <b>P1</b> – licznik liczy od nowa. Wyłączenie w Ustawieniach = wszystko po staremu.'] };
   const T54 = { g: 'PK+PH', t: 'Uwagi w PK+PH – cykle przeglądów i własny wpis', ic: '📝', kw: 'uwagi cykle p1 p2 ph utk wpis delete pk+ph szerokość',
