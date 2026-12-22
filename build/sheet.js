@@ -222,6 +222,15 @@ function pkUndo(label, fn, redraw) {
   const put = js => { pkPut(js); save(); redraw && redraw(); };
   undoStack.push({ label, custom: true, snap: true, undo: () => put(before), redo: () => put(after), view: S.view }); redoStack.length = 0; logChange(label); return true;
 }
+/* 10.59 MECHANIZM (22.12.2026, prośba dyspozytora z 14.12): podwójne kliknięcie w komórkę (np. Uwagi w Sytuacji) stawia kursor TAM, GDZIE KLIKNIĘTO –
+   jak w Excelu – można dopisać PRZED istniejącym tekstem. Działa tylko, gdy w edytorze jest ten sam tekst co w komórce; inaczej jak dawniej (kursor na końcu).
+   F2 / Enter / pisanie – bez zmian. Nie usuwać. */
+function ssClickPos(td, e) { try {
+  let node = null, off = 0; if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(e.clientX, e.clientY); if (r) { node = r.startContainer; off = r.startOffset; } }
+  else if (document.caretPositionFromPoint) { const r = document.caretPositionFromPoint(e.clientX, e.clientY); if (r) { node = r.offsetNode; off = r.offset; } }
+  if (!node || !td.contains(node) || node.nodeType !== 3) return null;
+  let n = 0; const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT); for (let t = w.nextNode(); t; t = w.nextNode()) { if (t === node) return n + off; n += t.nodeValue.length; } return null;
+} catch (x) { return null; } }
 class SimpleSheet {
   _paint() { const A = SimpleSheet.active && SimpleSheet.active !== this && SimpleSheet.active.cfg && this.cfg && SimpleSheet.active.cfg.name === this.cfg.name && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected ? SimpleSheet.active : this; if (A.wrap && !A.wrap.isConnected && SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected) { if (typeof renderSheet === 'function') renderSheet(); return; } A.render(); if (A.cfg.after) A.cfg.after(); }
   constructor(host, cfg) { SimpleSheet.active = this; this.host = host; this.cfg = cfg; this.sel = { r: 0, c: 0, ar: 0, ac: 0 }; this.ed = null; this.build(); }
@@ -258,7 +267,7 @@ class SimpleSheet {
     this.wrap.addEventListener('mousedown', e => { if (e.button === 0) SimpleSheet._drag = { isDrag: () => drag, under }; }, true);
     this.wrap.addEventListener('scroll', () => { if (drag) requestAnimationFrame(under); }, { passive: true });
     if (SimpleSheet._mu) window.removeEventListener('mouseup', SimpleSheet._mu); SimpleSheet._mu = () => drag = false; window.addEventListener('mouseup', SimpleSheet._mu);
-    this.wrap.addEventListener('dblclick', e => { const td = e.target.closest('td[data-r]'); if (td) { this.setSel(+td.dataset.r, +td.dataset.c); this.edit(); } });
+    this.wrap.addEventListener('dblclick', e => { const td = e.target.closest('td[data-r]'); if (td) { const at = ssClickPos(td, e); this.setSel(+td.dataset.r, +td.dataset.c); this.edit(); const ed = this.ed && this.ed.inp; if (ed && at != null && at <= ed.value.length && (td.textContent || '').trim() === ed.value.trim()) { try { const lead = (td.textContent || '').length - (td.textContent || '').trimStart().length; const k = Math.max(0, Math.min(ed.value.length, at - lead)); ed.scrollLeft = 0; ed.setSelectionRange(k, k); const R = this.ed && this.ed._agm; if (R && R.setSel) R.setSel(k, k); /* komórka z pokolorowaną częścią tekstu – edytor z formatowaniem */ } catch (x) { } } } });
     this.wrap.addEventListener('contextmenu', e => { e.preventDefault(); const td = e.target.closest('td[data-r]'); if (td) { const r = +td.dataset.r, c = +td.dataset.c, q = this.rect(); /* 10.14: prawy przycisk w zaznaczeniu NIE zmienia zaznaczenia (jak w Excelu) – Kopiuj bierze całość */ if (!(r >= q.r0 && r <= q.r1 && c >= q.c0 && c <= q.c1) && !td.classList.contains('insel')) this.setSel(r, c); } this.ctx(e.clientX, e.clientY); });
     this.wrap.addEventListener('copy', e => { if (this.ed) return; e.preventDefault(); e.clipboardData.setData('text/plain', this.tsv()); this.clipKeep(); toast('Skopiowano'); });
     this.wrap.addEventListener('cut', e => { if (this.ed) return; e.preventDefault(); e.clipboardData.setData('text/plain', this.tsv()); this.clipKeep(); const n = this.set(this.cells().map(x => ({ ...x, v: '' })), this.cfg.name + ': wycięcie'); toast(`Wycięto ${n} kom.`); });

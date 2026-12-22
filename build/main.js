@@ -529,6 +529,7 @@ const TUT = [
   { g: 'Praca – codzienne wpisy', t: 'Poprawić albo usunąć wpis', ic: '✏️', kw: 'popraw poprawić zmień zmienić usuń usunąć skasuj delete błąd pomyłka',
     s: ['<b>Zmienić:</b> kliknij komórkę i po prostu wpisz nowy numer – stary zniknie. Enter.',
       '<b>Dopisać coś na końcu:</b> kliknij komórkę dwa razy (albo klawisz F2), dopisz, Enter.',
+      '<b>Dopisać coś na początku albo w środku</b> (np. w Uwagach Sytuacji): kliknij dwa razy dokładnie w miejscu, gdzie chcesz pisać – kursor stanie tam, jak w Excelu (10.59). F2 stawia kursor na końcu.',
       '<b>Usunąć:</b> kliknij komórkę i naciśnij klawisz <b>Delete</b>.'],
     show: { view: 'grid', tab: 'p', sel: '#gridwrap .gmain td.d' } },
   { g: 'Praca – codzienne wpisy', t: 'Cofnąć pomyłkę', ic: '↶', kw: 'cofnij cofnąć pomyłka ponów ctrl+z przywróć',
@@ -977,7 +978,7 @@ const TUT = [
         'Każdy arkusz wchodzi tylko w swoje dni: „PKM D do 31.12” – grudzień (D), „PKM C do 27.12” – grudzień (C), „PKM od 01.01.27” – od stycznia. Pociąg nie pojawia się dwa razy.',
         'Ukryte arkusze w pliku (stare plany) są pomijane.',
         'Obiegi Chojnic <b>nie są wczytywane</b> – poza turem Chojnice – Hel (on dojeżdża do Gdyni).',
-        'Rozkład wchodzi do miesięcy, które już masz (i do bieżącego). Kolejne miesiące (np. styczeń, luty, marzec) program <b>założy sam</b> z tego rozkładu, 5 dni przed końcem miesiąca – nie tworzy ich od razu.',
+        'Rozkład wchodzi do miesięcy, które już masz (i do bieżącego). Kolejne miesiące z pliku (np. styczeń, luty, marzec) program zakłada <b>od razu</b> przy wczytaniu (10.23) – bieżący miesiąc zostaje nietknięty.' /* 10.59: opis poprawiony – wcześniej mówił „5 dni przed końcem miesiąca”, niezgodnie z działaniem programu */,
         'Puste zakładki przyszłych miesięcy z wcześniejszego wczytania są usuwane. Podpowiedzi pojazdów (szare numery z poprzedniego miesiąca) znikają po wczytaniu.',
         'Twoje wpisy pojazdów, służby i maszyniści przy tych samych pociągach zostają. Ctrl+Z cofa całe wczytanie.'] },
 ];
