@@ -2394,7 +2394,10 @@ function ssPrintSnapshot(sheet, titleHtml, docTitle, prnMode) {
   for (const tr of tbl.querySelectorAll('thead tr')) { if (tr.classList.contains('h0') || tr.classList.contains('ssbr')) continue;
     head += '<tr>' + [...tr.cells].map(th => { const x = st(th, true); return `<th${th.colSpan > 1 ? ` colspan="${th.colSpan}"` : ''}${th.rowSpan > 1 ? ` rowspan="${th.rowSpan}"` : ''} data-fs="${x.fs}" style="${x.css}">${th.innerHTML.replace(/<(?!br\b)[^>]+>/gi, '')}</th>`; }).join('') + '</tr>'; }
   let body = '', n = 0;
-  for (const tr of tbl.querySelectorAll('tbody tr')) { if (tr.style.display === 'none') continue; /* wiersz ukryty (Ctrl+9) – jak w Excelu nie drukuje się */ const isHz = tr.classList.contains('syh') || (tr.classList.contains('sylbl') && tr.nextElementSibling && tr.nextElementSibling.classList.contains('syh')); if ((prnMode === 'veh' && isHz) || (prnMode === 'hala' && !isHz)) continue; n++;
+  /* 10.70 MECHANIZM (dyspozytor 23.12.2026): Sytuacja – grupa ZWINIĘTA na ekranie (np. WAGONY ROWEROWE poza sezonem) NIE drukuje się (druk, PDF, kartka Excela); rozwinięta – drukuje się.
+     Arkusz z danymi w Excelu zostaje pełny (nic nie ginie przy ponownym wczytaniu). Nie usuwać. */
+  const SYC = (typeof VR !== 'undefined' && sheet === VR._sytuSheet && typeof syColl === 'function') ? syColl() : null;
+  for (const tr of tbl.querySelectorAll('tbody tr')) { if (tr.style.display === 'none') continue; /* wiersz ukryty (Ctrl+9) – jak w Excelu nie drukuje się */ if (SYC) { const tdr = tr.querySelector('td[data-r]'); const mr = tdr && sheet.rows && sheet.rows[+tdr.dataset.r]; if (mr && mr.grp != null && SYC['y|' + mr.grp]) continue; } const isHz = tr.classList.contains('syh') || (tr.classList.contains('sylbl') && tr.nextElementSibling && tr.nextElementSibling.classList.contains('syh')); if ((prnMode === 'veh' && isHz) || (prnMode === 'hala' && !isHz)) continue; n++;
     if (tr.classList.contains('sylbl')) { const t = (tr.querySelector('.sylt') || tr).textContent.trim(); const td0 = tr.querySelector('td'); let st = '', sp = ''; if (td0 && /\bfmt\b/.test(td0.className)) { const a = getComputedStyle(td0), q = getComputedStyle(tr.querySelector('.sylt') || td0); st = ` style="background:${a.backgroundColor}!important"`; sp = ` style="color:${q.color};font-weight:${q.fontWeight};font-style:${q.fontStyle};text-decoration:${q.textDecorationLine};font-family:${q.fontFamily.replace(/"/g, "'")}"`; } body += `<tr class="glbl${tr.nextElementSibling && tr.nextElementSibling.classList.contains('syh') ? ' hz' : ''}"><td colspan="${colW.length}" data-fs="22"${st}><div class="x"><span${sp}>${esc(t)}</span></div></td></tr>`; continue; }
     body += '<tr' + (tr.classList.contains('syh') ? ' class="hz"' : '') + '>' + [...tr.cells].map(td => { const x = st(td, false); const hint = td.querySelector('.syhint'); const txt = hint ? hint.textContent.trim() : (td.querySelector('.syna') ? '—' : td.textContent.replace(/▾/g, '').trim());
       const ta = getComputedStyle(td).textAlign; const jx = /left|start/.test(ta) ? 'flex-start' : /right|end/.test(ta) ? 'flex-end' : '';
@@ -2423,8 +2426,11 @@ td>.x>span{display:block;max-width:100%;overflow-wrap:anywhere}
 thead tr:first-child th{border-top:2.2px solid #33435a!important}
 tr.glbl td{background:#ddebf7;color:#1d2b3e;font:900 8pt "Segoe UI",Arial,sans-serif;letter-spacing:.6px;border:1.2px solid #55657c;border-top:2.2px solid #33435a!important;border-bottom:2.2px solid #33435a!important;box-shadow:none!important;background-clip:padding-box} /* 10.36: kreski grup jednolite (góra = dół = kreska nad nagłówkiem) */ /* Łatka 10.4: kreska zamykająca ostatni pojazd każdej grupy (EZT, hybrydy, SA, hala – także nowe grupy) */
 ${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? "h1,th,td,td *,.foot{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}h1{background:#e2efda;border:2px solid #a9d08e;border-radius:2mm;padding:.8mm 0;color:#006600}" : ''}</style></head><body><div id="pg"><h1>${titleHtml}</h1><div class="tw"><table><colgroup>${colW.map(w => `<col style="width:${(w / totW * 100).toFixed(3)}%">`).join('')}</colgroup><thead>${head}</thead><tbody>${body}</tbody></table></div><div class="foot">Wydruk: ${plDate(todayIso())} · Dyspozytor Trakcji PRS Gdynia</div></div>
-<script>(function(){var MODE=${JSON.stringify(String(prnMode || ''))},SY=${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? 1 : 0},K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4;
-function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
+<script>(function(){var MODE=${JSON.stringify(String(prnMode || ''))},SY=${/^(Sytuacja|Liczniki)/.test(docTitle || '') ? 1 : 0},SYT=${/^Sytuacja/.test(docTitle || '') ? 1 : 0},K=${k.toFixed(5)},RH=${rowH.toFixed(2)},MM=96/25.4,ALL=null,PAGES=1;
+/* 10.70 MECHANIZM (dyspozytor 23.12.2026): dużo pojazdów (cała Gdynia + wagony) → 2 kartki A4 (albo więcej), każda z tytułem, nagłówkiem i ramką na całą stronę.
+   Wiersze i czcionki jak na zwykłym wydruku (17,5 px), 1. kartka zapełniona do końca, reszta na 2. kartce. Ten sam podział w druku, PDF i Excelu (MODE p1, p2…). Nie usuwać. */
+function unpage(){if(!ALL)return;var pg=document.getElementById('pg'),tb=pg.querySelector('tbody');ALL.forEach(function(r){tb.appendChild(r);});[].slice.call(document.querySelectorAll('.pgx')).forEach(function(x){x.parentNode.removeChild(x);});pg.style.minHeight='';ALL=null;PAGES=1;document.documentElement.setAttribute('data-pages','1');}
+function fit(){unpage();var pg=document.getElementById('pg'),tb=pg.querySelector('tbody'),rows=[].slice.call(tb.rows),n=rows.length||1;
  [].forEach.call(pg.querySelectorAll('th'),function(th){th.style.fontSize=(parseFloat(th.dataset.fs)*K*1.35).toFixed(2)+'px';});
  var used=pg.querySelector('h1').offsetHeight+pg.querySelector('thead').offsetHeight+pg.querySelector('.foot').offsetHeight+6*MM;
  var rh=Math.max(2.3*MM,(279*MM-used)/n),f=Math.min(K*1.5,rh/RH*1.55);
@@ -2444,6 +2450,29 @@ function fit(){var pg=document.getElementById('pg'),tb=pg.querySelector('tbody')
  var q=fitL(rows,avail),hz=rows.filter(function(r){return /\\bhz\\b/.test(r.className);});
  /* za ciasno na jednej kartce → I, II i III RZUT – HALA przechodzą na drugą kartkę, pojazdy zostają większe na pierwszej */
  if(SY&&hz.length&&MODE==='split'){var vs=rows.filter(function(r){return !/\\bhz\\b/.test(r.className);});var q2=fitL(vs,avail);if(MODE==='split'||q2>q+0.05){lay(hz,rh0,f0);hz[0].style.breakBefore='page';hz[0].style.pageBreakBefore='always';SPLIT=1;}else fitL(rows,avail);}
+ if(SYT&&!SPLIT&&MODE!=='split'&&MODE!=='veh'&&MODE!=='hala'&&q*rh0<14.5){var RR=17.5,fR,h1=pg.querySelector('h1'),P;
+  /* najwyżej 2 kartki: najpierw wiersze 17,5 px jak na zwykłym wydruku; dopiero gdy i 2 kartki nie starczą – wiersze mniejsze o tyle, ile trzeba */
+  for(var it2=0;it2<40;it2++){fR=Math.min(K*1.5,RR/RH*1.55);var hf=(22*fR).toFixed(2)+'px';[].forEach.call(pg.querySelectorAll('th'),function(th){th.style.fontSize=hf;var z=22*fR;for(var i=0;i<20&&th.scrollWidth>th.clientWidth+0.5;i++){z*=0.94;th.style.fontSize=z.toFixed(2)+'px';}});h1.style.fontSize=hf;[].forEach.call(h1.querySelectorAll('*'),function(e){e.style.fontSize=hf;});
+  var av=279*MM-(h1.offsetHeight+pg.querySelector('thead').offsetHeight+pg.querySelector('.foot').offsetHeight+6*MM);lay(rows,RR,fR);
+  var hs=rows.map(function(r){return r.getBoundingClientRect().height;});
+  /* 10.70 (dyspozytor 23.12): 1. kartka zapełniona DO KOŃCA (wiersz po wierszu), reszta na 2. kartce */
+  P=[[]];var h=0;rows.forEach(function(r,i){if(h+hs[i]>av+1&&P[P.length-1].length){P.push([]);h=0;}P[P.length-1].push(i);h+=hs[i];});
+  for(var j=0;j<P.length-1;j++){var A=P[j];if(A.length>1&&rows[A[A.length-1]].classList.contains('glbl'))P[j+1].unshift(A.pop());} /* pasek grupy nigdy sam na dole kartki */
+  /* prawdziwa wysokość każdej kartki (nie tylko wyliczona): wiersz, który wystaje, przechodzi na następną kartkę */
+  var LIM=282*MM,tbm=pg.querySelector('tbody'),pgH=function(L){rows.forEach(function(r){if(r.parentNode)r.parentNode.removeChild(r);});L.forEach(function(i){tbm.appendChild(rows[i]);});return pg.getBoundingClientRect().height;};
+  for(var j2=0;j2<P.length;j2++){var g2=0;while(P[j2].length>1&&pgH(P[j2])>LIM&&g2++<400){if(!P[j2+1])P.push([]);P[j2+1].unshift(P[j2].pop());}
+   var g3=0;while(P[j2+1]&&P[j2+1].length>1&&g3++<400&&pgH(P[j2].concat([P[j2+1][0]]))<=LIM){P[j2].push(P[j2+1].shift());} /* dociągnij: kartka zapełniona do końca */
+   while(P[j2].length>1&&P[j2+1]&&rows[P[j2][P[j2].length-1]].classList.contains('glbl')){P[j2+1].unshift(P[j2].pop());}}
+  rows.forEach(function(r){if(r.parentNode)r.parentNode.removeChild(r);});rows.forEach(function(r){tbm.appendChild(r);});
+  if(P.length<=2||RR<=2.3*MM)break;RR=Math.max(2.3*MM,RR-0.5);}
+  if(P.length>1){ALL=rows.slice();PAGES=P.length;SPLIT=1;var tb=pg.querySelector('tbody'),one1=/^p\\d+$/.test(MODE)?(+MODE.slice(1)-1):-1;
+   var tpl=pg.cloneNode(true);tpl.removeAttribute('id');tpl.className='pgx';[].slice.call(tpl.querySelectorAll('tbody tr')).forEach(function(r){r.parentNode.removeChild(r);});
+   rows.forEach(function(r){tb.removeChild(r);});
+   if(one1>=0){(P[one1]||[]).forEach(function(i){tb.appendChild(rows[i]);});}
+   else{P[0].forEach(function(i){tb.appendChild(rows[i]);});var last=pg;for(var k2=1;k2<P.length;k2++){var c=tpl.cloneNode(true),cb=c.querySelector('tbody');P[k2].forEach(function(i){cb.appendChild(rows[i]);});c.style.breakBefore='page';c.style.pageBreakBefore='always';last.parentNode.insertBefore(c,last.nextSibling);last=c;}}
+   pg.style.minHeight='282mm';[].forEach.call(document.querySelectorAll('.pgx'),function(x){x.style.minHeight='282mm';});}
+  else{lay(rows,rh0,f0);fitL(rows,avail);} }
+ document.documentElement.setAttribute('data-pages',String(PAGES));
 }
 var SPLIT=0;function one(){var p=document.getElementById('pg');p.style.zoom='';p.style.transform='';if(SPLIT)return;var H=283*MM,h=p.scrollHeight;if(h>H){var z=H/h;if(z>=0.55)p.style.zoom=z.toFixed(4);}}
 fit();one();window.addEventListener('beforeprint',function(){fit();one();});})();<\/script></body></html>`;
@@ -2636,21 +2665,35 @@ function pdfFromJpegs(pages, title) { /* 10.58 MECHANIZM (21.12.2026): strona PD
 /* nazwa dokumentu (plik PDF/Excel, tytuł wydruku): „Sytuacja taborowa grudzień 2026 – 09-10” / „Liczniki grudzień 2026 – 01.12” */
 /* 10.62 MECHANIZM (22.12.2026, dyspozytor): domyślna nazwa pliku PDF/Excel jednego dnia Sytuacji = nazwa zakładki z programu („22/23” → plik „22-23”,
    bo „/” nie może być w nazwie pliku). Cały miesiąc – jak dotąd „Sytuacja taborowa <miesiąc>”. Liczniki bez zmian. Nie usuwać. */
-function syDocBase(kind, d) { return kind === 'l' ? `Liczniki ${monTxt(d)} dzień ${d.slice(8)}` : `${d.slice(8)}-${addDays(d, 1).slice(8)}`; } /* nazwa POBIERANEGO pliku = nazwa zakładki („22-23”, 10.62) */
+/* 10.70 MECHANIZM (dyspozytor 23.12.2026): nazwa pliku i karty Excela = „22/23” (łamane kreską, jak zakładka w programie). Prawdziwego „/” nie wolno w nazwie pliku ani karty Excela, dlatego kreska ułamkowa U+2215 „∕” – wygląda tak samo, działa na PC, Androidzie i iOS. Nie zmieniać. */
+const SY_SL = '\u2215';
+function syDocBase(kind, d) { return kind === 'l' ? `Liczniki ${monTxt(d)} dzień ${d.slice(8)}` : `${d.slice(8)}${SY_SL}${addDays(d, 1).slice(8)}`; } /* nazwa POBIERANEGO pliku = nazwa zakładki („22/23”, 10.70) */
 /* 10.69 MECHANIZM: nazwa KARTKI do druku – jak w 10.61 („Sytuacja taborowa … dzień 22-23”); od niej zależy zielona ramka tytułu i układ kartki Sytuacji. Nazwa pliku zostaje „22-23”. Nie zmieniać. */
 function syPrnTitle(kind, d) { return kind === 'l' ? syDocBase(kind, d) : `Sytuacja taborowa ${monTxt(d)} dzień ${d.slice(8)}-${addDays(d, 1).slice(8)}`; }
 /* 10.62 MECHANIZM: kolor dnia Sytuacji – TEN SAM w programie (zakładki dni), w Excelu (kolor karty arkusza) i w PDF:
    sobota = zielony, niedziela i święto = niebieski, dzień roboczy = biały. Nie usuwać. */
+/* MECHANIZM KOLORÓW DNI – NA ZAWSZE (dyspozytor 23.12.2026: „tak zawsze będzie”): dzień ROBOCZY = BIAŁY, SOBOTA = ZIELONY, NIEDZIELA i KAŻDE ŚWIĘTO = CZERWONY.
+   GDZIE: zakładki dni w programie + karty arkuszy w Excelu. Data w tytule (program/wydruk/PDF/Excel) ZOSTAJE ZAWSZE CZERWONA (potwierdzone 23.12.2026). Nigdy nie zmieniać. */
 const SY_DAYCOL = d => isHol(d) || dow(d) === 0 ? 'FFFF0000' : dow(d) === 6 ? 'FFC6E0B4' : 'FFFFFFFF'; /* 10.62 (dyspozytor 23.12): sobota zielona, niedziela i każde święto CZERWONE, robocze białe – kolor karty arkusza w Excelu */
+/* 10.70 MECHANIZM (dyspozytor 23.12.2026): lista kartek Sytuacji – ['one'] (1 kartka), ['veh','hala'] (wybrana „hala na 2. kartce”) albo ['p1','p2',…] gdy pojazdów jest za dużo na 1 kartkę.
+   Liczbę kartek liczy ta sama kartka co druk z programu (data-pages) → druk, PDF i Excel mają zawsze te same kartki. Nie usuwać. */
+async function syParts(key) {
+  const kind = key[0], d = key.slice(2); if (kind !== 'y') return ['one']; if ((S.sytu[d] || {})._prn === 'split') return ['veh', 'hala'];
+  const html = sytuSnapHtml(key, 'one'); if (!html) return ['one'];
+  const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;left:-3000px;top:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none'; document.body.append(fr);
+  try { const doc = fr.contentDocument; doc.open(); doc.write(html.replace('<body>', '<body style="padding:7mm;width:210mm;height:297mm;overflow:hidden">')); doc.close();
+    await new Promise(r => setTimeout(r, 60)); try { await doc.fonts.ready; } catch (e) { } try { fr.contentWindow.dispatchEvent(new Event('beforeprint')); } catch (e) { }
+    const n = +doc.documentElement.getAttribute('data-pages') || 1; return n > 1 ? Array.from({ length: n }, (_, i) => 'p' + (i + 1)) : ['one'];
+  } catch (e) { return ['one']; } finally { fr.remove(); }
+}
 async function sytuPdf(keys, name) {
   if (!keys || !keys.length) { toast('Brak zakładek sytuacji / liczników do zapisania', 'warn'); return; }
   const back = curTabKey(), cur0 = S.cur; const pages = []; const slow = keys.length > 3; const doneK = [], missK = [];
   try {
     for (let i = 0; i < keys.length; i++) {
       if (slow) toast(`PDF: strona ${i + 1} z ${keys.length}…`);
-      await syTabReady(keys[i]); const split = keys[i][0] === 'y' && (S.sytu[keys[i].slice(2)] || {})._prn === 'split';
-      const parts = split ? ['veh', 'hala'] : ['one']; let okK = false;
-      for (const part of parts) { const html = sytuSnapHtml(keys[i], part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2); if (!pj || !pj.bytes) throw new Error('nie udało się przygotować strony ' + (i + 1)); { const k0 = keys[i], d0 = k0.slice(2); pj.bm = part === 'hala' ? '' : (k0[0] === 'l' ? 'LICZNIKI ' + lkLabel(d0) : 'SYTUACJA ' + sytuLabel(d0)); } pages.push(pj); okK = true; }
+      await syTabReady(keys[i]); const parts = await syParts(keys[i]); /* 10.70 */ let okK = false;
+      for (const part of parts) { const html = sytuSnapHtml(keys[i], part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2); if (!pj || !pj.bytes) throw new Error('nie udało się przygotować strony ' + (i + 1)); { const k0 = keys[i], d0 = k0.slice(2); pj.bm = part === 'hala' || /^p([2-9]|\d\d)$/.test(part) ? '' : (k0[0] === 'l' ? 'LICZNIKI ' + lkLabel(d0) : 'SYTUACJA ' + sytuLabel(d0)); } pages.push(pj); okK = true; }
       if (okK) doneK.push(keys[i]); else missK.push(keys[i]); await new Promise(r => setTimeout(r, 0));
     }
   } catch (e) { toast('Nie udało się utworzyć PDF: ' + (e && e.message || e) + ' – użyj „🖨 Drukuj A4” → Zapisz jako PDF', 'err'); return; }
@@ -2798,7 +2841,7 @@ function xlSheetFromView(wb, sh, wsName, titleRuns) {
    Obok danych (zostają do edycji i ponownego importu) jest ten sam obraz kartki A4, który trafia do PDF,
    a obszar wydruku to ten obraz (1 kartka; wersja „hala na 2. kartce” – 2 kartki). Każdy dzień, miesiąc, rok. */
 async function xlPrintImg(wb, ws, key, kind, d) {
-  const split = kind === 'y' && (S.sytu[d] || {})._prn === 'split'; const parts = split ? ['veh', 'hala'] : ['one'];
+  const parts = await syParts(key); /* 10.70 */
   const imgs = []; for (const part of parts) { const html = sytuSnapHtml(key, part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2, true); if (pj && pj.png) imgs.push(pj); }
   if (!imgs.length) return false;
   ws.__dataCols = ws.columnCount; ws.__dataRows = ws.rowCount; const NC = 10, NR = 40, c0 = ws.__dataCols + 2, top0 = ws.__dataRows + 3; const colL = n => { let t = ''; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; };
@@ -2820,8 +2863,8 @@ async function xlPrintImg(wb, ws, key, kind, d) {
    (ten sam obraz co PDF i wydruk z programu) – Excel nie ma czego innego wydrukować, więc wydruk = 1:1.
    Arkusze z danymi zostają dalej (edycja i ponowny import). Każdy dzień, cały miesiąc, każdy rok. */
 async function xlPageImgs(key, kind, d) {
-  const split = kind === 'y' && (S.sytu[d] || {})._prn === 'split'; const out = [];
-  for (const part of (split ? ['veh', 'hala'] : ['one'])) { const html = sytuSnapHtml(key, part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2, true); if (pj && pj.png) out.push(pj); }
+  const out = [];
+  for (const part of (await syParts(key))) { /* 10.70 */ const html = sytuSnapHtml(key, part); if (!html) continue; const pj = await a4PageJpeg(html, 2.2, true); if (pj && pj.png) out.push(pj); }
   return out;
 }
 function xlDrukSheet(wb, ws, imgs) {
@@ -2860,7 +2903,7 @@ async function sytuExport(m, only) {
       const kind = key[0], d = key.slice(2); if (curTabKey() !== key) openTab(key);
       await syTabReady(key); const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) { missK.push(key); continue; } doneK.push(key);
       const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
-      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : `${d.slice(8)}-${addDays(d, 1).slice(8)}`; /* 10.62: karta = nazwa zakładki („22-23”) */ if (kind !== 'l' && used.has(name)) name += '.' + addDays(d, 1).slice(5, 7); name = name.replace(/\//g, '-').replace(/[\\*?:\[\]]/g, '.'); /* „11-12.12”, nie „11.12.12” (wyglądało jak data) */ while (used.has(name)) name += '_'; used.add(name);
+      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : `${d.slice(8)}${SY_SL}${addDays(d, 1).slice(8)}`; /* 10.70: karta = nazwa zakładki („22/23”, kreska U+2215) */ if (kind !== 'l' && used.has(name)) name += '.' + addDays(d, 1).slice(5, 7); name = name.replace(/\//g, '-').replace(/[\\*?:\[\]]/g, '.'); /* „11-12.12”, nie „11.12.12” (wyglądało jak data) */ while (used.has(name)) name += '_'; used.add(name);
       const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(syMon(d)) || '').toUpperCase() + '   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
       XL_HINTS = []; const ws = xlSheetFromView(wb, sh, name, runs); const hints = XL_HINTS; XL_HINTS = null; if (!ws) continue; n++;
       if (kind === 'y') try { /* rozmiary niezależne od ekranu: Seria (kol. B) wiersza pojazdu = 22, reszta proporcjonalnie (Uwagi 20, nagłówki 19, tytuł 19) */
@@ -2876,7 +2919,7 @@ async function sytuExport(m, only) {
       
       try { ws.headerFooter = { oddHeader: '', oddFooter: '' }; } catch (e) { } /* bez dopisku na dole kartki */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : SY_DAYCOL(d) }; } catch (e) { } /* 10.68 MECHANIZM (dyspozytor 23.12): kolor karty ustawiony PRZED kkSwap – kkSwap przenosi go na WIDOCZNĄ kartkę (wcześniej trafiał tylko do ukrytej „_d …”). Sobota zielona, niedziela/święto czerwona, robocze białe. Nie usuwać. */
-      let xrOk = false; if (typeof kkSwap === 'function') try { const parts = kind === 'y' && (S.sytu[d] || {})._prn === 'split' ? ['veh', 'hala'] : ['one']; xrOk = !!(await kkSwap(wb, ws, parts.map(pp => sytuSnapHtml(key, pp)), false)); } catch (e) { console.warn('kkSwap', e); } /* 10.36: arkusz = kopia kartki 1:1 */
+      let xrOk = false; if (typeof kkSwap === 'function') try { const parts = await syParts(key); /* 10.70 */ xrOk = !!(await kkSwap(wb, ws, parts.map(pp => sytuSnapHtml(key, pp)), false)); } catch (e) { console.warn('kkSwap', e); } /* 10.36: arkusz = kopia kartki 1:1 */
       if (!xrOk) try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* 10.17: obszar wydruku arkusza = ta sama kartka A4 co w programie i PDF */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : SY_DAYCOL(d) }; /* 10.62: jak w programie */ } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;

@@ -39,6 +39,10 @@ echo "== 7. Nazwy pobieranych plików (Excel/PDF) = poprzednia wersja"
 R=$(timeout 600 node "$T/fname.js" "$P" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:220}"
 echo "$R" | grep -q '"same":true' && ok "nazwy plików" || xx "nazwy plików inne niż w poprzedniej wersji"
 
+echo "== 8. Sytuacja – dużo pojazdów (cała Gdynia + wagony): max 2 kartki, 1. kartka pełna, zwinięta grupa się nie drukuje, druk = PDF = Excel 1:1 (od 10.70)"
+R=$(EVERY=5 timeout 7000 node "$T/k2pg.js" "$N" "$D" 300 0,20,40,60,80,100,120,140,160,180 2>&1 | tail -1); echo "   ${R:0:220}"
+echo "$R" | grep -q '"druk":\[300,0\],"pdf":\[300,0\]' && echo "$R" | grep -q '"rows":\[300,0\],"max2":\[300,0\],"coll":\[300,0\],"err":\[\]' && ok "2 kartki ×300" || xx "2 kartki"
+
 echo "== 6. Aktualizacja programu (chk.js na lokalnym serwerze z nową wersją)"
 echo "   (uruchamiany przy wydaniu: serwer 127.0.0.1:8765 w repo, oczekiwane zgodne:true, upd none, bledy 0)"
 
