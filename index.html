@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="6403074a655f">
+<head><meta name="app-ver" content="876d98fcb0a0">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* 10.46 MECHANIZM (19.12.2026, decyzja dyspozytora: „2”): telefon i tablet = WYGLĄD 1:1 JAK LAPTOP – ten sam układ, menu i kolumny,
@@ -1085,7 +1085,7 @@ body.simple #sheethost .fuhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 body.simple #sheethost .pkhint{display:none}
 body.simple #sheethost .pkhint2{display:inline;font:600 14px "Segoe UI",Arial!important;color:#0d47a1;-webkit-text-fill-color:#0d47a1}
 body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
-.sytabs .syd.sysb{background:#dcefd0}.sytabs .syd.synd{background:#fee2e2}.sytabs .syd.syhol{background:#fecaca;color:#991b1b}
+.sytabs .syd.sysb{background:#c6e0b4}.sytabs .syd.synd{background:#bdd7ee}.sytabs .syd.syhol{background:#bdd7ee;color:#0b3d91} /* 10.62 (dyspozytor): sobota zielona, niedziela i święto niebieskie, robocze białe – tak samo w Excelu (SY_DAYCOL) */
 .sytabs .syd.sysb.on,.sytabs .syd.synd.on,.sytabs .syd.syhol.on{background:#1d4ed8;color:#fff}
 .btn.skal{background:#ecfdf5;border-color:#6ee7b7;color:#065f46;font-weight:700}
 .vm-sw{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.vm-sw .btn.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
@@ -1126,8 +1126,8 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss,#sheethost.syhost .grid.ss th,#sheethost.syhost .grid.ss td,#sheethost.syhost .grid.ss td *,#sheethost.syhost .grid.ss .sylt,#sheethost.syhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td[data-c].sypr{font-size:calc(22px * var(--gfs,1))!important} /* 10.60 (22.12.2026, dyspozytor): od Lp do Położenia wszystko 22 – także PRACA/USTERKA/REZERWA/PO */
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(22px * var(--gfs,1))!important} /* 10.61 (22.12.2026, dyspozytor): UWAGI też 22 – mechanizm na zawsze (każdy dzień, miesiąc, rok); stary ręczny rozmiar pomijany (fmt.js SY22_RE) */
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+10) *{font-size:inherit!important} /* 10.61: także tekst w środku komórki (np. pogrubione „PK”) – ta sama wielkość */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(20px * var(--gfs,1))!important} /* 10.62 (22.12.2026, dyspozytor): DOMYŚLNIE UWAGI = 20, od Lp do Położenia = 22 – na zawsze (każdy dzień, miesiąc, rok). Rozmiar wybrany ręcznie (fsN, fmt.js) ma pierwszeństwo – styl w komórce z !important. Nie zmieniać. */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+10) *:not([style*="font-size"]){font-size:inherit!important} /* 10.61: także tekst w środku komórki (np. pogrubione „PK”) – ta sama wielkość; 10.62: ręczny rozmiar części tekstu działa */
 /* pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA (nr pociągu); zwykłe: Lp, Położenie, UWAGI */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:700!important} /* 10.26: wszystkie kolumny pogrubione (też Lp i Położenie) */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(n+2):nth-child(-n+8):not([style*="font-weight"]){font-weight:700!important}
@@ -2012,7 +2012,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 22.12.2026 22:14</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu (data i godzina wydania). Po Ctrl+F5 powinna być najnowsza.">wersja 23.12.2026 01:39</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -5867,7 +5867,7 @@ const FX = {
     }[type];
     fromEl.classList.add('fx-leaving'); toEl.classList.add('on', 'fx-entering');
     const a = fromEl.animate(K[0], { duration: d, easing: e, fill: 'forwards' });
-    const b = toEl.animate(K[1], { duration: d, easing: e });
+    const b = FX.track(toEl.animate(K[1], { duration: d, easing: e }));
     const tok = (FX._tok = (FX._tok || 0) + 1);
     const done = () => { if (tok !== FX._tok) return; if (fromEl.id !== 'v-' + S.view) fromEl.classList.remove('on'); fromEl.classList.remove('fx-leaving'); a.cancel(); toEl.classList.remove('fx-entering'); };
     setTimeout(() => { if (tok === FX._tok) { a.finish && a.finish(); b.finish && b.finish(); done(); } }, d + 500); // zabezpieczenie: nigdy dwa widoki naraz
@@ -5879,8 +5879,9 @@ const FX = {
     const K = { slide: [{ opacity: 0, transform: `translateX(${dir * 6}%) rotateY(${dir * 10}deg) translateZ(-80px)` }, { opacity: 1, transform: 'none' }],
       flip: [{ opacity: 0, transform: `rotateX(${-dir * 35}deg) translateZ(-60px)`, transformOrigin: 'bottom' }, { opacity: 1, transform: 'none', transformOrigin: 'bottom' }],
       depth: [{ opacity: 0, transform: 'translateZ(-160px) scale(.94)', filter: 'blur(5px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }] }[type];
-    el.animate(K, { duration: 460, easing: FX.ease });
+    FX.track(el.animate(K, { duration: 460, easing: FX.ease }));
   },
+  track(an) { try { (FX._an = FX._an || new Set()).add(an); an.finished.then(() => FX._an.delete(an), () => FX._an.delete(an)); } catch (e) { } return an; },
   /* „Wjazd” elementów kaskadowo (karty, wiersze) */
   stagger(els, opts = {}) {
     if (FX.reduced) return;
@@ -6211,6 +6212,48 @@ const BG3D = {
   },
 };
 
+/* 10.62 MECHANIZM KLIKNIĘCIA (22.12.2026, dyspozytor): po przełączeniu zakładki tabela przez ~0,5 s „wjeżdża” (animacja 3D) – kliknięcie trafiało wtedy
+   w tło za tabelą i komórka nie dostawała ramki (trzeba było klikać 2 razy). Teraz każde naciśnięcie myszy / dotknięcie od razu KOŃCZY animację,
+   a kliknięcie trafia w komórkę, która jest pod kursorem – jak w Excelu, za pierwszym razem, w każdej zakładce. Nie usuwać. */
+(() => {
+  let fix = 0;
+  const ANIM_SEL = '#gridwrap,#sheethost,.view,.main,.twov';
+  addEventListener('pointerdown', e => { let hit = false; try { for (const an of document.getAnimations()) { const t = an.effect && an.effect.target; if (t && t.nodeType === 1 && an.playState === 'running' && t.matches(ANIM_SEL)) { try { an.finish(); hit = true; } catch (x) { } } } } catch (x) { } fix = hit ? (e.timeStamp || 1) : 0; }, true);
+  addEventListener('mousedown', e => {
+    if (!fix || e._fxRe) return; fix = 0;
+    const el = document.elementFromPoint(e.clientX, e.clientY); if (!el || el === e.target || (e.target && e.target.nodeType === 1 && e.target.contains(el) && !el.closest('td,th'))) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    const n = new MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true, view: window, detail: e.detail, screenX: e.screenX, screenY: e.screenY, clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey, button: e.button, buttons: e.buttons });
+    n._fxRe = 1; el.dispatchEvent(n);
+  }, true);
+})();
+/* 10.62 STRAŻNIK RAMKI (22.12.2026, dyspozytor): po każdym kliknięciu / dotknięciu program sprawdza (zaraz i jeszcze 2× po chwili), czy ramka kursora
+   stoi na zaznaczonej komórce – Praca i każda inna zakładka. Jeśli nie (np. komórka przerysowana w tym samym momencie), rysuje ją od nowa. Niczego nie zmienia
+   w danych ani w zaznaczeniu – tylko pokazuje ramkę tam, gdzie jest kursor. Nie usuwać. */
+(() => {
+  const chk = () => { try {
+    if (typeof S === 'undefined' || S.view !== 'grid') return;
+    const gw = document.getElementById('gridwrap');
+    if (gw && gw.offsetParent && typeof G !== 'undefined' && G.tds && G.sel) { const td = G.tds[G.sel.r] && G.tds[G.sel.r][G.sel.c]; if (td && (!td.isConnected || !td.classList.contains('cur')) && typeof paintSel === 'function') paintSel(); }
+    else if (typeof SimpleSheet !== 'undefined' && SimpleSheet.active) { const sh = SimpleSheet.active; const td = sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; if (td && td.isConnected && !td.classList.contains('cur') && typeof sh.paint === 'function') sh.paint(); }
+  } catch (e) { } };
+  const run = () => { requestAnimationFrame(chk); setTimeout(chk, 150); setTimeout(chk, 450); };
+  addEventListener('mouseup', run, true); addEventListener('touchend', run, { capture: true, passive: true });
+})();
+
+/* 10.62 MECHANIZM (22.12.2026, dyspozytor): ZANIM cokolwiek się uruchomi – na komputerze dyspozytora (praca na żywo w trybie EDYCJI albo ta sama praca
+   co w linku) zapamiętany link „#podglad=…” jest usuwany, żeby program NIGDY nie otworzył się tam jako „PODGLĄD – tylko do odczytu” (bez wstążki i formatowania,
+   bez zapisu na dysk). Na innych urządzeniach link podglądu działa jak wcześniej. To samo sprawdza liveInit (live.js). Nie usuwać. */
+(function noViewOnEditorPc() {
+  try {
+    const m = /#podglad=([a-z0-9]{8,64})@/i.exec(location.hash || ''); if (!m) return;
+    let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('pracaSA.live') || '{}') || {}; } catch (e) { }
+    if ((cfg.mode === 'edit' && cfg.db && cfg.room) || (cfg.room && cfg.room === m[1])) {
+      history.replaceState(null, '', location.href.split('#')[0]);
+      try { if (/^#podglad=/i.test(localStorage.getItem('pracaSA.viewLink') || '')) localStorage.removeItem('pracaSA.viewLink'); } catch (e) { }
+    }
+  } catch (e) { }
+})();
 'use strict';
 const _uiOv = document.getElementsByClassName('uiov'), _uiMb = document.getElementsByClassName('modal-bg'); const _xpOv = document.getElementsByClassName('xpov'); const uiModalOpen = () => _uiOv.length > 0 || _uiMb.length > 0 || _xpOv.length > 0;
 /* ====================== NARZĘDZIA ====================== */
@@ -7173,7 +7216,7 @@ function gridCols(p) {
   const hid = new Set(S.settings.ukryte || []);
   const cols = FIXED_COLS.filter(c => !hid.has(c.k)).map(c => ({ ...c }));
   const g = +(S.settings.gfs || 1);
-  { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; G._fitTry = null; if (G._fitC === undefined) { G._fitC = {}; try { G._fitC = JSON.parse(localStorage.getItem('dtFitC') || '{}') || {}; } catch (e) { } } const e = P && G._fitC[P.id]; if (e && e.g === g && document.fonts.status === 'loaded') { G.fitW = { ...e.w }; G._fitTry = e; } } } // inne dane (import / cofnij) → szerokości od nowa
+  { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; G._fitTry = null; if (G._fitC === undefined) { G._fitC = {}; try { G._fitC = JSON.parse(localStorage.getItem('dtFitC') || '{}') || {}; } catch (e) { } } const e = P && (G._fitC[P.id + '@' + g] || G._fitC[P.id]); if (e && e.g === g && document.fonts.status === 'loaded') { G.fitW = { ...e.w }; G._fitTry = e; } } } // inne dane (import / cofnij) → szerokości od nowa
   for (const c of cols) if (G.fitW && G.fitW[c.k] > c.w) c.w = G.fitW[c.k];
   // zamrożenie adaptacyjne: na wąskim ekranie (laptop) zamrażamy tyle kolumn, ile się mieści,
   // tak aby zawsze było widać co najmniej kilka dni – reszta kolumn przewija się razem z dniami
@@ -7514,30 +7557,36 @@ function fitCols() {
 function wrapOverflow() {
   const hit = [];
   G.cols.forEach((c, ci) => { if (c.date || c.k === 'ob') return; for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (td && !td.classList.contains('ovwrap') && td.scrollWidth > td.clientWidth + 1) hit.push([r, ci, td]); } });
-  for (const [r, ci, td] of hit) { td.classList.add('ovwrap'); td._fx = 1; const m = G.tdm && G.tdm[r] && G.tdm[r][ci]; if (m && m !== td) m.classList.add('ovwrap'); }
+  const rs = new Set(); /* 10.62: wiersze, w których coś się zawinęło – tylko je trzeba przeliczyć */
+  for (const [r, ci, td] of hit) { td.classList.add('ovwrap'); td._fx = 1; const m = G.tdm && G.tdm[r] && G.tdm[r][ci]; if (m && m !== td) m.classList.add('ovwrap'); if (td.parentElement) rs.add(td.parentElement.rowIndex); }
+  G._ovRows = rs;
   return hit.length;
 }
 /* panel zamrożonych kolumn: wysokości wierszy = wysokości w tabeli głównej */
-function syncFz() {
+function syncFz(sub) {
   const wrap = $('#gridwrap'); const fzT = wrap && wrap.querySelector('table.gfz'), mainT = wrap && wrap.querySelector('table.gmain'); if (!fzT || !mainT) return;
   const fw = G.cols.filter(c => c.fz).reduce((a, c) => a + c.w, 0); fzT.style.width = fw + 'px'; mainT.style.marginLeft = -fw + 'px';
   /* 10.44 MECHANIZM (19.12.2026): wiersz zamrożonej części (obieg…uwagi) i wiersz kalendarza ZAWSZE tej samej wysokości – wysokość = większa z obu,
      ustawiana w obu tabelach (wcześniej tylko lewa wg prawej: wyższe komórki po lewej rozjeżdżały kreski obiegów względem kalendarza, np. Praca C). Nie zmieniać. */
   const A = mainT.rows, B = fzT.rows, n = Math.min(A.length, B.length);
+  const L = sub ? [...sub].filter(i => i >= 0 && i < n) : null; const N = L ? L.length : n; /* 10.62: tylko zmienione wiersze (L) albo wszystkie */
   /* 10.44 MECHANIZM (19.12.2026): wysokość wiersza ustawiona RĘCZNIE (przeciągnięcie dolnej krawędzi, agN: tr.dataset.agnh, „!important”) zostaje –
      syncFz jej nie kasuje, tylko przenosi na obie tabele. Wcześniej kasowała i przeciągnięcie krawędzi w Pracy nie działało (test agF nms). Nie usuwać. */
-  const fx = []; for (let i = 0; i < n; i++) { const a = A[i], b = B[i]; fx[i] = a.dataset.agnh ? a.style.getPropertyValue('height') : ''; /* źródło: tabela główna (agnRowHApply) */
+  const fx = []; for (let q = 0; q < N; q++) { const i = L ? L[q] : q; const a = A[i], b = B[i]; fx[i] = a.dataset.agnh ? a.style.getPropertyValue('height') : ''; /* źródło: tabela główna (agnRowHApply) */
     if (fx[i]) continue; if (b.dataset.fzh) { b.style.removeProperty('height'); delete b.dataset.fzh; } if (a.style.height) a.style.height = ''; if (b.style.height) b.style.height = ''; }
-  const hs = []; for (let i = 0; i < n; i++) hs.push(fx[i] ? 0 : Math.max(A[i].getBoundingClientRect().height, B[i].getBoundingClientRect().height));
-  for (let i = 0; i < n; i++) { if (fx[i]) { A[i].style.setProperty('height', fx[i], 'important'); B[i].style.setProperty('height', fx[i], 'important'); B[i].dataset.fzh = 1; continue; } const v = hs[i] + 'px'; A[i].style.height = v; B[i].style.height = v; }
+  const hs = []; for (let q = 0; q < N; q++) { const i = L ? L[q] : q; hs[i] = fx[i] ? 0 : Math.max(A[i].getBoundingClientRect().height, B[i].getBoundingClientRect().height); }
+  for (let q = 0; q < N; q++) { const i = L ? L[q] : q; if (fx[i]) { A[i].style.setProperty('height', fx[i], 'important'); B[i].style.setProperty('height', fx[i], 'important'); B[i].dataset.fzh = 1; continue; } const v = hs[i] + 'px'; A[i].style.height = v; B[i].style.height = v; }
 }
 /* po wpisie: podpisy obiegów układamy w następnej klatce (raz, nawet przy kilku wpisach) – wpis od razu widoczny, bez czekania */
-let _obLblT = 0;
-function obLabelsSoon() { if (_obLblT) return; const go = () => { _obLblT = 0; try { layoutObLabels(); if (wrapOverflow()) layoutObLabels(); } catch (e) { } }; _obLblT = (window.requestAnimationFrame || setTimeout)(go); }
-function layoutObLabels() {
+/* 10.62 MECHANIZM SZYBKOŚCI (22.12.2026): wysokości wierszy liczone TYLKO dla wierszy, które się zmieniły (np. wpis w jedną kratkę),
+   zamiast wszystkich ~700 wierszy 2× przy każdym wpisie/otwarciu. Wysokość wiersza zależy tylko od jego własnych kratek (stałe szerokości kolumn),
+   więc wynik jest 1:1 taki sam jak pełne przeliczenie. Bez podzbioru (wywołanie bez argumentu) = pełne przeliczenie jak wcześniej. Nie usuwać. */
+let _obLblT = 0, _obSub; /* _obSub: undefined = nic nie czeka, null = pełne, Set = numery wierszy tabeli */
+function obLabelsSoon(sub) { if (!sub) _obSub = null; else if (_obSub !== null) { _obSub = _obSub || new Set(); for (const i of sub) _obSub.add(i); } if (_obLblT) return; const go = () => { _obLblT = 0; const s0 = _obSub; _obSub = undefined; try { layoutObLabels(s0 || undefined); if (wrapOverflow()) layoutObLabels(G._ovRows); } catch (e) { } }; _obLblT = (window.requestAnimationFrame || setTimeout)(go); }
+function layoutObLabels(sub) {
   const wrap = $('#gridwrap'); if (!wrap) return;
   const tbl = wrap.querySelector('table.gmain'); if (tbl) tbl.style.width = G.cols.reduce((a, c) => a + c.w, 0) + 'px';
-  syncFz();
+  syncFz(sub);
   // lewe przesunięcia kolumn zamrożonych wg rzeczywistego układu tabeli
   const sx = wrap.scrollLeft; const fzh = [...wrap.querySelectorAll('thead tr.h1 th.fz')];
   const lefts = {}; let acc = 0; for (const th of fzh) { lefts[th.dataset.hc] = acc; acc += th.offsetWidth; }
@@ -7610,8 +7659,8 @@ function renderGrid(keepScroll = true) {
      rysowało tabelę 2 razy (fitCols poszerzał kolumny → drugi pełny rysunek). Teraz zapamiętane szerokości są użyte od razu – ale TYLKO gdy cała tabela
      (nagłówki + każda komórka) jest znak w znak taka sama jak przy zapamiętaniu; inaczej zwykła droga (rysunek od nowa). Wynik 1:1 jak wcześniej. Nie usuwać. */
   const _fsig = fitHash(html + '\u0002' + fzh); const _fwU = { ...(G.fitW || {}) };
-  if (G._fitTry) { const e = G._fitTry; G._fitTry = null; if (e.h !== _fsig) { delete G._fitC[p.id]; G._fitK = null; for (const row of G.rows) delete row._cs; return renderGrid(keepScroll); } }
-  const _fsave = () => { if (document.fonts.status === 'loaded') { const C = (G._fitC ||= {}); const o = C[p.id]; if (o && o.h === _fsig && o.g === +(S.settings.gfs || 1) && JSON.stringify(o.w) === JSON.stringify(_fwU)) return; C[p.id] = { g: +(S.settings.gfs || 1), w: _fwU, h: _fsig, t: Date.now() }; const ks = Object.keys(C).sort((x, y) => (C[y].t || 0) - (C[x].t || 0)); for (const k of ks.slice(24)) delete C[k]; try { localStorage.setItem('dtFitC', JSON.stringify(C)); } catch (e) { } } };
+  if (G._fitTry) { const e = G._fitTry; G._fitTry = null; if (e.h !== _fsig) { delete G._fitC[p.id]; delete G._fitC[p.id + '@' + (+(S.settings.gfs || 1))]; G._fitK = null; for (const row of G.rows) delete row._cs; return renderGrid(keepScroll); } }
+  const _fsave = () => { if (document.fonts.status === 'loaded') { const C = (G._fitC ||= {}); const _gk = p.id + '@' + (+(S.settings.gfs || 1)); /* 10.62: osobno dla każdego powiększenia – powrót do znanego powiększenia bez podwójnego rysowania */ delete C[p.id]; const o = C[_gk]; if (o && o.h === _fsig && o.g === +(S.settings.gfs || 1) && JSON.stringify(o.w) === JSON.stringify(_fwU)) return; C[_gk] = { g: +(S.settings.gfs || 1), w: _fwU, h: _fsig, t: Date.now() }; const ks = Object.keys(C).sort((x, y) => (C[y].t || 0) - (C[x].t || 0)); for (const k of ks.slice(60)) delete C[k]; try { localStorage.setItem('dtFitC', JSON.stringify(C)); } catch (e) { } } };
   // agI: ta sama budowa tabeli (nagłówki, wiersze, kolumny) co w obecnej – podmień tylko zmienione komórki zamiast rysować wszystko od nowa (np. zmiana z pracy na żywo)
   const _o = G._hs; G._hs = null;
   if (G._ruOK && _o && _o.pid === p.id && _o.hd === _hd && wrap.firstElementChild === _o.node && _o.rk.length === _rk.length && _rk.every((k, i) => k === _o.rk[i]) && G.tds && G.tds.length >= _rk.length && !wrap.querySelector('input,textarea,select,[contenteditable]')) {
@@ -7624,7 +7673,7 @@ function renderGrid(keepScroll = true) {
     G._hs = { pid: p.id, hd: _hd, node: _o.node, rk: _rk };
     if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
     if (fitCols() && !renderGrid._again) { G._hs = null; renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
-    fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
+    fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(G._ovRows); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
     $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
     return;
   }
@@ -7643,7 +7692,7 @@ function renderGrid(keepScroll = true) {
   G._hs = { pid: p.id, hd: _hd, node: wrap.firstElementChild, rk: _rk };
   if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
   if (fitCols() && !renderGrid._again) { renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
-  _fsave(); fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
+  _fsave(); fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(G._ovRows); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
   $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
 }
 function refreshCells(batch) {
@@ -7655,7 +7704,7 @@ function refreshCells(batch) {
   G.rows.forEach(row => { if (row.sum) touchedRows.add(row.r.uid); });
   const flagKeys = new Set([...Object.keys(oldFlags), ...Object.keys(G.flags)]);
   for (const k of flagKeys) if (oldFlags[k] !== G.flags[k]) touchedRows.add(k.split('|')[0]);
-  const proposalsTouched = new Set(); const _fitL = [];
+  const proposalsTouched = new Set(); const _fitL = []; const _rsub = new Set(); /* 10.62: wiersze ze zmienionymi kratkami */
   const tDates = new Set((batch || []).filter(b => String(b.f).startsWith('d:')).map(b => b.f.slice(2)));
   const bDate = new Map(); for (const b of batch || []) if (String(b.f).startsWith('d:')) { const d = b.f.slice(2); if (!bDate.has(d)) bDate.set(d, new Set()); bDate.get(d).add(b.u); }
   const propHit = new Map(); const obProp = ob => { if (!propHit.has(ob)) { const s = bDate.get(ob.prop.date); propHit.set(ob, !!(s && ob.rows.some(x => s.has(x.uid)))); } return propHit.get(ob); };
@@ -7669,12 +7718,12 @@ function refreshCells(batch) {
       if (old._h === html) return; // komórka bez zmian – nie przerysowuj (szybkość na pełnym arkuszu)
       if (old._h === undefined && old.outerHTML === html) { const hd = G.tdm[ri] && G.tdm[ri][ci]; if (!hd || hd.outerHTML === html) { old._h = html; return; } } // agI: komórka z pierwszego rysowania, nietknięta i identyczna – też bez przerysowania
       const tmp = document.createElement('tbody'); tmp.innerHTML = '<tr>' + html + '</tr>';
-      const nw = tmp.firstChild.firstChild; nw._h = html; const hid = G.tdm[ri] && G.tdm[ri][ci]; if (hid) { const c2 = nw.cloneNode(true); hid.replaceWith(c2); G.tdm[ri][ci] = c2; } old.replaceWith(nw); G.tds[ri][ci] = nw; if (c.date) _fitL.push(nw);
+      const nw = tmp.firstChild.firstChild; nw._h = html; const hid = G.tdm[ri] && G.tdm[ri][ci]; if (hid) { const c2 = nw.cloneNode(true); hid.replaceWith(c2); G.tdm[ri][ci] = c2; } old.replaceWith(nw); G.tds[ri][ci] = nw; if (c.date) _fitL.push(nw); if (nw.parentElement) _rsub.add(nw.parentElement.rowIndex);
     });
   });
   fitDayText(_fitL);
   for (const k in XH) if (XH[k]) XH[k].n = null;
-  obLabelsSoon(); paintSel(); applyHits(); if ($('#side').classList.contains('on')) renderIssues();
+  obLabelsSoon(_rsub); paintSel(); applyHits(); if ($('#side').classList.contains('on')) renderIssues();
   updateStatus();
 }
 /* ---------- zaznaczenie ---------- */
@@ -10945,7 +10994,12 @@ function pdfFromJpegs(pages, title) { /* 10.58 MECHANIZM (21.12.2026): strona PD
   return new Blob(parts, { type: 'application/pdf' });
 }
 /* nazwa dokumentu (plik PDF/Excel, tytuł wydruku): „Sytuacja taborowa grudzień 2026 – 09-10” / „Liczniki grudzień 2026 – 01.12” */
-function syDocBase(kind, d) { return kind === 'l' ? `Liczniki ${monTxt(d)} dzień ${d.slice(8)}` : `Sytuacja taborowa ${monTxt(d)} dzień ${d.slice(8)}-${addDays(d, 1).slice(8)}`; }
+/* 10.62 MECHANIZM (22.12.2026, dyspozytor): domyślna nazwa pliku PDF/Excel jednego dnia Sytuacji = nazwa zakładki z programu („22/23” → plik „22-23”,
+   bo „/” nie może być w nazwie pliku). Cały miesiąc – jak dotąd „Sytuacja taborowa <miesiąc>”. Liczniki bez zmian. Nie usuwać. */
+function syDocBase(kind, d) { return kind === 'l' ? `Liczniki ${monTxt(d)} dzień ${d.slice(8)}` : `${d.slice(8)}-${addDays(d, 1).slice(8)}`; }
+/* 10.62 MECHANIZM: kolor dnia Sytuacji – TEN SAM w programie (zakładki dni), w Excelu (kolor karty arkusza) i w PDF:
+   sobota = zielony, niedziela i święto = niebieski, dzień roboczy = biały. Nie usuwać. */
+const SY_DAYCOL = d => isHol(d) || dow(d) === 0 ? 'FFBDD7EE' : dow(d) === 6 ? 'FFC6E0B4' : 'FFFFFFFF';
 async function sytuPdf(keys, name) {
   if (!keys || !keys.length) { toast('Brak zakładek sytuacji / liczników do zapisania', 'warn'); return; }
   const back = curTabKey(), cur0 = S.cur; const pages = []; const slow = keys.length > 3; const doneK = [], missK = [];
@@ -11159,7 +11213,7 @@ async function sytuExport(m, only) {
       const kind = key[0], d = key.slice(2); if (curTabKey() !== key) openTab(key);
       await syTabReady(key); const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) { missK.push(key); continue; } doneK.push(key);
       const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
-      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d); name = name.replace(/\//g, '-').replace(/[\\*?:\[\]]/g, '.'); /* „11-12.12”, nie „11.12.12” (wyglądało jak data) */ while (used.has(name)) name += '_'; used.add(name);
+      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : syDocBase('y', d); /* 10.62: karta = nazwa zakładki („22-23”) */ if (kind !== 'l' && used.has(name)) name += '.' + addDays(d, 1).slice(5, 7); name = name.replace(/\//g, '-').replace(/[\\*?:\[\]]/g, '.'); /* „11-12.12”, nie „11.12.12” (wyglądało jak data) */ while (used.has(name)) name += '_'; used.add(name);
       const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(syMon(d)) || '').toUpperCase() + '   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
       XL_HINTS = []; const ws = xlSheetFromView(wb, sh, name, runs); const hints = XL_HINTS; XL_HINTS = null; if (!ws) continue; n++;
       if (kind === 'y') try { /* rozmiary niezależne od ekranu: Seria (kol. B) wiersza pojazdu = 22, reszta proporcjonalnie (Uwagi 20, nagłówki 19, tytuł 19) */
@@ -11176,7 +11230,7 @@ async function sytuExport(m, only) {
       try { ws.headerFooter = { oddHeader: '', oddFooter: '' }; } catch (e) { } /* bez dopisku na dole kartki */
       let xrOk = false; if (typeof kkSwap === 'function') try { const parts = kind === 'y' && (S.sytu[d] || {})._prn === 'split' ? ['veh', 'hala'] : ['one']; xrOk = !!(await kkSwap(wb, ws, parts.map(pp => sytuSnapHtml(key, pp)), false)); } catch (e) { console.warn('kkSwap', e); } /* 10.36: arkusz = kopia kartki 1:1 */
       if (!xrOk) try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* 10.17: obszar wydruku arkusza = ta sama kartka A4 co w programie i PDF */
-      try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
+      try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : SY_DAYCOL(d) }; /* 10.62: jak w programie */ } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
       { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid', '_hidT', '_xAt']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }
       if (kind === 'y') { const M = {}; for (const [id, o] of Object.entries(S.sytu[d] || {})) { if (id.startsWith('_') || !o || typeof o !== 'object') continue; const ks = ['pr', 'pol'].filter(k => o[k] && !(o._s && o._s[k])); if (ks.length) M[id] = ks.join(','); } (fmtOut.__man = fmtOut.__man || {})[d] = M; }
@@ -12166,7 +12220,9 @@ const SY_DEFC = { p2: '#7b0a1e', puc: '#0070c0' };
 /* 10.60 MECHANIZM (22.12.2026, dyspozytor): Sytuacja taborowa – od Lp do Położenia (lp, seria, numer, PK data/godz., P2, PUC4, PRACA/USTERKA/REZERWA/PO, Położenie)
    ZAWSZE czcionka 22, UWAGI też 22 od 10.61 (polregio.css). Stary ręczny rozmiar z tych kolumn jest pomijany na ekranie, wydruku i w plikach – dane formatu zostają nietknięte. Nie usuwać. */
 const SY22_RE = /^s\|SYTU [^|]*\|(?!H:).*\|(lp|ser|nr|pd|pg|p2|puc|pr|pol|uw)$/; /* wiersze HALI (H:…) – domyślnie 22, ale ręczny rozmiar działa */ /* także UWAGI – 10.60: 20, 10.61: 22 (dyspozytor) */
-function fmtEff(key, f) { if (f && f.fs && SY22_RE.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
+/* 10.62 MECHANIZM (22.12.2026, dyspozytor): w Sytuacji (Lp…Uwagi) działa KAŻDY rozmiar wybrany ręcznie od 10.62 (znacznik fsN). Pomijany jest tylko stary rozmiar
+   sprzed 10.62 (bez fsN) – wtedy obowiązuje domyślne 22 (Lp…Położenie) / 20 (Uwagi). Nie usuwać. */
+function fmtEff(key, f) { if (f && f.fs && !f.fsN && SY22_RE.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
 function fmtAttr(key) { const f = fmtEff(key, S.fmt && S.fmt[key]); return f ? { cls: fmtCls(f), css: fmtCss(f), nt: f.nt || '' } : null; }
 
 /* --- cel formatowania: zaznaczenie w głównym rozkładzie albo w arkuszu --- */
@@ -12175,8 +12231,11 @@ function fmtTarget() {
   if (S.view !== 'grid') return null;
   const sh = fmtSheetOn();
   if (sh) {
-    const cells = sh.cells().filter(x => x.row && !x.row._new && !x.row._sum);
-    return { pos: cells.map(x => [x.r, x.c]), keys: cells.map(x => sh.fmtKey(x.row, x.col)), cur: sh.rows[sh.sel.r] && !sh.rows[sh.sel.r]._new ? sh.fmtKey(sh.rows[sh.sel.r], sh.cols[sh.sel.c]) : null, refresh: () => { if (sh.wrap && sh.wrap.isConnected) sh.render(); else if (SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected) SimpleSheet.active.render(); else if (typeof renderSheet === 'function') renderSheet(); } };
+    /* 10.62 MECHANIZM: komórka scalona (np. wiersz HALI w Sytuacji: Seria…Uwagi = jedna komórka) – format zawsze pod kluczem PIERWSZEJ kolumny scalenia,
+       tej samej, którą rysuje program; dlatego ręczny rozmiar/kolor działa w każdej kolumnie scalonej komórki. Nie usuwać. */
+    const mc = (row, ci) => { try { if (sh.cfg.span) while (ci > 0 && sh.cfg.span(row, sh.cols[ci], ci) === 0) ci--; } catch (e) { } return sh.cols[ci]; };
+    const seen = new Set(); const cells = sh.cells().filter(x => x.row && !x.row._new && !x.row._sum).map(x => ({ ...x, col: mc(x.row, x.c) })).filter(x => { const k = sh.fmtKey(x.row, x.col); if (seen.has(k)) return false; seen.add(k); return true; });
+    return { pos: cells.map(x => [x.r, x.c]), keys: cells.map(x => sh.fmtKey(x.row, x.col)), cur: sh.rows[sh.sel.r] && !sh.rows[sh.sel.r]._new ? sh.fmtKey(sh.rows[sh.sel.r], mc(sh.rows[sh.sel.r], sh.sel.c)) : null, refresh: () => { if (sh.wrap && sh.wrap.isConnected) sh.render(); else if (SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected) SimpleSheet.active.render(); else if (typeof renderSheet === 'function') renderSheet(); } };
   }
   const p = curPraca(); if (!p) return null;
   const cells = selectedCells(false).filter(x => x.row && !x.row.sum && x.row.r);
@@ -12200,7 +12259,7 @@ function fmtToggle(prop, label) {
   if (prop === 'b' && cf.b == null) { const sh = fmtSheetOn(); const td = sh ? (sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]) : (typeof G !== 'undefined' && G.sel ? document.querySelector(`#gridwrap .gmain td[data-r="${G.sel.r}"][data-c="${G.sel.c}"]`) : null); if (td && +getComputedStyle(td).fontWeight >= 600) { fmtApply('pogrubienie ✗', f => { f.b = 0; return f; }); return; } }
   fmtApply(label + (on ? ' ✓' : ' ✗'), f => { if (prop === 'b') f.b = on ? 1 : null; else f[prop] = on ? 1 : null; return f; });
 }
-const fmtSet = (prop, v, label) => fmtApply(label, f => { f[prop] = v; return f; });
+const fmtSet = (prop, v, label) => fmtApply(label, f => { f[prop] = v; if (prop === 'fs') { if (v) f.fsN = 1; else delete f.fsN; } /* 10.62: ręczny rozmiar */ return f; });
 /* 10.32: wyrównanie jak w Excelu – klik na aktywne wyrównanie przywraca zwykłe */
 const fmtAlign = (v, label) => { const on = fmtCurrent().al !== v; fmtApply(label + (on ? '' : ' ✗'), f => { if (on) f.al = v; else delete f.al; return f; }); };
 function fmtShownFs() { try { const sh = fmtSheetOn && fmtSheetOn(); const td = sh ? (sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]) : (S.view === 'grid' && typeof G !== 'undefined' && G.sel ? document.querySelector(`#gridwrap .gmain td[data-r="${G.sel.r}"][data-c="${G.sel.c}"]`) || document.querySelector(`#gridwrap td[data-r="${G.sel.r}"][data-c="${G.sel.c}"]`) : null); if (!td) return 0; const inn = td.querySelector('.vc'); const cs = getComputedStyle(inn || td); const g = parseFloat(cs.getPropertyValue('--gfs')) || 1; const v = parseFloat(cs.fontSize) / g; return v ? Math.round(v * 2) / 2 : 0; } catch (e) { return 0; } }
@@ -12516,7 +12575,7 @@ function fmtDialog() {
       const diff = {}; for (const k of new Set([...Object.keys(f), ...Object.keys(f0)])) if (JSON.stringify(f[k] ?? null) !== JSON.stringify(f0[k] ?? (k === 'bd' ? {} : null))) diff[k] = f[k];
       if (diff.bd && !Object.keys(diff.bd).length) diff.bd = null;
       if (!Object.keys(diff).length) return;
-      fmtApply('formatuj komórki', o => { for (const k in diff) o[k] = diff[k] == null ? null : JSON.parse(JSON.stringify(diff[k])); return o; });
+      fmtApply('formatuj komórki', o => { for (const k in diff) o[k] = diff[k] == null ? null : JSON.parse(JSON.stringify(diff[k])); if ('fs' in diff) { if (diff.fs) o.fsN = 1; else delete o.fsN; } /* 10.62: ręczny rozmiar */ return o; });
     } }, 'OK')));
   const ov = h('div', { class: 'uiov' }, box);
   ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') box.querySelector('.btn.pri').click(); });
@@ -14250,8 +14309,10 @@ function backupSave() {
 function applyGfs() { const g = +(S.settings.gfs || 1); document.body.style.setProperty('--gfs', g); const el = $('#fsVal'); if (el) el.textContent = Math.round(g * 100) + '%'; }
 function setGfs(d) {
   const g = Math.min(1.5, Math.max(0.65, Math.round(((+(S.settings.gfs || 1)) + d * 0.05) * 100) / 100));
-  S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; G._fitC = {};
-  if (S.view === 'grid') renderSheet();
+  S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; G._fitK = null; /* 10.62: zapamiętane szerokości są osobno dla każdego powiększenia (sprawdzane znak w znak), więc ich nie kasujemy */
+  /* 10.62 MECHANIZM SZYBKOŚCI (22.12.2026): kilka kroków powiększania pod rząd (kółko z Ctrl, Alt+/−) = JEDNO przerysowanie Pracy po 0,18 s spokoju,
+     zamiast pełnego rysowania przy każdym kroku. Wynik końcowy 1:1 taki sam. Nie usuwać. */
+  if (S.view === 'grid') { clearTimeout(setGfs._t); setGfs._t = setTimeout(() => { setGfs._t = 0; if (S.view === 'grid') renderSheet(); }, 180); }
   toast('Czcionka rozkładu: ' + Math.round(g * 100) + '%');
 }
 function applyBrand() {
@@ -16783,7 +16844,15 @@ function liveParseHash() {
   catch (e) { setTimeout(() => toast('Link pracy na żywo jest uszkodzony (niepełny / źle skopiowany) – poproś o niego ponownie. Otwarto Twoje dane z tego komputera.', 'err'), 800); return null; }
 }
 function liveInit() {
-  const hsh = liveParseHash(); const cfg = liveCfgGet();
+  let hsh = liveParseHash(); const cfg = liveCfgGet();
+  /* 10.62 MECHANIZM (22.12.2026, dyspozytor): komputer dyspozytora (praca na żywo w trybie EDYCJI albo ta sama praca co w linku) NIGDY nie otwiera się
+     w „PODGLĄD – tylko do odczytu” – nawet gdy ikonka aplikacji / przeglądarka zapamiętała link podglądu. Wtedy znikała wstążka i nie dało się formatować.
+     Link podglądu działa normalnie na innych urządzeniach (bez edycji tej pracy). Nie usuwać. */
+  if (hsh && hsh.kind === 'podglad' && (cfg.mode === 'edit' && cfg.db && cfg.room || (cfg.room && cfg.room === hsh.room))) {
+    try { history.replaceState(null, '', liveBase()); } catch (e) { }
+    try { if (/^#podglad=/i.test(localStorage.getItem('pracaSA.viewLink') || '')) localStorage.removeItem('pracaSA.viewLink'); } catch (e) { }
+    hsh = null;
+  }
   if (hsh && hsh.kind === 'podglad') {
     Object.assign(LIVE, { mode: 'view', db: hsh.db, room: hsh.room });
     document.body.classList.add('liveview');
@@ -24519,7 +24588,9 @@ if (typeof TUT !== 'undefined') {
 const KK_SLD = 320;
 function kkSlide(dir) { dir = dir < 0 ? -1 : 1; return [{ opacity: 0, transform: `translateX(${dir * 6}%) rotateY(${dir * 10}deg) translateZ(-80px)` }, { opacity: 1, transform: 'none' }]; }
 if (typeof FX !== 'undefined') {
-  FX.enter = function (el, type, dir = 1) { if (FX.reduced || !el) return; try { el.getAnimations().forEach(a => a.cancel()); } catch (e) { } el.animate(kkSlide(dir), { duration: KK_SLD, easing: FX.ease }); };
+  /* 10.62 MECHANIZM KLIKNIĘCIA (22.12.2026, dyspozytor): arkusz zakładki (#gridwrap / #sheethost) przy zmianie zakładki NIE jeździ ani się nie obraca –
+     tylko krótko się rozjaśnia, stoi w miejscu jak w Excelu. Dzięki temu pierwsze kliknięcie zawsze trafia w komórkę, którą widać pod myszą. Nie usuwać. */
+  FX.enter = function (el, type, dir = 1) { if (FX.reduced || !el) return; try { el.getAnimations().forEach(a => a.cancel()); } catch (e) { } if (el.matches && el.matches('#gridwrap,#sheethost')) { el.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }); return; } el.animate(kkSlide(dir), { duration: KK_SLD, easing: FX.ease }); };
   FX.swap = function (fromEl, toEl, type, dir = 1) {
     if (!toEl) return Promise.resolve();
     if (fromEl && fromEl !== toEl) { try { fromEl.getAnimations().forEach(a => a.cancel()); } catch (e) { } fromEl.classList.remove('on', 'fx-leaving', 'fx-entering'); }
@@ -24959,8 +25030,20 @@ toast = (o => function (msg, kind) {
   /* 10.54 (21.12.2026) – Nowości + Samouczek. Nie usuwać. */
   const N54 = { g: 'Nowości', t: 'Łatka 10.54 – PK+PH: cykle przeglądów w Uwagach, pasek przewijania bez skoków, „Odśwież” z czerwonym ekranem pobierania', ic: '🆕', kw: 'wagony 120a pm wysokość wierszy kreska rozmiar czcionki lista uwagi cykle p1 p2 ph utk pk+ph pasek przewijanie skok odśwież łatka pobieranie szerokość kolumny uchwyt',
     s: ['<b>PK+PH – Uwagi:</b> przy każdej jednostce znowu widać jej <b>cykle przeglądów P1 / P2 / PH</b> (zniknęły w 10.50 razem z kolumnami P1/P2/PH). Zostaje „POJAZD WYŁĄCZONY DECYZJĄ UTK”. Stare dopiski typu „Data nast. P2: P3” nie są już pokazywane.', 'Uwagi można <b>edytować</b> – wpisz swoją uwagę; <b>Delete</b> przywraca cykle. Kolumna Uwagi jest szersza, tekst się zawija – nic nie jest ucięte.', '<b>Szerokość kolumn:</b> uchwyt do przeciągania na krawędzi nagłówka jest szerszy (łatwiej złapać myszą) i podświetla się na niebiesko.', '<b>Dolny pasek przewijania</b> (PK+PH, Sytuacja, Liczniki…): przy powolnym przeciąganiu nie „wciąga” już nagle do końca – pasek jedzie płynnie za myszą.', '<b>PK+PH – wygląd:</b> wszystkie wiersze (EZT, SA, hybrydy) mają tę samą wysokość i kreskę oddzielającą także w kolumnach Pojazd i Lokalizacja; obie kolumny są trochę węższe; napis „WAGONY ROWEROWE 120A” jest cały i wyśrodkowany.', '<b>Wagony 120A:</b> w Uwagach cykl „PM co 5 dni – tylko dni, bez km, od następnego dnia: PM 21 → ważny 22–26”.', '<b>Lista rozmiarów czcionki (▾)</b> jak w Excelu – każdy rozmiar w osobnym, wyraźnym wierszu, bieżący podświetlony.', '<b>„Odśwież teraz”</b> pokazuje czerwony ekran startowy z paskiem „Pobieranie nowej łatki… %”, potem „Instaluję… Wczytywanie…” i otwiera nową wersję (jak przy starcie programu). Twoje dane zostają.'] };
-  const N55 = { g: 'Nowości', t: 'Łatka 10.61 / 10.60 / 10.59 / 10.58 / 10.57 / 10.56 / 10.55 – rozkład w Pracy 17, jednostki w dniach 16, Uwagi w Sytuacji 22; bez wyskakujących komunikatów; nowe (włączasz w Ustawieniach): Sprawdź plan, Awaria – podpowiedz zastępstwo, Przekazanie zmiany; czcionki: Sytuacja 22 (Uwagi 20), PALIWO 17; szybsze przechodzenie zakładek; prognoza przeglądów EZT w PK+PH; Liczniki startowe, Rezerwy i linijka licznika w Pracy; wydruk z Excela i PDF tej samej wielkości co z programu; wydruk z Excela w ramce, kropki usunięte, Sytuacja D→D+1; „Odśwież teraz” zawsze działa; Licznik km od PK (na razie WYŁĄCZONY – włączasz w Ustawieniach); kursor tam, gdzie klikniesz dwa razy', ic: '🆕', kw: 'licznik km od pk p1 p2 ewidencja napraw wyłącznik ustawienia en57 ap ald 36wehb sa133 sa136 1700 kratka dziś',
-    s: ['<b>10.61 – czcionki w Pracy (każda Praca D/C, każdy miesiąc i rok – jeden wspólny mechanizm):</b> rozkład od Rodzaju poc. do Przyj. – wszystkie kolumny ta sama czcionka <b>17</b> (także w Excelu). Numery jednostek w dniach (kalendarz) – z powrotem <b>16</b>. Sytuacja – UWAGI też <b>22</b> (jak Lp…Położenie).', '<b>10.61 – bez komunikatów:</b> przy wpisywaniu (i w ogóle w każdej zakładce, także nowej) nie wyskakują już żadne paski z komunikatami (np. „wpisano automatycznie w 15 innych kursach”). Zostają tylko paski BŁĘDÓW (np. „nie udało się zapisać”) i pytania (np. o drugą nockę).', '<b>10.61 – ✔ Sprawdź plan</b> (włączasz w Ustawieniach): przycisk w Pracy pokazuje listę błędów – ten sam pojazd w 2 obiegach naraz, pojazd niedostępny a jedzie, po terminie P1, kurs bez pojazdu, maszynista na 2 służbach naraz, trzecia nocka z rzędu. Kliknij błąd – program przejdzie do komórki. Niczego nie zmienia.', '<b>10.61 – 🛠 Awaria – podpowiedz zastępstwo</b> (włączasz w Ustawieniach): prawy przycisk na pojeździe w Pracy → lista wolnych pojazdów tej samej serii (gdzie stoją, ile km do P1). „Podmień” zmienia pojazd tylko w tym obiegu, od tego kursu do końca dnia; Ctrl+Z cofa całość.', '<b>10.61 – 📋 Przekazanie zmiany</b> (włączasz w Ustawieniach): przycisk w Sytuacji – jedna kartka A4 dla następnej zmiany: zmiany z tej zmiany, rezerwy, przeglądy na 24 h, usterki, notatki. „Przyjąłem” zapisuje, kto i kiedy przyjął zmianę (wpisy się nie kasują).', '<b>10.60 – czcionki (stałe, same się ustawiają):</b> Sytuacja taborowa – od Lp do Położenia (także PRACA / USTERKA / REZERWA / PO) zawsze <b>22</b>, Uwagi zawsze <b>20</b> (stare ręczne rozmiary, np. 18, już nie przeszkadzają); hala (I, II, III rzut) domyślnie 22 – można zmienić ręcznie. Praca: numery pojazdów w dniach <b>18</b>, rozkład od Rodzaju do Przyjazdu najmniej <b>16</b> (Seria, Relacja od/do). PALIWO <b>17</b>.', '<b>10.60 – szybciej:</b> powrót do tej samej Pracy (np. z Sytuacji) pokazuje gotową tabelę od razu, bez rysowania od nowa – gdy coś się zmieniło (wpis, Ctrl+Z, kolega na żywo), rysuje się jak zawsze. Samo przejście między zakładkami nie liczy się już jako zmiana danych.', '<b>10.60 – prognoza przeglądów w PK+PH:</b> w nagłówku kalendarza przycisk <b>„🔢 Prognoza EZT”</b> – WŁ. pokazuje przewidywane P1/P2/PH także dla EZT (autobusy SA i wagony 120A – zawsze). Domyślnie WYŁ.; wpisy przeglądów zostają zawsze.', '<b>10.59 – kursor tam, gdzie klikniesz:</b> dwa kliknięcia w komórkę (np. Uwagi w Sytuacji) stawiają kursor dokładnie w tym miejscu – możesz dopisać PRZED istniejącym tekstem albo w środku, jak w Excelu. F2 dalej stawia kursor na końcu.', '<b>10.58 – wydruk:</b> kartka z Excela i z PDF drukuje się tej samej wielkości co z programu (ramka 7 mm od brzegu kartki). Excel: Plik → Drukuj (zostaw „Dopasuj arkusz do jednej strony”). PDF: Drukuj – rozmiar „Rzeczywisty” albo „Dopasuj”, oba dają to samo.', '<b>10.58 – żółty wiersz Pracy (przy włączonym Liczniku km od PK):</b> jedna linijka na jednostkę, np. „1450: 340 → 820/1700 · do 28/12/2026” (km dnia → km od PK / limit · termin); czerwone przy ≤200 km do limitu lub po terminie.', '<b>10.58 (przy włączonym Liczniku km od PK):</b> w PK+PH przycisk <b>📝 Liczniki startowe</b> – wpisujesz km od PK na dziś rano, licznik liczy dalej od tej liczby; przycisk <b>🅡 Rezerwy</b> – jednostki bez pociągu w Pracy dziś: gdzie stoją, km od PK, do kiedy przegląd. Wyłączony licznik = przycisków nie ma.', '<b>10.57: pobieranie PDF / Excel</b> – na czas przygotowania pliku ekran zakrywa spokojna plansza „Przygotowuję plik…”, więc zakładki i ikonki nie skaczą. Plik jest taki sam jak dotąd.', '<b>10.57: wydruk z Excela</b> – w pobranym pliku Excel ramka kartki i plakietka z datą są przypięte do komórek, więc cała Sytuacja (też kolumna UWAGI z prawej) mieści się w ramce na każdym komputerze.', '<b>10.57:</b> w PK+PH nie ma już kropek przed numerami pojazdów. W Sytuacji wpis Położenia w dniu D przechodzi na D+1 także wtedy, gdy wcześniej Położenie było puste.', '<b>10.56: „Odśwież teraz”</b> działa także w trakcie wpisu – program sam zatwierdza wpis (jak Enter) i pobiera nową łatkę. Gdy otwarte jest okienko, na pasku pojawia się wyraźny napis: zamknij okienko (✕ albo Esc) i kliknij jeszcze raz.', '<b>Licznik km od PK</b> dla EN57, EN57AP, EN57ALd, 36WEhb-005…008, SA133-029…031 i SA136-013…019. Domyślnie <b>wyłączony</b> – wszystko wygląda jak dotąd.', 'Włączasz w <b>Ustawieniach</b> (niebieska ramka „Licznik km od PK”).', 'W PK+PH w kratce <b>dzisiejszego dnia</b> jeden licznik: góra <b>km / limit</b> (np. 340/1700), dół <b>do DD/MM/RRRR</b> (serie z dniami). Po północy przechodzi do następnej kratki.', 'Kolory: km <b>czerwone</b>, gdy do limitu zostało 200 km lub mniej; data <b>czerwona</b> od ostatniego dnia ważności.', 'Km z Pracy – pociąg po pociągu, z dojazdami do GP / Cisowej; każda jednostka w składzie (max 3) ma swój licznik.', '<b>Ewidencja napraw</b> wczytana raz (📥 w zakładce EWIDENCJA NAPRAW) – program sam bierze z każdego miesiąca ostatnie P1/PK i P2 każdej jednostki. Wpis P1 w PK+PH też zeruje licznik.'] };
+  const N55 = { g: 'Nowości', t: 'Łatka 10.62 / 10.61 / 10.60 / 10.59 / 10.58 / 10.57 / 10.56 / 10.55 – rozkład w Pracy 17, jednostki w dniach 16, Uwagi w Sytuacji 22; bez wyskakujących komunikatów; nowe (włączasz w Ustawieniach): Sprawdź plan, Awaria – podpowiedz zastępstwo, Przekazanie zmiany; czcionki: Sytuacja 22 (Uwagi 20), PALIWO 17; szybsze przechodzenie zakładek; prognoza przeglądów EZT w PK+PH; Liczniki startowe, Rezerwy i linijka licznika w Pracy; wydruk z Excela i PDF tej samej wielkości co z programu; wydruk z Excela w ramce, kropki usunięte, Sytuacja D→D+1; „Odśwież teraz” zawsze działa; Licznik km od PK (na razie WYŁĄCZONY – włączasz w Ustawieniach); kursor tam, gdzie klikniesz dwa razy', ic: '🆕', kw: 'licznik km od pk p1 p2 ewidencja napraw wyłącznik ustawienia en57 ap ald 36wehb sa133 sa136 1700 kratka dziś',
+    s: ['<b>10.62 – kopiowanie do arkusza Google z ukrytymi wierszami:</b> prawy przycisk → <b>„Kopiuj do arkusza Google wg numerów…”</b> – każda wartość trafia do wiersza SWOJEGO pojazdu (po numerze), ukryte wiersze zostają bez zmian, nic się nie przesuwa.', '<b>10.62 – zmiana zakładki:</b> arkusz nie wjeżdża z boku, tylko pojawia się w miejscu – pierwsze kliknięcie zawsze trafia w komórkę.',
+      '<b>10.62 – szybciej:</b> wpis w Pracy przelicza tylko zmienione wiersze (kilka razy szybciej przy obiegach), kilka kroków powiększania (zoom) pod rząd = jedno przerysowanie, szerokości kolumn zapamiętane osobno dla każdego powiększenia.', '<b>10.62 – kliknięcie myszą:</b> zaraz po przejściu na inną zakładkę pierwsze kliknięcie zawsze zaznacza komórkę (ramka od razu, nie trzeba klikać drugi raz) – każda zakładka.', '<b>10.62 – nigdy więcej „PODGLĄD – tylko do odczytu” u dyspozytora:</b> komputer z włączoną edycją na żywo zawsze otwiera się w edycji (ze wstążką i formatowaniem), także z ikonki na pulpicie. Link podglądu dla innych działa jak dotąd.', '<b>10.62 – Sytuacja, czcionki domyślne:</b> od Lp do Położenia <b>22</b>, UWAGI <b>20</b>. Każdy rozmiar wybrany ręcznie działa (także w wierszach hali).', '<b>10.62 – pobieranie Sytuacji (Excel / PDF):</b> nazwa pliku i karty = nazwa zakładki, np. <b>22-23</b>. Kolory dni jak w programie: <b>sobota zielona</b>, <b>niedziela i święto niebieskie</b>, dni robocze białe.', '<b>10.61 – czcionki w Pracy (każda Praca D/C, każdy miesiąc i rok – jeden wspólny mechanizm):</b> rozkład od Rodzaju poc. do Przyj. – wszystkie kolumny ta sama czcionka <b>17</b> (także w Excelu). Numery jednostek w dniach (kalendarz) – z powrotem <b>16</b>. Sytuacja – UWAGI też <b>22</b> (jak Lp…Położenie).', '<b>10.61 – bez komunikatów:</b> przy wpisywaniu (i w ogóle w każdej zakładce, także nowej) nie wyskakują już żadne paski z komunikatami (np. „wpisano automatycznie w 15 innych kursach”). Zostają tylko paski BŁĘDÓW (np. „nie udało się zapisać”) i pytania (np. o drugą nockę).', '<b>10.61 – ✔ Sprawdź plan</b> (włączasz w Ustawieniach): przycisk w Pracy pokazuje listę błędów – ten sam pojazd w 2 obiegach naraz, pojazd niedostępny a jedzie, po terminie P1, kurs bez pojazdu, maszynista na 2 służbach naraz, trzecia nocka z rzędu. Kliknij błąd – program przejdzie do komórki. Niczego nie zmienia.', '<b>10.61 – 🛠 Awaria – podpowiedz zastępstwo</b> (włączasz w Ustawieniach): prawy przycisk na pojeździe w Pracy → lista wolnych pojazdów tej samej serii (gdzie stoją, ile km do P1). „Podmień” zmienia pojazd tylko w tym obiegu, od tego kursu do końca dnia; Ctrl+Z cofa całość.', '<b>10.61 – 📋 Przekazanie zmiany</b> (włączasz w Ustawieniach): przycisk w Sytuacji – jedna kartka A4 dla następnej zmiany: zmiany z tej zmiany, rezerwy, przeglądy na 24 h, usterki, notatki. „Przyjąłem” zapisuje, kto i kiedy przyjął zmianę (wpisy się nie kasują).', '<b>10.60 – czcionki (stałe, same się ustawiają):</b> Sytuacja taborowa – od Lp do Położenia (także PRACA / USTERKA / REZERWA / PO) zawsze <b>22</b>, Uwagi zawsze <b>20</b> (stare ręczne rozmiary, np. 18, już nie przeszkadzają); hala (I, II, III rzut) domyślnie 22 – można zmienić ręcznie. Praca: numery pojazdów w dniach <b>18</b>, rozkład od Rodzaju do Przyjazdu najmniej <b>16</b> (Seria, Relacja od/do). PALIWO <b>17</b>.', '<b>10.60 – szybciej:</b> powrót do tej samej Pracy (np. z Sytuacji) pokazuje gotową tabelę od razu, bez rysowania od nowa – gdy coś się zmieniło (wpis, Ctrl+Z, kolega na żywo), rysuje się jak zawsze. Samo przejście między zakładkami nie liczy się już jako zmiana danych.', '<b>10.60 – prognoza przeglądów w PK+PH:</b> w nagłówku kalendarza przycisk <b>„🔢 Prognoza EZT”</b> – WŁ. pokazuje przewidywane P1/P2/PH także dla EZT (autobusy SA i wagony 120A – zawsze). Domyślnie WYŁ.; wpisy przeglądów zostają zawsze.', '<b>10.59 – kursor tam, gdzie klikniesz:</b> dwa kliknięcia w komórkę (np. Uwagi w Sytuacji) stawiają kursor dokładnie w tym miejscu – możesz dopisać PRZED istniejącym tekstem albo w środku, jak w Excelu. F2 dalej stawia kursor na końcu.', '<b>10.58 – wydruk:</b> kartka z Excela i z PDF drukuje się tej samej wielkości co z programu (ramka 7 mm od brzegu kartki). Excel: Plik → Drukuj (zostaw „Dopasuj arkusz do jednej strony”). PDF: Drukuj – rozmiar „Rzeczywisty” albo „Dopasuj”, oba dają to samo.', '<b>10.58 – żółty wiersz Pracy (przy włączonym Liczniku km od PK):</b> jedna linijka na jednostkę, np. „1450: 340 → 820/1700 · do 28/12/2026” (km dnia → km od PK / limit · termin); czerwone przy ≤200 km do limitu lub po terminie.', '<b>10.58 (przy włączonym Liczniku km od PK):</b> w PK+PH przycisk <b>📝 Liczniki startowe</b> – wpisujesz km od PK na dziś rano, licznik liczy dalej od tej liczby; przycisk <b>🅡 Rezerwy</b> – jednostki bez pociągu w Pracy dziś: gdzie stoją, km od PK, do kiedy przegląd. Wyłączony licznik = przycisków nie ma.', '<b>10.57: pobieranie PDF / Excel</b> – na czas przygotowania pliku ekran zakrywa spokojna plansza „Przygotowuję plik…”, więc zakładki i ikonki nie skaczą. Plik jest taki sam jak dotąd.', '<b>10.57: wydruk z Excela</b> – w pobranym pliku Excel ramka kartki i plakietka z datą są przypięte do komórek, więc cała Sytuacja (też kolumna UWAGI z prawej) mieści się w ramce na każdym komputerze.', '<b>10.57:</b> w PK+PH nie ma już kropek przed numerami pojazdów. W Sytuacji wpis Położenia w dniu D przechodzi na D+1 także wtedy, gdy wcześniej Położenie było puste.', '<b>10.56: „Odśwież teraz”</b> działa także w trakcie wpisu – program sam zatwierdza wpis (jak Enter) i pobiera nową łatkę. Gdy otwarte jest okienko, na pasku pojawia się wyraźny napis: zamknij okienko (✕ albo Esc) i kliknij jeszcze raz.', '<b>Licznik km od PK</b> dla EN57, EN57AP, EN57ALd, 36WEhb-005…008, SA133-029…031 i SA136-013…019. Domyślnie <b>wyłączony</b> – wszystko wygląda jak dotąd.', 'Włączasz w <b>Ustawieniach</b> (niebieska ramka „Licznik km od PK”).', 'W PK+PH w kratce <b>dzisiejszego dnia</b> jeden licznik: góra <b>km / limit</b> (np. 340/1700), dół <b>do DD/MM/RRRR</b> (serie z dniami). Po północy przechodzi do następnej kratki.', 'Kolory: km <b>czerwone</b>, gdy do limitu zostało 200 km lub mniej; data <b>czerwona</b> od ostatniego dnia ważności.', 'Km z Pracy – pociąg po pociągu, z dojazdami do GP / Cisowej; każda jednostka w składzie (max 3) ma swój licznik.', '<b>Ewidencja napraw</b> wczytana raz (📥 w zakładce EWIDENCJA NAPRAW) – program sam bierze z każdego miesiąca ostatnie P1/PK i P2 każdej jednostki. Wpis P1 w PK+PH też zeruje licznik.'] };
+  const T62 = { g: 'Sytuacja', t: 'Pobrać Sytuację jednego dnia (nazwa i kolory)', ic: '📥', kw: 'pobierz excel pdf nazwa pliku 22-23 kolor sobota niedziela święto zielony niebieski sytuacja dzień',
+    s: ['Otwórz Sytuację i wybierz dzień na zakładkach u góry (np. <b>22/23</b>).', 'Kliknij pobieranie (Excel albo PDF) i wybierz <b>ten dzień</b>.', 'Plik nazywa się jak zakładka: <b>22-23</b> (znak „/” nie może być w nazwie pliku).', 'W Excelu karta arkusza ma kolor dnia: <b>sobota – zielona</b>, <b>niedziela i święto – niebieskie</b>, dzień roboczy – biała. Tak samo zakładki dni w programie.'],
+    show: { view: 'grid', tab: 'y' } };
+  const T62b = { g: 'Sytuacja', t: 'Czcionki w Sytuacji (22 i 20)', ic: '🔤', kw: 'czcionka rozmiar 22 20 uwagi lp położenie sytuacja domyślny ręczny',
+    s: ['Domyślnie od <b>Lp</b> do <b>Położenia</b> – <b>22</b>, <b>UWAGI</b> – <b>20</b>. Nic nie trzeba ustawiać.', 'Chcesz inny rozmiar? Zaznacz komórki i wybierz rozmiar na wstążce (albo wpisz liczbę i Enter) – działa w każdej kolumnie i w wierszach hali.', 'Pomyłka? <b>Ctrl+Z</b>.'],
+    show: { view: 'grid', tab: 'y' } };
+  const T62d = { g: 'Sytuacja', t: 'Skopiować Położenie do arkusza Google (ukryte wiersze)', ic: '⧉', kw: 'kopiuj wklej google arkusz excel ukryte wiersze przesuwa położenie numer pojazdu tabela tab',
+    s: ['W arkuszu Google zaznacz od <b>numeru</b> pierwszego pojazdu do ostatniego – kolumny od <b>„Numer”</b> do docelowej (np. do <b>„Położenie”</b>) – i <b>Ctrl+C</b>.', 'W programie zaznacz kolumnę <b>Położenie</b> (albo inną), kliknij <b>prawym przyciskiem</b> → <b>„Kopiuj do arkusza Google wg numerów…”</b>.', 'W okienku naciśnij <b>Ctrl+V</b> – zobaczysz, ile pojazdów dopasowano.', 'Kliknij <b>„Kopiuj gotowe”</b>, w Google kliknij pierwszą komórkę docelową (wiersz pierwszego pojazdu) i <b>Ctrl+V</b>.', 'Ukryte wiersze i pojazdy, których nie ma w programie, dostają to, co już miały – nic się nie przesunie, nic nie zniknie.'],
+    show: { view: 'grid', tab: 'y' } };
+  const T62c = { g: 'Start', t: 'Program otworzył się jako „PODGLĄD – tylko do odczytu”', ic: '👁️', kw: 'podgląd tylko do odczytu brak wstążki formatowanie nie mogę pisać ikonka pulpit edycja',
+    s: ['Od 10.62 komputer dyspozytora (edycja na żywo włączona) <b>zawsze</b> otwiera się w edycji – także z ikonki na pulpicie.', 'Jeśli na starej wersji widzisz „PODGLĄD – tylko do odczytu”: zamknij okno i wpisz w przeglądarce sam adres programu (bez „#podglad…” na końcu).', 'Twoje dane są bezpieczne – podgląd niczego nie zapisuje i niczego nie kasuje.'] };
   const T55 = { g: 'PK+PH', t: 'Licznik km od PK – jak włączyć i czytać', ic: '🔢', kw: 'licznik km od pk włącz ustawienia ewidencja kratka dziś 1700 czerwony',
     s: ['Otwórz <b>Ustawienia</b> i zaznacz <b>„Licznik km od PK”</b>.', 'Raz wczytaj plik ewidencji napraw: zakładka <b>EWIDENCJA NAPRAW</b> → <b>📥 Wczytaj plik ewidencji</b>.', 'W <b>PK+PH</b> w dzisiejszej kratce zobaczysz np. <b>340/1700</b> i <b>do 28/12/2026</b>.', 'Czerwone km = zostało ≤ 200 km. Czerwona data = ostatni dzień ważności lub po terminie.', 'Start (raz): PK+PH → <b>📝 Liczniki startowe</b> → wpisz km od PK na dziś rano przy jednostkach, które trzeba poprawić → <b>Zapisz</b>. Puste pole = bez zmian.', 'Wolne jednostki: PK+PH → <b>🅡 Rezerwy</b> – lista jednostek bez pociągu w Pracy dziś (gdzie stoją, km od PK, przegląd do). Esc zamyka.', 'W Pracy, w żółtym wierszu <b>„stan na koniec dnia”</b>, każda jednostka ma jedną linijkę, np. <b>1450: 340 → 820/1700 · do 28/12/2026</b> = km tego dnia → km od PK / limit · termin przeglądu. Czerwone = zostało ≤200 km albo termin minął.', 'Po P1 wpisz w kratce <b>P1</b> – licznik liczy od nowa. Wyłączenie w Ustawieniach = wszystko po staremu.'] };
   const T54 = { g: 'PK+PH', t: 'Uwagi w PK+PH – cykle przeglądów i własny wpis', ic: '📝', kw: 'uwagi cykle p1 p2 ph utk wpis delete pk+ph szerokość',
@@ -25018,7 +25101,7 @@ toast = (o => function (msg, kind) {
       s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
     { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
       s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
-  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); } { const j8 = TUT.indexOf(N48); if (j8 >= 0) TUT.splice(j8, 1); TUT.splice(TUT.indexOf(N47), 0, N48); } { const j9 = TUT.indexOf(N49); if (j9 >= 0) TUT.splice(j9, 1); TUT.splice(TUT.indexOf(N48), 0, N49); } { const j0 = TUT.indexOf(N50); if (j0 >= 0) TUT.splice(j0, 1); TUT.splice(TUT.indexOf(N49), 0, N50); { const j54 = TUT.indexOf(N54); if (j54 >= 0) TUT.splice(j54, 1); TUT.splice(TUT.indexOf(N50), 0, N54); } { const j55 = TUT.indexOf(N55); if (j55 >= 0) TUT.splice(j55, 1); TUT.splice(TUT.indexOf(N54), 0, N55); } if (TUT.indexOf(T55) < 0) TUT.splice(TUT.indexOf(T54) + 1, 0, T55); if (TUT.indexOf(T54) < 0) { const k = TUT.findIndex(t => t.g === 'PK+PH'); TUT.splice(k < 0 ? TUT.length : k, 0, T54); } { const K = { g: 'Praca', t: 'Kopiuj i wklej klawiaturą (każda zakładka)', ic: '⌨️', kw: 'kopiuj wklej ctrl+c ctrl+v ctrl+x insert schowek klawiatura strzałki arkusz tab google', s: ['Zaznacz komórki myszą (przeciągnij) albo Shift+strzałki.', 'Naciśnij <b>Ctrl+C</b> (kopiuj) lub <b>Ctrl+X</b> (wytnij).', 'Kliknij komórkę docelową – także w innym programie, np. arkusz TAB – i naciśnij <b>Ctrl+V</b>.', 'Działa w każdej zakładce: Praca, Sytuacja, PK+PH, PALIWO, Liczniki, Parametry, Oznaczenia. Z Sytuacji kopiuje się to, co widać w komórkach.', 'Po kliknięciu dowolnego przycisku klawisze dalej działają w tabeli – nie trzeba klikać komórki drugi raz.', 'Nowa łatka: na dole pojawi się pasek – kliknij raz <b>„Odśwież teraz”</b>; program sam pobierze i wczyta nową wersję.', 'Sytuacja: to, co wpiszesz w dniu jutrzejszym, przechodzi na kolejne dni, ale nigdy nie zmienia dni wcześniejszych.'] }; if (!TUT.some(t => t.t === K.t)) TUT.push(K); } }
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); } { const j8 = TUT.indexOf(N48); if (j8 >= 0) TUT.splice(j8, 1); TUT.splice(TUT.indexOf(N47), 0, N48); } { const j9 = TUT.indexOf(N49); if (j9 >= 0) TUT.splice(j9, 1); TUT.splice(TUT.indexOf(N48), 0, N49); } { const j0 = TUT.indexOf(N50); if (j0 >= 0) TUT.splice(j0, 1); TUT.splice(TUT.indexOf(N49), 0, N50); { const j54 = TUT.indexOf(N54); if (j54 >= 0) TUT.splice(j54, 1); TUT.splice(TUT.indexOf(N50), 0, N54); } { const j55 = TUT.indexOf(N55); if (j55 >= 0) TUT.splice(j55, 1); TUT.splice(TUT.indexOf(N54), 0, N55); } if (TUT.indexOf(T55) < 0) TUT.splice(TUT.indexOf(T54) + 1, 0, T55); for (const t62 of [T62d, T62c, T62b, T62]) if (TUT.indexOf(t62) < 0) TUT.splice(TUT.indexOf(T54) + 1, 0, t62); /* 10.62 */ if (TUT.indexOf(T54) < 0) { const k = TUT.findIndex(t => t.g === 'PK+PH'); TUT.splice(k < 0 ? TUT.length : k, 0, T54); } { const K = { g: 'Praca', t: 'Kopiuj i wklej klawiaturą (każda zakładka)', ic: '⌨️', kw: 'kopiuj wklej ctrl+c ctrl+v ctrl+x insert schowek klawiatura strzałki arkusz tab google', s: ['Zaznacz komórki myszą (przeciągnij) albo Shift+strzałki.', 'Naciśnij <b>Ctrl+C</b> (kopiuj) lub <b>Ctrl+X</b> (wytnij).', 'Kliknij komórkę docelową – także w innym programie, np. arkusz TAB – i naciśnij <b>Ctrl+V</b>.', 'Działa w każdej zakładce: Praca, Sytuacja, PK+PH, PALIWO, Liczniki, Parametry, Oznaczenia. Z Sytuacji kopiuje się to, co widać w komórkach.', 'Po kliknięciu dowolnego przycisku klawisze dalej działają w tabeli – nie trzeba klikać komórki drugi raz.', 'Nowa łatka: na dole pojawi się pasek – kliknij raz <b>„Odśwież teraz”</b>; program sam pobierze i wczyta nową wersję.', 'Sytuacja: to, co wpiszesz w dniu jutrzejszym, przechodzi na kolejne dni, ale nigdy nie zmienia dni wcześniejszych.'] }; if (!TUT.some(t => t.t === K.t)) TUT.push(K); } }
     for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }
@@ -25397,6 +25480,64 @@ function l54RezDlg() { if (!lic54On()) { toast('Najpierw włącz „Licznik km o
       h('td', { style: L54TD + ';font-weight:700;color:' + (x.due && t >= x.due ? '#d4001a' : '#1f2937') }, l54pd(x.due)))));
   l54Modal(`🅡 Rezerwy – ${l54pd(t)} (bez pociągu w Pracy)`, rows.length ? tb : h('div', { style: 'padding:12px;font-size:16px' }, 'Wszystkie jednostki z licznikiem jadą dziś w Pracy.'), null); }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-act="l54start"],[data-act="l54rez"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (b.dataset.act === 'l54start') l54StartDlg(); else l54RezDlg(); }, true);
+
+/* ===== 10.62 MECHANIZM „KOPIUJ DO ARKUSZA GOOGLE / EXCELA WG NUMERÓW” (23.12.2026, dyspozytor) =====
+   Problem: w arkuszu Google są ukryte wiersze (pojazdy wyłączone itp.). Google wkleja TAKŻE do ukrytych wierszy,
+   więc zwykłe Ctrl+V przesuwa dane (np. 18 lokalizacji → widać 12). Program nie widzi arkusza Google, dlatego:
+   1) w Google zaznacz od Numeru pierwszego pojazdu do ostatniego, kolumny od „Numer” do docelowej (np. Położenie) → Ctrl+C,
+   2) w programie zaznacz kolumnę do przeniesienia (np. Położenie) → prawy przycisk → „Kopiuj do arkusza Google wg numerów” → Ctrl+V w okienku,
+   3) w Google kliknij pierwszą komórkę docelową → Ctrl+V.
+   Każdy wiersz Google dostaje wartość SWOJEGO pojazdu (po numerze); wiersz bez pojazdu z programu (ukryty, inny) dostaje
+   z powrotem DOKŁADNIE to, co już miał – nic nie znika. Liczba wierszy zawsze = liczba wierszy z Google. Nie usuwać. */
+const GG = {};
+GG.norm = s => String(s == null ? '' : s).replace(/[\s.\-–_/]/g, '').toUpperCase();
+GG.num = s => { const v = GG.norm(s); return /^\d{2,7}$/.test(v) ? v.replace(/^0+(?=\d)/, '') : ''; }; /* tylko same cyfry (np. 1185, 134012) – „EN57” to seria, nie numer */
+GG.disp = (sh, r, c) => { /* tekst komórki tak jak przy kopiowaniu (wpis albo widoczna podpowiedź) */
+  try { const t = (() => { const s0 = sh.sel; const keep = { ...s0 }; sh.sel = { r, c, ar: r, ac: c }; try { return SimpleSheet.prototype.tsv.call(sh); } finally { sh.sel = keep; } })(); const M = ssParseTsv(t); return M[0] && M[0][0] != null ? M[0][0] : ''; }
+  catch (e) { const v = sh.val(sh.rows[r], sh.cols[c]); return v == null ? '' : String(v); } };
+GG.build = (sh, rect, text) => {
+  const nrC = sh.cols.findIndex(c => c.k === 'nr' || /^numer/i.test(String(c.t || '').replace(/<[^>]+>/g, '')));
+  const serC = sh.cols.findIndex(c => c.k === 'ser' || /^seria/i.test(String(c.t || '').replace(/<[^>]+>/g, '')));
+  if (nrC < 0) return { err: 'Ta zakładka nie ma kolumny „Numer” – użyj zwykłego Kopiuj.' };
+  const byNum = new Map();
+  sh.rows.forEach((row, r) => { if (!row || row._new) return; const n = GG.num(sh.val(row, sh.cols[nrC])); if (!n) return; const L = byNum.get(n) || []; L.push({ r, ser: serC >= 0 ? GG.norm(sh.val(row, sh.cols[serC])) : '' }); byNum.set(n, L); });
+  const G0 = ssParseTsv(String(text || '').replace(/\r/g, '')); const k = rect.c1 - rect.c0 + 1; const out = []; let hit = 0, keep = 0; const used = new Set();
+  for (const gr of G0) {
+    let ni = -1, n = '', cand = null;
+    for (let j = 0; j < gr.length; j++) { const x = GG.num(gr[j]); if (x && byNum.has(x)) { ni = j; n = x; cand = byNum.get(x); break; } }
+    if (cand && cand.length > 1) { const rowN = gr.map(GG.norm); const c2 = cand.filter(o => o.ser && rowN.some(v => v && (v === o.ser || v.startsWith(o.ser) || o.ser.startsWith(v)))); if (c2.length) cand = c2; }
+    if (cand && cand.length) { const o = cand.find(x => !used.has(x.r)) || cand[0]; used.add(o.r); hit++; const a = []; for (let c = rect.c0; c <= rect.c1; c++) a.push(GG.disp(sh, o.r, c)); out.push(a); continue; }
+    /* wiersz Google bez pojazdu z programu: oddaj to, co tam było (ostatnie k kolumn skopiowanego bloku, jeśli stoją za kolumną numeru) */
+    let nj = -1; for (let j = 0; j < gr.length; j++) if (GG.num(gr[j])) { nj = j; break; }
+    const a = []; for (let q = 0; q < k; q++) { const j = gr.length - k + q; a.push(j > nj && j >= 0 && gr.length > 1 ? (gr[j] == null ? '' : gr[j]) : ''); } keep++; out.push(a);
+  }
+  const q = v => /[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  const L = out.map(a => a.map(v => q(String(v))).join('\t')); if (L.length && !L[L.length - 1].replace(/\t/g, '')) L[L.length - 1] = '""' + L[L.length - 1]; /* pusty ostatni wiersz też musi dojść (czyści komórkę) */
+  return { M: out, t: L.join('\n'), hit, keep, n: G0.length, ours: [...byNum.values()].reduce((s, L) => s + L.length, 0) };
+};
+function ggCopyDlg() {
+  const sh = typeof XA !== 'undefined' && XA.sh ? XA.sh() : null;
+  if (!sh) { toast('Ta funkcja działa w Sytuacji taborowej i innych zakładkach z kolumną „Numer”', 'warn'); return; }
+  const rect = sh.rect(); const colsT = sh.cols.slice(rect.c0, rect.c1 + 1).map(c => String(c.t || c.k).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).join(', ');
+  const ta = h('textarea', { rows: 6, style: 'width:100%;font-family:monospace;font-size:13px', placeholder: 'Tu naciśnij Ctrl+V (wklej to, co skopiowałeś z arkusza Google / Excela)' });
+  const info = h('div', { style: 'margin:6px 0;font-weight:600' }, '');
+  let res = null;
+  const upd = () => { res = ta.value.trim() ? GG.build(sh, rect, ta.value) : null; info.textContent = !res ? '' : res.err ? res.err : `Wierszy z arkusza: ${res.n} · dopasowane pojazdy: ${res.hit} · bez zmian (ukryte/inne): ${res.keep}`; go.disabled = !res || !!res.err || !res.n; };
+  ta.addEventListener('input', upd); ta.addEventListener('paste', () => setTimeout(upd, 0));
+  const close = () => ov.remove();
+  const go = h('button', { class: 'btn pri', disabled: true, onclick: async () => { if (!res || res.err) return; await agfClipWrite({ t: res.t, html: agfHtml(res.M, null) }); close(); toast(`Skopiowano ${res.n} wierszy dopasowanych do arkusza. Teraz w arkuszu kliknij pierwszą komórkę kolumny docelowej i Ctrl+V.`, 'ok'); } }, '⧉ Kopiuj gotowe');
+  const box = h('div', { class: 'uidlg', tabindex: '-1', style: 'max-width:640px' },
+    h('div', { class: 'uimsg' }, h('b', {}, 'Kopiuj do arkusza Google / Excela wg numerów pojazdów'), h('br'), `Kolumna z programu: ${colsT}`, h('br'), h('br'),
+      '1. W arkuszu Google zaznacz od numeru pierwszego pojazdu do ostatniego – kolumny od „Numer” do docelowej (np. do „Położenie”) – i Ctrl+C.', h('br'),
+      '2. Wklej tutaj (Ctrl+V):', ta, info,
+      '3. Kliknij „Kopiuj gotowe”, potem w arkuszu kliknij pierwszą komórkę docelową (wiersz pierwszego pojazdu) i Ctrl+V.', h('br'),
+      h('span', { style: 'color:#555' }, 'Ukryte wiersze i pojazdy, których nie ma w programie, dostają z powrotem to, co już miały – nic się nie przesunie.')),
+    h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: close }, 'Anuluj'), go));
+  const ov = h('div', { class: 'uiov' }, box);
+  ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close(); } });
+  document.body.append(ov); setTimeout(() => ta.focus(), 0);
+}
+(() => { try { const oX = xaCellItems; xaCellItems = function () { const L = oX.apply(this, arguments); try { const sh = XA.sh && XA.sh(); if (sh && sh.cols.some(c => c.k === 'nr' || /^numer/i.test(String(c.t || '')))) { const i = L.findIndex(x => x && x.t === '⧉ Kopiuj'); L.splice(i < 0 ? 0 : i + 1, 0, { t: '⧉ Kopiuj do arkusza Google wg numerów…', k: '', f: () => setTimeout(ggCopyDlg, 0) }); } } catch (e) { } return L; }; } catch (e) { } })();
 
 /* 10.60 MECHANIZM (22.12.2026, prośba dyspozytora): Sprawdź plan – lista błędów w Pracy, za przełącznikiem S.settings.chkPlan. Tylko czyta dane, niczego nie zmienia. Nie usuwać. */
 /* Co sprawdza (otwarta Praca, wybrane dni):
