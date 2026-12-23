@@ -526,6 +526,9 @@ body::before{z-index:50;background:var(--wm, none) center 60%/min(58vh,620px) no
 .grid.ss tbody tr.pkr.syr.sylbl td{background-color:#eef2f8!important}
 .grid.ss tr.pkr.syr td .syhint{color:#8b97a8!important;font-style:italic;font-weight:500}
 .grid.ss th.title .sytd{display:inline-block;margin:0 10px;padding:1px 10px;border-radius:8px;background:#d4001a;color:#fff!important;-webkit-text-fill-color:#fff;text-shadow:none!important;font-weight:800;background-clip:padding-box}
+/* 10.64 MECHANIZM: kolor daty w tytule Sytuacji = kolor dnia (sobota zielona, niedziela/święto czerwone, roboczy biały) – program, PDF, Excel. Nie usuwać. */
+.grid.ss th.title .sytd.sytd-sb{background:#c6e0b4;color:#1d2b3e!important;-webkit-text-fill-color:#1d2b3e}
+.grid.ss th.title .sytd.sytd-rob{background:#fff;color:#1d2b3e!important;-webkit-text-fill-color:#1d2b3e;box-shadow:inset 0 0 0 2px #1d2b3e}
 .grid.ss th.title .sydate{height:28px;font-size:14px;padding:0 6px;margin-right:6px}
 
 .sshbar.sstop{border-top:0;border-bottom:2px solid #c9d1dc}

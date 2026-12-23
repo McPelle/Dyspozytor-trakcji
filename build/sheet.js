@@ -1976,7 +1976,7 @@ function renderSytuSheet(day) {
   const key = 'y:' + day;
   const sheet = new SimpleSheet(host, {
     name: 'SYTUACJA ' + sytuLabel(day), fmtName: 'SYTU ' + day, hbar: true, defBg: (row, c) => row.hala || !row.id ? null : syGrpBg(day, syVisId(day, row)), /* 10.38: kolor grupy wg pojazdu widocznego w wierszu (Seria + Numer) */ fitW: { flex: { pr: 53.6, uw: 94.7 }, share: 0.45 },
-    title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(syMon(day)) || '').toUpperCase())}</span><span class="sytd">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>${syIsSample(day) ? '<span class="sysample" title="Przykładowa zakładka do wyboru wyglądu wydruku – zmyślone dane. Usuń ją przyciskiem „Usuń zakładkę”.">PRZYKŁAD – NIE JEST TO STAN TABORU</span>' : ''}
+    title: () => `<span class="sytt" title="Dwuklik – zmień tytuł">${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')}</span> <span class="sym">${esc(String(monName(syMon(day)) || '').toUpperCase())}</span><span class="sytd ${SY_PILLCLS(day)}">${day.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>${syIsSample(day) ? '<span class="sysample" title="Przykładowa zakładka do wyboru wyglądu wydruku – zmyślone dane. Usuń ją przyciskiem „Usuń zakładkę”.">PRZYKŁAD – NIE JEST TO STAN TABORU</span>' : ''}
       <input type="date" class="inp sm sydate" value="${day}" data-act="sy-date" data-key="${key}" title="Zmień dzień tej zakładki">
       <button class="btn sm cykbtn" data-act="sy-fill" title="Wpisz szare podpowiedzi do pustych pól – w zaznaczeniu albo w całej zakładce (Alt+P)">⤵ Wpisz szare podpowiedzi</button>
       <button class="btn sm cykbtn" data-act="sy-tab" title="Kopiuj kolumnę (np. Położenie) dokładnie w kolejności pojazdów arkusza TAB do Warszawy – 1:1">📋 Kopiuj do TAB</button>
@@ -2268,7 +2268,7 @@ function sytuPrintHtml(kind, d) {
     }
   } else {
     const nd = addDays(d, 1); const fn = 'SYTU ' + d;
-    title = `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+    title = `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt ${SY_PILLCLS(d)}">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
     cols = [3.5, 7, 6, 8, 5, 8, 8, 21, 11, 22.5];
     head = '<tr><th rowspan="2">Lp</th><th colspan="2">Pojazd</th><th colspan="2">Termin „PK”</th><th rowspan="2">„P2”</th><th rowspan="2">Mycie „PUC4”</th><th rowspan="2">PRACA / USTERKA / REZERWA / PO</th><th rowspan="2">Położenie</th><th rowspan="2">UWAGI</th></tr><tr><th>Seria</th><th>Numer</th><th>Dzień</th><th>Godz.</th></tr>';
     let g = -1;
@@ -2287,6 +2287,7 @@ html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Calibri,'Seg
 #pg{width:196mm;transform-origin:0 0}
 h1{font-size:13pt;margin:0 0 2mm;text-align:center;font-weight:800;letter-spacing:.2px;color:#006600;background:#e2efda;border:2px solid #a9d08e;border-radius:2mm;padding:.8mm 0}
 h1 .dt{display:inline-block;margin-left:8px;padding:0 8px;border-radius:5px;background:#d4001a;color:#fff}
+h1 .dt.sytd-sb{background:#c6e0b4;color:#1d2b3e}h1 .dt.sytd-rob{background:#fff;color:#1d2b3e;box-shadow:inset 0 0 0 2px #1d2b3e} /* 10.64: kolor daty = kolor dnia (sobota zielona, niedziela/święto czerwone, roboczy biały) */
 table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7.6pt;line-height:1.15}
 th{background:#e2efda;font-weight:800;border:.6pt solid #555;padding:1px 2px;text-align:center;vertical-align:middle}
 td{border:.5pt solid #777;padding:0 2px;vertical-align:middle;overflow-wrap:anywhere;height:var(--rh,5mm)}
@@ -2322,7 +2323,7 @@ function sytuPrint(kind, d) {
   if (!d) return; if (curTabKey() !== kind + ':' + d) { openTab(kind + ':' + d); }
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; let html = null;
   try { if (sh && sh.wrap && sh.wrap.isConnected) { const nd = addDays(d, 1); const od = (S.lk[d] || {}).od || addDays(d, -1);
-    const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+    const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt ${SY_PILLCLS(d)}">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
     html = ssPrintSnapshot(sh, t, syDocBase(kind, d), kind === 'y' ? (S.sytu[d] || {})._prn : ''); } } catch (e) { html = null; }
   if (!html) html = sytuPrintHtml(kind, d);
   const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1';
@@ -2388,6 +2389,7 @@ table{border:2.2px solid #33435a} /* 10.36: wewnętrzna ramka jednolita – ta s
 ${wmCss}
 h1{margin:0 0 2.2mm;text-align:center;font:800 13pt "Segoe UI",Arial,sans-serif;color:#006600;letter-spacing:.2px}
 h1 .dt{display:inline-block;margin-left:8px;padding:0 9px;border-radius:6px;background:#d4001a;color:#fff}
+h1 .dt.sytd-sb{background:#c6e0b4;color:#1d2b3e}h1 .dt.sytd-rob{background:#fff;color:#1d2b3e;box-shadow:inset 0 0 0 2px #1d2b3e} /* 10.64: kolor daty = kolor dnia (sobota zielona, niedziela/święto czerwone, roboczy biały) */
 table{width:100%;border-collapse:collapse;table-layout:fixed}
 th,td{text-align:center!important;vertical-align:middle!important;padding:0 1.5px;overflow:hidden}
 th{line-height:1.1;padding:1px 1.5px}
@@ -2534,7 +2536,7 @@ function sytuSnapHtml(key, part) {
   if (curTabKey() !== key) openTab(key);
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) return null;
   const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
-  const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
+  const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt ${SY_PILLCLS(d)}">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
   return ssPrintSnapshot(sh, t, syDocBase(kind, d), part || 'one');
 }
 // strona A4 (794×1123 px) → obraz JPEG przez SVG foreignObject (bez internetu, bez bibliotek)
@@ -2657,7 +2659,11 @@ function xlTight(ws) {
     if (h) row.height = Math.round(Math.max(h, 15)); }
 }
 /* Łatka 10.36 – pasek tytułu w Excelu jak w programie i PDF: zielony napis na jasnozielonym tle + data w czerwonej „plakietce” (białe litery), granatowa ramka kartki */
-function xlTitlePill(ws) {
+/* 10.64 MECHANIZM (23.12.2026, dyspozytor): data w tytule Sytuacji ma KOLOR DNIA – sobota zielona, niedziela i każde święto czerwone, dzień roboczy biały.
+   Ten sam kolor: w programie (tytuł), w PDF (zdjęcie programu 1:1) i w Excelu (komórka daty w tytule). Dzień = dzień zakładki (np. 22 z „22/23”), tak jak kolor zakładki dnia. Liczniki bez zmian (czerwone). Nie usuwać. */
+const SY_PILLCLS = d => isHol(d) || dow(d) === 0 ? 'sytd-nd' : dow(d) === 6 ? 'sytd-sb' : 'sytd-rob';
+const SY_PILLXL = d => isHol(d) || dow(d) === 0 ? { bg: 'FFD4001A', fg: 'FFFFFFFF' } : dow(d) === 6 ? { bg: 'FFC6E0B4', fg: 'FF1D2B3E' } : { bg: 'FFFFFFFF', fg: 'FF1D2B3E' };
+function xlTitlePill(ws, pill) { pill = pill || { bg: 'FFD4001A', fg: 'FFFFFFFF' };
   const t = ws.getCell(1, 1); const rt = t.value && t.value.richText; if (!rt) return false; const iR = rt.findIndex(x => x.font && /D4001A/i.test((x.font.color || {}).argb || '')); if (iR < 0) return false;
   const N = ws.columnCount; if (N < 3) return false; const ttl = rt.slice(0, iR).map(x => x.text).join('').trimEnd(), dat = rt.slice(iR).map(x => x.text).join('').trim(); const f0 = rt[0].font || t.font || { size: 14 };
   const cv = xlTight.cv || (xlTight.cv = document.createElement('canvas')); const cx = cv.getContext('2d'); cx.font = `700 ${f0.size || 14}pt "${f0.name || 'Calibri'}", Calibri, Carlito, Arial`;
@@ -2670,8 +2676,8 @@ function xlTitlePill(ws) {
   const g = { style: 'medium', color: { argb: 'FFA9D08E' } };
   for (let c = 1; c <= N; c++) { const x = ws.getCell(1, c); x.value = null; x.fill = fill; x.border = { top: g, bottom: g, left: c === 1 ? g : undefined, right: c === N ? g : undefined }; }
   ws.mergeCells(1, 1, 1, c1 - 1); const a = ws.getCell(1, 1); a.value = { richText: [{ text: ttl + '  ', font: { ...f0, bold: true, color: { argb: 'FF006600' } } }] }; a.alignment = { horizontal: 'right', vertical: 'middle' };
-  ws.mergeCells(1, c1, 1, c2); const d = ws.getCell(1, c1); const red = { style: 'thick', color: { argb: 'FFFFFFFF' } };
-  d.value = { richText: [{ text: dat, font: { ...f0, bold: true, color: { argb: 'FFFFFFFF' } } }] }; d.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD4001A' } }; d.alignment = { horizontal: 'center', vertical: 'middle', shrinkToFit: true };
+  ws.mergeCells(1, c1, 1, c2); const d = ws.getCell(1, c1); const red = { style: 'thick', color: { argb: pill.bg === 'FFFFFFFF' ? 'FF1D2B3E' : 'FFFFFFFF' } };
+  d.value = { richText: [{ text: dat, font: { ...f0, bold: true, color: { argb: pill.fg } } }] }; d.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: pill.bg } }; d.alignment = { horizontal: 'center', vertical: 'middle', shrinkToFit: true };
   d.border = { top: red, bottom: red, left: red, right: red };
   if (c2 < N) { ws.mergeCells(1, c2 + 1, 1, N); }
   /* granatowa ramka całej kartki – jak w programie */
@@ -2839,7 +2845,7 @@ async function sytuExport(m, only) {
       if (kind === 'y') try { for (let cc = 1; cc <= ws.columnCount; cc++) { const c = ws.getCell(2, cc); if (c.font) c.font = { ...c.font, size: 22, bold: true }; } const t1 = ws.getCell(1, 1); if (t1.value && t1.value.richText) t1.value = { richText: t1.value.richText.map(x => ({ ...x, font: { ...(x.font || {}), size: 22 } })) }; if (t1.font) t1.font = { ...t1.font, size: 22 }; } catch (e) { } /* nagłówki i tytuł = rozmiar pasków grup (22) */
       try { xlTight(ws); } catch (e) { } /* kolumny i wiersze dopasowane do tekstu – wydruk z Excela wygląda jak wydruk z programu */
       if (kind === 'y' && (S.sytu[d] || {})._prn !== 'split') try { xlFitA4(ws); } catch (e) { }
-      try { xlTitlePill(ws); } catch (e) { console.warn('xlTitlePill', e); } /* 10.36 */ /* jedna kartka A4 na całą szerokość – pojazdy i hala razem */
+      try { xlTitlePill(ws, kind === 'y' ? SY_PILLXL(d) : null); } catch (e) { console.warn('xlTitlePill', e); } /* 10.36 */ /* jedna kartka A4 na całą szerokość – pojazdy i hala razem */
       if (kind === 'y' && (S.sytu[d] || {})._prn === 'split') try { for (let rr = 3; rr <= ws.rowCount; rr++) { const txt = (ws.getRow(rr).values || []).map(v => v && v.richText ? v.richText.map(x => x.text).join('') : String(v ?? '')).join(' '); if (/RZUT\s*[–-]\s*HALA/i.test(txt)) { ws.getRow(rr - 1).addPageBreak(); ws.pageSetup.fitToHeight = 2; break; } } } catch (e) { } /* wybrana wersja: hala na 2. kartce */
       
       try { ws.headerFooter = { oddHeader: '', oddFooter: '' }; } catch (e) { } /* bez dopisku na dole kartki */
