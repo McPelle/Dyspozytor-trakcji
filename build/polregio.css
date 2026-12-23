@@ -702,7 +702,7 @@ body.simple #sheethost .fuhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 body.simple #sheethost .pkhint{display:none}
 body.simple #sheethost .pkhint2{display:inline;font:600 14px "Segoe UI",Arial!important;color:#0d47a1;-webkit-text-fill-color:#0d47a1}
 body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
-.sytabs .syd.sysb{background:#dcefd0}.sytabs .syd.synd{background:#fee2e2}.sytabs .syd.syhol{background:#fecaca;color:#991b1b}
+.sytabs .syd.sysb{background:#c6e0b4}.sytabs .syd.synd{background:#bdd7ee}.sytabs .syd.syhol{background:#bdd7ee;color:#0b3d91} /* 10.62 (dyspozytor): sobota zielona, niedziela i święto niebieskie, robocze białe – tak samo w Excelu (SY_DAYCOL) */
 .sytabs .syd.sysb.on,.sytabs .syd.synd.on,.sytabs .syd.syhol.on{background:#1d4ed8;color:#fff}
 .btn.skal{background:#ecfdf5;border-color:#6ee7b7;color:#065f46;font-weight:700}
 .vm-sw{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.vm-sw .btn.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
@@ -743,8 +743,8 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss,#sheethost.syhost .grid.ss th,#sheethost.syhost .grid.ss td,#sheethost.syhost .grid.ss td *,#sheethost.syhost .grid.ss .sylt,#sheethost.syhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td[data-c].sypr{font-size:calc(22px * var(--gfs,1))!important} /* 10.60 (22.12.2026, dyspozytor): od Lp do Położenia wszystko 22 – także PRACA/USTERKA/REZERWA/PO */
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(22px * var(--gfs,1))!important} /* 10.61 (22.12.2026, dyspozytor): UWAGI też 22 – mechanizm na zawsze (każdy dzień, miesiąc, rok); stary ręczny rozmiar pomijany (fmt.js SY22_RE) */
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+10) *{font-size:inherit!important} /* 10.61: także tekst w środku komórki (np. pogrubione „PK”) – ta sama wielkość */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(20px * var(--gfs,1))!important} /* 10.62 (22.12.2026, dyspozytor): DOMYŚLNIE UWAGI = 20, od Lp do Położenia = 22 – na zawsze (każdy dzień, miesiąc, rok). Rozmiar wybrany ręcznie (fsN, fmt.js) ma pierwszeństwo – styl w komórce z !important. Nie zmieniać. */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+10) *:not([style*="font-size"]){font-size:inherit!important} /* 10.61: także tekst w środku komórki (np. pogrubione „PK”) – ta sama wielkość; 10.62: ręczny rozmiar części tekstu działa */
 /* pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA (nr pociągu); zwykłe: Lp, Położenie, UWAGI */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:700!important} /* 10.26: wszystkie kolumny pogrubione (też Lp i Położenie) */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(n+2):nth-child(-n+8):not([style*="font-weight"]){font-weight:700!important}

@@ -349,7 +349,15 @@ function liveParseHash() {
   catch (e) { setTimeout(() => toast('Link pracy na żywo jest uszkodzony (niepełny / źle skopiowany) – poproś o niego ponownie. Otwarto Twoje dane z tego komputera.', 'err'), 800); return null; }
 }
 function liveInit() {
-  const hsh = liveParseHash(); const cfg = liveCfgGet();
+  let hsh = liveParseHash(); const cfg = liveCfgGet();
+  /* 10.62 MECHANIZM (22.12.2026, dyspozytor): komputer dyspozytora (praca na żywo w trybie EDYCJI albo ta sama praca co w linku) NIGDY nie otwiera się
+     w „PODGLĄD – tylko do odczytu” – nawet gdy ikonka aplikacji / przeglądarka zapamiętała link podglądu. Wtedy znikała wstążka i nie dało się formatować.
+     Link podglądu działa normalnie na innych urządzeniach (bez edycji tej pracy). Nie usuwać. */
+  if (hsh && hsh.kind === 'podglad' && (cfg.mode === 'edit' && cfg.db && cfg.room || (cfg.room && cfg.room === hsh.room))) {
+    try { history.replaceState(null, '', liveBase()); } catch (e) { }
+    try { if (/^#podglad=/i.test(localStorage.getItem('pracaSA.viewLink') || '')) localStorage.removeItem('pracaSA.viewLink'); } catch (e) { }
+    hsh = null;
+  }
   if (hsh && hsh.kind === 'podglad') {
     Object.assign(LIVE, { mode: 'view', db: hsh.db, room: hsh.room });
     document.body.classList.add('liveview');

@@ -2609,7 +2609,12 @@ function pdfFromJpegs(pages, title) { /* 10.58 MECHANIZM (21.12.2026): strona PD
   return new Blob(parts, { type: 'application/pdf' });
 }
 /* nazwa dokumentu (plik PDF/Excel, tytuł wydruku): „Sytuacja taborowa grudzień 2026 – 09-10” / „Liczniki grudzień 2026 – 01.12” */
-function syDocBase(kind, d) { return kind === 'l' ? `Liczniki ${monTxt(d)} dzień ${d.slice(8)}` : `Sytuacja taborowa ${monTxt(d)} dzień ${d.slice(8)}-${addDays(d, 1).slice(8)}`; }
+/* 10.62 MECHANIZM (22.12.2026, dyspozytor): domyślna nazwa pliku PDF/Excel jednego dnia Sytuacji = nazwa zakładki z programu („22/23” → plik „22-23”,
+   bo „/” nie może być w nazwie pliku). Cały miesiąc – jak dotąd „Sytuacja taborowa <miesiąc>”. Liczniki bez zmian. Nie usuwać. */
+function syDocBase(kind, d) { return kind === 'l' ? `Liczniki ${monTxt(d)} dzień ${d.slice(8)}` : `${d.slice(8)}-${addDays(d, 1).slice(8)}`; }
+/* 10.62 MECHANIZM: kolor dnia Sytuacji – TEN SAM w programie (zakładki dni), w Excelu (kolor karty arkusza) i w PDF:
+   sobota = zielony, niedziela i święto = niebieski, dzień roboczy = biały. Nie usuwać. */
+const SY_DAYCOL = d => isHol(d) || dow(d) === 0 ? 'FFBDD7EE' : dow(d) === 6 ? 'FFC6E0B4' : 'FFFFFFFF';
 async function sytuPdf(keys, name) {
   if (!keys || !keys.length) { toast('Brak zakładek sytuacji / liczników do zapisania', 'warn'); return; }
   const back = curTabKey(), cur0 = S.cur; const pages = []; const slow = keys.length > 3; const doneK = [], missK = [];
@@ -2823,7 +2828,7 @@ async function sytuExport(m, only) {
       const kind = key[0], d = key.slice(2); if (curTabKey() !== key) openTab(key);
       await syTabReady(key); const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) { missK.push(key); continue; } doneK.push(key);
       const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
-      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : 'SYTUACJA ' + sytuLabel(d); name = name.replace(/\//g, '-').replace(/[\\*?:\[\]]/g, '.'); /* „11-12.12”, nie „11.12.12” (wyglądało jak data) */ while (used.has(name)) name += '_'; used.add(name);
+      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : syDocBase('y', d); /* 10.62: karta = nazwa zakładki („22-23”) */ if (kind !== 'l' && used.has(name)) name += '.' + addDays(d, 1).slice(5, 7); name = name.replace(/\//g, '-').replace(/[\\*?:\[\]]/g, '.'); /* „11-12.12”, nie „11.12.12” (wyglądało jak data) */ while (used.has(name)) name += '_'; used.add(name);
       const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(syMon(d)) || '').toUpperCase() + '   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
       XL_HINTS = []; const ws = xlSheetFromView(wb, sh, name, runs); const hints = XL_HINTS; XL_HINTS = null; if (!ws) continue; n++;
       if (kind === 'y') try { /* rozmiary niezależne od ekranu: Seria (kol. B) wiersza pojazdu = 22, reszta proporcjonalnie (Uwagi 20, nagłówki 19, tytuł 19) */
@@ -2840,7 +2845,7 @@ async function sytuExport(m, only) {
       try { ws.headerFooter = { oddHeader: '', oddFooter: '' }; } catch (e) { } /* bez dopisku na dole kartki */
       let xrOk = false; if (typeof kkSwap === 'function') try { const parts = kind === 'y' && (S.sytu[d] || {})._prn === 'split' ? ['veh', 'hala'] : ['one']; xrOk = !!(await kkSwap(wb, ws, parts.map(pp => sytuSnapHtml(key, pp)), false)); } catch (e) { console.warn('kkSwap', e); } /* 10.36: arkusz = kopia kartki 1:1 */
       if (!xrOk) try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* 10.17: obszar wydruku arkusza = ta sama kartka A4 co w programie i PDF */
-      try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : isHol(d) ? 'FFF87171' : dow(d) === 0 ? 'FFFECACA' : dow(d) === 6 ? 'FFB7DFA0' : 'FF93C5FD' }; } catch (e) { }
+      try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : SY_DAYCOL(d) }; /* 10.62: jak w programie */ } catch (e) { }
       const pre = 's|' + (kind === 'l' ? 'LK ' : 'SYTU ') + d + '|'; for (const [k, v] of Object.entries(S.fmt || {})) if (k.startsWith(pre)) fmtOut[k] = v;
       { const src = kind === 'l' ? S.lk[d] : S.sytu[d]; const mt = {}; for (const k of ['_x', '_hn', '_lbl', '_hid', '_hidT', '_xAt']) if (src && src[k]) mt[k] = src[k]; if (src) { const ov = {}; const IDK = kind === 'l' ? LK_ID_F : SY_ID_F; const add = (id, o) => { if (!o || typeof o !== 'object') return; const x = {}; for (const k of IDK) if (o[k]) x[k] = o[k]; if (Object.keys(x).length) ov[id] = x; }; if (kind === 'l') { for (const [id, o] of Object.entries(src.rows || {})) add(id, o); } else { for (const [id, o] of Object.entries(src)) if (id[0] !== '_') add(id, o); for (const [hk, o] of Object.entries(src._hala || {})) add('H:' + hk, o); } if (Object.keys(ov).length) mt._ov = ov; } if (hints && hints.length) mt._hint = hints; if (Object.keys(mt).length) (fmtOut.__meta = fmtOut.__meta || {})[kind + ':' + d] = mt; }
       if (kind === 'y') { const M = {}; for (const [id, o] of Object.entries(S.sytu[d] || {})) { if (id.startsWith('_') || !o || typeof o !== 'object') continue; const ks = ['pr', 'pol'].filter(k => o[k] && !(o._s && o._s[k])); if (ks.length) M[id] = ks.join(','); } (fmtOut.__man = fmtOut.__man || {})[d] = M; }

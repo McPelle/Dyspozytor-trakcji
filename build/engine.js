@@ -27,7 +27,7 @@ const FX = {
     }[type];
     fromEl.classList.add('fx-leaving'); toEl.classList.add('on', 'fx-entering');
     const a = fromEl.animate(K[0], { duration: d, easing: e, fill: 'forwards' });
-    const b = toEl.animate(K[1], { duration: d, easing: e });
+    const b = FX.track(toEl.animate(K[1], { duration: d, easing: e }));
     const tok = (FX._tok = (FX._tok || 0) + 1);
     const done = () => { if (tok !== FX._tok) return; if (fromEl.id !== 'v-' + S.view) fromEl.classList.remove('on'); fromEl.classList.remove('fx-leaving'); a.cancel(); toEl.classList.remove('fx-entering'); };
     setTimeout(() => { if (tok === FX._tok) { a.finish && a.finish(); b.finish && b.finish(); done(); } }, d + 500); // zabezpieczenie: nigdy dwa widoki naraz
@@ -39,8 +39,9 @@ const FX = {
     const K = { slide: [{ opacity: 0, transform: `translateX(${dir * 6}%) rotateY(${dir * 10}deg) translateZ(-80px)` }, { opacity: 1, transform: 'none' }],
       flip: [{ opacity: 0, transform: `rotateX(${-dir * 35}deg) translateZ(-60px)`, transformOrigin: 'bottom' }, { opacity: 1, transform: 'none', transformOrigin: 'bottom' }],
       depth: [{ opacity: 0, transform: 'translateZ(-160px) scale(.94)', filter: 'blur(5px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }] }[type];
-    el.animate(K, { duration: 460, easing: FX.ease });
+    FX.track(el.animate(K, { duration: 460, easing: FX.ease }));
   },
+  track(an) { try { (FX._an = FX._an || new Set()).add(an); an.finished.then(() => FX._an.delete(an), () => FX._an.delete(an)); } catch (e) { } return an; },
   /* „Wjazd” elementów kaskadowo (karty, wiersze) */
   stagger(els, opts = {}) {
     if (FX.reduced) return;
@@ -370,3 +371,32 @@ const BG3D = {
     draw();
   },
 };
+
+/* 10.62 MECHANIZM KLIKNIĘCIA (22.12.2026, dyspozytor): po przełączeniu zakładki tabela przez ~0,5 s „wjeżdża” (animacja 3D) – kliknięcie trafiało wtedy
+   w tło za tabelą i komórka nie dostawała ramki (trzeba było klikać 2 razy). Teraz każde naciśnięcie myszy / dotknięcie od razu KOŃCZY animację,
+   a kliknięcie trafia w komórkę, która jest pod kursorem – jak w Excelu, za pierwszym razem, w każdej zakładce. Nie usuwać. */
+(() => {
+  let fix = 0;
+  const ANIM_SEL = '#gridwrap,#sheethost,.view,.main,.twov';
+  addEventListener('pointerdown', e => { let hit = false; try { for (const an of document.getAnimations()) { const t = an.effect && an.effect.target; if (t && t.nodeType === 1 && an.playState === 'running' && t.matches(ANIM_SEL)) { try { an.finish(); hit = true; } catch (x) { } } } } catch (x) { } fix = hit ? (e.timeStamp || 1) : 0; }, true);
+  addEventListener('mousedown', e => {
+    if (!fix || e._fxRe) return; fix = 0;
+    const el = document.elementFromPoint(e.clientX, e.clientY); if (!el || el === e.target || (e.target && e.target.nodeType === 1 && e.target.contains(el) && !el.closest('td,th'))) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    const n = new MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true, view: window, detail: e.detail, screenX: e.screenX, screenY: e.screenY, clientX: e.clientX, clientY: e.clientY, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey, button: e.button, buttons: e.buttons });
+    n._fxRe = 1; el.dispatchEvent(n);
+  }, true);
+})();
+/* 10.62 STRAŻNIK RAMKI (22.12.2026, dyspozytor): po każdym kliknięciu / dotknięciu program sprawdza (zaraz i jeszcze 2× po chwili), czy ramka kursora
+   stoi na zaznaczonej komórce – Praca i każda inna zakładka. Jeśli nie (np. komórka przerysowana w tym samym momencie), rysuje ją od nowa. Niczego nie zmienia
+   w danych ani w zaznaczeniu – tylko pokazuje ramkę tam, gdzie jest kursor. Nie usuwać. */
+(() => {
+  const chk = () => { try {
+    if (typeof S === 'undefined' || S.view !== 'grid') return;
+    const gw = document.getElementById('gridwrap');
+    if (gw && gw.offsetParent && typeof G !== 'undefined' && G.tds && G.sel) { const td = G.tds[G.sel.r] && G.tds[G.sel.r][G.sel.c]; if (td && (!td.isConnected || !td.classList.contains('cur')) && typeof paintSel === 'function') paintSel(); }
+    else if (typeof SimpleSheet !== 'undefined' && SimpleSheet.active) { const sh = SimpleSheet.active; const td = sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; if (td && td.isConnected && !td.classList.contains('cur') && typeof sh.paint === 'function') sh.paint(); }
+  } catch (e) { } };
+  const run = () => { requestAnimationFrame(chk); setTimeout(chk, 150); setTimeout(chk, 450); };
+  addEventListener('mouseup', run, true); addEventListener('touchend', run, { capture: true, passive: true });
+})();

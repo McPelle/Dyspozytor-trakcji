@@ -1,3 +1,16 @@
+/* 10.62 MECHANIZM (22.12.2026, dyspozytor): ZANIM cokolwiek się uruchomi – na komputerze dyspozytora (praca na żywo w trybie EDYCJI albo ta sama praca
+   co w linku) zapamiętany link „#podglad=…” jest usuwany, żeby program NIGDY nie otworzył się tam jako „PODGLĄD – tylko do odczytu” (bez wstążki i formatowania,
+   bez zapisu na dysk). Na innych urządzeniach link podglądu działa jak wcześniej. To samo sprawdza liveInit (live.js). Nie usuwać. */
+(function noViewOnEditorPc() {
+  try {
+    const m = /#podglad=([a-z0-9]{8,64})@/i.exec(location.hash || ''); if (!m) return;
+    let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('pracaSA.live') || '{}') || {}; } catch (e) { }
+    if ((cfg.mode === 'edit' && cfg.db && cfg.room) || (cfg.room && cfg.room === m[1])) {
+      history.replaceState(null, '', location.href.split('#')[0]);
+      try { if (/^#podglad=/i.test(localStorage.getItem('pracaSA.viewLink') || '')) localStorage.removeItem('pracaSA.viewLink'); } catch (e) { }
+    }
+  } catch (e) { }
+})();
 'use strict';
 const _uiOv = document.getElementsByClassName('uiov'), _uiMb = document.getElementsByClassName('modal-bg'); const _xpOv = document.getElementsByClassName('xpov'); const uiModalOpen = () => _uiOv.length > 0 || _uiMb.length > 0 || _xpOv.length > 0;
 /* ====================== NARZĘDZIA ====================== */

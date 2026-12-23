@@ -46,7 +46,7 @@ function gridCols(p) {
   const hid = new Set(S.settings.ukryte || []);
   const cols = FIXED_COLS.filter(c => !hid.has(c.k)).map(c => ({ ...c }));
   const g = +(S.settings.gfs || 1);
-  { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; G._fitTry = null; if (G._fitC === undefined) { G._fitC = {}; try { G._fitC = JSON.parse(localStorage.getItem('dtFitC') || '{}') || {}; } catch (e) { } } const e = P && G._fitC[P.id]; if (e && e.g === g && document.fonts.status === 'loaded') { G.fitW = { ...e.w }; G._fitTry = e; } } } // inne dane (import / cofnij) → szerokości od nowa
+  { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; G._fitTry = null; if (G._fitC === undefined) { G._fitC = {}; try { G._fitC = JSON.parse(localStorage.getItem('dtFitC') || '{}') || {}; } catch (e) { } } const e = P && (G._fitC[P.id + '@' + g] || G._fitC[P.id]); if (e && e.g === g && document.fonts.status === 'loaded') { G.fitW = { ...e.w }; G._fitTry = e; } } } // inne dane (import / cofnij) → szerokości od nowa
   for (const c of cols) if (G.fitW && G.fitW[c.k] > c.w) c.w = G.fitW[c.k];
   // zamrożenie adaptacyjne: na wąskim ekranie (laptop) zamrażamy tyle kolumn, ile się mieści,
   // tak aby zawsze było widać co najmniej kilka dni – reszta kolumn przewija się razem z dniami
@@ -387,30 +387,36 @@ function fitCols() {
 function wrapOverflow() {
   const hit = [];
   G.cols.forEach((c, ci) => { if (c.date || c.k === 'ob') return; for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (td && !td.classList.contains('ovwrap') && td.scrollWidth > td.clientWidth + 1) hit.push([r, ci, td]); } });
-  for (const [r, ci, td] of hit) { td.classList.add('ovwrap'); td._fx = 1; const m = G.tdm && G.tdm[r] && G.tdm[r][ci]; if (m && m !== td) m.classList.add('ovwrap'); }
+  const rs = new Set(); /* 10.62: wiersze, w których coś się zawinęło – tylko je trzeba przeliczyć */
+  for (const [r, ci, td] of hit) { td.classList.add('ovwrap'); td._fx = 1; const m = G.tdm && G.tdm[r] && G.tdm[r][ci]; if (m && m !== td) m.classList.add('ovwrap'); if (td.parentElement) rs.add(td.parentElement.rowIndex); }
+  G._ovRows = rs;
   return hit.length;
 }
 /* panel zamrożonych kolumn: wysokości wierszy = wysokości w tabeli głównej */
-function syncFz() {
+function syncFz(sub) {
   const wrap = $('#gridwrap'); const fzT = wrap && wrap.querySelector('table.gfz'), mainT = wrap && wrap.querySelector('table.gmain'); if (!fzT || !mainT) return;
   const fw = G.cols.filter(c => c.fz).reduce((a, c) => a + c.w, 0); fzT.style.width = fw + 'px'; mainT.style.marginLeft = -fw + 'px';
   /* 10.44 MECHANIZM (19.12.2026): wiersz zamrożonej części (obieg…uwagi) i wiersz kalendarza ZAWSZE tej samej wysokości – wysokość = większa z obu,
      ustawiana w obu tabelach (wcześniej tylko lewa wg prawej: wyższe komórki po lewej rozjeżdżały kreski obiegów względem kalendarza, np. Praca C). Nie zmieniać. */
   const A = mainT.rows, B = fzT.rows, n = Math.min(A.length, B.length);
+  const L = sub ? [...sub].filter(i => i >= 0 && i < n) : null; const N = L ? L.length : n; /* 10.62: tylko zmienione wiersze (L) albo wszystkie */
   /* 10.44 MECHANIZM (19.12.2026): wysokość wiersza ustawiona RĘCZNIE (przeciągnięcie dolnej krawędzi, agN: tr.dataset.agnh, „!important”) zostaje –
      syncFz jej nie kasuje, tylko przenosi na obie tabele. Wcześniej kasowała i przeciągnięcie krawędzi w Pracy nie działało (test agF nms). Nie usuwać. */
-  const fx = []; for (let i = 0; i < n; i++) { const a = A[i], b = B[i]; fx[i] = a.dataset.agnh ? a.style.getPropertyValue('height') : ''; /* źródło: tabela główna (agnRowHApply) */
+  const fx = []; for (let q = 0; q < N; q++) { const i = L ? L[q] : q; const a = A[i], b = B[i]; fx[i] = a.dataset.agnh ? a.style.getPropertyValue('height') : ''; /* źródło: tabela główna (agnRowHApply) */
     if (fx[i]) continue; if (b.dataset.fzh) { b.style.removeProperty('height'); delete b.dataset.fzh; } if (a.style.height) a.style.height = ''; if (b.style.height) b.style.height = ''; }
-  const hs = []; for (let i = 0; i < n; i++) hs.push(fx[i] ? 0 : Math.max(A[i].getBoundingClientRect().height, B[i].getBoundingClientRect().height));
-  for (let i = 0; i < n; i++) { if (fx[i]) { A[i].style.setProperty('height', fx[i], 'important'); B[i].style.setProperty('height', fx[i], 'important'); B[i].dataset.fzh = 1; continue; } const v = hs[i] + 'px'; A[i].style.height = v; B[i].style.height = v; }
+  const hs = []; for (let q = 0; q < N; q++) { const i = L ? L[q] : q; hs[i] = fx[i] ? 0 : Math.max(A[i].getBoundingClientRect().height, B[i].getBoundingClientRect().height); }
+  for (let q = 0; q < N; q++) { const i = L ? L[q] : q; if (fx[i]) { A[i].style.setProperty('height', fx[i], 'important'); B[i].style.setProperty('height', fx[i], 'important'); B[i].dataset.fzh = 1; continue; } const v = hs[i] + 'px'; A[i].style.height = v; B[i].style.height = v; }
 }
 /* po wpisie: podpisy obiegów układamy w następnej klatce (raz, nawet przy kilku wpisach) – wpis od razu widoczny, bez czekania */
-let _obLblT = 0;
-function obLabelsSoon() { if (_obLblT) return; const go = () => { _obLblT = 0; try { layoutObLabels(); if (wrapOverflow()) layoutObLabels(); } catch (e) { } }; _obLblT = (window.requestAnimationFrame || setTimeout)(go); }
-function layoutObLabels() {
+/* 10.62 MECHANIZM SZYBKOŚCI (22.12.2026): wysokości wierszy liczone TYLKO dla wierszy, które się zmieniły (np. wpis w jedną kratkę),
+   zamiast wszystkich ~700 wierszy 2× przy każdym wpisie/otwarciu. Wysokość wiersza zależy tylko od jego własnych kratek (stałe szerokości kolumn),
+   więc wynik jest 1:1 taki sam jak pełne przeliczenie. Bez podzbioru (wywołanie bez argumentu) = pełne przeliczenie jak wcześniej. Nie usuwać. */
+let _obLblT = 0, _obSub; /* _obSub: undefined = nic nie czeka, null = pełne, Set = numery wierszy tabeli */
+function obLabelsSoon(sub) { if (!sub) _obSub = null; else if (_obSub !== null) { _obSub = _obSub || new Set(); for (const i of sub) _obSub.add(i); } if (_obLblT) return; const go = () => { _obLblT = 0; const s0 = _obSub; _obSub = undefined; try { layoutObLabels(s0 || undefined); if (wrapOverflow()) layoutObLabels(G._ovRows); } catch (e) { } }; _obLblT = (window.requestAnimationFrame || setTimeout)(go); }
+function layoutObLabels(sub) {
   const wrap = $('#gridwrap'); if (!wrap) return;
   const tbl = wrap.querySelector('table.gmain'); if (tbl) tbl.style.width = G.cols.reduce((a, c) => a + c.w, 0) + 'px';
-  syncFz();
+  syncFz(sub);
   // lewe przesunięcia kolumn zamrożonych wg rzeczywistego układu tabeli
   const sx = wrap.scrollLeft; const fzh = [...wrap.querySelectorAll('thead tr.h1 th.fz')];
   const lefts = {}; let acc = 0; for (const th of fzh) { lefts[th.dataset.hc] = acc; acc += th.offsetWidth; }
@@ -483,8 +489,8 @@ function renderGrid(keepScroll = true) {
      rysowało tabelę 2 razy (fitCols poszerzał kolumny → drugi pełny rysunek). Teraz zapamiętane szerokości są użyte od razu – ale TYLKO gdy cała tabela
      (nagłówki + każda komórka) jest znak w znak taka sama jak przy zapamiętaniu; inaczej zwykła droga (rysunek od nowa). Wynik 1:1 jak wcześniej. Nie usuwać. */
   const _fsig = fitHash(html + '\u0002' + fzh); const _fwU = { ...(G.fitW || {}) };
-  if (G._fitTry) { const e = G._fitTry; G._fitTry = null; if (e.h !== _fsig) { delete G._fitC[p.id]; G._fitK = null; for (const row of G.rows) delete row._cs; return renderGrid(keepScroll); } }
-  const _fsave = () => { if (document.fonts.status === 'loaded') { const C = (G._fitC ||= {}); const o = C[p.id]; if (o && o.h === _fsig && o.g === +(S.settings.gfs || 1) && JSON.stringify(o.w) === JSON.stringify(_fwU)) return; C[p.id] = { g: +(S.settings.gfs || 1), w: _fwU, h: _fsig, t: Date.now() }; const ks = Object.keys(C).sort((x, y) => (C[y].t || 0) - (C[x].t || 0)); for (const k of ks.slice(24)) delete C[k]; try { localStorage.setItem('dtFitC', JSON.stringify(C)); } catch (e) { } } };
+  if (G._fitTry) { const e = G._fitTry; G._fitTry = null; if (e.h !== _fsig) { delete G._fitC[p.id]; delete G._fitC[p.id + '@' + (+(S.settings.gfs || 1))]; G._fitK = null; for (const row of G.rows) delete row._cs; return renderGrid(keepScroll); } }
+  const _fsave = () => { if (document.fonts.status === 'loaded') { const C = (G._fitC ||= {}); const _gk = p.id + '@' + (+(S.settings.gfs || 1)); /* 10.62: osobno dla każdego powiększenia – powrót do znanego powiększenia bez podwójnego rysowania */ delete C[p.id]; const o = C[_gk]; if (o && o.h === _fsig && o.g === +(S.settings.gfs || 1) && JSON.stringify(o.w) === JSON.stringify(_fwU)) return; C[_gk] = { g: +(S.settings.gfs || 1), w: _fwU, h: _fsig, t: Date.now() }; const ks = Object.keys(C).sort((x, y) => (C[y].t || 0) - (C[x].t || 0)); for (const k of ks.slice(60)) delete C[k]; try { localStorage.setItem('dtFitC', JSON.stringify(C)); } catch (e) { } } };
   // agI: ta sama budowa tabeli (nagłówki, wiersze, kolumny) co w obecnej – podmień tylko zmienione komórki zamiast rysować wszystko od nowa (np. zmiana z pracy na żywo)
   const _o = G._hs; G._hs = null;
   if (G._ruOK && _o && _o.pid === p.id && _o.hd === _hd && wrap.firstElementChild === _o.node && _o.rk.length === _rk.length && _rk.every((k, i) => k === _o.rk[i]) && G.tds && G.tds.length >= _rk.length && !wrap.querySelector('input,textarea,select,[contenteditable]')) {
@@ -497,7 +503,7 @@ function renderGrid(keepScroll = true) {
     G._hs = { pid: p.id, hd: _hd, node: _o.node, rk: _rk };
     if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
     if (fitCols() && !renderGrid._again) { G._hs = null; renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
-    fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
+    fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(G._ovRows); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
     $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
     return;
   }
@@ -516,7 +522,7 @@ function renderGrid(keepScroll = true) {
   G._hs = { pid: p.id, hd: _hd, node: wrap.firstElementChild, rk: _rk };
   if (keepScroll) { wrap.scrollLeft = sx; wrap.scrollTop = sy; G._sx = sx; G._sy = sy; } else { G._sx = G._sy = null; }
   if (fitCols() && !renderGrid._again) { renderGrid._again = true; try { renderGrid(true); } finally { renderGrid._again = false; } return; }
-  _fsave(); fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
+  _fsave(); fitDayText(); layoutObLabels(); if (wrapOverflow()) layoutObLabels(G._ovRows); clampSel(); paintSel(); { const sq = $('#searchInp'); if (sq && sq.value.trim()) runSearch(sq.value); else applyHits(); }
   $('#pracaInfo').textContent = `${p.obiegi.length} obiegów · ${G.rows.length} kursów · ${pracaDates(p).length} dni · źródło: ${p.source}`;
 }
 function refreshCells(batch) {
@@ -528,7 +534,7 @@ function refreshCells(batch) {
   G.rows.forEach(row => { if (row.sum) touchedRows.add(row.r.uid); });
   const flagKeys = new Set([...Object.keys(oldFlags), ...Object.keys(G.flags)]);
   for (const k of flagKeys) if (oldFlags[k] !== G.flags[k]) touchedRows.add(k.split('|')[0]);
-  const proposalsTouched = new Set(); const _fitL = [];
+  const proposalsTouched = new Set(); const _fitL = []; const _rsub = new Set(); /* 10.62: wiersze ze zmienionymi kratkami */
   const tDates = new Set((batch || []).filter(b => String(b.f).startsWith('d:')).map(b => b.f.slice(2)));
   const bDate = new Map(); for (const b of batch || []) if (String(b.f).startsWith('d:')) { const d = b.f.slice(2); if (!bDate.has(d)) bDate.set(d, new Set()); bDate.get(d).add(b.u); }
   const propHit = new Map(); const obProp = ob => { if (!propHit.has(ob)) { const s = bDate.get(ob.prop.date); propHit.set(ob, !!(s && ob.rows.some(x => s.has(x.uid)))); } return propHit.get(ob); };
@@ -542,12 +548,12 @@ function refreshCells(batch) {
       if (old._h === html) return; // komórka bez zmian – nie przerysowuj (szybkość na pełnym arkuszu)
       if (old._h === undefined && old.outerHTML === html) { const hd = G.tdm[ri] && G.tdm[ri][ci]; if (!hd || hd.outerHTML === html) { old._h = html; return; } } // agI: komórka z pierwszego rysowania, nietknięta i identyczna – też bez przerysowania
       const tmp = document.createElement('tbody'); tmp.innerHTML = '<tr>' + html + '</tr>';
-      const nw = tmp.firstChild.firstChild; nw._h = html; const hid = G.tdm[ri] && G.tdm[ri][ci]; if (hid) { const c2 = nw.cloneNode(true); hid.replaceWith(c2); G.tdm[ri][ci] = c2; } old.replaceWith(nw); G.tds[ri][ci] = nw; if (c.date) _fitL.push(nw);
+      const nw = tmp.firstChild.firstChild; nw._h = html; const hid = G.tdm[ri] && G.tdm[ri][ci]; if (hid) { const c2 = nw.cloneNode(true); hid.replaceWith(c2); G.tdm[ri][ci] = c2; } old.replaceWith(nw); G.tds[ri][ci] = nw; if (c.date) _fitL.push(nw); if (nw.parentElement) _rsub.add(nw.parentElement.rowIndex);
     });
   });
   fitDayText(_fitL);
   for (const k in XH) if (XH[k]) XH[k].n = null;
-  obLabelsSoon(); paintSel(); applyHits(); if ($('#side').classList.contains('on')) renderIssues();
+  obLabelsSoon(_rsub); paintSel(); applyHits(); if ($('#side').classList.contains('on')) renderIssues();
   updateStatus();
 }
 /* ---------- zaznaczenie ---------- */

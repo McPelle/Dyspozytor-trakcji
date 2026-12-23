@@ -129,7 +129,9 @@ if (typeof TUT !== 'undefined') {
 const KK_SLD = 320;
 function kkSlide(dir) { dir = dir < 0 ? -1 : 1; return [{ opacity: 0, transform: `translateX(${dir * 6}%) rotateY(${dir * 10}deg) translateZ(-80px)` }, { opacity: 1, transform: 'none' }]; }
 if (typeof FX !== 'undefined') {
-  FX.enter = function (el, type, dir = 1) { if (FX.reduced || !el) return; try { el.getAnimations().forEach(a => a.cancel()); } catch (e) { } el.animate(kkSlide(dir), { duration: KK_SLD, easing: FX.ease }); };
+  /* 10.62 MECHANIZM KLIKNIĘCIA (22.12.2026, dyspozytor): arkusz zakładki (#gridwrap / #sheethost) przy zmianie zakładki NIE jeździ ani się nie obraca –
+     tylko krótko się rozjaśnia, stoi w miejscu jak w Excelu. Dzięki temu pierwsze kliknięcie zawsze trafia w komórkę, którą widać pod myszą. Nie usuwać. */
+  FX.enter = function (el, type, dir = 1) { if (FX.reduced || !el) return; try { el.getAnimations().forEach(a => a.cancel()); } catch (e) { } if (el.matches && el.matches('#gridwrap,#sheethost')) { el.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }); return; } el.animate(kkSlide(dir), { duration: KK_SLD, easing: FX.ease }); };
   FX.swap = function (fromEl, toEl, type, dir = 1) {
     if (!toEl) return Promise.resolve();
     if (fromEl && fromEl !== toEl) { try { fromEl.getAnimations().forEach(a => a.cancel()); } catch (e) { } fromEl.classList.remove('on', 'fx-leaving', 'fx-entering'); }

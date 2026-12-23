@@ -44,7 +44,9 @@ const SY_DEFC = { p2: '#7b0a1e', puc: '#0070c0' };
 /* 10.60 MECHANIZM (22.12.2026, dyspozytor): Sytuacja taborowa – od Lp do Położenia (lp, seria, numer, PK data/godz., P2, PUC4, PRACA/USTERKA/REZERWA/PO, Położenie)
    ZAWSZE czcionka 22, UWAGI też 22 od 10.61 (polregio.css). Stary ręczny rozmiar z tych kolumn jest pomijany na ekranie, wydruku i w plikach – dane formatu zostają nietknięte. Nie usuwać. */
 const SY22_RE = /^s\|SYTU [^|]*\|(?!H:).*\|(lp|ser|nr|pd|pg|p2|puc|pr|pol|uw)$/; /* wiersze HALI (H:…) – domyślnie 22, ale ręczny rozmiar działa */ /* także UWAGI – 10.60: 20, 10.61: 22 (dyspozytor) */
-function fmtEff(key, f) { if (f && f.fs && SY22_RE.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
+/* 10.62 MECHANIZM (22.12.2026, dyspozytor): w Sytuacji (Lp…Uwagi) działa KAŻDY rozmiar wybrany ręcznie od 10.62 (znacznik fsN). Pomijany jest tylko stary rozmiar
+   sprzed 10.62 (bez fsN) – wtedy obowiązuje domyślne 22 (Lp…Położenie) / 20 (Uwagi). Nie usuwać. */
+function fmtEff(key, f) { if (f && f.fs && !f.fsN && SY22_RE.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (f && f.fs && !f.fsM && !/^s\|SYTU /.test(String(key || ''))) { f = { ...f }; delete f.fs; } if (!f || !f.fc) return f; const m = /^s\|SYTU [^|]+\|.+\|(p2|puc)$/.exec(String(key || '')); return m ? { ...f, fc: SY_DEFC[m[1]] } : f; }
 function fmtAttr(key) { const f = fmtEff(key, S.fmt && S.fmt[key]); return f ? { cls: fmtCls(f), css: fmtCss(f), nt: f.nt || '' } : null; }
 
 /* --- cel formatowania: zaznaczenie w głównym rozkładzie albo w arkuszu --- */
@@ -53,8 +55,11 @@ function fmtTarget() {
   if (S.view !== 'grid') return null;
   const sh = fmtSheetOn();
   if (sh) {
-    const cells = sh.cells().filter(x => x.row && !x.row._new && !x.row._sum);
-    return { pos: cells.map(x => [x.r, x.c]), keys: cells.map(x => sh.fmtKey(x.row, x.col)), cur: sh.rows[sh.sel.r] && !sh.rows[sh.sel.r]._new ? sh.fmtKey(sh.rows[sh.sel.r], sh.cols[sh.sel.c]) : null, refresh: () => { if (sh.wrap && sh.wrap.isConnected) sh.render(); else if (SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected) SimpleSheet.active.render(); else if (typeof renderSheet === 'function') renderSheet(); } };
+    /* 10.62 MECHANIZM: komórka scalona (np. wiersz HALI w Sytuacji: Seria…Uwagi = jedna komórka) – format zawsze pod kluczem PIERWSZEJ kolumny scalenia,
+       tej samej, którą rysuje program; dlatego ręczny rozmiar/kolor działa w każdej kolumnie scalonej komórki. Nie usuwać. */
+    const mc = (row, ci) => { try { if (sh.cfg.span) while (ci > 0 && sh.cfg.span(row, sh.cols[ci], ci) === 0) ci--; } catch (e) { } return sh.cols[ci]; };
+    const seen = new Set(); const cells = sh.cells().filter(x => x.row && !x.row._new && !x.row._sum).map(x => ({ ...x, col: mc(x.row, x.c) })).filter(x => { const k = sh.fmtKey(x.row, x.col); if (seen.has(k)) return false; seen.add(k); return true; });
+    return { pos: cells.map(x => [x.r, x.c]), keys: cells.map(x => sh.fmtKey(x.row, x.col)), cur: sh.rows[sh.sel.r] && !sh.rows[sh.sel.r]._new ? sh.fmtKey(sh.rows[sh.sel.r], mc(sh.rows[sh.sel.r], sh.sel.c)) : null, refresh: () => { if (sh.wrap && sh.wrap.isConnected) sh.render(); else if (SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected) SimpleSheet.active.render(); else if (typeof renderSheet === 'function') renderSheet(); } };
   }
   const p = curPraca(); if (!p) return null;
   const cells = selectedCells(false).filter(x => x.row && !x.row.sum && x.row.r);
@@ -78,7 +83,7 @@ function fmtToggle(prop, label) {
   if (prop === 'b' && cf.b == null) { const sh = fmtSheetOn(); const td = sh ? (sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]) : (typeof G !== 'undefined' && G.sel ? document.querySelector(`#gridwrap .gmain td[data-r="${G.sel.r}"][data-c="${G.sel.c}"]`) : null); if (td && +getComputedStyle(td).fontWeight >= 600) { fmtApply('pogrubienie ✗', f => { f.b = 0; return f; }); return; } }
   fmtApply(label + (on ? ' ✓' : ' ✗'), f => { if (prop === 'b') f.b = on ? 1 : null; else f[prop] = on ? 1 : null; return f; });
 }
-const fmtSet = (prop, v, label) => fmtApply(label, f => { f[prop] = v; return f; });
+const fmtSet = (prop, v, label) => fmtApply(label, f => { f[prop] = v; if (prop === 'fs') { if (v) f.fsN = 1; else delete f.fsN; } /* 10.62: ręczny rozmiar */ return f; });
 /* 10.32: wyrównanie jak w Excelu – klik na aktywne wyrównanie przywraca zwykłe */
 const fmtAlign = (v, label) => { const on = fmtCurrent().al !== v; fmtApply(label + (on ? '' : ' ✗'), f => { if (on) f.al = v; else delete f.al; return f; }); };
 function fmtShownFs() { try { const sh = fmtSheetOn && fmtSheetOn(); const td = sh ? (sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]) : (S.view === 'grid' && typeof G !== 'undefined' && G.sel ? document.querySelector(`#gridwrap .gmain td[data-r="${G.sel.r}"][data-c="${G.sel.c}"]`) || document.querySelector(`#gridwrap td[data-r="${G.sel.r}"][data-c="${G.sel.c}"]`) : null); if (!td) return 0; const inn = td.querySelector('.vc'); const cs = getComputedStyle(inn || td); const g = parseFloat(cs.getPropertyValue('--gfs')) || 1; const v = parseFloat(cs.fontSize) / g; return v ? Math.round(v * 2) / 2 : 0; } catch (e) { return 0; } }
@@ -394,7 +399,7 @@ function fmtDialog() {
       const diff = {}; for (const k of new Set([...Object.keys(f), ...Object.keys(f0)])) if (JSON.stringify(f[k] ?? null) !== JSON.stringify(f0[k] ?? (k === 'bd' ? {} : null))) diff[k] = f[k];
       if (diff.bd && !Object.keys(diff.bd).length) diff.bd = null;
       if (!Object.keys(diff).length) return;
-      fmtApply('formatuj komórki', o => { for (const k in diff) o[k] = diff[k] == null ? null : JSON.parse(JSON.stringify(diff[k])); return o; });
+      fmtApply('formatuj komórki', o => { for (const k in diff) o[k] = diff[k] == null ? null : JSON.parse(JSON.stringify(diff[k])); if ('fs' in diff) { if (diff.fs) o.fsN = 1; else delete o.fsN; } /* 10.62: ręczny rozmiar */ return o; });
     } }, 'OK')));
   const ov = h('div', { class: 'uiov' }, box);
   ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'BUTTON') box.querySelector('.btn.pri').click(); });

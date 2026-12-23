@@ -252,8 +252,10 @@ function backupSave() {
 function applyGfs() { const g = +(S.settings.gfs || 1); document.body.style.setProperty('--gfs', g); const el = $('#fsVal'); if (el) el.textContent = Math.round(g * 100) + '%'; }
 function setGfs(d) {
   const g = Math.min(1.5, Math.max(0.65, Math.round(((+(S.settings.gfs || 1)) + d * 0.05) * 100) / 100));
-  S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; G._fitC = {};
-  if (S.view === 'grid') renderSheet();
+  S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; G._fitK = null; /* 10.62: zapamiętane szerokości są osobno dla każdego powiększenia (sprawdzane znak w znak), więc ich nie kasujemy */
+  /* 10.62 MECHANIZM SZYBKOŚCI (22.12.2026): kilka kroków powiększania pod rząd (kółko z Ctrl, Alt+/−) = JEDNO przerysowanie Pracy po 0,18 s spokoju,
+     zamiast pełnego rysowania przy każdym kroku. Wynik końcowy 1:1 taki sam. Nie usuwać. */
+  if (S.view === 'grid') { clearTimeout(setGfs._t); setGfs._t = setTimeout(() => { setGfs._t = 0; if (S.view === 'grid') renderSheet(); }, 180); }
   toast('Czcionka rozkładu: ' + Math.round(g * 100) + '%');
 }
 function applyBrand() {
