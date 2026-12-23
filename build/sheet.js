@@ -975,7 +975,7 @@ function renderPkphSheet(m) {
         if (v || av !== 'GD') kmH = ''; // poza Gdynią bez km; przy wpisie (P1, P2, PH…) – bez liczby km pod spodem
         /* 10.50 MECHANIZM (20.12.2026, dyspozytor): PK+PH pokazuje TYLKO wpisy dyspozytora (P1, P2, PH, CH…) i lokalizację poza Gdynią (CH / X).
            Usunięte: szare/niebieskie podpowiedzi obiegów, km od PK, prognoza P1?/P2/PH – do czasu nowego systemu liczenia P1. Wpisy nie giną. */
-        if (PK_NOCOUNT) return { html: (v ? pkColor(v, av) : '') + fcH + nxH + lic54Cell(r, c.date, av, v, clr) /* 10.51: wyliczane przeglądy (prognoza P1/P2/PH wg cyklu) WRACAJĄ – dyspozytor ich potrzebuje; usunięte zostają tylko obiegi i km */ + (av !== 'GD' && hint ? `${v ? ' ' : ''}<span class="hint">${esc(hint)}</span>` : ''), raw, cls, title: [`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, ...fc.map(x => '🔧 PROGNOZA: ' + x.txt)].join('\n') };
+        if (PK_NOCOUNT) return { html: (v ? pkColor(v, av) : '') + fcH + nxH + lic54Cell(r, c.date, av, v, clr) /* 10.51: wyliczane przeglądy (prognoza P1/P2/PH wg cyklu) WRACAJĄ – dyspozytor ich potrzebuje; usunięte zostają tylko obiegi i km */ + (av !== 'GD' && hint ? `${v ? ' ' : ''}<span class="hint">${esc(hint)}</span>` : '') + (!v && !clr && ewHint(r.id, c.date) ? `<span class="hint ewh" title="Z ewidencji napraw (plik od mistrzów) – podpowiedź, nie wpis">${esc(ewHint(r.id, c.date))}</span>` : '') /* 10.65 */, raw, cls, title: [`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, ...fc.map(x => '🔧 PROGNOZA: ' + x.txt)].join('\n') };
         return { html: (v ? pkColor(v, av) : '') + fcH + nxH + (hint && (av !== 'GD' || (!v && !clr && !fc.length && !nxH)) ? `${v ? ' ' : ''}<span class="hint">${esc(hint)}</span>` : '') /* poza Gdynią CH / X widać w każdym dniu – także przy wpisie i po Delete */ + kmH, raw, cls, title: [kmT,`${DOW[dow(c.date)].toLowerCase()} ${plDate(c.date)} · ${MECH.availLabel[av]}`, use ? `${[...use.obiegi].join(', ')} · ${fmtKm(use.km)} km` : 'bez obiegu', use && av !== 'GD' ? '⚠ pojazd poza Gdynią przydzielony do obiegu!' : '', ...fc.map(x => '🔧 PROGNOZA: ' + x.txt), fc.length ? 'Alt+P – wpisz prognozowany przegląd jako wykonany' : ''].filter(Boolean).join('\n') };
       }
       if (c.k === 'P1' || c.k === 'P2' || c.k === 'PH') { const s = MECH.status(r.id, c.k, at); return { html: lvChip(s, c.k), title: s ? `${c.k}: ${s.cyc.opis}\nOstatni: ${s.last ? plDate(s.last) : 'brak'}${s.due ? '\nPrognoza terminu: ' + plDate(s.due) : ''}` : 'nie dotyczy' }; }
@@ -1065,6 +1065,29 @@ function lic54EwIdx() {
       (ix[id] = ix[id] || []).push({ d, man, t2: t, ew: 1 }); } }
   L54EW = { sig, ix }; return ix;
 }
+/* 10.65 MECHANIZM (23.12.2026, dyspozytor: „podpowiedzi z pliku mistrzów”): w kalendarzu PK+PH, w dniu bez wpisu dyspozytora, SZARA podpowiedź
+   rodzaju przeglądu z EWIDENCJI NAPRAW (P1 / P2 / PH; PK → P1; „P2+S” → P2). Tylko podpowiedź – NIC nie jest wpisywane do danych (S.pkph bez zmian).
+   Dzień jak w liczniku: „4/5” (noc) → drugi dzień. Wagony 120A: numer ewidencji „2118385-7” → 120A-385. Wpis dyspozytora albo Delete w kratce → podpowiedź znika. Nie usuwać. */
+let EWH = null;
+function ewHintIdx() {
+  const E = S.ewid || {}; const sig = Object.entries(E).map(([m, L]) => m + ':' + (L || []).length).join('|') + '#' + (S.fleet || []).length;
+  if (EWH && EWH.sig === sig) return EWH.ix;
+  const fl = new Map(); for (const f of S.fleet || []) { const m = String(f.id || '').match(/^([A-Za-z0-9]+?)-0*(\d+)$/); if (m) fl.set(m[1].toUpperCase() + '#' + (+m[2]), f.id); }
+  const ix = {};
+  for (const [mon, L] of Object.entries(E)) { if (!/^\d{4}-\d{2}$/.test(mon)) continue;
+    for (const r of L || []) { const rz = String(r.rodz || '').toUpperCase().replace(/\s+/g, ''); const T = [];
+      for (const t of rz.split('+')) { const u = t === 'PK' ? 'P1' : t; if (/^(P1|P2|PH)$/.test(u) && !T.includes(u)) T.push(u); } if (!T.length) continue;
+      const ser = String(r.ser || '').trim().toUpperCase().replace(/\s+/g, ''); const ns = String(r.nr || '').trim(); const m7 = ns.match(/^\d{3,4}(\d{3})-\d$/);
+      const nr = m7 ? +m7[1] : parseInt(ns.replace(',', '.'), 10); if (!ser || !(nr >= 0)) continue;
+      const id = fl.get(ser + '#' + nr); if (!id) continue;
+      const dzs = String(r.dz || '').split(/[\/\-–]/).map(x => parseInt(x, 10)).filter(x => x >= 1 && x <= 31); if (!dzs.length) continue;
+      let d = mon + '-' + String(dzs[dzs.length - 1]).padStart(2, '0');
+      if (dzs.length > 1 && dzs[dzs.length - 1] < dzs[0]) { const [y, mm] = mon.split('-').map(Number); const n = new Date(Date.UTC(y, mm, 1)); d = n.toISOString().slice(0, 8) + String(dzs[dzs.length - 1]).padStart(2, '0'); }
+      const o = (ix[id] = ix[id] || {}); const c = (o[d] = o[d] || []); for (const t of T) if (!c.includes(t)) c.push(t); } }
+  for (const o of Object.values(ix)) for (const k in o) o[k].sort((a, b) => ['P1', 'P2', 'PH'].indexOf(a) - ['P1', 'P2', 'PH'].indexOf(b));
+  EWH = { sig, ix }; return ix;
+}
+const ewHint = (id, d) => { try { const L = (ewHintIdx()[id] || {})[d]; return L && L.length ? L.join('+') : ''; } catch (e) { return ''; } };
 function lic54Ew(id, typ) { const L = lic54EwIdx()[id] || []; return L.filter(e => typ === 'P1' ? true : e.t2 === typ).map(e => ({ d: e.d, man: e.man, ew: 1 })); }
 /* 10.54: kratka licznika km od PK – górna linia km/limit, dolna „do DD/MM/RRRR” (serie z dniami). Duże, pogrubione, wyraźne.
    Kolory: data czerwona od dnia ostatniego (np. 8. dnia EN57) i później; km czerwone, gdy do limitu zostało ≤ 200 km; obie – gdy oba. Wyłącznik off → pusto. */
