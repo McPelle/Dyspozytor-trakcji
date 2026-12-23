@@ -648,6 +648,7 @@ function startEdit(initial, opts = {}) {
   inp.style.left = (tr.left - wr.left + wrap.scrollLeft) + 'px'; inp.style.top = (tr.top - wr.top + wrap.scrollTop) + 'px';
   inp.style.width = Math.max(tr.width, 90) + 'px'; inp.style.height = tr.height + 'px';
   if (!col.date) inp.style.font = '600 13px Arial';
+  else inp.style.font = `900 ${(VC_FS * (+(S.settings.gfs || 1))).toFixed(1)}px "Segoe UI",Arial`; /* 10.68 MECHANIZM: wpisywanie w kratce dnia – czcionka 17 (VC_FS), jak w kratce po zatwierdzeniu. Nie usuwać. */
   let val = cellText(row, col, p);
   if (col.k === 'km' && !row.sum && row.r.km) val = String(+row.r.km).replace('.', ','); // pełna wartość km (bez zaokrąglenia)
   if (col.date && !val && propOn(row.ob, row.r.uid, col.date) && opts.acceptProp) val = row.ob.prop.v;

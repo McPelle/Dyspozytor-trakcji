@@ -2684,8 +2684,9 @@ function xlTight(ws) {
 /* Łatka 10.36 – pasek tytułu w Excelu jak w programie i PDF: zielony napis na jasnozielonym tle + data w czerwonej „plakietce” (białe litery), granatowa ramka kartki */
 /* 10.64 MECHANIZM (23.12.2026, dyspozytor): data w tytule Sytuacji ma KOLOR DNIA – sobota zielona, niedziela i każde święto czerwone, dzień roboczy biały.
    Ten sam kolor: w programie (tytuł), w PDF (zdjęcie programu 1:1) i w Excelu (komórka daty w tytule). Dzień = dzień zakładki (np. 22 z „22/23”), tak jak kolor zakładki dnia. Liczniki bez zmian (czerwone). Nie usuwać. */
-const SY_PILLCLS = d => isHol(d) || dow(d) === 0 ? 'sytd-nd' : dow(d) === 6 ? 'sytd-sb' : 'sytd-rob';
-const SY_PILLXL = d => isHol(d) || dow(d) === 0 ? { bg: 'FFD4001A', fg: 'FFFFFFFF' } : dow(d) === 6 ? { bg: 'FFC6E0B4', fg: 'FF1D2B3E' } : { bg: 'FFFFFFFF', fg: 'FF1D2B3E' };
+/* 10.68 MECHANIZM (dyspozytor 23.12): data w tytule Sytuacji ZAWSZE czerwona z białym napisem (program, PDF, wydruk, Excel). Kolory dni (sobota zielona, niedziela/święto czerwone, robocze białe) są tylko na ZAKŁADKACH/kartach arkuszy. Nie zmieniać. */
+const SY_PILLCLS = d => '';
+const SY_PILLXL = d => null; /* 10.68: zawsze czerwona (domyślna w xlTitlePill) */
 function xlTitlePill(ws, pill) { pill = pill || { bg: 'FFD4001A', fg: 'FFFFFFFF' };
   const t = ws.getCell(1, 1); const rt = t.value && t.value.richText; if (!rt) return false; const iR = rt.findIndex(x => x.font && /D4001A/i.test((x.font.color || {}).argb || '')); if (iR < 0) return false;
   const N = ws.columnCount; if (N < 3) return false; const ttl = rt.slice(0, iR).map(x => x.text).join('').trimEnd(), dat = rt.slice(iR).map(x => x.text).join('').trim(); const f0 = rt[0].font || t.font || { size: 14 };
@@ -2872,6 +2873,7 @@ async function sytuExport(m, only) {
       if (kind === 'y' && (S.sytu[d] || {})._prn === 'split') try { for (let rr = 3; rr <= ws.rowCount; rr++) { const txt = (ws.getRow(rr).values || []).map(v => v && v.richText ? v.richText.map(x => x.text).join('') : String(v ?? '')).join(' '); if (/RZUT\s*[–-]\s*HALA/i.test(txt)) { ws.getRow(rr - 1).addPageBreak(); ws.pageSetup.fitToHeight = 2; break; } } } catch (e) { } /* wybrana wersja: hala na 2. kartce */
       
       try { ws.headerFooter = { oddHeader: '', oddFooter: '' }; } catch (e) { } /* bez dopisku na dole kartki */
+      try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : SY_DAYCOL(d) }; } catch (e) { } /* 10.68 MECHANIZM (dyspozytor 23.12): kolor karty ustawiony PRZED kkSwap – kkSwap przenosi go na WIDOCZNĄ kartkę (wcześniej trafiał tylko do ukrytej „_d …”). Sobota zielona, niedziela/święto czerwona, robocze białe. Nie usuwać. */
       let xrOk = false; if (typeof kkSwap === 'function') try { const parts = kind === 'y' && (S.sytu[d] || {})._prn === 'split' ? ['veh', 'hala'] : ['one']; xrOk = !!(await kkSwap(wb, ws, parts.map(pp => sytuSnapHtml(key, pp)), false)); } catch (e) { console.warn('kkSwap', e); } /* 10.36: arkusz = kopia kartki 1:1 */
       if (!xrOk) try { await xlPrintImg(wb, ws, key, kind, d); } catch (e) { console.warn('xlPrintImg', e); } /* 10.17: obszar wydruku arkusza = ta sama kartka A4 co w programie i PDF */
       try { ws.properties.tabColor = { argb: kind === 'l' ? 'FF7C3AED' : SY_DAYCOL(d) }; /* 10.62: jak w programie */ } catch (e) { }

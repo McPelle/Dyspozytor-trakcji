@@ -316,7 +316,7 @@ function ageEdit(initial, opts) {
   const wrap = $('#gridwrap'); const wr = wrap.getBoundingClientRect(), tr = td.getBoundingClientRect();
   const inp = h('input', { class: 'editor ageed', spellcheck: 'false', autocomplete: 'off' });
   inp.style.left = (tr.left - wr.left + wrap.scrollLeft) + 'px'; inp.style.top = (tr.top - wr.top + wrap.scrollTop) + 'px';
-  inp.style.width = Math.max(tr.width, 90) + 'px'; inp.style.height = tr.height + 'px'; inp.style.font = '600 13px Arial';
+  inp.style.width = Math.max(tr.width, 90) + 'px'; inp.style.height = tr.height + 'px'; inp.style.font = `900 ${(17 * (+(S.settings.gfs || 1))).toFixed(1)}px "Segoe UI",Arial`; inp.style.textAlign = 'center'; /* 10.68 MECHANIZM (dyspozytor 23.12): wpis w kratce „X” i w wierszu Σ – czcionka 17 (jak kalendarz), nie 13. Nie usuwać. */
   const cur = kind === 'x' ? ageXman(p, row.r.uid, col.date) : (ageSumOv(p, row.ob.id, col.k) ?? '');
   inp.value = initial != null ? initial : cur;
   wrap.append(inp); inp.focus();
