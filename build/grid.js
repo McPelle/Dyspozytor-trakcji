@@ -271,7 +271,7 @@ function sumDay(ob, d, p) {
 }
 // pojazd w komórce dnia: bez „kafelka”, tekst wypełnia komórkę, idealnie wyśrodkowany (1, 2 lub 3 jednostki); ręczny rozmiar czcionki ma pierwszeństwo
 /* 10.60 MECHANIZM (22.12.2026, dyspozytor): numery pojazdów wpisywane w dni Pracy – czcionka wg VC_FS (10.60: 18; 10.61: z powrotem 16). Długi wpis nadal lekko się zmniejsza / łamie, żeby kolumna się nie rozciągała. Ręczny rozmiar ma pierwszeństwo. Nie usuwać. */
-const VC_FS = 16; /* 10.61 (dyspozytor 22.12, wieczór): numery jednostek w dniach (kalendarz) – z powrotem 16, wspólny mechanizm dla każdej Pracy D/C, każdego miesiąca i roku */
+const VC_FS = 17; /* 10.67 (dyspozytor 23.12, 05:56): numery jednostek w dniach (kalendarz) każdej Pracy D/C = 17, na zawsze. Nie zmieniać. */ /* 10.61 (dyspozytor 22.12, wieczór): numery jednostek w dniach (kalendarz) – z powrotem 16, wspólny mechanizm dla każdej Pracy D/C, każdego miesiąca i roku */
 function vcFit(inner, txt, col, p, row) {
   let manual = false, wrOn = false; try { const k0 = gridFmtKey(p, row, col), f = fmtEff(k0, S.fmt && S.fmt[k0]); manual = !!(f && (f.fs || f.sz || f.size || /font-size/.test(fmtCss(f) || ''))); wrOn = !!(f && f.wr); } catch (e) { }
   if (manual) return `<span class="vc vcw">${String(inner).replace(/([+\/,])(?![^<]*>)/g, '$1<wbr>')}</span>`; /* 10.23: ręczny rozmiar czcionki też łamie się do nowej linii (wiersz rośnie), nic nie ucięte */
