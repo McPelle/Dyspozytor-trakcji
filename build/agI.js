@@ -18,7 +18,10 @@ const AGI = {
 window.AGI_TRANSIENT = AGI.transient;
 /* numer treści danych: zmienia się tylko, gdy zmieni się cokolwiek w zapisywanych danych (poza: otwarta zakładka/widok/czas zapisu/ostatnio używane) */
 function agiContentId() {
-  const o = { ...S }; for (const k of ['cur', 'tab', 'view', '_t', '_e', '_fresh']) delete o[k];
+  /* 10.63 MECHANIZM SZYBKOŚCI (23.12.2026, dyspozytor): _mwb = znacznik czasu zapisu (scalanie dwóch okien, agP) – zmienia się przy KAŻDYM zapisie,
+     także przy samym przejściu między zakładkami, a nie zmienia wyglądu Pracy. Liczony był jako „zmiana danych”, więc Praca rysowała się od nowa
+     (~1 s) przy każdym wejściu. Pomijany jak _t/_e. Wynik 1:1 (test perf + eq). Nie usuwać. */
+  const o = { ...S }; for (const k of ['cur', 'tab', 'view', '_t', '_e', '_fresh', '_mwb']) delete o[k];
   if (o.settings) { o.settings = { ...o.settings }; delete o.settings.recent; }
   let s; try { s = JSON.stringify(o); } catch (e) { return 'x' + Math.random(); }
   if (s !== AGI._cs) { AGI._cs = s; AGI._cn++; }
