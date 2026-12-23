@@ -303,7 +303,7 @@
       'Na górze widać <b>✓ wersja</b>. Gdy ktoś mówi o nowej wersji, a jej nie widzisz – naciśnij <b>Ctrl+F5</b>.'],
     tip: 'Adres programu dawaj tylko kolegom z pracy.' });
   add(G0, { t: 'Bezpieczeństwo – link, hasła i dane z pracy', ic: '🔒', kw: 'bezpieczeństwo hasło link udostępnić dane prywatne google klucz plk nikomu',
-    s: ['Link do edycji i link podglądu pokazują dane z pracy – dawaj je <b>tylko kolegom z firmy</b>.',
+    s: ['Link do edycji i link podglądu pokazują dane z pracy – dawaj je <b>tylko kolegom z firmy</b>.', 'Link podglądu działa na każdym urządzeniu – także na takim, które kiedyś edytowało pracę na żywo (od 10.69). Nie przełączy się w podgląd tylko komputer, który właśnie edytuje na żywo.',
       'Program <b>nigdy</b> nie pyta o Twoje hasło do Google ani do poczty. Nikomu go nie podawaj.',
       'Klucz PKP PLK wpisujesz tylko w <b>Ustawieniach</b> – nie wysyłaj go mailem ani SMS-em.',
       'Pliki z pracy (Excel, zdjęcia) trzymaj na komputerze w pracy albo na pendrive firmowym.'] });

@@ -5,7 +5,8 @@
   try {
     const m = /#podglad=([a-z0-9]{8,64})@/i.exec(location.hash || ''); if (!m) return;
     let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('pracaSA.live') || '{}') || {}; } catch (e) { }
-    if ((cfg.mode === 'edit' && cfg.db && cfg.room) || (cfg.room && cfg.room === m[1])) {
+    /* 10.69 MECHANIZM (23.12.2026): TYLKO komputer w trybie EDYCJI na żywo – urządzenie, które kiedyś edytowało (edycja wyłączona), otwiera podgląd jak w 10.61. Nie zmieniać. */
+    if (cfg.mode === 'edit' && cfg.db && cfg.room) {
       history.replaceState(null, '', location.href.split('#')[0]);
       try { if (/^#podglad=/i.test(localStorage.getItem('pracaSA.viewLink') || '')) localStorage.removeItem('pracaSA.viewLink'); } catch (e) { }
     }

@@ -353,7 +353,8 @@ function liveInit() {
   /* 10.62 MECHANIZM (22.12.2026, dyspozytor): komputer dyspozytora (praca na żywo w trybie EDYCJI albo ta sama praca co w linku) NIGDY nie otwiera się
      w „PODGLĄD – tylko do odczytu” – nawet gdy ikonka aplikacji / przeglądarka zapamiętała link podglądu. Wtedy znikała wstążka i nie dało się formatować.
      Link podglądu działa normalnie na innych urządzeniach (bez edycji tej pracy). Nie usuwać. */
-  if (hsh && hsh.kind === 'podglad' && (cfg.mode === 'edit' && cfg.db && cfg.room || (cfg.room && cfg.room === hsh.room))) {
+  /* 10.69 MECHANIZM (23.12.2026, dyspozytor – koleżanka bez podglądu): blokada TYLKO gdy ten komputer edytuje na żywo (tryb EDYCJI). Urządzenie, które kiedyś edytowało, a ma edycję wyłączoną, otwiera podgląd normalnie – jak w 10.61. Nie zmieniać. */
+  if (hsh && hsh.kind === 'podglad' && cfg.mode === 'edit' && cfg.db && cfg.room) {
     try { history.replaceState(null, '', liveBase()); } catch (e) { }
     try { if (/^#podglad=/i.test(localStorage.getItem('pracaSA.viewLink') || '')) localStorage.removeItem('pracaSA.viewLink'); } catch (e) { }
     hsh = null;

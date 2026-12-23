@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1366, height: 768 } }); const er = []; p.on('pageerror', e => er.push(e.message));
+ await p.route(/open-meteo|firebase|gstatic|wikimedia|googleapis/, r => r.abort());
+ await p.goto('http://127.0.0.1:8765/index.html'); await p.waitForTimeout(5000);
+ const r = await p.evaluate(async () => { const v = (await (await fetch('ver.txt?x=' + Date.now(), { cache: 'no-store' })).text()).trim();
+   const imgs = [...document.querySelectorAll('img')].filter(i => i.offsetWidth > 50 && /webp|jpeg|png/.test(i.src.slice(0, 30))).length;
+   const bg = [...document.querySelectorAll('*')].filter(e => /url\("?data:image\/(webp|jpeg)/.test(getComputedStyle(e).backgroundImage) && e.offsetWidth > 50).length;
+   const upd = typeof titleUpd === 'function' ? await titleUpd(document.body, false) : '?';
+   return { APP_VER, v, zgodne: APP_VER === v, zdjecia: imgs, tlaZdjec: bg, upd, napis: (document.body.innerText.match(/Nie udało się pobrać łatki/) || [''])[0] }; });
+ await p.screenshot({ path: process.argv[2] }); console.log(JSON.stringify(r), 'bledy', er.length, er.slice(0, 2)); await b.close(); })();

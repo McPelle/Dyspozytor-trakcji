@@ -2303,7 +2303,7 @@ function sytuPrintHtml(kind, d) {
         ['pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'].map(k => `<td class="${k === 'uw' || k === 'pr' ? 'w' : 'c'}"${st(fk(k), k === 'p2' ? 'color:#7b0a1e;' : k === 'puc' ? 'color:#0070c0;' : '')}>${E(sytuGet(d, r, k))}</td>`).join('') + '</tr>';
     }
   }
-  return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(syDocBase(kind, d))}</title><style>
+  return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(syPrnTitle(kind, d))}</title><style>
 @page{size:A4 portrait;margin:7mm}
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Calibri,'Segoe UI',Arial,sans-serif}
@@ -2347,7 +2347,7 @@ function sytuPrint(kind, d) {
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; let html = null;
   try { if (sh && sh.wrap && sh.wrap.isConnected) { const nd = addDays(d, 1); const od = (S.lk[d] || {}).od || addDays(d, -1);
     const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt ${SY_PILLCLS(d)}">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
-    html = ssPrintSnapshot(sh, t, syDocBase(kind, d), kind === 'y' ? (S.sytu[d] || {})._prn : ''); } } catch (e) { html = null; }
+    html = ssPrintSnapshot(sh, t, syPrnTitle(kind, d), kind === 'y' ? (S.sytu[d] || {})._prn : ''); } } catch (e) { html = null; }
   if (!html) html = sytuPrintHtml(kind, d);
   const fr = document.createElement('iframe'); fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:794px;height:1123px;border:0;opacity:0;pointer-events:none;z-index:-1';
   document.body.append(fr); const doc = fr.contentDocument; doc.open(); doc.write(html); doc.close();
@@ -2560,7 +2560,7 @@ function sytuSnapHtml(key, part) {
   const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) return null;
   const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
   const t = kind === 'l' ? `SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia <span class="dt">${plDate(od).slice(0, 5)}-${plDate(d)}r.</span>` : `${esc((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA')} ${esc(String(monName(syMon(d)) || '').toUpperCase())} <span class="dt ${SY_PILLCLS(d)}">${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.</span>`;
-  return ssPrintSnapshot(sh, t, syDocBase(kind, d), part || 'one');
+  return ssPrintSnapshot(sh, t, syPrnTitle(kind, d), part || 'one');
 }
 // strona A4 (794×1123 px) → obraz JPEG przez SVG foreignObject (bez internetu, bez bibliotek)
 async function a4PageJpeg(html, scale, png) {
@@ -2636,7 +2636,9 @@ function pdfFromJpegs(pages, title) { /* 10.58 MECHANIZM (21.12.2026): strona PD
 /* nazwa dokumentu (plik PDF/Excel, tytuł wydruku): „Sytuacja taborowa grudzień 2026 – 09-10” / „Liczniki grudzień 2026 – 01.12” */
 /* 10.62 MECHANIZM (22.12.2026, dyspozytor): domyślna nazwa pliku PDF/Excel jednego dnia Sytuacji = nazwa zakładki z programu („22/23” → plik „22-23”,
    bo „/” nie może być w nazwie pliku). Cały miesiąc – jak dotąd „Sytuacja taborowa <miesiąc>”. Liczniki bez zmian. Nie usuwać. */
-function syDocBase(kind, d) { return kind === 'l' ? `Liczniki ${monTxt(d)} dzień ${d.slice(8)}` : `${d.slice(8)}-${addDays(d, 1).slice(8)}`; }
+function syDocBase(kind, d) { return kind === 'l' ? `Liczniki ${monTxt(d)} dzień ${d.slice(8)}` : `${d.slice(8)}-${addDays(d, 1).slice(8)}`; } /* nazwa POBIERANEGO pliku = nazwa zakładki („22-23”, 10.62) */
+/* 10.69 MECHANIZM: nazwa KARTKI do druku – jak w 10.61 („Sytuacja taborowa … dzień 22-23”); od niej zależy zielona ramka tytułu i układ kartki Sytuacji. Nazwa pliku zostaje „22-23”. Nie zmieniać. */
+function syPrnTitle(kind, d) { return kind === 'l' ? syDocBase(kind, d) : `Sytuacja taborowa ${monTxt(d)} dzień ${d.slice(8)}-${addDays(d, 1).slice(8)}`; }
 /* 10.62 MECHANIZM: kolor dnia Sytuacji – TEN SAM w programie (zakładki dni), w Excelu (kolor karty arkusza) i w PDF:
    sobota = zielony, niedziela i święto = niebieski, dzień roboczy = biały. Nie usuwać. */
 const SY_DAYCOL = d => isHol(d) || dow(d) === 0 ? 'FFFF0000' : dow(d) === 6 ? 'FFC6E0B4' : 'FFFFFFFF'; /* 10.62 (dyspozytor 23.12): sobota zielona, niedziela i każde święto CZERWONE, robocze białe – kolor karty arkusza w Excelu */
@@ -2858,7 +2860,7 @@ async function sytuExport(m, only) {
       const kind = key[0], d = key.slice(2); if (curTabKey() !== key) openTab(key);
       await syTabReady(key); const sh = kind === 'l' ? VR._lkSheet : VR._sytuSheet; if (!sh || !sh.wrap || !sh.wrap.isConnected) { missK.push(key); continue; } doneK.push(key);
       const nd = addDays(d, 1), od = (S.lk[d] || {}).od || addDays(d, -1);
-      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : syDocBase('y', d); /* 10.62: karta = nazwa zakładki („22-23”) */ if (kind !== 'l' && used.has(name)) name += '.' + addDays(d, 1).slice(5, 7); name = name.replace(/\//g, '-').replace(/[\\*?:\[\]]/g, '.'); /* „11-12.12”, nie „11.12.12” (wyglądało jak data) */ while (used.has(name)) name += '_'; used.add(name);
+      let name = kind === 'l' ? 'LICZNIKI ' + lkLabel(d) : `${d.slice(8)}-${addDays(d, 1).slice(8)}`; /* 10.62: karta = nazwa zakładki („22-23”) */ if (kind !== 'l' && used.has(name)) name += '.' + addDays(d, 1).slice(5, 7); name = name.replace(/\//g, '-').replace(/[\\*?:\[\]]/g, '.'); /* „11-12.12”, nie „11.12.12” (wyglądało jak data) */ while (used.has(name)) name += '_'; used.add(name);
       const runs = kind === 'l' ? [{ t: 'SYTUACJA TABORU PRZYPISANEGO NA STAN PRS GDYNIA – na godz. 6:00 dnia ' }, { t: `${plDate(od).slice(0, 5)}-${plDate(d)}r.`, red: 1 }] : [{ t: ((S.settings || {}).syTitle || 'SYTUACJA TABOROWA PRS GDYNIA') + ' ' + String(monName(syMon(d)) || '').toUpperCase() + '   ' }, { t: `${d.slice(8)}/${nd.slice(8)}.${nd.slice(5, 7)}.${nd.slice(0, 4)}r.`, red: 1 }];
       XL_HINTS = []; const ws = xlSheetFromView(wb, sh, name, runs); const hints = XL_HINTS; XL_HINTS = null; if (!ws) continue; n++;
       if (kind === 'y') try { /* rozmiary niezależne od ekranu: Seria (kol. B) wiersza pojazdu = 22, reszta proporcjonalnie (Uwagi 20, nagłówki 19, tytuł 19) */

@@ -1,0 +1,19 @@
+// podgląd na żywo (zmyślony pokój, bez prawdziwego Firebase): edytor daje części → podgląd je czyta
+const { chromium } = require('playwright'); const fs = require('fs');
+(async () => { const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1500, height: 880 } });
+  const A = await ctx.newPage(); await A.route(/^https?:/, r => r.abort()); A.on('dialog', d => d.accept());
+  await A.goto('file://' + process.argv[2]); await A.waitForTimeout(1500);
+  await A.evaluate(k => { applyLoadedState(k); save(true); }, JSON.parse(fs.readFileSync(process.argv[3], 'utf8'))); await A.reload(); await A.waitForTimeout(2500);
+  const parts = await A.evaluate(() => { const o = {}, t = Date.now(); for (const [k, json] of Object.entries(liveParts())) o[k] = { json, t, by: 'TESTOWY', c: 'zmyslonycid' }; return o; }); await A.close();
+  const { devices } = require('playwright'); const DEV = process.argv[4] ? devices[process.argv[4]] : { viewport: { width: 1500, height: 880 } }; const ctx2 = await b.newContext(DEV); const V = await ctx2.newPage(); const errs = [], urls = [];
+  V.on('pageerror', e => errs.push(String(e.message).slice(0, 200))); V.on('console', m => m.type() === 'error' && errs.push('c:' + m.text().slice(0, 160))); V.on('dialog', d => d.accept());
+  await V.route(/^https?:/, r => { const u = r.request().url(); urls.push(u.slice(0, 120) + ' ' + r.request().resourceType());
+    if (/zmyslonypokoj1/.test(u) && /parts|\.json/.test(u)) return r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', 'access-control-allow-origin': '*' }, body: 'event: put\ndata: ' + JSON.stringify({ path: '/', data: parts }) + '\n\n' });
+    if (/zmyslonypokoj1/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: 'null' });
+    return r.abort(); });
+  if (process.env.STALE) { await V.goto('file://' + process.argv[2]); await V.evaluate(m => localStorage.setItem('pracaSA.live', JSON.stringify({ mode: m, db: 'test-zmyslona.firebaseio.com', room: 'zmyslonypokoj1', key: 'k', sec: 'zmyslonysekret' })), process.env.STALE); }
+  await V.goto('file://' + process.argv[2] + '#podglad=zmyslonypokoj1@test-zmyslona.firebaseio.com'); if (process.env.STALE) await V.reload(); /* jak prawdziwe otwarcie linku: pełne wczytanie strony */ await V.waitForTimeout(9000);
+  const ap = await V.evaluate(() => { try { const ae = document.activeElement; return { gotSam: LIVE.got, tab: S.tab, prace: S.prace.length }; } catch (e) { return 'ERR ' + e.message + ' ' + (e.stack||'').split('\n').slice(0,3).join(' | '); } }); console.log(JSON.stringify(ap)); await V.waitForTimeout(1500);
+  const tabs = await V.evaluate(async () => { const out = []; const keys = [...S.prace.map(p => 'p:' + p.id), ...sheetTabs().map(t => t.key)]; for (const k of keys) { let e = ''; try { openTab(k); } catch (x) { e = x.message; } await new Promise(r => setTimeout(r, 400)); const n = document.querySelectorAll('#gridwrap td, #sheethost td').length; out.push(k.split(':')[0] + (e ? '!' + e : '') + ':' + (n > 0 ? 'ok' : 'PUSTO')); } return out; }); console.log(tabs.join(' '));
+  const st = await V.evaluate(() => ({ es: LIVE.es && LIVE.es.readyState, rk: Object.keys(LIVE.remote || {}).length, mode: typeof LIVE !== 'undefined' && LIVE.mode, got: typeof LIVE !== 'undefined' && LIVE.got, prace: (S.prace || []).length, sytu: Object.keys(S.sytu || {}).length, ind: (document.querySelector('.liveind, #liveInd') || {}).textContent, ov: !!document.querySelector('#liveOv:not([style*="none"]) .spin'), tab: S.tab, cells: document.querySelectorAll('#gridwrap td').length + document.querySelectorAll('#sheethost td').length }));
+  console.log(JSON.stringify({ st, errs: errs.slice(0, 8), urls: [...new Set(urls)].slice(0, 8) })); await b.close(); })();

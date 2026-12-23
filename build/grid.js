@@ -1,3 +1,4 @@
+/* NADRZĘDNA ZASADA DYSPOZYTORA (23.12.2026) – NIE USUWAĆ: NIE DOTYKAĆ TEGO, CO DZIAŁA. Zmieniać WYŁĄCZNIE to, o co dyspozytor prosi. Przy każdej poprawce porównać wynik (program, druk, PDF, Excel) z poprzednią wersją – poza poprawianą rzeczą ma być 1:1 bez zmian. */
 'use strict';
 /* ====================== ARKUSZ "PRACA EZT + SA" ====================== */
 const FIXED_COLS = [
