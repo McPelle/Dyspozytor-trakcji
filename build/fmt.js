@@ -186,7 +186,10 @@ function fmtInit() {
 // stan przycisków wg aktywnej komórki
 function fmtSync() {
   const bar = $('#fmtBar'); if (!bar || !FMT.ui) return;
-  const f = fmtCurrent();
+  let f = fmtCurrent();
+  /* 10.66 MECHANIZM (23.12.2026, dyspozytor: „PRACA / USTERKA / PO pokazuje 20, ma być 22”): pole rozmiaru na wstążce pokazuje rozmiar, który NAPRAWDĘ obowiązuje
+     w komórce (fmtEff) – stary ręczny rozmiar sprzed 10.62 (bez fsN), pomijany na ekranie/wydruku/w plikach, nie jest już wyświetlany; wtedy pole pokazuje widoczne 22 (Uwagi 20). Dane formatu nietknięte. Nie usuwać. */
+  try { const t = fmtTarget(); if (t && t.cur && f.fs) { const fe = fmtEff(t.cur, f); if (!fe || !fe.fs) { f = { ...f }; delete f.fs; } } } catch (e) { }
   const tg = (c, on) => { const b = bar.querySelector('.' + c); if (b) b.classList.toggle('on', !!on); };
   tg('fB', f.b); tg('fI', f.i); tg('fU', f.u); tg('fS', f.s); tg('fL', f.al === 'left'); tg('fC', f.al === 'center'); tg('fR', f.al === 'right'); tg('fpaint', FMT.painter); tg('fWr', f.wr); tg('fVt', f.va === 'top'); tg('fVm', f.va === 'middle'); tg('fVb', f.va === 'bottom'); tg('fFilt', typeof XF !== 'undefined' && XF.on);
   FMT.ui.ff.value = f.ff || 'Domyślna'; FMT.ui.fs.value = f.fs || '';
