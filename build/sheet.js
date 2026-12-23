@@ -2614,7 +2614,7 @@ function pdfFromJpegs(pages, title) { /* 10.58 MECHANIZM (21.12.2026): strona PD
 function syDocBase(kind, d) { return kind === 'l' ? `Liczniki ${monTxt(d)} dzień ${d.slice(8)}` : `${d.slice(8)}-${addDays(d, 1).slice(8)}`; }
 /* 10.62 MECHANIZM: kolor dnia Sytuacji – TEN SAM w programie (zakładki dni), w Excelu (kolor karty arkusza) i w PDF:
    sobota = zielony, niedziela i święto = niebieski, dzień roboczy = biały. Nie usuwać. */
-const SY_DAYCOL = d => isHol(d) || dow(d) === 0 ? 'FFBDD7EE' : dow(d) === 6 ? 'FFC6E0B4' : 'FFFFFFFF';
+const SY_DAYCOL = d => isHol(d) || dow(d) === 0 ? 'FFFF0000' : dow(d) === 6 ? 'FFC6E0B4' : 'FFFFFFFF'; /* 10.62 (dyspozytor 23.12): sobota zielona, niedziela i każde święto CZERWONE, robocze białe – kolor karty arkusza w Excelu */
 async function sytuPdf(keys, name) {
   if (!keys || !keys.length) { toast('Brak zakładek sytuacji / liczników do zapisania', 'warn'); return; }
   const back = curTabKey(), cur0 = S.cur; const pages = []; const slow = keys.length > 3; const doneK = [], missK = [];

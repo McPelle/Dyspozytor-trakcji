@@ -702,7 +702,7 @@ body.simple #sheethost .fuhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 body.simple #sheethost .pkhint{display:none}
 body.simple #sheethost .pkhint2{display:inline;font:600 14px "Segoe UI",Arial!important;color:#0d47a1;-webkit-text-fill-color:#0d47a1}
 body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
-.sytabs .syd.sysb{background:#c6e0b4}.sytabs .syd.synd{background:#bdd7ee}.sytabs .syd.syhol{background:#bdd7ee;color:#0b3d91} /* 10.62 (dyspozytor): sobota zielona, niedziela i święto niebieskie, robocze białe – tak samo w Excelu (SY_DAYCOL) */
+.sytabs .syd.sysb{background:#c6e0b4}.sytabs .syd.synd{background:#f8b4b4;color:#9b1c1c}.sytabs .syd.syhol{background:#f8b4b4;color:#9b1c1c} /* 10.62 (dyspozytor, poprawione 23.12): sobota zielona, NIEDZIELA I ŚWIĘTO CZERWONE, robocze białe – tak samo w Excelu (SY_DAYCOL) */
 .sytabs .syd.sysb.on,.sytabs .syd.synd.on,.sytabs .syd.syhol.on{background:#1d4ed8;color:#fff}
 .btn.skal{background:#ecfdf5;border-color:#6ee7b7;color:#065f46;font-weight:700}
 .vm-sw{display:flex;gap:6px;justify-content:center;margin:0 0 6px}.vm-sw .btn.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
