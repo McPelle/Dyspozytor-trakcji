@@ -92,7 +92,7 @@ renderMonthSel = function () {
   // tylko DWA przyciski: rok i miesiąc (w całości, nic nie ucięte)
   el.append(h('button', { class: 'mbtn ymyb' + (cur.slice(0, 4) === now.slice(0, 4) ? ' now' : ''), title: `Rok ${cur.slice(0, 4)} – kliknij: lista lat, każdy rok rozwija 12 miesięcy`, onclick: () => ymToggle() }, `${cur.slice(0, 4)} ▾`),
     h('button', { class: 'mbtn on ymmb' + (cur === now ? ' now' : ''), title: `${monName(cur)} ${cur.slice(0, 4)} – na dole wszystkie zakładki tego miesiąca. Kliknij, aby wybrać inny miesiąc`, onclick: () => ymToggle() }, `${monName(cur)} ▾`));
-  el._m = cur; el.scrollLeft = 0;
+  if (el._m !== cur || !el._z) { el._z = 1; el.scrollLeft = 0; } el._m = cur; /* 10.71 SZYBKOŚĆ: przewinięcie paska tylko przy zmianie miesiąca – bez zbędnego przeliczania całej Pracy przy każdym rysowaniu (powiększanie). Nie usuwać. */
   if (YM.open) ymPanel();
   const pi = $('#pracaInfo'); if (pi) pi.style.visibility = curTabKey().startsWith('p:') ? '' : 'hidden';
 };

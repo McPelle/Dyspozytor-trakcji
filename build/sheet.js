@@ -1654,6 +1654,7 @@ function sytuGet0(day, r, k) {
   if (r.lbl) return ''; const D = S.sytu[day]; const o = D ? (r.hala ? (D._hala || {})[`${r.hala}-${r.n}`] : D[r.id]) : null;
   if (o && o._c && o._c[k]) { if (!r.hala && (k === 'pr' || k === 'pol')) { const a = sytuAuto(day, r.id); const av = (a && a[k]) || ''; /* 10.16: wyczyszczone, a potem zmiana planu w Pracy (inny plan LUB inne kursy) → plan; stare wyczyszczenie bez zapisu planu → plan */ const ct = o._ct && +o._ct[k]; if (av && (!ct || av !== (o._ca || {})[k] || (+((S.vehT || {})[r.id]) || 0) > ct || (o._cw && k in o._cw && o._cw[k] !== syWorkSig(r.id, day)))) return k === 'pr' ? syPrSp(av) : av; } return ''; } /* 10.14: wyczyszczone, potem nowy plan w Pracy → plan */
   const v = (o && o[k]) || ''; if (r.hala || (k !== 'pr' && k !== 'pol')) return v;
+  if (v && o._pin && k in o._pin) { if (o._pin[k] === syWorkSig(r.id, day)) return v; } /* 10.71: kopia 1:1 z „Nowy dzień” – dopóki Praca tej jednostki się nie zmieni */
   if (k === 'pr' && v) { const a0 = sytuAuto(day, r.id); if (a0 && a0.pr) { const sp = syPrSplit(v); /* Łatka 10.12: „PH” + plan 90404 → „90404-PH” */
       if (!sp.tr) { if (o && o._noTr && syTrEq(o._noTr, a0.pr)) return sp.note; if (o && o._s && o._s.pr) return SY_KEEP.test(sp.note) ? syPrJoin(a0.pr, sp.note) : syPrSp(a0.pr); /* 10.14: kopia z poprzedniego dnia (np. REZERWA) – plan wygrywa w całości; 10.50: PH/PK/P1–P5/PUC/MYCIE zostaje: „90402 - PH” */ return syPrJoin(a0.pr, sp.note); } /* 10.13: numer usunięty ręcznie (Backspace) nie wraca – wraca dopiero przy zmianie planu */ if (syTrEq(sp.tr, a0.pr)) return syPrJoin(sp.tr, sp.note);
       if (syManWins(day, r.id, k, o, a0)) return syPrJoin(sp.tr, sp.note); return syPrJoin(a0.pr, sp.note); } }
@@ -1733,13 +1734,15 @@ function sytuAuto(day, id) {
 }
 function sytuSet(day, r, k, v) {
   if (r.lbl) return;
-  const D = S.sytu[day] = S.sytu[day] || {}; v = String(v ?? '').replace(/\s+/g, ' ').trim();
+  /* 10.71 MECHANIZM (dyspozytor 23.12.2026: „spacja działa tylko raz”): w UWAGACH kilka spacji pod rząd ZOSTAJE (np. „PK     ZDEMONTOWANY…”) – jak w Excelu.
+     Inne pola Sytuacji jak dawniej (spacje scalane). Zapisane dane się nie zmieniają. Nie usuwać. */
+  const D = S.sytu[day] = S.sytu[day] || {}; v = k === 'uw' ? String(v ?? '').replace(/[^\S ]+/g, ' ').replace(/^\s+|\s+$/g, '') : String(v ?? '').replace(/\s+/g, ' ').trim();
   let box, key; if (r.hala) { box = D._hala = D._hala || {}; key = `${r.hala}-${r.n}`; } else { box = D; key = r.id; }
   let disp0 = '', a00 = null; if (!r.hala && k === 'pr') { try { const oo = box[key]; if (!(oo && oo._c && oo._c.pr)) disp0 = sytuGet(day, r, 'pr'); a00 = sytuAuto(day, r.id); } catch (e) { } }
   delete D._auto; const o = box[key] = box[key] || {}; if (v) o[k] = v; else delete o[k];
   if (!r.hala && k === 'pr') { const nz = x => String(x || '').toUpperCase().replace(/\s+/g, ' ').trim(); const s0 = syPrSplit(disp0), s1 = syPrSplit(v); if (v && !s1.tr && a00 && a00.pr && s0.tr && syTrEq(s0.tr, a00.pr) && nz(s0.note) === nz(v)) o._noTr = a00.pr; else delete o._noTr; } /* 10.13: dyspozytor usunął numer pociągu z Pracy, dopisek został */
   if (!r.hala && (k === 'pr' || k === 'pol')) { if (v) { o._m = { ...(o._m || {}), [k]: 1 }; let pa = ''; try { const a = sytuAuto(day, r.id); pa = (a && a[k]) || ''; } catch (e) { } o._ma = { ...(o._ma || {}), [k]: pa }; o._mw = { ...(o._mw || {}), [k]: syWorkSig(r.id, day) }; } else if (o._m) { delete o._m[k]; if (!Object.keys(o._m).length) delete o._m; } if (!v && o._ma) { delete o._ma[k]; if (!Object.keys(o._ma).length) delete o._ma; } if (!v && o._mw) { delete o._mw[k]; if (!Object.keys(o._mw).length) delete o._mw; } } /* Łatka 10.11: znacznik wpisu ręcznego */ if (k === 'pol' && !r.hala) MECH.invalidate(); /* położenie z Sytuacji od razu w PK+PH, Licznikach, PALIWIE */
-  if (o._s) { delete o._s[k]; if (!Object.keys(o._s).length) delete o._s; }
+  if (o._s) { delete o._s[k]; if (!Object.keys(o._s).length) delete o._s; } if (o._pin) { delete o._pin[k]; if (!Object.keys(o._pin).length) delete o._pin; } /* 10.71: wpis ręczny – już nie kopia */
   if (!Object.keys(o).length) delete box[key]; if (r.hala && !Object.keys(box).length) delete D._hala;
   if (!r.hala && syFree(r.id) && (k === 'ser' || k === 'nr')) syFreeMerge(day, r.id);
 }
@@ -2021,7 +2024,7 @@ function renderSytuSheet(day) {
         return { text: v, raw: v }; }
       const kmC = c.k === 'pd' && !r.hala && syKmCell(day, r);
       if (!v && !kmC && !(c.k === 'pg' && !r.hala && syKmCell(day, r)) && syIsClr(day, r, c.k)) return { text: '', raw: '' };
-      if (v) return kmC && /^\d[\d\s\u00a0]*([.,]\d+)?$/.test(String(v).trim()) ? { text: String(v).trim() + ' km', raw: v, cls: 'sykmv sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km' } : { text: v, raw: v, cls: c.k === 'p2' ? 'syp2' : c.k === 'puc' ? 'sypuc' : '' };
+      if (v) return kmC && /^\d[\d\s\u00a0]*([.,]\d+)?$/.test(String(v).trim()) ? { text: String(v).trim() + ' km', raw: v, cls: 'sykmv sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km' } : { text: c.k === 'uw' && /  /.test(v) ? v.replace(/ {2,}/g, m => ' ' + '\u00a0'.repeat(m.length - 1)) : v, raw: v, cls: c.k === 'p2' ? 'syp2' : c.k === 'puc' ? 'sypuc' : '' }; /* 10.71: kilka spacji w Uwagach widać (twarde spacje tylko na ekranie/wydruku, ta sama długość – formatowanie części zostaje; zapis bez zmian) */
       if (c.k === 'pg' && !r.hala && syKmCell(day, r)) return { text: '……', raw: '……', cls: 'sydots', title: 'Pojazd rozliczany na km – bez godziny PK (……). Wpisz godzinę, jeśli trzeba.' }; /* kropki jak w Excelu sytuacji */
       if (kmC) return { text: 'km', raw: 'km', cls: 'sykm0 sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km (np. 0,29 albo 12 500)' };
       const hn = sytuHint(day, r, c.k, prev);
@@ -3080,11 +3083,18 @@ function syCopySoften(from0) {
   for (const [o, k] of ch) o._s = { ...(o._s || {}), [k]: 1 };
   return ch.length;
 }
+/* 10.71 MECHANIZM „NOWY DZIEŃ = KOPIA 1:1” (dyspozytor 23.12.2026, wybór A): „＋ Nowy dzień” kopiuje dzień otwarty DOKŁADNIE tak, jak go widać –
+   także PRACA/numer pociągu i Położenie (np. SA136-005 zostaje SOMONINO, nie zmienia się samo na GDYNIA POST.). Każda skopiowana wartość pamięta
+   stan Pracy tej jednostki w chwili kopiowania (o._pin = syWorkSig). Dopóki w Pracy dla tej jednostki nic się nie zmieni – zostaje kopia 1:1.
+   Gdy potem zaplanujesz / zmienisz jednostkę w Pracy na ten dzień – pociąg i położenie z Pracy wchodzą jak dotąd (mechanizm ściągania z Pracy bez zmian).
+   Wpis ręczny, Delete, Ctrl+Z – jak dotąd. Nie usuwać. */
+let SY_COPY11 = true;
 function sytuCopyExact(prev, day) {
   const D = sytuCopyEff(prev);
   for (const f of S.fleet) { const r = { id: f.id, f }; let A = null; if (day) { try { A = sytuAuto(day, f.id); } catch (e) { } }
-    for (const k of ['pr', 'pol']) { if (A && A[k]) { const o = D[f.id]; if (o) { delete o[k]; if (o._s) { delete o._s[k]; if (!Object.keys(o._s).length) delete o._s; } if (!Object.keys(o).length) delete D[f.id]; } continue; } /* Praca na nowy dzień wygrywa z kopią poprzedniego dnia */
+    for (const k of ['pr', 'pol']) { if (A && A[k] && !SY_COPY11) { const o = D[f.id]; if (o) { delete o[k]; if (o._s) { delete o._s[k]; if (!Object.keys(o._s).length) delete o._s; } if (!Object.keys(o).length) delete D[f.id]; } continue; } /* Praca na nowy dzień wygrywa z kopią poprzedniego dnia */
       const v = sytuGet(prev, r, k); const o = D[f.id] = D[f.id] || {}; if (v) { o[k] = v; o._s = { ...(o._s || {}), [k]: 1 }; for (const fl of ['_ca', '_cw', '_ct']) if (o[fl]) { delete o[fl][k]; if (!Object.keys(o[fl]).length) delete o[fl]; } } else { delete o[k]; if (o._s) { delete o._s[k]; if (!Object.keys(o._s).length) delete o._s; } /* 10.50 MECHANIZM (20.12.2026): komórka wyczyszczona (Delete) w D jest wyczyszczona także w kopii D+1 – inaczej w D+1 pojawiało się samo „GDYNIA CIS.”, dni się różniły i późniejszy wpis w D (NAPRAWA, położenie) nie przechodził na D+1 (zdjęcie dyspozytora 20/21 → 21/22). */ if (syIsClr(prev, r, k)) o._c = { ...(o._c || {}), [k]: 1 }; else for (const fl of ['_ca', '_cw', '_ct']) if (o[fl]) { delete o[fl][k]; if (!Object.keys(o[fl]).length) delete o[fl]; } } if (!Object.keys(o).length) delete D[f.id]; } } /* Łatka 10.10: wartość skopiowana z poprzedniego dnia jest tylko podpowiedzią – gdy później zaplanujesz pojazd w Pracy na D+1, Praca wygrywa (wpis wpisany ręcznie w tym dniu – zawsze wygrywa) */
+  if (SY_COPY11 && day) for (const f of S.fleet) { const o = D[f.id]; if (!o || typeof o !== 'object') continue; const pk = ['pr', 'pol'].filter(k => o[k] && o._s && o._s[k]); if (pk.length) { const sg = syWorkSig(f.id, day); o._pin = {}; for (const k of pk) o._pin[k] = sg; } }
   return D;
 }
 function sytuCopyEff(prev) {
@@ -3830,7 +3840,7 @@ async function ewImport(file, opts) {
   opts = opts || {};
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return null; }
   if (!window.ExcelJS) { toast('Brak biblioteki ExcelJS', 'err'); return null; }
-  let res; try { toast('⏳ Wczytuję ewidencję napraw…', 'ok'); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer()); res = ewParseWb(wb); }
+  let res; try { if (!opts.auto) toast('⏳ Wczytuję ewidencję napraw…', 'ok'); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await file.arrayBuffer()); res = ewParseWb(wb); }
   catch (e) { toast('Nie udało się odczytać pliku: ' + (e && e.message || e), 'err'); return null; }
   const ms = Object.keys(res.months).filter(m => res.months[m].length).sort();
   if (!ms.length) { toast('W pliku nie ma arkuszy ewidencji (nagłówek „Lp.” i nazwa miesiąca, np. GRUDZIEŃ 2026)', 'warn'); return null; }
@@ -3841,6 +3851,7 @@ async function ewImport(file, opts) {
   const put = js => { const o = JSON.parse(js); if (o == null) delete S.ewid; else S.ewid = o; save(); if (S.view === 'grid' && xtIs(curTabKey()) && curTabKey()[0] === 'n') renderSheet(); };
   if (before !== after) { undoStack.push({ label: 'Wczytanie ewidencji napraw', custom: true, snap: true, undo: () => put(before), redo: () => put(after) }); redoStack.length = 0; save(); if (typeof logChange === 'function') logChange('Wczytano ewidencję napraw: ' + ms.map(monTxt).join(', ')); }
   const n = ms.reduce((a, m) => a + res.months[m].length, 0);
+  if (opts.auto) { if (before !== after) toast('🔗 Ewidencja z Google odświeżona: ' + ms.map(monTxt).join(', '), 'ok'); if (before !== after && S.view === 'grid' && xtIs(curTabKey()) && curTabKey()[0] === 'n') renderSheet(); return { months: ms, n, info: res.info }; } /* 10.71: odświeżanie z Google – cicho, tylko gdy coś się zmieniło */
   const cm = monthOfKey(curTabKey()) || curMonth(); EWV = ms.includes(cm) ? null : ms[ms.length - 1];
   if (!opts.noOpen && S.view === 'grid') { const key = 'n:' + cm; if (sheetTabsAll().some(t => t.key === key)) { openTab(key); } }
   toast(`Wczytano ewidencję napraw: ${ms.length} ${ms.length === 1 ? 'miesiąc' : ms.length < 5 ? 'miesiące' : 'miesięcy'}, ${n} wpisów`, 'ok');

@@ -41,3 +41,16 @@ Historia błędów z łamania tej zasady:
 ## ZAPLANOWANE (decyzja dyspozytora 23.12.2026)
 - Przebudowa mapy 3D od nowa NA SILNIKU GRY (np. Babylon.js – kamera, światło, płynny ruch pociągów jak GPS, stacje, tabor). Silnik + mechanika + grafika jako JEDNA CAŁOŚĆ (jeden organizm – dyspozytor 23.12). Osobna łatka, po bieżących łatkach, pełny zestaw testów. Reszta programu (Praca, Sytuacja, wydruki, Excel) BEZ silnika gry – nie ruszać.
 - Narzędzia do mapy (sprawdzone 23.12): Dziewiątka NIE ma silnika 3D (to gra 2D: React Native + Expo + SVG) – z niej bierzemy 1:1 sposób testów i budowania. Do mapy: Babylon.js + fizyka Havok (darmowe, działa offline w jednym pliku, PC/Android/iOS).
+
+## 10.71 (23.12.2026) – MECHANIZMY (nie usuwać)
+- ŁATKA OD RAZU: sprawdzanie ver.txt co 60 s + po powrocie do okna/focus/online/pageshow; pasek „Jest nowa wersja” wraca, dopóki nie odświeżone; „Później” = 15 min (safety.js). Test: testy/upd71.js (ZESTAW pkt 11).
+- EWIDENCJA Z GOOGLE (agEG.js): link tylko w localStorage 'pracaSA.ewGLink' (nigdy w czacie, chmurze, kopiach). Co 60 s eksport xlsx → ewImport({auto}). Logowanie/brak sieci/pusty arkusz = nic nie zmienia. Test: testy/ewg.js (pkt 9), udawany Google.
+- POWIĘKSZANIE: --gfs wchodzi razem z przerysowaniem; natychmiastowy podgląd transform: scale; wynik 1:1 jak 10.70. Test: testy/zoom1.js (pkt 10).
+- APLIKACJA Z IKONKI (agH.js aghViewRestore + safety.js updGo): te same linki; ikonka bez „#” → zapamiętany link (podgląd/edycja); blokada tylko gdy komputer EDYTUJE na żywo (cfg.mode edit → zwykła edycja bez ponownego Dołącz); własne dane NIE blokują podglądu; po łatce hash podglądu zostaje. Test: testy/pwa71.js (pkt 12).
+- UWAGI (Sytuacja): kilka spacji zostaje (sytuSet k==='uw'), na ekranie twarde spacje (ta sama długość). Test: testy/spc71.js (pkt 13).
+- NAPIS WERSJI: „łatka 10.xx · wydana DD.MM.RRRR GG:MM” – numer z agZ.js (build.py), DATA I GODZINA WYDANIA z pliku wydanie.txt w repo {"v":"<app-ver>","t":"DD.MM.RRRR GG:MM"} – ZAPISYWAĆ PRZY KAŻDYM WYDANIU (TZ=Europe/Warsaw), program przetestowany zostaje ten sam.
+- NOWY DZIEŃ 1:1 (wybór A dyspozytora 23.12): sytuCopyExact kopiuje to, co widać (pr/pol też), o._pin[k]=syWorkSig w chwili kopii; sytuGet0 zwraca kopię, dopóki podpis Pracy jednostki się nie zmieni – potem stary mechanizm ściągania z Pracy. Test testy/nd71.js (ZESTAW 16).
+- SCHOWEK: program kopiuje wszystkie wiersze (testy kop71.js, clip71.js – ZESTAW 15). Arkusz TAB ma ukryte wiersze → „📋 Kopiuj do TAB”. Dymków „Skopiowano” NIE MA (zasada 10.44) – nie pytać o nie użytkownika.
+- KOPIUJ DO TAB (10.71): arkusz TAB.XII.2026, karta gd – między pojazdami Gdyni UKRYTE wiersze innych pojazdów (EN57 1112…, EN90, 31Webb); Google wkleja też do ukrytych. agZ.js SY_TAB_GD = pełna lista bloku (126 wierszy), syTabListFor zastępuje listę z samych widocznych; dopasowanie serii w 3 przejściach (najpierw dokładne); bez pustych na końcu. Test testy/tab71.js (ZESTAW 17).
+
+- TESTY WYDRUKÓW (decyzja użytkownika 24.12.2026): w ZESTAW.sh wydruki Sytuacji po 300 powtórzeń (nie 1000), żeby zestaw szedł szybciej. Reszta zasady bez zmian: cały zestaw przed wydaniem, jeden XX = nie wydawać.

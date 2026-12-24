@@ -186,7 +186,7 @@ async function updCheck() {
     UPD_T = Date.now();
     const r = await fetch(new URL('ver.txt', location.href).pathname + '?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const v = (await r.text()).trim();
-    if (/^[0-9a-f]{6,40}$/.test(v) && v !== APP_VER) { UPD_V = v; const k = APP_VER + '>' + v; let seen = ''; try { seen = sessionStorage.getItem('updSeen') || ''; } catch (e) { } if (seen === k) return; try { sessionStorage.setItem('updSeen', k); } catch (e) { } updFound(); }
+    if (/^[0-9a-f]{6,40}$/.test(v) && v !== APP_VER) { UPD_V = v; const k = APP_VER + '>' + v; let seen = ''; try { seen = sessionStorage.getItem('updSeen') || ''; } catch (e) { } if (seen === k && document.querySelector('.updbar')) return; try { sessionStorage.setItem('updSeen', k); } catch (e) { } updFound(); } /* 10.71: pasek wraca, jeśli go nie ma (dawniej raz na sesję – kolega mógł go nie zobaczyć) */
   } catch (e) { }
 }
 /* 10.53 (20.12.2026) ODŚWIEŻ ZA PIERWSZYM KLIKNIĘCIEM – NIE USUWAĆ.
@@ -209,7 +209,7 @@ async function updFetch(v, onPct) {
   return txt;
 }
 function updGo(v) { try { save(); } catch (e) { } try { localStorage.setItem('updWant', JSON.stringify({ v, n: 0, t: Date.now() })); } catch (e) { }
-  const u = new URL(location.href); u.searchParams.set('v', v); u.hash = ''; location.replace(u.pathname + u.search); }
+  const u = new URL(location.href); u.searchParams.set('v', v); const hk = /^#podglad=/i.test(u.hash) ? u.hash : ''; /* 10.71: podgląd zostaje podglądem także po łatce (ten sam link) */ u.hash = ''; location.replace(u.pathname + u.search + hk); }
 function updReload() {
   if (UPD_BUSY) return; const v = UPD_V;
   if (!v || !/^https?:$/.test(location.protocol)) { try { save(); } catch (e) { } location.reload(); return; }
@@ -246,8 +246,13 @@ function updFound() {
       try { if (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed) SimpleSheet.active.commit(); } catch (x) { }
       if (busy()) { const sp = e.target.closest('.updbar') && e.target.closest('.updbar').querySelector('span'); if (sp) sp.textContent = '⚠ Zamknij otwarte okienko (✕ albo Esc) i kliknij „Odśwież teraz” jeszcze raz.'; toast('Zamknij otwarte okienko (✕ albo Esc) – potem „Odśwież teraz”', 'warn'); return; }
       updReload(); } }, 'Odśwież teraz'),
-    h('button', { class: 'btn sm', title: 'Przypomnę za godzinę', onclick: () => { bar.remove(); setTimeout(() => { UPD_SHOWN = false; updCheck(); }, 3600e3); } }, 'Później'));
+    h('button', { class: 'btn sm', title: 'Przypomnę za 15 minut', onclick: () => { bar.remove(); setTimeout(() => { UPD_SHOWN = false; updCheck(); }, 900e3); } }, 'Później'));
   document.body.append(bar);
 }
-setTimeout(updCheck, 30e3); setInterval(updCheck, 600e3);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - UPD_T > 600e3) updCheck(); });
+/* 10.71 MECHANIZM ŁATEK OD RAZU (dyspozytor 23.12.2026: „kolega miał starą łatkę, powiadomienie ma przychodzić od razu”):
+   sprawdzanie co 1 min (plik ver.txt to kilkadziesiąt bajtów), po starcie po 5 s, po powrocie do okna / włączeniu telefonu / powrocie internetu – od razu.
+   Pasek „Jest nowa wersja” wraca, dopóki nie odświeżysz („Później” = za 15 min). Podgląd odświeża się sam. Nie usuwać. */
+setTimeout(updCheck, 5e3); setInterval(updCheck, 60e3);
+const updSoon = () => { if (Date.now() - UPD_T > 15e3) updCheck(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updSoon(); });
+addEventListener('focus', updSoon); addEventListener('online', () => setTimeout(updCheck, 1500)); addEventListener('pageshow', updSoon);

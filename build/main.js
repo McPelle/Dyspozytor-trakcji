@@ -252,10 +252,14 @@ function backupSave() {
 function applyGfs() { const g = +(S.settings.gfs || 1); document.body.style.setProperty('--gfs', g); const el = $('#fsVal'); if (el) el.textContent = Math.round(g * 100) + '%'; }
 function setGfs(d) {
   const g = Math.min(1.5, Math.max(0.65, Math.round(((+(S.settings.gfs || 1)) + d * 0.05) * 100) / 100));
-  S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; G._fitK = null; /* 10.62: zapamiętane szerokości są osobno dla każdego powiększenia (sprawdzane znak w znak), więc ich nie kasujemy */
+  if (S.view === 'grid') { /* 10.71: natychmiastowy podgląd powiększenia (sama grafika, bez przeliczania) – zaraz potem dokładne rysowanie 1:1 */
+    try { if (setGfs._g0 == null) setGfs._g0 = +(S.settings.gfs || 1); const w = $('#gridwrap'), c = w && w.firstElementChild; if (setGfs._c !== false && c && w.style.display !== 'none') { c.style.transformOrigin = w.scrollLeft + 'px ' + w.scrollTop + 'px'; c.style.transform = 'scale(' + (g / setGfs._g0) + ')'; setGfs._c = c; } } catch (e) { } }
+  S.settings.gfs = g; save(); if (S.view !== 'grid') applyGfs(); else { const el = $('#fsVal'); if (el) el.textContent = Math.round(g * 100) + '%'; } G.fitW = {}; G._fitK = null; /* 10.62: zapamiętane szerokości są osobno dla każdego powiększenia (sprawdzane znak w znak), więc ich nie kasujemy */
   /* 10.62 MECHANIZM SZYBKOŚCI (22.12.2026): kilka kroków powiększania pod rząd (kółko z Ctrl, Alt+/−) = JEDNO przerysowanie Pracy po 0,18 s spokoju,
      zamiast pełnego rysowania przy każdym kroku. Wynik końcowy 1:1 taki sam. Nie usuwać. */
-  if (S.view === 'grid') { clearTimeout(setGfs._t); setGfs._t = setTimeout(() => { setGfs._t = 0; if (S.view === 'grid') renderSheet(); }, 180); }
+  /* 10.71 MECHANIZM SZYBKOŚCI POWIĘKSZANIA (dyspozytor 23.12.2026): nowa wielkość czcionki (--gfs) wchodzi RAZEM z nowym rysowaniem Pracy –
+     przeglądarka nie układa już starej tabeli w nowym rozmiarze (to była połowa czasu). Pozycja/zaznaczenie zapamiętane przed zmianą. Wynik 1:1 ten sam. Nie usuwać. */
+  if (S.view === 'grid') { clearTimeout(setGfs._t); setGfs._t = setTimeout(() => { setGfs._t = 0; setGfs._g0 = null; { const c = setGfs._c; setGfs._c = null; if (c && c !== false) { c.style.transform = ''; c.style.transformOrigin = ''; } } if (S.view !== 'grid') { applyGfs(); return; } try { if (typeof vstCap === 'function' && VST_SHOWN && !VST_BUSY) { clearTimeout(VST_Q); vstCap(); } } catch (e) { } applyGfs(); if (typeof VST_BUSY !== 'undefined') { VST_BUSY++; try { renderSheet(); } finally { VST_BUSY--; } } else renderSheet(); }, 180); }
   toast('Czcionka rozkładu: ' + Math.round(g * 100) + '%');
 }
 function applyBrand() {

@@ -18,8 +18,11 @@ const aghPhone = () => aghIOS() || aghAndroid() || (typeof matchMedia === 'funct
     if (/^#(podglad|edycja)=/i.test(hs)) { localStorage.setItem(AGH_VIEW_KEY, hs); return; } // każdy link: podgląd i edycja – aplikacja działa tak samo
     if (hs || !aghStandalone()) return;
     const v = localStorage.getItem(AGH_VIEW_KEY); if (!v || !/^#(podglad|edycja)=/i.test(v)) return;
-    if (/^#podglad=/i.test(v)) { let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('pracaSA.live') || '{}'); } catch (e) { } // komputer dyspozytora (własne dane / edycja) nie przełącza się sam w podgląd
-      if (cfg.mode === 'edit' || localStorage.getItem(typeof LS_KEY !== 'undefined' ? LS_KEY : 'pracaSA.prsGdynia.v2')) return; }
+    /* 10.71 MECHANIZM (dyspozytor 23.12.2026: koleżanka – podgląd z ikonki na pulpicie się zawieszał): TE SAME linki co zawsze (nic nowego).
+       Ikonka aplikacji otwiera program bez „#…” → wracamy do linku, z którego otwierano program. Blokada tylko jak w 10.69: komputer EDYTUJĄCY na żywo
+       (wtedy otwiera się zwykła edycja z zapisanych ustawień – bez ponownego „Dołącz”). Własne dane na urządzeniu NIE blokują już podglądu. Nie usuwać. */
+    let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('pracaSA.live') || '{}') || {}; } catch (e) { }
+    if (cfg.mode === 'edit' && cfg.db && cfg.room) return;
     history.replaceState(null, '', location.href.split('#')[0] + v);
   } catch (e) { }
 })();

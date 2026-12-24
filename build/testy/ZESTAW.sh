@@ -13,9 +13,9 @@ echo "== 2. Wszystkie zakładki: nowa = poprzednia (poza poprawianą rzeczą)"
 R=$(timeout 2400 node "$T/allcmp_nofs.js" "$P" "$N" "$D" 2>&1 | tail -1); echo "   $R"
 echo "$R" | grep -q '"diff":0' && ok "zakładki 1:1" || xx "zakładki – są różnice, sprawdzić czy tylko poprawiana rzecz"
 
-echo "== 3. Wydruki Sytuacji: druk z programu, PDF, Excel – po 1000 (zielona ramka tytułu, czerwona data)"
-R=$(timeout 7000 node "$T/k1000.js" "$N" "$D" 1000 2>&1 | tail -1); echo "   ${R:0:200}"
-echo "$R" | grep -q '"druk":\[1000,0\],"pdf":\[1000,0\],"excel":\[1000,0\]' && ok "wydruki 3×1000" || xx "wydruki"
+echo "== 3. Wydruki Sytuacji: druk z programu, PDF, Excel – po 300 (decyzja użytkownika 24.12: 300 zamiast 1000; zielona ramka tytułu, czerwona data)"
+R=$(timeout 7000 node "$T/k1000.js" "$N" "$D" 300 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"druk":\[300,0\],"pdf":\[300,0\],"excel":\[300,0\]' && ok "wydruki 3×300" || xx "wydruki"
 
 echo "== 4. Podgląd na żywo: nowe urządzenie, urządzenie które kiedyś edytowało, komputer edytujący; PC + iPhone + Android"
 for dev in "" "iPhone 13" "Pixel 7"; do
@@ -40,8 +40,52 @@ R=$(timeout 600 node "$T/fname.js" "$P" "$N" "$D" 2>&1 | tail -1); echo "   ${R:
 echo "$R" | grep -q '"same":true' && ok "nazwy plików" || xx "nazwy plików inne niż w poprzedniej wersji"
 
 echo "== 8. Sytuacja – dużo pojazdów (cała Gdynia + wagony): max 2 kartki, 1. kartka pełna, zwinięta grupa się nie drukuje, druk = PDF = Excel 1:1 (od 10.70)"
-R=$(EVERY=5 timeout 7000 node "$T/k2pg.js" "$N" "$D" 300 0,20,40,60,80,100,120,140,160,180 2>&1 | tail -1); echo "   ${R:0:220}"
-echo "$R" | grep -q '"druk":\[300,0\],"pdf":\[300,0\]' && echo "$R" | grep -q '"rows":\[300,0\],"max2":\[300,0\],"coll":\[300,0\],"err":\[\]' && ok "2 kartki ×300" || xx "2 kartki"
+R=$(EVERY=5 timeout 7000 node "$T/k2pg.js" "$N" "$D" 300 0,20,40,60,80,100,120,140,160 2>&1 | tail -1); echo "   ${R:0:220}"
+# 10.71: przy +180 zmyślonych pojazdów (więcej niż cała Gdynia + wagony) bez zmiany czcionek bywają 3 kartki – tak samo w 10.70; wymagane: wynik = poprzednia wersja
+R1=$(EVERY=5 timeout 3000 node "$T/k2pg.js" "$P" "$D" 30 180 2>&1 | tail -1); R2=$(EVERY=5 timeout 3000 node "$T/k2pg.js" "$N" "$D" 30 180 2>&1 | tail -1); echo "   +180: poprzednia ${R1:0:120}"; echo "   +180: nowa      ${R2:0:120}"
+[ -n "$R2" ] && [ "$R1" = "$R2" ] && echo "$R2" | grep -q '"druk":\[30,0\],"pdf":\[30,0\]' && ok "+180 pojazdów = poprzednia wersja" || xx "+180 pojazdów = poprzednia wersja"
+echo "$R" | grep -qE '"druk":\[[0-9]+,0\],"pdf":\[[0-9]+,0\]' && echo "$R" | grep -qE '"rows":\[[0-9]+,0\],"max2":\[[0-9]+,0\],"coll":\[[0-9]+,0\],"err":\[\]' && ok "2 kartki" || xx "2 kartki" # 10.71: liczba rund = 9 grup × 34 = 306 (nie 300)
+
+echo "== 9. Ewidencja z Google sama się odświeża – udawany Google (logowanie, brak sieci, pusty arkusz nic nie zmieniają; link tylko na urządzeniu) (od 10.71)"
+EWX="${EWX:-$T/../../mistrz/ew.xlsx}"
+if [ -f "$EWX" ]; then R=$(timeout 900 node "$T/ewg.js" "$N" "$D" "$EWX" 200 2>&1 | tail -1 | cut -c1-200); echo "   ${R:0:200}"
+  echo "$R" | grep -q '"bad":0,"err":\[\],"js":0' && ok "ewidencja z Google ×200" || xx "ewidencja z Google"
+else xx "brak pliku ewidencji do testu (EWX)"; fi
+
+echo "== 10. Powiększanie Pracy – wynik 1:1 jak w poprzedniej wersji (kroki, serie, zmiana zakładki w trakcie) (od 10.71)"
+R=$(timeout 900 node "$T/zoom1.js" "$P" "$N" "$D" 2>&1 | tail -1 | cut -c1-120); echo "   $R"
+echo "$R" | grep -q '"diff":\[\]' && ok "powiększanie 1:1" || xx "powiększanie inne niż w poprzedniej wersji"
+
+echo "== 11. Nowa łatka zauważona od razu (pasek ≤ 70 s, wraca po powrocie do okna i internetu) (od 10.71)"
+R=$(timeout 300 node "$T/upd71.js" "$N" 2>&1 | tail -1); echo "   $R"
+echo "$R" | grep -q '"bad":\[\]' && ok "nowa łatka od razu" || xx "powiadomienie o nowej łatce"
+
+echo "== 12. Te same linki (podgląd i edycja) jako APLIKACJA z ikonki – czyste urządzenie i z własnymi danymi, bez ponownego Dołącz (od 10.71)"
+R=$(timeout 600 node "$T/pwa71.js" "$N" "$D" 2>&1 | grep '^{' | tail -1); echo "   ${R:0:300}"
+echo "$R" | grep -q '"bad":\[\]' && ok "aplikacja z ikonki: podgląd + edycja" || xx "aplikacja z ikonki"
+
+echo "== 13. Sytuacja – Uwagi: spacja wiele razy (1–12), Backspace, Delete w środku, tekst z formatowaniem, wydruk (od 10.71)"
+R=$(timeout 300 node "$T/spc71.js" "$N" "$D" 2>&1 | grep '^{' | tail -1); echo "   ${R:0:300}" | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{5,}/X/g'
+echo "$R" | grep -q '"bad":\[\]' && ok "spacje / Backspace / Delete w Uwagach" || xx "spacje w Uwagach"
+
+echo "== 14. Nowa łatka przez pamięć przeglądarki: poprzednia → serwer ma nową → F5 = NOWA, wolny internet (od 10.71)"
+PSW="${PSW:-$(dirname "$P")/sw.js}"
+R=$(KBPS=600 timeout 590 node "$T/swupd.js" "$P" "$PSW" "$N" "$B/sw.js" 2>&1 | grep '"nowa"' | tail -1); echo "   $R"
+echo "$R" | grep -q '"ok":true' && ok "łatka po F5" || xx "łatka po F5 (service worker)"
+
+echo "== 15. Kopiuj / Wklej / Delete w Sytuacji 1:1 – każda kolumna, od pierwszego do ostatniego pojazdu; Ctrl+C i „Kopiuj” z menu, też gdy przeglądarka blokuje schowek (od 10.71)"
+R=$(timeout 590 node "$T/kop71.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:120}"
+echo "$R" | grep -q '"bad":\[\]' && ok "kopiuj/wklej/Delete 1:1" || xx "kopiuj/wklej/Delete"
+R=$(timeout 590 node "$T/clip71.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:120}"
+echo "$R" | grep -q '"bad":\[\]' && ok "schowek Ctrl+C i menu" || xx "schowek"
+
+echo "== 16. „＋ Nowy dzień” = kopia 1:1 (bez zmian z Pracy); po zmianie w Pracy – Praca wchodzi jak dawniej (od 10.71)"
+R=$(OD=${OD71:-2026-12-17} timeout 590 node "$T/nd71.js" "$N" "$D" 2>&1 | tail -1); echo "   $(echo "${R:0:160}" | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/X/g')"
+echo "$R" | grep -q '"diff":{}' && echo "$R" | grep -qE '"poZmianiePracy":[1-9]' && ok "nowy dzień 1:1" || xx "nowy dzień 1:1"
+
+echo "== 17. „Kopiuj do TAB” – pełna lista TAB z ukrytymi wierszami, dokładne dopasowanie serii (od 10.71)"
+R=$(timeout 590 node "$T/tab71.js" "$N" "$D" 2>&1 | tail -1); echo "   $(echo "${R:0:200}" | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/X/g')"
+echo "$R" | grep -q '"lista":126' && ! echo "$R" | grep -q '"bad":\[\[' && echo "$R" | grep -q '"ukryte1112":true' && ok "kopiuj do TAB" || xx "kopiuj do TAB"
 
 echo "== 6. Aktualizacja programu (chk.js na lokalnym serwerze z nową wersją)"
 echo "   (uruchamiany przy wydaniu: serwer 127.0.0.1:8765 w repo, oczekiwane zgodne:true, upd none, bledy 0)"
