@@ -19,7 +19,7 @@ function pageFromNetwork(req) {
     if (!(res && res.ok && !res.redirected && /text\/html/.test(res.headers.get('content-type') || ''))) return { res, good: false };
     // całość pobrana i sprawdzona, zanim zastąpi zapamiętaną kopię (urwane pobieranie → błąd → zapamiętana kopia)
     return res.arrayBuffer().then(buf => { const good = appOk(buf); const mk = () => new Response(buf.slice(0), { status: 200, headers: { 'content-type': res.headers.get('content-type') || 'text/html; charset=utf-8' } });
-      if (good) caches.open(CACHE).then(c => c.put(PAGE, mk())).catch(() => { }); return { res: mk(), good }; });
+      return (good ? caches.open(CACHE).then(c => c.put(PAGE, mk())).catch(() => { }) : Promise.resolve()).then(() => ({ res: mk(), good })); }); /* 10.71: zapis w pamięci przed odpowiedzią (waitUntil czeka do końca) */
   });
 }
 
@@ -37,12 +37,15 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       const verOf = async r => { try { const b = await r.clone().arrayBuffer(); const m = new TextDecoder().decode(new Uint8Array(b, 0, Math.min(b.byteLength, 4096))).match(/name="app-ver" content="([0-9a-f]+)"/); return m ? m[1] : ''; } catch (er) { return ''; } };
       let v = '';
-      try { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 4000); const r = await fetch(scope + 'ver.txt?t=' + Date.now(), { cache: 'no-store', signal: ac.signal }); clearTimeout(tm); if (r.ok) { const t = (await r.text()).trim(); if (/^[0-9a-f]{6,40}$/.test(t)) v = t; } } catch (er) { }
+      try { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 10000); const r = await fetch(scope + 'ver.txt?t=' + Date.now(), { cache: 'no-store', signal: ac.signal }); clearTimeout(tm); if (r.ok) { const t = (await r.text()).trim(); if (/^[0-9a-f]{6,40}$/.test(t)) v = t; } } catch (er) { }
       const cached = await caches.match(PAGE);
       if (v && cached && await verOf(cached) === v) return cached;
       if (v) {
         const nreq = new Request(scope + 'index.html?v=' + v);
-        const got = await Promise.race([pageFromNetwork(nreq).then(x => x).catch(() => null), new Promise(r => setTimeout(() => r(null), 90000))]);
+        /* 10.71 MECHANIZM (dyspozytor 23.12.2026): wolny internet – pobieranie nowej łatki trwa dalej w tle (waitUntil) i zapisuje się w pamięci,
+           nawet gdy po 90 s pokazano jeszcze starą kopię; następne otwarcie = nowa łatka. Nie usuwać. */
+        const dl = pageFromNetwork(nreq).then(x => x).catch(() => null); try { e.waitUntil(dl.then(x => x && x.res && x.res.arrayBuffer ? null : null)); } catch (er) { }
+        const got = await Promise.race([dl, new Promise(r => setTimeout(() => r(null), 90000))]);
         if (got && got.good && await verOf(got.res) === v) return got.res;
         return cached || (got && got.res) || Response.error();
       }
@@ -50,7 +53,8 @@ self.addEventListener('fetch', e => {
         let done = false;
         const fallback = () => caches.match(PAGE).then(c => { if (!done && c) { done = true; resolve(c); } });
         const t = setTimeout(fallback, 8000);
-        pageFromNetwork(req).then(({ res, good }) => { clearTimeout(t); if (done) return; if (good) { done = true; resolve(res); return; } caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || res); } }); })
+        const dl0 = pageFromNetwork(req); try { e.waitUntil(dl0.catch(() => null)); } catch (er) { }
+        dl0.then(({ res, good }) => { clearTimeout(t); if (done) return; if (good) { done = true; resolve(res); return; } caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || res); } }); })
           .catch(() => { clearTimeout(t); caches.match(PAGE).then(c => { if (!done) { done = true; resolve(c || Response.error()); } }); });
       });
     })());
