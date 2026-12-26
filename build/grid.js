@@ -870,7 +870,9 @@ function copyTSV(cut) {
   const fm = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) { const row = G.rows[r], col = G.cols[c]; const f = row && !row.sum && row.r && S.fmt ? S.fmt[gridFmtKey(p, row, col)] : null; a.push(f ? { ...f } : null); } fm.push(a); }
   const sumIdx = []; for (let r = r0; r <= r1; r++) if (G.rows[r] && G.rows[r].sum) sumIdx.push(r - r0);
   const nrun = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const row = G.rows[r], col = G.cols[c]; if (col && col.date && row && !row.sum && row.r && !runsOn(row.r, col.date)) nrun.push((r - r0) + ',' + (c - c0)); } /* „X” = dzień bez kursu (nie wpis) */
-  G.clip = { tsv: lines.join('\n'), fmt: fm, sumIdx, nrun, t: Date.now() };
+  const uids = []; for (let r = r0; r <= r1; r++) { const row = G.rows[r]; uids.push(row && row.r && !row.sum ? row.r.uid : null); } /* 10.75: tożsamość skopiowanych wierszy */
+  G.clip = { tsv: lines.join('\n'), fmt: fm, sumIdx, nrun, t: Date.now(), uids, pid: p.id };
+  try { localStorage.setItem('pracaSA.clipRows', JSON.stringify({ tsv: G.clip.tsv, uids, pid: p.id, sumIdx, nrun, t: G.clip.t })); } catch (e) { } /* ta sama Praca w innym oknie / po odświeżeniu też wie, z jakich wierszy kopiowano */
   if (cut) setTimeout(() => clearSel(true), 0);
   toast(`${cut ? 'Wycięto' : 'Skopiowano'} ${(r1 - r0 + 1) * (c1 - c0 + 1)} kom.`);
   return G.clip.tsv;
@@ -881,11 +883,21 @@ function pasteTSV(text, mode) { // mode: undefined = wszystko, 'values' = tylko 
   const rows = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
   const { r0, r1, c0, c1 } = selRect(); const ch = []; let skipped = 0;
   const single = rows.length === 1 && rows[0].length === 1;
+  const norm0 = t => String(t || '').replace(/\r/g, '').replace(/\n$/, '');
   const ownClip = !!(G.clip && G.clip.tsv && G.clip.tsv.replace(/\r/g, '').replace(/\n$/, '') === text.replace(/\r/g, '').replace(/\n$/, ''));
   const sumSkip = new Set(ownClip ? G.clip.sumIdx || [] : []); const nrun = new Set(ownClip ? G.clip.nrun || [] : []);
   const R = single ? r1 - r0 + 1 : rows.length, C = single ? c1 - c0 + 1 : rows[0].length;
+  /* 10.75 MECHANIZM (dyspozytor 26.12.2026: wklejenie 206 kratek w Pracy C rozrzuciło pojazdy po obcych wierszach w każdym obiegu): blok skopiowany w programie z TEJ SAMEJ Pracy wraca do SWOICH wierszy (ten sam pociąg), nawet gdy widok się zmienił między Ctrl+C a Ctrl+V (filtr, inna kolejność, inne okno, odświeżenie). Gdy kopiujesz jeden obieg i wklejasz na inny (inne wiersze) – wkleja się po kolei jak w Excelu. Nie usuwać. */
+  let rmap = null; { let cl = ownClip ? G.clip : null; if (!cl || !cl.uids) { try { const x = JSON.parse(localStorage.getItem('pracaSA.clipRows') || 'null'); if (x && x.uids && norm0(x.tsv) === norm0(text)) cl = x; } catch (e) { } }
+    const pp = curPraca(); if (!single && cl && cl.uids && cl.pid === (pp && pp.id) && (cl.uids.length === rows.length || cl.uids.length === norm0(text).split('\n').length + 1 || cl.uids.length === text.replace(/\r/g, '').split('\n').length) && rows.length > 1 /* ostatnia pusta kratka bloku = brak końcowej linii w tekście */) {
+      const src = cl.uids, tgt = []; for (let i = 0; i < R; i++) { const rw = G.rows[r0 + i]; tgt.push(rw && rw.r && !rw.sum ? rw.r.uid : null); }
+      const sv = src.filter(Boolean), same = src.every((u, i) => u === tgt[i]);
+      const at = new Map(); G.rows.forEach((rw, k) => { if (rw && rw.r && !rw.sum) at.set(rw.r.uid, k); });
+      if (!same && sv.length && sv.filter(u => at.has(u)).length * 2 >= sv.length) { /* wiersze źródła są w tej Pracy (widoczne teraz) */ const pos = src.map(u => (u && at.has(u)) ? at.get(u) : (u ? -1 : null)); const k0 = pos.findIndex(x => x != null && x >= 0); const ciag = k0 >= 0 && pos.every((x, i) => x == null || x === pos[k0] - k0 + i); /* wiersze źródła nadal leżą po kolei (widok się nie zmienił) → wklejanie po kolei jak w Excelu (np. z przesunięciem); rozsypane → każdy wiersz do swojego pociągu */ if (!ciag) rmap = pos.map(x => x == null ? -1 : x); }
+      if (!ownClip && cl.sumIdx) { cl.sumIdx.forEach(k => sumSkip.add(k)); (cl.nrun || []).forEach(k => nrun.add(k)); }
+    } }
   for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
-    const r = r0 + i, c = c0 + j; if (r >= G.rows.length || c >= G.cols.length) continue;
+    const r = rmap ? rmap[i] : r0 + i, c = c0 + j; if (r < 0 || r >= G.rows.length || c >= G.cols.length) continue;
     const row = G.rows[r], col = G.cols[c]; let v = single ? rows[0][0] : (rows[i] || [])[j];
     if (v == null || mode === 'formats' || sumSkip.has(i)) continue; v = v.trim();
     if (isSumTxt(v) || /^stan na koniec/i.test(v)) continue;
@@ -904,7 +916,7 @@ function pasteTSV(text, mode) { // mode: undefined = wszystko, 'values' = tylko 
   if (mode !== 'values' && G.clip && G.clip.fmt && norm(G.clip.tsv) === norm(text)) {
     const p = curPraca(); const keys = [], news = [];
     for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
-      const r = r0 + i, c = c0 + j; if (r >= G.rows.length || c >= G.cols.length) continue;
+      const r = rmap ? rmap[i] : r0 + i, c = c0 + j; if (r < 0 || r >= G.rows.length || c >= G.cols.length) continue;
       const row = G.rows[r], col = G.cols[c]; if (!row || row.sum || !row.r) continue;
       const f = single ? G.clip.fmt[0][0] : (G.clip.fmt[i] || [])[j];
       keys.push(gridFmtKey(p, row, col)); news.push(f ? { ...f } : null);

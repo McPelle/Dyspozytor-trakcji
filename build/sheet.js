@@ -1714,7 +1714,7 @@ const SY_ST = [[/^GDYNIA CISOWA\b/, 'GDYNIA CIS.'], [/^GDYNIA CHYLONIA\b/, 'GDYN
 function sytuSt(s) { let t = String(s || '').toUpperCase().replace(/\s+/g, ' ').trim(); for (const [re, v] of SY_ST) if (re.test(t)) return v; return t; }
 const syMin = t => { const m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); if (!m) return 0; const x = +m[1] * 60 + +m[2]; return x < 120 ? x + 1440 : x; };
 let _syAU = null, _syAC = new Map();
-/* sytuacja „d/d+1”: położenie = stacja końcowa ostatniego kursu pojazdu w dniu d (gdzie nocuje),
+/* sytuacja „d/d+1”: położenie = (od 10.75) stacja startu pierwszego kursu w d+1; bez planu na d+1 – stacja końcowa ostatniego kursu pojazdu w dniu d (gdzie nocuje),
    praca = pierwszy pociąg pojazdu w dniu d+1; bez kursów w d – położenie = stacja startu w d+1 */
 function syOff(day, id) { /* 10.13: wyłączony (decyzja UTK / wyłączony / naprawa w PK+PH albo „WYŁĄCZONY” w Sytuacji tego dnia) */
   try { for (const d of [day, addDays(day, 1)]) if (/^(X|UTK|NAPR)$/.test(MECH.avail(id, d) || '')) return true; } catch (e) { }
@@ -1738,7 +1738,7 @@ function sytuAuto(day, id) {
         const pos = man || d0 || (A.length && !(typeof syZjAmb === 'function' && syZjAmb(A)) ? A[A.length - 1].r.do : '');
         if (d0) { res.pol = sytuSt(d0); res.dep0 = 1; } /* wpis ręczny położenia; zjazd do GP albo Cisowej (oba kursy z pojazdem) – nieznane */
         let wy = null; if (cand.length) { if (pos) wy = cand.filter(x => dep(x.r.od) === dep(pos)).pop() || null; else if (new Set(cand.map(x => dep(x.r.od))).size === 1) wy = cand[cand.length - 1]; else res.src.push('wyjazd z GP albo z Cisowej – wpisz położenie, a program dobierze numer wyjazdowy'); }
-        if (wy && res.pr) res.pr = `${wy.r.nr} - ${res.pr}`; } /* wyjazd z GP / Cisowej: numer wyjazdowy - numer handlowy */ if (!A.length && !res.dep0) res.pol = sytuSt(B[0].r.od); delete res.dep0; res.src.push(`${plDate(addDays(day, 1))}: pierwszy pociąg ${tr.r.nr || ''} ${tr.r.od || ''} ${tr.r.odj || ''} (obieg ${tr.ob.id})`); }
+        if (wy && res.pr) res.pr = `${wy.r.nr} - ${res.pr}`; } /* wyjazd z GP / Cisowej: numer wyjazdowy - numer handlowy */ if (!res.dep0 && (!A.length || sytuSt(B[0].r.od) !== res.pol)) { if (A.length) res.src.push(`położenie wg pierwszego kursu ${B[0].r.nr || ''} z ${B[0].r.od || ''} (${plDate(addDays(day, 1))}) – nie wg ostatniego kursu dnia`); res.pol = sytuSt(B[0].r.od); } /* 10.75 MECHANIZM (dyspozytor 26.12.2026: „autobus nocował we Władysławowie na 9400, a w Położeniu Gdańsk Wrzeszcz”): POŁOŻENIE = stacja startu PIERWSZEGO kursu jednostki w Pracy na D+1 (tam nocuje), nie koniec ostatniego kursu w D – późny wpis jednostki w innym obiegu nie zmienia położenia. Bez planu na D+1 – jak dawniej (koniec ostatniego kursu). Wpis ręczny ma pierwszeństwo. Nie usuwać. */ delete res.dep0; res.src.push(`${plDate(addDays(day, 1))}: pierwszy pociąg ${tr.r.nr || ''} ${tr.r.od || ''} ${tr.r.odj || ''} (obieg ${tr.ob.id})`); }
   }
   _syAC.set(ck, res); return res;
 }
@@ -2003,7 +2003,7 @@ function renderSytuSheet(day) {
     { k: 'p2', t: '„P2”', w: 144, cls: 'c' },
     { k: 'puc', t: 'Mycie<br>„PUC4”', w: 144, cls: 'c' },
     { k: 'pr', t: 'PRACA / USTERKA /<br>REZERWA / PO', w: 402, cls: 'c sywr sypr', htitle: 'Pociąg / usterka / rezerwa / przegląd. Pierwszy pociąg nazajutrz wpisuje się sam z Pracy; wpis ręczny ma pierwszeństwo' },
-    { k: 'pol', t: 'Położenie', w: 214, cls: 'c', htitle: 'Gdzie pojazd nocuje – wpisuje się samo z Pracy (stacja końcowa ostatniego kursu); wpis ręczny ma pierwszeństwo' },
+    { k: 'pol', t: 'Położenie', w: 214, cls: 'c', htitle: 'Gdzie pojazd nocuje – wpisuje się samo z Pracy (stacja, z której rusza pierwszy kurs następnego dnia; bez planu na jutro – koniec ostatniego kursu); wpis ręczny ma pierwszeństwo' },
     { k: 'uw', t: 'UWAGI', w: 856, cls: 'sywr' },
   ];
   { const H = (S.settings || {}).syHdr || {}; for (const c of COLS) if (H[c.k]) c.t = esc(H[c.k]).replace(/\n/g, '<br>'); } /* nagłówki kolumn zmienione przez użytkownika (dwuklik) */

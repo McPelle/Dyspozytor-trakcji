@@ -73,3 +73,8 @@ Historia błędów z łamania tej zasady:
 - WIERSZ ŁĄCZONY (10.74): agE.js ageRowPairs – „ / X” należy do drugiej służby (pozycja po ukośniku). Test testy/sezprz74.js (ZESTAW 30, plany SEZ). Nie usuwać.
 
 - DECYZJA DYSPOZYTORA 26.12.2026: pytanie o przejście służby na następny dzień i o 3. nockę z rzędu (S.settings.ageAsk) ZOSTAJE WYŁĄCZONE. Nie włączać, dopóki dyspozytor sam nie poprosi.
+
+- 10.75 (26.12.2026): agmPaintTd – przy szukaniu fragmentu twarda spacja (\u00a0, kilka spacji w Uwagach od 10.71) = zwykła spacja; bez tego „P2   ZDEMONTOWANO…” traciło rozmiar fragmentu po wyjściu z edycji. Test testy/rt75.js (ZESTAW pkt 31).
+- 10.75: agmPaintTd szuka też środka napisu bez spacji na początku/końcu (przebiegi przesunięte). Test testy/rtall75.js – KAŻDA zakładka i kolumna, kolor/rozmiar/pogrubienie kawałka (ZESTAW pkt 32). Nie usuwać.
+- 10.75 (26.12.2026): sytuAuto – POŁOŻENIE = start pierwszego kursu na D+1 (gdy jest plan na D+1), nie koniec ostatniego kursu w D. Test testy/pol75.js (ZESTAW pkt 33). Nie usuwać.
+- 10.75 (26.12.2026): pasteTSV – blok skopiowany w tej samej Pracy, którego wiersze nie leżą już po kolei (filtr/inny widok/inne okno – localStorage pracaSA.clipRows), wkleja się do SWOICH wierszy (uid). Po kolei leżące = jak Excel. Test testy/wkl75.js (ZESTAW pkt 34). Nie usuwać.

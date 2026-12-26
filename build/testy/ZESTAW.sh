@@ -11,7 +11,8 @@ E=0; for f in "$B"/*.js; do node --check "$f" >/dev/null 2>&1 || { echo "   bł�
 
 echo "== 2. Wszystkie zakładki: nowa = poprzednia (poza poprawianą rzeczą)"
 R=$(timeout 2400 node "$T/allcmp_nofs.js" "$P" "$N" "$D" 2>&1 | tail -1); echo "   $R"
-echo "$R" | grep -q '"diff":0' && ok "zakładki 1:1" || xx "zakładki – są różnice, sprawdzić czy tylko poprawiana rzecz"
+# 10.75: jedyna dozwolona różnica = Położenie w Sytuacji (kol 8) z poprawki 10.75 (start pierwszego kursu D+1) – każda taka różnica sprawdzana osobno w pkt 33 (pol75.js). Każda inna różnica = XX.
+if echo "$R" | grep -q '"diff":0'; then ok "zakładki 1:1"; elif echo "$R" | python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); ex=d.get("ex",[]); sys.exit(0 if d.get("diff",0)==len(ex) and ex and all(e.startswith("y: ") and " kol 8 " in e for e in ex) else 1)' 2>/dev/null; then ok "zakładki 1:1 poza Położeniem z poprawki 10.75 (sprawdzane w pkt 33)"; else xx "zakładki – są różnice, sprawdzić czy tylko poprawiana rzecz"; fi
 
 echo "== 3. Wydruki Sytuacji: druk z programu, PDF, Excel – po 300 (decyzja użytkownika 24.12: 300 zamiast 1000; zielona ramka tytułu, czerwona data)"
 R=$(timeout 7000 node "$T/k1000.js" "$N" "$D" 300 2>&1 | tail -1); echo "   ${R:0:200}"
@@ -131,6 +132,18 @@ echo "$R" | grep -q '"ok":true' && echo "$R" | grep -q '"errs":\[\]' && ok "pask
 echo "== 30. Plany sezonu: 3. nocka z rzędu („Sprawdź plan”) i przejście służb do przodu, każda służba (od 10.74)"
 for F in $SEZ; do R=$(timeout 2400 node "$T/sezprz74.js" "$N" "$D" "$F" 2>&1 | tail -1); echo "   ${R:0:200}"
 echo "$R" | grep -q '"nbad":0,"errs":\[\]' && ok "sezon: nocki z rzędu i przejścia ($(basename $(dirname $F)))" || xx "sezon: nocki z rzędu i przejścia ($(basename $(dirname $F)))"; done
+echo "== 31. Rozmiar fragmentu tekstu przy KILKU SPACJACH z rzędu (np. „P2   ZDEMONTOWANO…” – P2 na 22 zostaje po kliknięciu obok), 100 prób (od 10.75)"
+R=$(timeout 2400 node "$T/rt75.js" "$N" "$D" 100 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"nbad":0,"errs":\[\]' && ok "rozmiar fragmentu przy kilku spacjach" || xx "rozmiar fragmentu przy kilku spacjach"
+echo "== 32. Formatowanie KAWAŁKA napisu (kolor / rozmiar / pogrubienie) zostaje po kliknięciu obok – KAŻDA zakładka, KAŻDA kolumna, wiersze góra/środek/dół, trudne napisy (kilka spacji, spacja na początku/końcu, nowa linia, polskie litery, długi tekst) (od 10.75)"
+R=$(timeout 2400 node "$T/rtall75.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"nbad":0' && echo "$R" | grep -q '"errs":\[\]' && ! echo "$R" | grep -q '"cells":0,' && ok "kawałek napisu: każda zakładka i kolumna" || xx "kawałek napisu: każda zakładka i kolumna"
+echo "== 33. Praca → Sytuacja: POŁOŻENIE = stacja, z której rusza PIERWSZY kurs jednostki następnego dnia (każda jednostka, każdy dzień; późny wpis w innym obiegu nie zmienia) (od 10.75)"
+R=$(timeout 900 node "$T/pol75.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"zle":0,' && ! echo "$R" | grep -q '"n":0,' && ok "położenie z pierwszego kursu" || xx "położenie z pierwszego kursu"
+echo "== 34. Praca: Ctrl+C przy filtrze → Ctrl+V bez filtra (też z innego okna) – każdy numer do SWOJEGO pociągu; obieg na obieg i przesunięcie – po kolei (od 10.75, wklejenie 206 kratek 26.12)"
+R=$(timeout 1500 node "$T/wkl75.js" "$N" "$D" 60 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"A":\[60,0\],"B":\[60,0\],"C":\[60,0\],"L":\[60,0\]' && echo "$R" | grep -q '"errs":\[\]' && ok "wklejanie do swoich pociągów" || xx "wklejanie do swoich pociągów"
 echo "== 6. Aktualizacja programu (chk.js na lokalnym serwerze z nową wersją)"
 echo "   (uruchamiany przy wydaniu: serwer 127.0.0.1:8765 w repo, oczekiwane zgodne:true, upd none, bledy 0)"
 

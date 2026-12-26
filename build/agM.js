@@ -53,7 +53,7 @@ function agmPaintTd(td, T, runs) {
   agmUnwrap(td); if (!T || !runs || !runs.length) return;
   const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('.ddb,.xfbtn,.syhint') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
   const nodes = []; let n, s = ''; while ((n = w.nextNode())) { nodes.push([n, s.length]); s += n.nodeValue; }
-  const at = s.indexOf(T); if (at < 0) return; const ch = agmChars(T, runs); const pr = g => { const i = g - at; return i >= 0 && i < T.length ? ch[i] : null; };
+  /* 10.75 MECHANIZM (26.12.2026, dyspozytor): kilka spacji z rzędu w kratce jest wyświetlane jako twarde spacje (\u00a0, od 10.71) – przy szukaniu fragmentu twarda spacja = zwykła spacja (ta sama długość), inaczej np. „P2   ZDEMONTOWANO…” traci rozmiar 22 po wyjściu z edycji. Nie usuwać. */ const nb = x => x.replace(/\u00a0/g, ' '); let at = nb(s).indexOf(nb(T)); if (at < 0) { /* 10.75: kratka pokazuje tekst bez spacji na początku/końcu – szukamy środka, przebiegi przesunięte o odciętą część */ const tt = nb(T).trim(), lead = nb(T).length - nb(T).trimStart().length, j = tt ? nb(s).indexOf(tt) : -1; if (j < 0) return; at = j - lead; } const ch = agmChars(T, runs); const pr = g => { const i = g - at; return i >= 0 && i < T.length ? ch[i] : null; };
   for (const [node, g0] of nodes) { const v = node.nodeValue; if (g0 + v.length <= at || g0 >= at + T.length) continue;
     const frag = document.createDocumentFragment(); let i = 0;
     while (i < v.length) { const p = pr(g0 + i), j0 = agmJ(p); let j = i + 1; while (j < v.length && agmJ(pr(g0 + j)) === j0) j++; const piece = v.slice(i, j);
