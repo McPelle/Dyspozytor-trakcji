@@ -107,9 +107,30 @@ R=$(timeout 900 node "$T/sez73.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:200
 echo "$R" | grep -q '"nbad":0,"errs":\[\]' && ok "sezon: służby i nocki" || xx "sezon: służby i nocki"
 echo "== 24. Prawdziwe plany sezonu (pliki tylko lokalnie, SEZ=\"plik1.json plik2.json\"): każda służba – dniówki, nocki, łączone (od 10.73)"
 if [ -n "$SEZ" ]; then for F in $SEZ; do R=$(timeout 1700 node "$T/sezreal73.js" "$N" "$D" "$F" 2>&1 | tail -1); echo "   ${R:0:160}" | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/X/g'; echo "$R" | grep -q '"nbad":0,"errs":\[\]' && ok "sezon z planu $(basename $(dirname $F))" || xx "sezon z planu $(basename $(dirname $F))"; done; else echo "   (brak SEZ – pominięte)"; fi
-echo "== 25. Paski komunikatów zamykane ✕ (zdublowane kursy: nie wraca po F5, wraca przy nowym dublu) (od 10.73)"
+echo "== 25. PK+PH: pojazdy poza Gdynią zablokowane, pojazdy w Gdyni = poprzednia wersja (1000 prób, od 10.74)"
+LK=$(mktemp -d); LOCK=1 timeout 2500 node "$T/pklock74.js" "$P" "$D" 1000 > "$LK/p.json" 2>&1 & LOCK=1 timeout 2500 node "$T/pklock74.js" "$N" "$D" 1000 > "$LK/n.json" 2>&1; wait
+R=$(python3 -c "
+import json,sys
+a=json.load(open('$LK/p.json'));b=json.load(open('$LK/n.json'))
+d=sum(1 for x,y in zip(a['steps'],b['steps']) if x!=y)
+print(json.dumps({'gdynia':len(b['steps']),'roznic':d,'lockBad':b['lockBad'],'unlock':b['unlock'],'errs':b['errs'],'nL':b['nL']}))" 2>&1); echo "   $R"
+echo "$R" | grep -q '"roznic": 0, "lockBad": 0, "unlock": "P2", "errs": \[\]' && ok "PK+PH blokada poza Gdynią" || xx "PK+PH blokada poza Gdynią"
+echo "== 26. Paleta kolorów jak w Excelu – każda zakładka (od 10.74)"
+R=$(timeout 1500 node "$T/pal74.js" "$N" "$D" 2>&1 | tail -1 | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/X/g'); echo "   ${R:0:200}"
+echo "$R" | grep -q '"bad":\[\],"errs":\[\]' && ok "paleta kolorów" || xx "paleta kolorów"
+echo "== 27. Most Google (udawany) – ewidencja 1:1, błędy nic nie zmieniają (od 10.74)"
+if [ -f "$EWX" ]; then R=$(timeout 1800 node "$T/ewgmost74.js" "$N" "$D" "$EWX" 60 2>&1 | tail -1 | cut -c1-200); echo "   ${R:0:200}"
+  echo "$R" | grep -q '"bad":0,"err":\[\],"js":0' && ok "most Google" || xx "most Google"
+else xx "brak pliku ewidencji do testu (EWX)"; fi
+echo "== 28. Rozmiar czcionki fragmentu tekstu (np. „PK” 24 obok reszty 20) – F2, lista i wpis, 100 prób (od 10.74)"
+R=$(timeout 2400 node "$T/rt74.js" "$N" "$D" 100 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"nbad":0,"errs":\[\]' && ok "rozmiar fragmentu tekstu" || xx "rozmiar fragmentu tekstu"
+echo "== 29. Paski komunikatów zamykane ✕ (zdublowane kursy: nie wraca po F5, wraca przy nowym dublu) (od 10.74)"
 R=$(timeout 600 node "$T/x74.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:200}"
 echo "$R" | grep -q '"ok":true' && echo "$R" | grep -q '"errs":\[\]' && ok "paski komunikatów ✕" || xx "paski komunikatów ✕"
+echo "== 30. Plany sezonu: 3. nocka z rzędu („Sprawdź plan”) i przejście służb do przodu, każda służba (od 10.74)"
+for F in $SEZ; do R=$(timeout 2400 node "$T/sezprz74.js" "$N" "$D" "$F" 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"nbad":0,"errs":\[\]' && ok "sezon: nocki z rzędu i przejścia ($(basename $(dirname $F)))" || xx "sezon: nocki z rzędu i przejścia ($(basename $(dirname $F)))"; done
 echo "== 6. Aktualizacja programu (chk.js na lokalnym serwerze z nową wersją)"
 echo "   (uruchamiany przy wydaniu: serwer 127.0.0.1:8765 w repo, oczekiwane zgodne:true, upd none, bledy 0)"
 

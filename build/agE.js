@@ -145,6 +145,10 @@ function ageRowPairs(r) { // [[służba, nazwisko]] dla kursu
   if (raw.some(n => typeof mxSplit === 'function' && mxSplit(n))) return raw.map((n, i) => { const x = mxSplit(n); return x ? [x.sl, ageNm(x.name)] : [ids[Math.min(i, ids.length - 1)], n]; }); /* „51-NAZWISKO” – tylko ten kurs w służbie 51 */
   const names = raw;
   if (ids.length === 1) return names.map(n => [ids[0], n]);
+  /* 10.74 MECHANIZM (25.12.2026, test planów sezonu 2025/2026): w wierszu łączonym „605 / 606” wpis „ / NAZWISKO” należy do DRUGIEJ służby (606) – liczy się miejsce po ukośniku,
+     a nie kolejność po wyrzuceniu pustych (dawniej trafiał do 605 i „Sprawdź plan” pokazywał dniówkę jako 3. nockę). Bez ukośnika – jak dawniej. Test testy/sezprz74.js. Nie usuwać. */
+  { const pos = [r.m1, r.m2].map(v => String(v || '')).filter(v => v.includes('/')).map(v => v.split('/').map(ageNm));
+    if (pos.length && pos.every(q => q.length === ids.length) && [r.m1, r.m2].every(v => !v || String(v).includes('/'))) { const out = []; for (const q of pos) q.forEach((n, i) => { if (ageIsName(n)) out.push([ids[i], n]); }); return out; } }
   const out = []; ids.forEach((id, i) => { if (names[i]) out.push([id, names[i]]); }); return out;
 }
 function ageSlIndex() { const C = new Map(); return q => { if (!C.has(q.id)) { const m = new Map(); for (const ob of q.obiegi || []) for (const r of ob.rows) for (const s of slParts(r.sl)) { if (!m.has(s)) m.set(s, []); m.get(s).push(r); } C.set(q.id, m); } return C.get(q.id); }; }

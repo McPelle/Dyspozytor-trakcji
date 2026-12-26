@@ -219,7 +219,7 @@ function agmSkip(r0) {
   const oZ = fmtSize; fmtSize = function (step) { const c = agmEdCtx(); if (c) { agmEdApply(c, 'size', step); return; } return oZ.apply(this, arguments); };
   const oA = fmtApply; fmtApply = function (label, fn) {
     const c = agmEdCtx();
-    if (c) { let n = null; try { n = fn({}, null, null); } catch (e) { n = null; } const ks = n ? Object.keys(n) : []; if (ks.length && ks.every(k => k === 'fc' || k === 'fs')) { agmEdApply(c, 'set', n); return; } agmCommitCtx(c); }
+    if (c) { let n = null; try { n = fn({}, null, null); } catch (e) { n = null; } if (n) { delete n.fsN; delete n.fcM; } const ks = n ? Object.keys(n) : []; if (ks.length && ks.every(k => k === 'fc' || k === 'fs')) { agmEdApply(c, 'set', n); return; } agmCommitCtx(c); } /* 10.74 MECHANIZM (dyspozytor 25.12.2026, zdjęcie IMG_8230: „PK” na 24 obok reszty na 20 – był ten sam rozmiar): znacznik ręcznego rozmiaru fsN (10.62) nie może zamieniać formatu FRAGMENTU na format całej kratki. Test testy/rt74.js. Nie usuwać. */
     // formatowanie całej komórki zdejmuje tę samą cechę z fragmentów (jak w Excelu)
     return oA.call(this, label, function (f, pos, t) { const before = { ...(f || {}) }; const n = fn.apply(this, arguments); if (n && n.rt && typeof n.rt === 'object') { const chg = AGM_P.filter(p => JSON.stringify(before[p]) !== JSON.stringify(n[p])); if (chg.length) { const rt = {}; for (const [T, runs] of Object.entries(n.rt)) { const rr = (runs || []).map(([a, z, p]) => { const q = { ...p }; chg.forEach(k => delete q[k]); return [a, z, q]; }).filter(x => Object.keys(x[2]).length); if (rr.length) rt[T] = rr; } n.rt = Object.keys(rt).length ? rt : null; } } return n; });
   };
@@ -294,7 +294,7 @@ addEventListener('keydown', e => {
 }, true);
 document.addEventListener('selectionchange', () => { const a = document.activeElement; if (a && a._agmR) a._agmR.lastSel = a._agmR.sel(); });
 // klik na wstążce / palecie kolorów w trakcie edycji – pole edycji zostaje (jak w Excelu)
-document.addEventListener('mousedown', e => { const c = agmEdCtx(); if (!c) return; const t = e.target; if (!t || !t.closest || !t.closest('#fmtBar, .fmtpal')) return;
+document.addEventListener('mousedown', e => { const c = agmEdCtx(); if (!c) return; const t = e.target; if (!t || !t.closest || !t.closest('#fmtBar, .fmtpal, .fszlist, .xcdlg')) return; /* 10.74: lista rozmiarów i okno „Kolory” też nie zamykają edycji fragmentu */
   if (t.closest('select, input, label, option')) { const R = agmRich(c); if (R) AGM.keep = Date.now() + 20000; return; } e.preventDefault(); }, true);
 // Ctrl+9 / Ctrl+Shift+9 – ukryj / odkryj wiersze
 addEventListener('keydown', e => {

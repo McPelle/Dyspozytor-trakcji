@@ -391,7 +391,7 @@ function tabDragMove(key, beforeKey) {
 }
 function tabSetColor(key, col) { tabUndoable('Kolor karty', () => { const C = S.settings.tabCol = { ...(S.settings.tabCol || {}) }; if (col) C[key] = col; else delete C[key]; }, () => renderSheetTabs()); }
 function tabColorMenu(key, x, y) {
-  showContext(x, y, [{ hd: 'Kolor karty' }, ...XA_TABCOL.map(c => ({ t: `■ ${c}`, f: () => tabSetColor(key, c) })), { sep: 1 }, { t: 'Brak koloru', f: () => tabSetColor(key, null) }, { t: 'Więcej kolorów…', f: () => { const i = h('input', { type: 'color', value: (S.settings.tabCol || {})[key] || '#ff0000', style: 'position:fixed;left:-50px' }); i.onchange = () => { tabSetColor(key, i.value); i.remove(); }; document.body.append(i); i.click(); } }]);
+  showContext(x, y, [{ hd: 'Kolor karty' }, ...XA_TABCOL.map(c => ({ t: `■ ${c}`, f: () => tabSetColor(key, c) })), { sep: 1 }, { t: 'Brak koloru', f: () => tabSetColor(key, null) }, { t: 'Więcej kolorów…', f: () => fmtColorDlg((S.settings.tabCol || {})[key] || '#ff0000', c => { fmtRecentAdd(c); tabSetColor(key, c); }) } /* 10.74: okno „Kolory” jak w Excelu */]);
   if (ctxEl) [...ctxEl.querySelectorAll('.it span:first-child')].forEach(s => { const m = /^■ (#[0-9a-f]{6})$/i.exec(s.textContent); if (m) s.innerHTML = `<b style="display:inline-block;width:14px;height:14px;background:${m[1]};border:1px solid #888;vertical-align:-2px;margin-right:6px"></b>${m[1]}`; });
 }
 function tabMove(key, d) {

@@ -63,4 +63,13 @@ Historia błędów z łamania tej zasady:
 - NOCKA – PODZIAŁ SŁUŻBY (10.73): agsSplit() w agS.js najpierw liczy jak dawniej (tylko wiersze pojedyncze), potem razem z wierszami łączonymi („52 / 53”), na końcu reguła „wieczór po północy i >12 h od poranka”. Wpis wieczorem nie zmienia poranka. Test testy/nocka73.js. Nie usuwać.
 - SEZON (10.73): testy/sez73.js – zmyślony sezon 36 służb (dniówki, nocki, nocki jak 52, łączone). Musi przechodzić przed każdym wydaniem. Nie usuwać.
 - ZESTAW 10.73+: uruchamiać z PSW=<sw.js poprzedniej wersji> (np. b71/sw.js) i SEZ="$S/sezon26/obiegi.json $S/sezon25/obiegi.json" (plany sezonu – tylko lokalnie, nigdy w repo).
-- PASKI ✕ (10.73): grid.js dupWarn (localStorage dupHide:<id> = liczba), safety.js bkNote i updbar. Test testy/x74.js (ZESTAW 25). Nie usuwać.
+- PK+PH BLOKADA (10.74): pkLocked(id,date) w sheet.js – kratki dni pojazdu poza Gdynią (CH, BYD, każda inna) zablokowane (readonly + lock dla formatu);
+  Gdynia, NAPR, X, UTK = wolne. Odblokowanie: Lokalizacja → „Lokalizacja od dnia do dnia…” → Gdynia. Test testy/pklock74.js (ZESTAW 25: Gdynia = poprzednia wersja, 0 różnic). Nie usuwać.
+- PALETA (10.74): fmtPalette/fmtColorDlg w fmt.js – 1:1 jak Excel (FMT_XL_TINTS = dokładne odcienie motywu Office). Test testy/pal74.js (ZESTAW 26). Nie usuwać.
+- MOST GOOGLE (10.74): agEG.js ewgIsBridge/ewgPullBridge – link script.google.com/…/exec (Apps Script EWG_CODE), JSONP, skrót MD5; wczytanie przez ewImport 1:1.
+  Test testy/ewgmost74.js (udawany most, ZESTAW 27). Nie usuwać.
+- ROZMIAR FRAGMENTU (10.74): agM.js fmtApply – fsN/fcM nie mogą przełączać formatu fragmentu na całą kratkę. Test testy/rt74.js (ZESTAW 28). Nie usuwać.
+- PASKI ✕ (10.74): grid.js dupWarn (localStorage dupHide:<id> = liczba), safety.js bkNote i updbar. Test testy/x74.js (ZESTAW 29). Nie usuwać.
+- WIERSZ ŁĄCZONY (10.74): agE.js ageRowPairs – „ / X” należy do drugiej służby (pozycja po ukośniku). Test testy/sezprz74.js (ZESTAW 30, plany SEZ). Nie usuwać.
+
+- DECYZJA DYSPOZYTORA 26.12.2026: pytanie o przejście służby na następny dzień i o 3. nockę z rzędu (S.settings.ageAsk) ZOSTAJE WYŁĄCZONE. Nie włączać, dopóki dyspozytor sam nie poprosi.

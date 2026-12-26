@@ -58,7 +58,7 @@ function fmtTarget() {
     /* 10.62 MECHANIZM: komórka scalona (np. wiersz HALI w Sytuacji: Seria…Uwagi = jedna komórka) – format zawsze pod kluczem PIERWSZEJ kolumny scalenia,
        tej samej, którą rysuje program; dlatego ręczny rozmiar/kolor działa w każdej kolumnie scalonej komórki. Nie usuwać. */
     const mc = (row, ci) => { try { if (sh.cfg.span) while (ci > 0 && sh.cfg.span(row, sh.cols[ci], ci) === 0) ci--; } catch (e) { } return sh.cols[ci]; };
-    const seen = new Set(); const cells = sh.cells().filter(x => x.row && !x.row._new && !x.row._sum).map(x => ({ ...x, col: mc(x.row, x.c) })).filter(x => { const k = sh.fmtKey(x.row, x.col); if (seen.has(k)) return false; seen.add(k); return true; });
+    const seen = new Set(); const cells = sh.cells().filter(x => x.row && !x.row._new && !x.row._sum && !(sh.cfg.lock && sh.cfg.lock(x.row, sh.cols[x.c]))).map(x => ({ ...x, col: mc(x.row, x.c) })) /* 10.74: PK+PH poza Gdynią – bez formatu */.filter(x => { const k = sh.fmtKey(x.row, x.col); if (seen.has(k)) return false; seen.add(k); return true; });
     return { pos: cells.map(x => [x.r, x.c]), keys: cells.map(x => sh.fmtKey(x.row, x.col)), cur: sh.rows[sh.sel.r] && !sh.rows[sh.sel.r]._new ? sh.fmtKey(sh.rows[sh.sel.r], mc(sh.rows[sh.sel.r], sh.sel.c)) : null, refresh: () => { if (sh.wrap && sh.wrap.isConnected) sh.render(); else if (SimpleSheet.active && SimpleSheet.active.wrap && SimpleSheet.active.wrap.isConnected) SimpleSheet.active.render(); else if (typeof renderSheet === 'function') renderSheet(); } };
   }
   const p = curPraca(); if (!p) return null;
@@ -113,23 +113,101 @@ function fmtMix(hex, t) { // t>0 rozjaśnij, t<0 przyciemnij
   const f = c => Math.round(t > 0 ? c + (255 - c) * t : c * (1 + t));
   return '#' + [f(r), f(g), f(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-function fmtPalette(anchor, kind) {
-  $$('.fmtpal').forEach(x => x.remove());
+/* 10.74 MECHANIZM (dyspozytor 25.12.2026, zdjęcia z Excela): paleta 1:1 jak w Excelu – Kolory motywu 10×6 (odcienie liczone jak w Excelu, w HSL),
+   Kolory standardowe 10, Ostatnie kolory, Brak wypełnienia / Automatyczny, „Więcej kolorów…” → okno „Kolory” (karta Standardowy: plaster miodu + szarości,
+   karta Niestandardowy: widmo + suwak jasności + Czerwony/Zielony/Niebieski 0–255, podgląd Nowy/Bieżący, OK/Anuluj). Wypełnienie i kolor czcionki, każda zakładka,
+   wstążka i menu prawego przycisku. Test testy/pal74.js. Nie usuwać. */
+function fmtHex2Rgb(x) { const n = parseInt(String(x || '#000000').slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function fmtRgb2Hex(r, g, b) { return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
+function fmtRgb2Hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0; const l = (mx + mn) / 2; const d = mx - mn;
+  if (d) { s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+function fmtHsl2Rgb(h, s, l) { if (!s) return [l * 255, l * 255, l * 255]; const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+  const f = t => { t = (t + 1) % 1; return 255 * (t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p); }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)]; }
+/* odcień jak w Excelu: t>0 = jaśniejszy o t (L + (1−L)·t), t<0 = ciemniejszy (L·(1+t)) */
+function fmtTint(hex, t) { const [h, s, l] = fmtRgb2Hsl(...fmtHex2Rgb(hex)); const L = t > 0 ? l + (1 - l) * t : l * (1 + t); return fmtRgb2Hex(...fmtHsl2Rgb(h, s, L)); }
+/* 6 wierszy motywu: kolor + 5 odcieni (jak Excel: biały −5/−15/−25/−35/−50 %, czarny +50/+35/+25/+15/+5 %, jasnoszary −10/−25/−50/−75/−90 %, reszta +80/+60/+40/−25/−50 %) */
+function fmtThemeTints(c, i) { return i === 0 ? [-.05, -.15, -.25, -.35, -.5] : i === 1 ? [.5, .35, .25, .15, .05] : i === 2 ? [-.1, -.25, -.5, -.75, -.9] : [.8, .6, .4, -.25, -.5]; }
+/* dokładne wartości palety Excela (motyw Office) – wiersze odcieni 1–5; gdy motyw inny, odcienie liczone fmtTint */
+const FMT_XL_TINTS = ['f2f2f2 808080 d0cece d6dce4 d9e1f2 fce4d6 ededed fff2cc ddebf7 e2efda', 'd9d9d9 595959 aeaaaa acb9ca b4c6e7 f8cbad dbdbdb ffe699 bdd7ee c6e0b4',
+  'bfbfbf 404040 757171 8497b0 8ea9db f4b084 c9c9c9 ffd966 9bc2e6 a9d08e', 'a6a6a6 262626 3a3838 333f4f 305496 c65911 7b7b7b bf8f00 2f75b5 548235', '808080 0d0d0d 161616 222b35 203764 833c0c 525252 806000 1f4e78 375623'].map(r => r.split(' ').map(x => '#' + x));
+const FMT_TINT_LBL = t => t > 0 ? `jaśniejszy ${Math.round(t * 100)}%` : `ciemniejszy ${Math.round(-t * 100)}%`;
+const FMT_NAMES = ['Biały, tło 1', 'Czarny, tekst 1', 'Szary, tło 2', 'Niebieskoszary, tekst 2', 'Niebieski, akcent 1', 'Pomarańczowy, akcent 2', 'Szary, akcent 3', 'Złoty, akcent 4', 'Niebieski, akcent 5', 'Zielony, akcent 6'];
+const FMT_STD_NAMES = ['Ciemnoczerwony', 'Czerwony', 'Pomarańczowy', 'Żółty', 'Jasnozielony', 'Zielony', 'Jasnoniebieski', 'Niebieski', 'Ciemnoniebieski', 'Purpurowy'];
+function fmtRecent() { try { return JSON.parse(localStorage.getItem('dtRecentCols') || '[]').filter(x => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 10); } catch (e) { return []; } }
+function fmtRecentAdd(c) { try { const L = [c, ...fmtRecent().filter(x => x !== c)].slice(0, 10); localStorage.setItem('dtRecentCols', JSON.stringify(L)); } catch (e) { } }
+function fmtPalette(anchor, kind, onPick) {
+  $$('.fmtpal').forEach(x => { if (!(onPick && x.contains(anchor))) x.parentNode.removeChild(x); }); $$('.xcdlg').forEach(x => x.parentNode.removeChild(x));
   const prop = kind === 'fc' ? 'fc' : 'bg', lbl = kind === 'fc' ? 'kolor czcionki' : 'wypełnienie';
-  const pick = c => { pal.remove(); if (c) FMT[kind === 'fc' ? 'lastFc' : 'lastBg'] = c; fmtSync(); fmtSet(prop, c, lbl); };
-  const pal = h('div', { class: 'fmtpal' });
+  const close = () => { if (pal.parentNode) pal.parentNode.removeChild(pal); };
+  const pick = c => { close(); if (onPick) { onPick(c); return; } if (c) FMT[kind === 'fc' ? 'lastFc' : 'lastBg'] = c; fmtSync(); fmtSet(prop, c, lbl); };
+  const sw = (col, title) => h('button', { class: 'fps', title, 'data-c': col, style: `background:${col}`, onclick: () => pick(col) });
+  const pal = h('div', { class: 'fmtpal xlpal' });
+  if (kind === 'fc' && !onPick) pal.append(h('button', { class: 'xlmi fpauto', onclick: () => pick(null) }, h('span', { class: 'fpico', style: 'background:#000' }), 'Automatyczny'));
   pal.append(h('div', { class: 'fph' }, 'Kolory motywu'));
-  const grid = h('div', { class: 'fpg' });
-  const shades = [0, 0.8, 0.6, 0.4, -0.25, -0.5];
-  for (const t of shades) for (const c of FMT_THEME) { const col = t ? fmtMix(c, (c === '#ffffff' && t > 0) ? -t / 2 - 0.05 : (c === '#000000' && t < 0) ? -t / 1.2 : t) : c; grid.append(h('button', { class: 'fps', title: col, style: `background:${col}`, onclick: () => pick(col) })); }
-  pal.append(grid, h('div', { class: 'fph' }, 'Kolory standardowe'));
-  const std = h('div', { class: 'fpg' }); FMT_STD.forEach(c => std.append(h('button', { class: 'fps', title: c, style: `background:${c}`, onclick: () => pick(c) })));
-  pal.append(std);
-  const more = h('input', { type: 'color', value: kind === 'fc' ? FMT.lastFc : FMT.lastBg, onchange: e => pick(e.target.value) });
-  pal.append(h('div', { class: 'fpa' }, h('button', { class: 'btn sm', onclick: () => pick(null) }, kind === 'fc' ? 'Automatyczny' : 'Brak wypełnienia'), h('label', { class: 'btn sm' }, 'Więcej kolorów… ', more)));
+  const top = h('div', { class: 'fpg' }); FMT_THEME.forEach((c, i) => top.append(sw(c, FMT_NAMES[i])));
+  const tg = h('div', { class: 'fpg fpt' });
+  for (let k = 0; k < 5; k++) FMT_THEME.forEach((c, i) => { const t = fmtThemeTints(c, i)[k]; const col = FMT_THEME.join() === '#ffffff,#000000,#e7e6e6,#44546a,#4472c4,#ed7d31,#a5a5a5,#ffc000,#5b9bd5,#70ad47' ? FMT_XL_TINTS[k][i] : fmtTint(c, t); tg.append(sw(col, `${FMT_NAMES[i]}, ${FMT_TINT_LBL(t)}`)); });
+  pal.append(top, tg, h('div', { class: 'fph' }, 'Kolory standardowe'));
+  const std = h('div', { class: 'fpg' }); FMT_STD.forEach((c, i) => std.append(sw(c, FMT_STD_NAMES[i]))); pal.append(std);
+  const rec = fmtRecent(); if (rec.length) { pal.append(h('div', { class: 'fph' }, 'Ostatnie kolory')); const rg = h('div', { class: 'fpg' }); rec.forEach(c => rg.append(sw(c, c.toUpperCase()))); pal.append(rg); }
+  pal.append(h('div', { class: 'fpsep' }));
+  if (kind !== 'fc' || onPick) pal.append(h('button', { class: 'xlmi fpnone', onclick: () => pick(null) }, h('span', { class: 'fpico fpx' }), onPick ? 'Brak koloru' : 'Brak wypełnienia'));
+  pal.append(h('button', { class: 'xlmi fpmore', onclick: () => { close(); const cur = onPick ? (anchor && anchor._cur) : (fmtCurrent()[prop] || (kind === 'fc' ? FMT.lastFc : FMT.lastBg)); fmtColorDlg(cur || '#ffffff', c => { fmtRecentAdd(c); pick(c); }); } }, h('span', { class: 'fpico fpwheel' }), 'Więcej kolorów…'));
   document.body.append(pal);
   const r = anchor.getBoundingClientRect(); pal.style.left = Math.max(4, Math.min(innerWidth - pal.offsetWidth - 8, r.left)) + 'px'; const ph = pal.offsetHeight; pal.style.top = Math.max(4, (r.bottom + 4 + ph > innerHeight - 4) ? Math.min(innerHeight - ph - 4, (r.top != null ? r.top : r.bottom) - ph - 4) : r.bottom + 4) + 'px';
-  setTimeout(() => document.addEventListener('mousedown', function off(e) { if (!pal.contains(e.target)) { pal.remove(); document.removeEventListener('mousedown', off); } }), 0);
+  setTimeout(() => document.addEventListener('mousedown', function off(e) { if (!pal.contains(e.target)) { close(); document.removeEventListener('mousedown', off); } }), 0);
+}
+/* plaster miodu jak w Excelu: 127 kolorów (wiersze 7…13…7), środek biały, na zewnątrz pełne barwy; obok szarości od białego do czarnego */
+function fmtHoney() { const out = []; const R = 6; for (let q = -R; q <= R; q++) { const r1 = Math.max(-R, -q - R), r2 = Math.min(R, -q + R); for (let r = r1; r <= r2; r++) {
+  const d = Math.max(Math.abs(q), Math.abs(r), Math.abs(-q - r)); const x = q + r / 2, y = r * Math.sqrt(3) / 2; let hue = (Math.atan2(y, x) / (2 * Math.PI) + 1) % 1;
+  const L = d === 0 ? 1 : 1 - .5 * d / R + (d === R ? 0 : 0); const S = d === 0 ? 0 : 1; const col = fmtRgb2Hex(...fmtHsl2Rgb((hue + 1 / 12) % 1, S, Math.max(.5, L)));
+  out.push({ q, r, col }); } } return out; }
+const FMT_GREYS = ['#ffffff', '#f8f8f8', '#dddddd', '#b2b2b2', '#969696', '#808080', '#5f5f5f', '#4d4d4d', '#333333', '#292929', '#1c1c1c', '#111111', '#080808', '#000000'];
+/* 10.74: przycisk-próbka koloru (zamiast systemowego okienka) – otwiera paletę jak w Excelu; value = kolor startowy */
+function fmtColorBtn(value, onChange, kind) { const b = h('button', { type: 'button', class: 'btn sm fpcb', title: 'Wybierz kolor', style: `background:${value || '#ffffff'}` }, '▾');
+  b.value = value || ''; b._cur = value; b.onclick = e => { e.preventDefault(); fmtPalette(b, kind || 'bg', c => { b.value = c || ''; b._cur = c; b.style.background = c || '#ffffff'; onChange(c); }); }; return b; }
+function fmtColorDlg(cur, ok) {
+  $$('.xcdlg').forEach(x => x.parentNode.removeChild(x));
+  let nw = /^#[0-9a-f]{6}$/i.test(cur || '') ? cur.toLowerCase() : '#ffffff'; const old = nw;
+  const ov = h('div', { class: 'uiov xcdlg' }); const box = h('div', { class: 'xcbox', role: 'dialog', 'aria-label': 'Kolory' });
+  const tabs = h('div', { class: 'xctabs' }); const tS = h('button', { class: 'xct on' }, 'Standardowy'), tN = h('button', { class: 'xct' }, 'Niestandardowy'); tabs.append(tS, tN);
+  const pS = h('div', { class: 'xcpane' }), pN = h('div', { class: 'xcpane', style: 'display:none' });
+  const prevN = h('div', { class: 'xcprev', style: `background:${nw}` }), prevB = h('div', { class: 'xcprev', style: `background:${old}` });
+  const side = h('div', { class: 'xcside' }, h('button', { class: 'btn primary xcok', onclick: () => { done(); ok(nw); } }, 'OK'), h('button', { class: 'btn xccancel', onclick: () => done() }, 'Anuluj'),
+    h('div', { class: 'xcpv' }, h('small', {}, 'Nowy'), prevN, prevB, h('small', {}, 'Bieżący')));
+  const done = () => { if (ov.parentNode) ov.parentNode.removeChild(ov); document.removeEventListener('keydown', kd, true); };
+  const set = (c, from) => { nw = c; prevN.style.background = c; if (from !== 'rgb') { const [r, g, b] = fmtHex2Rgb(c); iR.value = r; iG.value = g; iB.value = b; } if (from !== 'spec') syncSpec(); $$('.xchx', pS).forEach(x => x.classList.toggle('on', x.dataset.c === c)); };
+  /* Standardowy */
+  pS.append(h('div', { class: 'xclbl' }, 'Kolory:'));
+  const svg = ['<svg class="xchoney" viewBox="-7.2 -6.4 14.4 12.8" width="216" height="192">']; const hexP = (cx, cy, s) => [0, 1, 2, 3, 4, 5].map(k => { const a = Math.PI / 6 + k * Math.PI / 3; return (cx + s * Math.cos(a)).toFixed(3) + ',' + (cy + s * Math.sin(a)).toFixed(3); }).join(' ');
+  for (const c of fmtHoney()) { const cx = c.q + c.r / 2, cy = c.r * Math.sqrt(3) / 2; svg.push(`<polygon class="xchx" data-c="${c.col}" points="${hexP(cx, cy, .577)}" fill="${c.col}" stroke="#fff" stroke-width=".04"/>`); }
+  svg.push('</svg>');
+  const gs = ['<svg class="xcgrey" viewBox="0 0 4 9" width="60" height="135">']; FMT_GREYS.forEach((c, i) => { const big = i === 0 || i === FMT_GREYS.length - 1; const cx = big ? 2 : (i % 2 ? 1.5 : 2.5), cy = big ? (i ? 8.2 : .8) : 1.6 + Math.floor((i - 1) / 2) * .9 + (i % 2 ? 0 : .45); gs.push(`<polygon class="xchx" data-c="${c}" points="${hexP(cx, cy, big ? .75 : .5)}" fill="${c}" stroke="#999" stroke-width=".03"/>`); }); gs.push('</svg>');
+  const hw = h('div', { class: 'xchw', html: svg.join('') + gs.join('') }); pS.append(hw);
+  hw.addEventListener('click', e => { const t = e.target.closest('.xchx'); if (t) set(t.dataset.c); }); hw.addEventListener('dblclick', e => { const t = e.target.closest('.xchx'); if (t) { set(t.dataset.c); done(); ok(nw); } });
+  /* Niestandardowy */
+  const cv = h('canvas', { class: 'xcspec', width: 220, height: 170 }), sl = h('canvas', { class: 'xclum', width: 16, height: 170 });
+  const mk = h('div', { class: 'xcmk' }), arr = h('div', { class: 'xcarr' }); let H = 0, Sa = 0, Lu = 1;
+  const g = cv.getContext('2d'); for (let x = 0; x < 220; x++) { const gr = g.createLinearGradient(0, 0, 0, 170); const hh = x / 220; gr.addColorStop(0, 'rgb(' + fmtHsl2Rgb(hh, 1, .5).map(Math.round) + ')'); gr.addColorStop(1, 'rgb(' + fmtHsl2Rgb(hh, 0, .5).map(Math.round) + ')'); g.fillStyle = gr; g.fillRect(x, 0, 1, 170); }
+  const drawLum = () => { const q = sl.getContext('2d'); for (let y = 0; y < 170; y++) { q.fillStyle = 'rgb(' + fmtHsl2Rgb(H, Sa, 1 - y / 169).map(Math.round) + ')'; q.fillRect(0, y, 16, 1); } };
+  const syncSpec = () => { const [h1, s1, l1] = fmtRgb2Hsl(...fmtHex2Rgb(nw)); H = h1; Sa = s1; Lu = l1; mk.style.left = (H * 220) + 'px'; mk.style.top = ((1 - Sa) * 170) + 'px'; arr.style.top = ((1 - Lu) * 169) + 'px'; drawLum(); };
+  const fromHSL = () => set(fmtRgb2Hex(...fmtHsl2Rgb(H, Sa, Lu)), 'spec');
+  const drag = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); const r = el.getBoundingClientRect(); const mv = ev => fn(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (ev.clientY - r.top) / r.height))); mv(e); const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); });
+  const specW = h('div', { class: 'xcsw' }, cv, mk), lumW = h('div', { class: 'xclw' }, sl, arr);
+  drag(specW, (x, y) => { H = Math.min(.999, x); Sa = 1 - y; if (Lu <= 0 || Lu >= 1) Lu = .5; mk.style.left = (H * 220) + 'px'; mk.style.top = (y * 170) + 'px'; drawLum(); arr.style.top = ((1 - Lu) * 169) + 'px'; fromHSL(); });
+  drag(lumW, (x, y) => { Lu = 1 - y; arr.style.top = (y * 169) + 'px'; fromHSL(); });
+  const num = lb => { const i = h('input', { type: 'number', min: 0, max: 255, step: 1, class: 'xcnum', 'aria-label': lb }); i.addEventListener('input', () => { const v = [iR, iG, iB].map(x => Math.max(0, Math.min(255, parseInt(x.value, 10) || 0))); set(fmtRgb2Hex(...v), 'rgb'); syncSpec(); }); i.addEventListener('change', () => { i.value = Math.max(0, Math.min(255, parseInt(i.value, 10) || 0)); }); return i; };
+  const iR = num('Czerwony'), iG = num('Zielony'), iB = num('Niebieski');
+  pN.append(h('div', { class: 'xclbl' }, 'Kolory:'), h('div', { class: 'xcspecrow' }, specW, lumW),
+    h('div', { class: 'xcrow' }, h('label', {}, 'Model kolorów:'), h('select', { class: 'xcmodel', disabled: true }, h('option', {}, 'RGB'))),
+    h('div', { class: 'xcrow' }, h('label', {}, 'Czerwony:'), iR), h('div', { class: 'xcrow' }, h('label', {}, 'Zielony:'), iG), h('div', { class: 'xcrow' }, h('label', {}, 'Niebieski:'), iB));
+  tS.onclick = () => { tS.classList.add('on'); tN.classList.remove('on'); pS.style.display = ''; pN.style.display = 'none'; };
+  tN.onclick = () => { tN.classList.add('on'); tS.classList.remove('on'); pN.style.display = ''; pS.style.display = 'none'; syncSpec(); };
+  box.append(h('div', { class: 'xchd' }, h('b', {}, 'Kolory'), h('button', { class: 'xcx', title: 'Zamknij', onclick: () => done() }, '✕')), h('div', { class: 'xcbody' }, h('div', { class: 'xcmain' }, tabs, pS, pN), side));
+  ov.append(box); document.body.append(ov); set(nw);
+  const kd = e => { if (!ov.parentNode) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(); } else if (e.key === 'Enter' && !/^(BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); e.stopPropagation(); done(); ok(nw); } };
+  document.addEventListener('keydown', kd, true);
+  return ov;
 }
 
 /* --- wstążka --- */
@@ -251,7 +329,7 @@ function fmtBorder(kind, color) {
 }
 function fmtBorderMenu(anchor) {
   $$('.fmtpal').forEach(x => x.remove());
-  const pal = h('div', { class: 'fmtpal xlbdm' }); const col = h('input', { type: 'color', value: FMT.bdc || '#000000', onchange: e => { FMT.bdc = e.target.value; } });
+  const pal = h('div', { class: 'fmtpal xlbdm' }); const col = fmtColorBtn(FMT.bdc || '#000000', c => { FMT.bdc = c || '#000000'; }, 'fc');
   pal.append(h('div', { class: 'fph' }, 'Obramowanie'));
   for (const [k, ic, t] of XL_BORDERS) pal.append(h('button', { class: 'xlmi', onclick: () => { pal.remove(); fmtBorder(k, FMT.bdc && FMT.bdc !== '#000000' ? FMT.bdc : null); } }, h('span', { class: 'xlic' }, ic), t));
   pal.append(h('div', { class: 'fpa' }, h('label', { class: 'btn sm' }, 'Kolor linii ', col)));
@@ -374,7 +452,7 @@ function fmtDialog() {
   const chk = (lbl, k) => h('label', { class: 'xlchk' }, h('input', { type: 'checkbox', checked: !!f[k], onchange: e => { f[k] = e.target.checked ? 1 : null; upd(); } }), lbl);
   const prev = h('div', { class: 'xlprev' }, 'AaBbCc 1250+1266');
   const upd = () => { prev.style.cssText = fmtCss({ ...f, bd: Object.keys(f.bd || {}).length ? f.bd : null }).replace(/!important/g, '').replace(/--b(\w):([^;]+);/g, (m, k, v) => `border-${{ t: 'top', b: 'bottom', l: 'left', r: 'right' }[k]}:${v};`); };
-  const colorRow = (lbl, k, none) => { const inp = h('input', { type: 'color', value: f[k] || (k === 'fc' ? '#000000' : '#ffffff'), oninput: e => { f[k] = e.target.value; upd(); } }); return h('div', { class: 'xlrow' }, h('span', {}, lbl), inp, h('button', { class: 'btn sm', onclick: () => { f[k] = null; upd(); } }, none)); };
+  const colorRow = (lbl, k, none) => { const inp = fmtColorBtn(f[k] || (k === 'fc' ? '#000000' : '#ffffff'), c => { f[k] = c || null; upd(); }, k === 'fc' ? 'fc' : 'bg'); return h('div', { class: 'xlrow' }, h('span', {}, lbl), inp, h('button', { class: 'btn sm', onclick: () => { f[k] = null; upd(); } }, none)); };
   const bdSide = (k, lbl) => sel([['', 'brak'], [1, 'cienka'], [2, 'gruba'], [3, 'podwójna']], f.bd[k], v => { if (v) f.bd[k] = +v; else delete f.bd[k]; upd(); });
   const nt = h('textarea', { class: 'inp', rows: 3, placeholder: 'Notatka do komórki (widoczna po najechaniu myszą)' }, f.nt || ''); nt.addEventListener('input', () => { f.nt = nt.value.trim() || null; });
   const box = h('div', { class: 'uidlg xlfmt', tabindex: '-1' },
@@ -393,7 +471,7 @@ function fmtDialog() {
       h('fieldset', {}, h('legend', {}, 'Obramowanie (tej komórki)'),
         h('div', { class: 'xlrow' }, h('span', {}, 'Góra'), bdSide('t'), h('span', {}, 'Dół'), bdSide('b')),
         h('div', { class: 'xlrow' }, h('span', {}, 'Lewa'), bdSide('l'), h('span', {}, 'Prawa'), bdSide('r')),
-        h('div', { class: 'xlrow' }, h('span', {}, 'Kolor linii'), h('input', { type: 'color', value: f.bdc || '#000000', oninput: e => { f.bdc = e.target.value; upd(); } }))),
+        h('div', { class: 'xlrow' }, h('span', {}, 'Kolor linii'), fmtColorBtn(f.bdc || '#000000', c => { f.bdc = c || '#000000'; upd(); }, 'fc'))),
       h('fieldset', { class: 'wide' }, h('legend', {}, 'Notatka'), nt),
       h('fieldset', { class: 'wide' }, h('legend', {}, 'Podgląd'), prev)),
     h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: close }, 'Anuluj'), h('button', { class: 'btn pri', onclick: () => {
