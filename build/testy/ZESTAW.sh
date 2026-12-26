@@ -69,7 +69,7 @@ R=$(timeout 300 node "$T/spc71.js" "$N" "$D" 2>&1 | grep '^{' | tail -1); echo "
 echo "$R" | grep -q '"bad":\[\]' && ok "spacje / Backspace / Delete w Uwagach" || xx "spacje w Uwagach"
 
 echo "== 14. Nowa łatka przez pamięć przeglądarki: poprzednia → serwer ma nową → F5 = NOWA, wolny internet (od 10.71)"
-PSW="${PSW:-$(dirname "$P")/sw.js}"
+PSW="${PSW:-$(dirname "$P")/sw.js}"; [ -f "$PSW" ] || xx "brak sw.js poprzedniej wersji: $PSW (podaj PSW=...)"
 R=$(KBPS=600 timeout 590 node "$T/swupd.js" "$P" "$PSW" "$N" "$B/sw.js" 2>&1 | grep '"nowa"' | tail -1); echo "   $R"
 echo "$R" | grep -q '"ok":true' && ok "łatka po F5" || xx "łatka po F5 (service worker)"
 
@@ -87,6 +87,29 @@ echo "== 17. „Kopiuj do TAB” – pełna lista TAB z ukrytymi wierszami, dok�
 R=$(timeout 590 node "$T/tab71.js" "$N" "$D" 2>&1 | tail -1); echo "   $(echo "${R:0:200}" | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/X/g')"
 echo "$R" | grep -q '"lista":126' && ! echo "$R" | grep -q '"bad":\[\[' && echo "$R" | grep -q '"ukryte1112":true' && ok "kopiuj do TAB" || xx "kopiuj do TAB"
 
+echo "== 18. Sytuacja – kratka „km” zawsze fioletowa (liczba, „245 km”, tekst) (od 10.72)"
+R=$(timeout 590 node "$T/km72.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:160}"
+echo "$R" | grep -q '"bad":\[\]' && ok "kratka km fioletowa" || xx "kratka km fioletowa"
+echo "== 19. OZNACZENIA SA → Praca (nowy pojazd 70 = SA136-020 klawiaturą, zmiana numeru, Ctrl+Z, F5) (od 10.72)"
+R=$(timeout 590 node "$T/ozn72.js" "$N" "$D" 2>&1 | tail -1); echo "   $(echo "${R:0:200}" | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/X/g')"
+echo "$R" | grep -q '"bad":\[\],"errs":\[\]' && ok "oznaczenia → Praca" || xx "oznaczenia → Praca"
+echo "== 20. Sytuacja – wyjazd z GP: PWJ + handlowy („556122 - 50510”) zamiast samego „50510” (od 10.72)"
+R=$(timeout 590 node "$T/pwj72.js" "$N" "${D72:-$D}" 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"bad":\[\]' && ok "PWJ przed pociągiem handlowym" || xx "PWJ przed pociągiem handlowym"
+echo "== 21. EWIDENCJA NAPRAW – przycisk „🔗 Z Google” reaguje na kliknięcie myszą (od 10.72)"
+R=$(timeout 590 node "$T/ewg72.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"bad":\[\],"errs":\[\]' && ok "Z Google otwiera okienko" || xx "Z Google otwiera okienko"
+echo "== 22. Nocka: wpis wieczorem (52 od 22:25) nie zmienia poranka (05:46 „52 / 53”), Praca D i C, 50× (od 10.73)"
+R=$(timeout 900 node "$T/nocka73.js" "$N" "${D72:-$D}" 2>&1 | tail -1); echo "   ${R:0:200}" | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/X/g'
+echo "$R" | grep -q '"bad":\[\],"errs":\[\]' && ok "nocka: wieczór nie zmienia poranka" || xx "nocka: wieczór nie zmienia poranka"
+echo "== 23. Zmyślony sezon: 36 służb (dniówki, nocki góra/dół, nocki jak 52, łączone ze zmianą na szlaku), TAK/NIE, 3 rundy, każdy wiersz sprawdzany (od 10.73)"
+R=$(timeout 900 node "$T/sez73.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:200}" | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/X/g'
+echo "$R" | grep -q '"nbad":0,"errs":\[\]' && ok "sezon: służby i nocki" || xx "sezon: służby i nocki"
+echo "== 24. Prawdziwe plany sezonu (pliki tylko lokalnie, SEZ=\"plik1.json plik2.json\"): każda służba – dniówki, nocki, łączone (od 10.73)"
+if [ -n "$SEZ" ]; then for F in $SEZ; do R=$(timeout 1700 node "$T/sezreal73.js" "$N" "$D" "$F" 2>&1 | tail -1); echo "   ${R:0:160}" | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/X/g'; echo "$R" | grep -q '"nbad":0,"errs":\[\]' && ok "sezon z planu $(basename $(dirname $F))" || xx "sezon z planu $(basename $(dirname $F))"; done; else echo "   (brak SEZ – pominięte)"; fi
+echo "== 25. Paski komunikatów zamykane ✕ (zdublowane kursy: nie wraca po F5, wraca przy nowym dublu) (od 10.73)"
+R=$(timeout 600 node "$T/x74.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"ok":true' && echo "$R" | grep -q '"errs":\[\]' && ok "paski komunikatów ✕" || xx "paski komunikatów ✕"
 echo "== 6. Aktualizacja programu (chk.js na lokalnym serwerze z nową wersją)"
 echo "   (uruchamiany przy wydaniu: serwer 127.0.0.1:8765 w repo, oczekiwane zgodne:true, upd none, bledy 0)"
 

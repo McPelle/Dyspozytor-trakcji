@@ -54,3 +54,13 @@ Historia błędów z łamania tej zasady:
 - KOPIUJ DO TAB (10.71): arkusz TAB.XII.2026, karta gd – między pojazdami Gdyni UKRYTE wiersze innych pojazdów (EN57 1112…, EN90, 31Webb); Google wkleja też do ukrytych. agZ.js SY_TAB_GD = pełna lista bloku (126 wierszy), syTabListFor zastępuje listę z samych widocznych; dopasowanie serii w 3 przejściach (najpierw dokładne); bez pustych na końcu. Test testy/tab71.js (ZESTAW 17).
 
 - TESTY WYDRUKÓW (decyzja użytkownika 24.12.2026): w ZESTAW.sh wydruki Sytuacji po 300 powtórzeń (nie 1000), żeby zestaw szedł szybciej. Reszta zasady bez zmian: cały zestaw przed wydaniem, jeden XX = nie wydawać.
+
+- OZNACZENIA SA → PRACA (10.72): oznAliasSync() w sheet.js, wołane w save(). Numer z Oznaczeń = stały alias pojazdu w Pracy; nowy pojazd trafia do taboru; pierwsze uruchomienie tylko zapamiętuje stan (S.oznSig/S.oznAl). Nie usuwać.
+- KRATKA KM (10.72): w Sytuacji kratka „km” zawsze fioletowa (sykmbg) – też „245 km” i inny tekst.
+- PWJ + HANDLOWY (10.72): syPrTail() w sheet.js – wpis samego pociągu handlowego nie zasłania planu „PWJ - handlowy” z Pracy. Nie usuwać.
+- PRZYCISK Z GOOGLE (10.72): ogólny przechwytywacz [data-act^="xt-"] w sheet.js musi przekazywać xt-ewg do ewgSetup(). Test testy/ewg72.js. Nie usuwać.
+
+- NOCKA – PODZIAŁ SŁUŻBY (10.73): agsSplit() w agS.js najpierw liczy jak dawniej (tylko wiersze pojedyncze), potem razem z wierszami łączonymi („52 / 53”), na końcu reguła „wieczór po północy i >12 h od poranka”. Wpis wieczorem nie zmienia poranka. Test testy/nocka73.js. Nie usuwać.
+- SEZON (10.73): testy/sez73.js – zmyślony sezon 36 służb (dniówki, nocki, nocki jak 52, łączone). Musi przechodzić przed każdym wydaniem. Nie usuwać.
+- ZESTAW 10.73+: uruchamiać z PSW=<sw.js poprzedniej wersji> (np. b71/sw.js) i SEZ="$S/sezon26/obiegi.json $S/sezon25/obiegi.json" (plany sezonu – tylko lokalnie, nigdy w repo).
+- PASKI ✕ (10.73): grid.js dupWarn (localStorage dupHide:<id> = liczba), safety.js bkNote i updbar. Test testy/x74.js (ZESTAW 25). Nie usuwać.

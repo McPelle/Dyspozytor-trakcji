@@ -1657,7 +1657,7 @@ function sytuGet0(day, r, k) {
   if (v && o._pin && k in o._pin) { if (o._pin[k] === syWorkSig(r.id, day)) return v; } /* 10.71: kopia 1:1 z „Nowy dzień” – dopóki Praca tej jednostki się nie zmieni */
   if (k === 'pr' && v) { const a0 = sytuAuto(day, r.id); if (a0 && a0.pr) { const sp = syPrSplit(v); /* Łatka 10.12: „PH” + plan 90404 → „90404-PH” */
       if (!sp.tr) { if (o && o._noTr && syTrEq(o._noTr, a0.pr)) return sp.note; if (o && o._s && o._s.pr) return SY_KEEP.test(sp.note) ? syPrJoin(a0.pr, sp.note) : syPrSp(a0.pr); /* 10.14: kopia z poprzedniego dnia (np. REZERWA) – plan wygrywa w całości; 10.50: PH/PK/P1–P5/PUC/MYCIE zostaje: „90402 - PH” */ return syPrJoin(a0.pr, sp.note); } /* 10.13: numer usunięty ręcznie (Backspace) nie wraca – wraca dopiero przy zmianie planu */ if (syTrEq(sp.tr, a0.pr)) return syPrJoin(sp.tr, sp.note);
-      if (syManWins(day, r.id, k, o, a0)) return syPrJoin(sp.tr, sp.note); return syPrJoin(a0.pr, sp.note); } }
+      if (syManWins(day, r.id, k, o, a0) && !syPrTail(sp.tr, a0.pr)) return syPrJoin(sp.tr, sp.note); return syPrJoin(a0.pr, sp.note); /* 10.72: wpis = sam pociąg handlowy z planu („50510”), a w Pracy jest wyjazd PWJ („556122 - 50510”) → pełny plan */ } }
   if (v && syManWins(day, r.id, k, o)) return v; /* wpis ręczny ma pierwszeństwo (ale nie przepisana kopia z poprzedniego dnia) */
   const a = sytuAuto(day, r.id); if (a && a[k]) return k === 'pr' ? syPrSp(a[k]) : a[k];
   if (a && !a._loc && k === 'pr' && /^\d{3,6}(\s*\/\s*\d+)?(\s*[-–,]\s*\d{3,6}(\s*\/\s*\d+)?)*$/.test(String(v).trim())) return ''; /* pojazd w Pracy, ale bez pociągu nazajutrz */
@@ -1673,6 +1673,9 @@ const SY_TR_RE = /^\s*(\d{3,6}(?:\s*\/\s*\d+)?(?:\s*[-–,]\s*\d{3,6}(?:\s*\/\s*
    także gdy był przepisany z poprzedniego dnia. Zmiana planu w Pracy (np. 133-030 „51” zamiast zjazdu na Cisową jedzie na Hel i wraca 90402)
    daje „90402 - PH”, położenie z Pracy (HEL), Uwagi bez zmian. Inne kopie (REZERWA, usterka…) – plan wygrywa w całości jak dotąd. */
 const SY_KEEP = /(^|[^A-ZĄĆĘŁŃÓŚŹŻ0-9])(PH|PK|P[1-5]|PUC\d?|MYCIE|MYJNIA)(?![A-ZĄĆĘŁŃÓŚŹŻ])/i;
+/* 10.72 MECHANIZM (dyspozytor 25.12.2026, 1247 z GP: w Sytuacji było samo „50510” bez PWJ 556122): wpis, który jest TYLKO końcówką planu z Pracy
+   (sam pociąg handlowy, bez numeru PWJ wyjazdu z GP/Cisowej), nie zasłania planu – pokazuje się pełny „556122 - 50510”. Inny wpis ręczny wygrywa jak dotąd. Nie usuwać. */
+function syPrTail(tr, plan) { const t = String(tr || '').replace(/\s+/g, ' ').trim(), L = String(plan || '').split(/\s+-\s+/).map(x => x.trim()); return !!t && L.length > 1 && L.slice(1).join(' - ') === t; }
 function syPrSplit(v) { const t = String(v || '').trim(); const m = t.match(SY_TR_RE); return m ? { tr: m[1].trim(), note: t.slice(m[0].length).trim() } : { tr: '', note: t }; }
 const syTrNums = t => (String(t || '').match(/\d{3,6}/g) || []).join('|');
 function syTrEq(a, b) { return syTrNums(a) === syTrNums(b); }
@@ -2024,6 +2027,8 @@ function renderSytuSheet(day) {
         return { text: v, raw: v }; }
       const kmC = c.k === 'pd' && !r.hala && syKmCell(day, r);
       if (!v && !kmC && !(c.k === 'pg' && !r.hala && syKmCell(day, r)) && syIsClr(day, r, c.k)) return { text: '', raw: '' };
+      if (v && kmC) { const t = String(v).trim(), m = /^(\d[\d\s\u00a0]*([.,]\d+)?)\s*(km\.?)?$/i.exec(t); /* 10.72 MECHANIZM (dyspozytor 25.12.2026): pojazd rozliczany na km – kratka ZAWSZE fioletowa (puste „km”, liczba, „245 km”, inny tekst). Nie usuwać. */
+        return m ? { text: m[1].trim() + ' km', raw: v, cls: 'sykmv sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km' } : { text: v, raw: v, cls: 'sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km' }; }
       if (v) return kmC && /^\d[\d\s\u00a0]*([.,]\d+)?$/.test(String(v).trim()) ? { text: String(v).trim() + ' km', raw: v, cls: 'sykmv sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km' } : { text: c.k === 'uw' && /  /.test(v) ? v.replace(/ {2,}/g, m => ' ' + '\u00a0'.repeat(m.length - 1)) : v, raw: v, cls: c.k === 'p2' ? 'syp2' : c.k === 'puc' ? 'sypuc' : '' }; /* 10.71: kilka spacji w Uwagach widać (twarde spacje tylko na ekranie/wydruku, ta sama długość – formatowanie części zostaje; zapis bez zmian) */
       if (c.k === 'pg' && !r.hala && syKmCell(day, r)) return { text: '……', raw: '……', cls: 'sydots', title: 'Pojazd rozliczany na km – bez godziny PK (……). Wpisz godzinę, jeśli trzeba.' }; /* kropki jak w Excelu sytuacji */
       if (kmC) return { text: 'km', raw: 'km', cls: 'sykm0 sykmbg', title: 'Pojazd rozliczany na kilometry – wpisz km (np. 0,29 albo 12 500)' };
@@ -3279,6 +3284,31 @@ function oznSeed() {
   return L.map(f => ({ id: uid(), nr: String(f.alias).split(/[,\s]+/)[0], veh: f.id, ser: f.ser || oznSer(f.id), baza: oznBaza(f.baza), uw: OZN_NOTE[f.id] || '' }));
 }
 function oznList() { if (!Array.isArray(S.ozn)) S.ozn = oznSeed(); return S.ozn; }
+/* 10.72 MECHANIZM (dyspozytor 25.12.2026): OZNACZENIA SA → Praca. Numer wpisany przy pojeździe (np. 70 = SA136-020) działa w Pracy
+   jako stałe oznaczenie tego pojazdu – sam, od razu po wpisie. Nowy pojazd z Oznaczeń, którego nie ma w taborze, trafia do taboru (Gdynia/Chojnice).
+   Działa przy KAŻDEJ zmianie Oznaczeń (wpis, wklejenie, usunięcie wiersza, Ctrl+Z). Przy pierwszym uruchomieniu tylko zapamiętuje stan – istniejących
+   danych nie zmienia. Numer przypisany innemu pojazdowi przechodzi na nowy (jedno oznaczenie = jeden pojazd). Niezależny mechanizm – nie usuwać. */
+function oznAliasSync() {
+  if (!Array.isArray(S.ozn) || !Array.isArray(S.fleet)) return false;
+  const rows = S.ozn.filter(r => r && String(r.nr || '').trim() && String(r.veh || '').trim()).map(r => ({ nr: String(r.nr).trim().toUpperCase(), veh: String(r.veh).trim(), baza: r.baza }));
+  const sig = JSON.stringify(rows.map(r => [r.nr, r.veh, r.baza || '']));
+  if (S.oznSig === sig) return false;
+  const first = S.oznSig == null; const prev = S.oznAl || {}; const now = {}; for (const r of rows) now[r.veh.toUpperCase()] = r.nr;
+  S.oznSig = sig; S.oznAl = now; if (first) return false;
+  let ch = false; const fById = id => S.fleet.find(f => f.id.toUpperCase() === id.toUpperCase());
+  const al = f => String(f.alias || '').split(/[,\s]+/).filter(Boolean), setAl = (f, L) => { const s = L.join(', '); if (s !== (f.alias || '')) { f.alias = s; ch = true; } };
+  for (const [veh, nr] of Object.entries(prev)) if (now[veh] !== nr) { const f = fById(veh); if (f) setAl(f, al(f).filter(a => a.toUpperCase() !== nr)); } /* stary numer zdjęty */
+  for (const r of rows) {
+    let f = fById(r.veh);
+    if (!f) { const id = typeof syNormVeh === 'function' ? syNormVeh(r.veh) : r.veh; if (!id || !/[A-Za-z]/.test(id) || !/-\d+$/.test(id) || /[|:]/.test(id) || id.length > 30) continue;
+      const ser = (typeof vSeries === 'function' && vSeries(id)) || id.replace(/-\d+$/, '');
+      f = { id, cyk: ser, ser, owner: 'POLREGIO', p1: [], ph: [], uw: '', alias: '', baza: /chojn/i.test(r.baza || '') ? 'CH' : 'GD', stan: 'OK', added: 1 }; S.fleet.push(f); S.fleetDel = (S.fleetDel || []).filter(x => x !== id); ch = true; }
+    for (const g of S.fleet) if (g !== f && al(g).some(a => a.toUpperCase() === r.nr)) setAl(g, al(g).filter(a => a.toUpperCase() !== r.nr)); /* jedno oznaczenie = jeden pojazd */
+    const L = al(f).filter(a => a.toUpperCase() !== r.nr); setAl(f, [r.nr, ...L]);
+  }
+  if (ch) { try { _resCache = null; if (typeof _pkRF !== 'undefined') _pkRF = null; MECH.invalidate(); } catch (e) { } }
+  return ch;
+}
 function oznStruct(label, fn) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return 0; }
   const before = JSON.stringify(oznList()); fn(); const after = JSON.stringify(S.ozn); if (before === after) return;
@@ -3489,6 +3519,7 @@ function xtRender(key) {
 document.addEventListener('mousedown', e => {
   const b = e.target.closest && e.target.closest('[data-act^="xt-"]'); if (!b) return; const key = curTabKey(); if (!xtIs(key)) return;
   e.preventDefault(); e.stopImmediatePropagation(); const k = key[0], a = b.dataset.act;
+  if (a === 'xt-ewg') { if (typeof ewgSetup === 'function') ewgSetup(); return; } /* 10.72 (dyspozytor 25.12.2026: „klikam Z Google – nie działa”): ten ogólny przechwytywacz przycisków xt-* zjadał kliknięcie „🔗 Z Google” – teraz je przekazuje. Nie usuwać. */
   if (a === 'xt-ewimp') ewImportPick(); else if (a === 'xt-add') xtInsert(k, VR._xtSheet); else if (a === 'xt-dl') xtDlDialog(k); else if (a === 'xt-print') xtPrint(k);
 }, true);
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p' && S.view === 'grid' && xtIs(curTabKey()) && !document.querySelector('.uiov')) { e.preventDefault(); e.stopPropagation(); xtPrint(curTabKey()[0]); } }, true);

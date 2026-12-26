@@ -441,9 +441,12 @@ function dupWarn(p) {
     const k = ob.id + '|' + normNr(r.nr) + '|' + r.odj + '|' + gkey(r.od || ''); const a0 = r.vf || '0000', a1 = r.vt || '9999';
     const L = seen.get(k) || []; if (L.some(([b0, b1]) => a0 <= b1 && b0 <= a1)) n++; L.push([a0, a1]); seen.set(k, L); }
   if (!n) { if (bar) bar.remove(); return; }
+  /* 10.73 MECHANIZM (dyspozytor 25.12.2026, zdjęcie IMG_8231): pasek można zamknąć ✕ – nie wraca dla tej zakładki, dopóki liczba zdublowanych kursów się nie zmieni. Nie usuwać. */
+  const dk = 'dupHide:' + p.id; let hid = ''; try { hid = localStorage.getItem(dk) || ''; } catch (e) { } if (hid === String(n)) { if (bar) bar.remove(); return; }
   if (!bar) { bar = h('div', { id: 'dupBar', style: 'background:#fff3cd;border:2px solid #d39e00;color:#5c3d00;font-weight:700;padding:8px 12px;margin:4px 0;border-radius:6px;display:flex;gap:12px;align-items:center' }); wrap.parentNode.insertBefore(bar, wrap); }
   bar.innerHTML = ''; bar.append(h('span', {}, `⚠ W tej zakładce jest ${n} zdublowanych kursów (stare wczytanie planu). Wczytaj plan obiegów jeszcze raz – program sam je usunie, Twoje wpisy zostaną.`),
-    h('button', { class: 'btn pri', onclick: () => { showView('rozklad'); setTimeout(() => { const i = $('.gen input[type=file]'); if (i) i.click(); }, 80); } }, '📥 Wczytaj plan obiegów'));
+    h('button', { class: 'btn pri', onclick: () => { showView('rozklad'); setTimeout(() => { const i = $('.gen input[type=file]'); if (i) i.click(); }, 80); } }, '📥 Wczytaj plan obiegów'),
+    h('button', { class: 'btn sm dupx', title: 'Zamknij ten komunikat', style: 'margin-left:auto', onclick: () => { try { localStorage.setItem(dk, String(n)); } catch (e) { } bar.remove(); } }, '✕'));
 }
 function renderGrid(keepScroll = true) {
   const p = curPraca(); const wrap = $('#gridwrap');

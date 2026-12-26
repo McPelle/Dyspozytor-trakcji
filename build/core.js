@@ -393,6 +393,7 @@ let userActed = false;
 let saveT = null, lastSaved = null, saveRunT = 0;
 let DATA_REV = 0, _viewSave = false;
 function save(now) {
+  try { if (typeof oznAliasSync === 'function' && typeof S !== 'undefined' && S) oznAliasSync(); } catch (e) { } /* 10.72: Oznaczenia SA → Praca */
   if (typeof S !== 'undefined' && S && S.prace) slNormAll(S.prace); /* 10.27: „12 / 13” */
   if (!_viewSave) DATA_REV++;
   if (typeof _rv2C !== 'undefined') _rv2C = null; _roC = null;

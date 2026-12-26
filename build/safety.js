@@ -138,7 +138,8 @@ function fileBkCheck() {
   const n = h('div', { id: 'bkNote', class: 'bknote' },
     h('b', {}, '💾 Kopia do pliku'), h('span', {}, `Ostatnia kopia na dysk: ${fmtWhen(f.t)}. Zapisz kopię – chroni przed awarią komputera.`),
     h('button', { class: 'btn sm pri', onclick: () => { backupSave(); close(); } }, 'Zapisz kopię'),
-    h('button', { class: 'btn sm', onclick: () => { f.snooze = Date.now() + 4 * 3600e3; try { localStorage.setItem(FILEBK_KEY, JSON.stringify(f)); } catch (e) { } close(); } }, 'Za 4 godziny'));
+    h('button', { class: 'btn sm', onclick: () => { f.snooze = Date.now() + 4 * 3600e3; try { localStorage.setItem(FILEBK_KEY, JSON.stringify(f)); } catch (e) { } close(); } }, 'Za 4 godziny'),
+    h('button', { class: 'btn sm', title: 'Zamknij (wróci jutro)', onclick: () => { f.snooze = Date.now() + 24 * 3600e3; try { localStorage.setItem(FILEBK_KEY, JSON.stringify(f)); } catch (e) { } close(); } }, '✕')); /* 10.73: ✕ na każdym pasku komunikatu. Nie usuwać. */
   document.body.append(n);
 }
 
@@ -246,7 +247,8 @@ function updFound() {
       try { if (typeof SimpleSheet !== 'undefined' && SimpleSheet.active && SimpleSheet.active.ed) SimpleSheet.active.commit(); } catch (x) { }
       if (busy()) { const sp = e.target.closest('.updbar') && e.target.closest('.updbar').querySelector('span'); if (sp) sp.textContent = '⚠ Zamknij otwarte okienko (✕ albo Esc) i kliknij „Odśwież teraz” jeszcze raz.'; toast('Zamknij otwarte okienko (✕ albo Esc) – potem „Odśwież teraz”', 'warn'); return; }
       updReload(); } }, 'Odśwież teraz'),
-    h('button', { class: 'btn sm', title: 'Przypomnę za 15 minut', onclick: () => { bar.remove(); setTimeout(() => { UPD_SHOWN = false; updCheck(); }, 900e3); } }, 'Później'));
+    h('button', { class: 'btn sm', title: 'Przypomnę za 15 minut', onclick: () => { bar.remove(); setTimeout(() => { UPD_SHOWN = false; updCheck(); }, 900e3); } }, 'Później'),
+    h('button', { class: 'btn sm', title: 'Zamknij (przypomnę za 15 minut)', onclick: () => { bar.remove(); setTimeout(() => { UPD_SHOWN = false; updCheck(); }, 900e3); } }, '✕')); /* 10.73: ✕ jak „Później”. Nie usuwać. */
   document.body.append(bar);
 }
 /* 10.71 MECHANIZM ŁATEK OD RAZU (dyspozytor 23.12.2026: „kolega miał starą łatkę, powiadomienie ma przychodzić od razu”):

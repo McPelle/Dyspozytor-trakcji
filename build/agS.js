@@ -9,11 +9,18 @@
    – wszystko idzie przez crewChanges + applyChanges. Druga część z INNYM maszynistą (już obsadzona) zostaje nietknięta. */
 const AGS = { pend: [], running: false, busy: false, t: 0 };
 const AGS_GAP = 300; // przerwa ≥ 5 h między częściami = dwie osobne zmiany
-function agsSplit(p, sl) {
+/* 10.73 MECHANIZM (dyspozytor 25.12.2026, Praca C, służba 52: koniec nocki rano jest w wierszu łączonym „52 / 53”, początek nocki wieczorem
+   w wierszach samej 52 – wpis wieczorem zmieniał też poranek): gdy z samych wierszy pojedynczych nie wychodzą dwie części, liczymy jeszcze raz
+   RAZEM z wierszami łączonymi tej służby. Tam, gdzie podział już był, nic się nie zmienia. Każda Praca (D, C, H), każdy miesiąc. Test testy/nocka73.js. Nie usuwać.
+   Do tego (też tylko gdy wcześniej podziału nie było): przerwa ≥ 5 h, a od początku pierwszej części do końca drugiej ponad 12 h
+   (np. 52: rano 05:46–07:15, wieczorem 22:25–00:16; sezon: 05:40–16:33 i 22:15–23:18) = dwie różne zmiany – jeden maszynista nie robi ponad 12 h.
+   Druga część MUSI kończyć się późno (po 22:59) – zwykła dniówka z długą przerwą (np. 05:46–10:20 i 15:30–17:04) zostaje jedną służbą (10.73, test sez73.js). */
+function agsSplit(p, sl) { return agsSplit0(p, sl, false) || agsSplit0(p, sl, true) || agsSplit0(p, sl, true, true); }
+function agsSplit0(p, sl, withJoined, late) {
   // części służby wg godzin (te same zasady co przy nockach: kurs przed 02:00 należy do wieczora)
   const L = [];
   for (const ob of p.obiegi || []) for (const r of ob.rows) {
-    if (r.strike) continue; const ids = slParts(r.sl); if (ids.length !== 1 || ids[0] !== sl) continue;
+    if (r.strike) continue; const ids = slParts(r.sl); if (withJoined ? !ids.includes(sl) : (ids.length !== 1 || ids[0] !== sl)) continue;
     const sp = rowSpan(r); if (!sp) continue; L.push({ r, a: sp[0], b: sp[1] });
   }
   if (L.length < 2) return null;
@@ -26,7 +33,7 @@ function agsSplit(p, sl) {
   const topA = Math.min(...top.map(x => x.a)) - pr, topB = Math.max(...top.map(x => x.b)) + zd, botA = Math.min(...bot.map(x => x.a)) - pr, botB = Math.max(...bot.map(x => x.b)) + zd;
   // góra = koniec nocki (praca przed 05:01), dół = początek nocki (praca po 22:59)
   /* 10.38: dół nie musi kończyć się po 22:59 (np. 213: 17:19–19:46, dalej nocka po przerwie) – góra przed 05:01 i od początku góry do końca dołu ponad 12 h = dwie różne zmiany (dwóch maszynistów) */
-  if (!(topA < AGE_NIGHT_A && (botB > AGE_NIGHT_B || botB - topA > 720))) return null;
+  if (late ? !(botB > AGE_NIGHT_B && botB - topA > 720) : !(topA < AGE_NIGHT_A && (botB > AGE_NIGHT_B || botB - topA > 720))) return null;
   return { top: new Set(top.map(x => x.r.uid)), bot: new Set(bot.map(x => x.r.uid)), topA, topB, botA, botB };
 }
 const agsHM = m => ageHM(m);
@@ -44,7 +51,7 @@ function agsPartOf(sp, r) {
   return s[0] >= (sp.topB + sp.botA) / 2 ? 'bot' : 'top';
 }
 function agsNameAt(r, sl, k) { const rs = agsSl(r.sl).filter(Boolean); if (rs.length <= 1) return ageNm(r[k]); const i = rs.indexOf(sl); return i < 0 ? '' : ageNm(agsSl(r[k])[i] || ''); }
-function agsSetAt(r, sl, k, nm) { const rs = agsSl(r.sl).filter(Boolean); if (rs.length <= 1) return nm; const cur = agsSl(r[k]); while (cur.length < rs.length) cur.push(''); const i = rs.indexOf(sl); if (i >= 0) cur[i] = nm; return cur.join(' / '); }
+function agsSetAt(r, sl, k, nm) { const rs = agsSl(r.sl).filter(Boolean); if (rs.length <= 1) return nm; const cur = agsSl(r[k]); while (cur.length < rs.length) cur.push(''); const i = rs.indexOf(sl); if (i >= 0) cur[i] = nm; return cur.some(x => String(x || '').trim()) ? cur.join(' / ') : ''; } /* 10.73: wiersz łączony bez żadnego maszynisty = pusta kratka, nie „ / ” */
 crewChanges = (orig => function (row, k, v) {
   const out = orig.apply(this, arguments);
   try {
