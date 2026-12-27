@@ -1111,7 +1111,7 @@ function lic54Cell(r, date, av, v, clr) { try {
 if (!document.getElementById('l54css')) { const st = document.createElement('style'); st.id = 'l54css'; st.textContent = '.l54{line-height:1.15;font-weight:800;text-align:center;white-space:nowrap;max-width:100%;overflow:hidden;margin:0 auto}.l54 .l54k{font-size:1em;color:#0b3d91}.l54 .l54d{font-size:.74em;letter-spacing:-.2px;color:#1f2937}.l54 .l54r{color:#d4001a!important}.sv:has(.s54){white-space:normal;justify-content:center;text-align:center}.s54{font-weight:800;font-size:11px;line-height:1.15;color:#333}.s54 i{font-size:inherit;color:#15803d;font-weight:800}.s54 b{font:900 11px Consolas,"JetBrains Mono",monospace;color:#0b3d91}.s54 em{font-style:normal;white-space:nowrap;color:#1f2937}.s54 .l54r{color:#d4001a!important}'; (document.head || document.documentElement).append(st); }
 /* 10.54: domyślna treść Uwag w PK+PH – cykle przeglądów jednostki (P1, P2, PH) + wyłączenie UTK */
 if (!document.getElementById('pkuwcss')) { const st = document.createElement('style'); st.id = 'pkuwcss'; st.textContent = '.pkuwc{text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:.92em;line-height:1.25} .gridwrap.ss.ssrs th[data-hc]{box-shadow:inset -4px 0 0 #2b6cb0} /* 10.54: kreska między wierszami w kolumnach Pojazd i Lokalizacja (przyklejone kolumny zakrywały linię, np. SA133-029/030, SA137-002/006) – ten sam kolor co reszta */ :where(.grid.ss tbody tr.pkr) td.fz{box-shadow:inset 0 -1px 0 #a9b2be} /* 10.54: wszystkie wiersze PK+PH tej samej wysokości (EZT, SA, hybrydy, wagony) – cykle w Uwagach mają max 3 linie */ .grid.ss tbody tr.pkr:not(.pk120l) > td{height:3.5em!important} /* 10.54: napis WAGONY ROWEROWE 120A cały (bez …) i wyśrodkowany */ .grid.ss tbody tr.pk120l td.pk120c{white-space:normal!important;text-align:center!important;text-overflow:clip!important;overflow:hidden!important} .grid.ss tbody tr.pk120l td.pk120c .pk120t{display:inline-block;white-space:normal;text-overflow:clip;line-height:1.2;text-align:center}'; (document.head || document.documentElement).append(st); }
-function pkUwDef(f) { const L = []; if (/UTK/i.test(String(f.stan || '') + ' ' + String(f.uw || ''))) L.push('POJAZD WYŁĄCZONY DECYZJĄ UTK');
+function pkUwDef(f) { const L = []; /* 10.76 MECHANIZM (dyspozytor 27.12.2026, IMG_8259: „POJAZD WYŁĄCZONY DECYZJĄ UTK… usuń… tu tylko ma być to” – co się dzieje z pojazdem wpisuje się w Sytuacji taborowej): Uwagi PK+PH = tylko cykle P1 / P2 / PH. Nie usuwać. */
   let c = {}; try { c = MECH.cycle(f) || {}; } catch (e) { } for (const t of ['P1', 'P2', 'PH']) if (c[t] && c[t].opis) L.push(t + ': ' + c[t].opis); return L; }
 function pkLegendDlg() {
   const seen = new Map(); for (const f of S.fleet) { const c = MECH.cycle(f); const key = JSON.stringify(c); if (!Object.keys(c).length) continue; if (!seen.has(key)) seen.set(key, { c, ids: [] }); seen.get(key).ids.push(f.id); }
@@ -3208,8 +3208,12 @@ function ssFilterMenu(sh, x, y) {
   if (x == null) { const td = sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]; const b = td ? td.getBoundingClientRect() : { left: 200, bottom: 200 }; x = b.left; y = b.bottom + 4; }
   ssColMenu(sh, col, x, y);
 }
-function ssColMenu(sh, col, x, y) {
+function ssColMenu(sh, col, x, y, hdr) {
   const v = ssViewInfo(sh); const nm = String(col.t || col.k).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (hdr && typeof axhSelCol === 'function') { axhSelCol(sh.cols.indexOf(col)); /* 10.76: menu kolumny jak w Excelu (agXH.js) */
+    showContext(x, y, [{ hd: 'Kolumna: ' + nm }, ...axhColTop(), { t: 'Wyczyść zawartość', k: 'Del', f: xaClear }, { sep: 1 }, ...axhColSize(), { t: 'Szerokość domyślna (jak w Excelu)', f: axhColDefault }, { sep: 1 },
+      { t: 'Sortuj A → Z (rosnąco)', f: () => ssSort(sh, col, 1) }, { t: 'Sortuj Z → A (malejąco)', f: () => ssSort(sh, col, -1) }, { t: 'Filtruj tę kolumnę…', k: 'Ctrl+Shift+L', f: () => ssFilterCol(sh, col) },
+      { t: `Wyłącz filtr i sortowanie${v.n ? ' (' + v.n + ')' : ''}`, f: () => ssFilterOff(sh), dis: !v.n && !v.So }]); return; }
   showContext(x, y, [
     { hd: 'Kolumna: ' + nm },
     { t: 'Sortuj A → Z (rosnąco)', f: () => ssSort(sh, col, 1) },
@@ -3234,7 +3238,7 @@ async function ssGoto(sh) {
 /* prawy klik na nagłówku kolumny arkusza; Shift+F10 / klawisz menu w arkuszu */
 document.addEventListener('contextmenu', e => {
   const th = e.target.closest && e.target.closest('#sheethost thead th[data-hc]'); if (!th || !SimpleSheet.active) return;
-  const sh = SimpleSheet.active; const col = sh.cols[+th.dataset.hc]; if (!col) return; e.preventDefault(); e.stopPropagation(); ssColMenu(sh, col, e.clientX, e.clientY);
+  const sh = SimpleSheet.active; const col = sh.cols[+th.dataset.hc]; if (!col) return; e.preventDefault(); e.stopPropagation(); ssColMenu(sh, col, e.clientX, e.clientY, true);
 }, true);
 document.addEventListener('keydown', e => {
   if (!((e.key === 'F10' && e.shiftKey) || e.key === 'ContextMenu')) return; const sh = SimpleSheet.active;

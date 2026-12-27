@@ -546,15 +546,16 @@ document.addEventListener('contextmenu', e => {
   e.preventDefault(); e.stopPropagation();
   const col = G.cols[+th.dataset.hc]; if (!col) return; const hid = S.settings.ukryte || [];
   const setHid = arr => { S.settings.ukryte = arr; G.fitW = {}; G._fitC = {}; save(); renderGrid(true); };
+  if (typeof axhSelCol === 'function') axhSelCol(+th.dataset.hc); /* 10.76: jak Excel – prawy klik na nagłówku zaznacza kolumnę, menu kolumny z Excela (agXH.js) */
   showContext(e.clientX, e.clientY, [
     { hd: col.date ? 'Dzień ' + plDate(col.date) : 'Kolumna: ' + (col.t || col.k) },
-    { t: 'Ukryj kolumnę', f: () => { setHid([...new Set([...hid, col.k])]); toast(`Ukryto kolumnę „${col.t || col.k}” – prawy klik na nagłówku → Odkryj`); }, dis: !!col.date || col.k === 'ob' || col.k === 'nr' },
-    { t: `Odkryj wszystkie kolumny${hid.length ? ' (' + hid.length + ')' : ''}`, f: () => setHid([]), dis: !hid.length },
-    { sep: 1 },
+    ...(typeof axhColTop === 'function' ? axhColTop() : []),
     { t: col.date ? 'Wstaw kolumnę z dniem (następny dzień)…' : 'Wstaw kolumnę z dniem…', k: 'Ctrl+Shift++', f: () => insertDayCol(col.date ? nextFreeDay(curPraca(), col.date) : null) },
     { t: col.date ? 'Usuń kolumnę ' + plDate(col.date).slice(0, 5) : 'Usuń kolumnę z dniem', k: 'Ctrl+-', f: () => deleteDayCols(col.date ? [col.date] : []), dis: !col.date },
+    { t: 'Wyczyść zawartość', k: 'Del', f: xaClear },
     { sep: 1 },
-    { t: 'Szerokość automatyczna', f: () => { const W = S.settings.colW || {}; delete W[col.date ? 'date' : col.k]; S.settings.colW = W; G.fitW = {}; G._fitC = {}; save(); renderGrid(true); } },
+    ...(typeof axhColSize === 'function' ? axhColSize() : [{ t: 'Szerokość automatyczna', f: () => { const W = S.settings.colW || {}; delete W[col.date ? 'date' : col.k]; S.settings.colW = W; G.fitW = {}; G._fitC = {}; save(); renderGrid(true); } }]),
+    { sep: 1 },
     { t: XF.on ? 'Wyłącz autofiltr' : 'Włącz autofiltr', k: 'Ctrl+Shift+L', f: () => xfToggle() },
     { t: 'Filtruj tę kolumnę…', f: () => { if (!XF.on) xfToggle(true); setTimeout(() => { const b = document.querySelector(`.xfbtn[data-ci="${+th.dataset.hc}"]`); xfMenu(+th.dataset.hc, b || th); }, 50); } },
   ]);

@@ -3,7 +3,7 @@
    1) EZT i hybrydy zawsze w Sytuacji i Licznikach; położenie z lokalizacji w PK+PH (auto, wpis ręczny i Praca mają pierwszeństwo)
    2) nowy pojazd – jeden mechanizm (Sytuacja, Liczniki, Tabor, PK+PH) → S.fleet i wszędzie (PK+PH, Paliwo, Praca…)
    3) tytuł i nagłówki kolumn formatowane ze wstążki jak komórki (S.fmt: s|<arkusz>|_T|t, s|<arkusz>|_H|<kolumna>)
-   4) PK+PH: miniony dzień (od 00:01) jasnozielony – tylko pojazdy w Gdyni; kolor ręczny ma pierwszeństwo
+   4) PK+PH: miniony dzień (od 00:01) jasnozielony – tylko pojazdy w Gdyni; zawsze, także przy ręcznym kolorze (10.76)
    5) kolumny automatyczne (Paliwo: służba, jm, Σ służba, obieg; PK+PH: CYKL PRZEGLĄDÓW) – wpis ręczny ma pierwszeństwo, Delete przywraca automat
    6) Praca → Sytuacja: przypadki brzegowe
    ===================================================================================== */
@@ -391,7 +391,31 @@ try {
     { g: 'Nowości', t: 'Kolor i czcionka tytułu oraz nagłówków kolumn', ic: '🎨', kw: 'nagłówek tytuł kolor tło pogrubienie rozmiar czcionka wstążka sytuacja pk+ph paliwo',
       s: ['Kliknij nagłówek kolumny (np. <b>Położenie</b>) albo tytuł arkusza – dostaje zieloną ramkę.', 'Wybierz na wstążce kolor czcionki, tło, pogrubienie albo rozmiar – zmieni się tylko nagłówek (tytuł). Strzałka ↑ z pierwszego wiersza też przechodzi na nagłówek.', 'Formatowanie jest w wydruku i w Excelu. Ctrl+Z cofa.'] },
     { g: 'Nowości', t: 'PK+PH: miniony dzień na zielono', ic: '🟩', kw: 'pk+ph miniony dzień zielony północ kolor gdynia',
-      s: ['Po północy (o 00:01) kolumna minionego dnia w PK+PH robi się jasnozielona – tylko pojazdy w Gdyni (nie Chojnice, naprawa, wyłączone).', 'Twój własny kolor komórki ma pierwszeństwo. Zielone dni są też na wydruku i w Excelu.'] },
+      s: ['Po północy (o 00:01) kolumna minionego dnia w PK+PH robi się jasnozielona – tylko pojazdy w Gdyni (nie Chojnice, naprawa, wyłączone).', 'Zawsze – nawet gdy kratka ma kolor wpisany ręcznie (biały, niebieski, każdy). Zielone dni są też na wydruku i w Excelu.'] },
     { g: 'Nowości', t: 'Szare pola automatyczne też można wpisać', ic: '✏', kw: 'paliwo służba suma obieg cykl przeglądów szare pole automatyczne wpis ręczny delete',
       s: ['W Paliwie (Służba, L, Σ służba, Obieg) i w PK+PH (CYKL PRZEGLĄDÓW) możesz wpisać własną wartość – ma pierwszeństwo przed wyliczoną.', 'Delete przywraca wartość automatyczną. Ctrl+Z cofa.'] });
 } catch (e) { }
+
+/* 10.76 MECHANIZM (dyspozytor 27.12.2026: „ktoś odznaczył 26 dzień w ciągu dnia… ja to odznaczyłem z powrotem na biały… jest 27 i nie wskoczył dzień 26 w PK+PH na zielono…
+   niezależnie, czy ktoś zaznaczy ręcznie na zielono, a ja potem oznaczę na biało – program o 00:01 musi je odznaczyć na zielono”):
+   + „nawet na niebiesko… ma być zawsze zielona, niezależnie co my tu sobie uzupełnimy”): miniony dzień (pojazd w Gdyni) jest ZAWSZE jasnozielony,
+   bez względu na ręczny kolor kratki (biały, zielony, niebieski, każdy). Dane i formatowanie nie są zmieniane – tylko wyświetlanie (ekran, wydruk, PDF, Excel z ekranu). Nie usuwać. */
+function pkPastOverride(bg) { return true; /* 10.76: każdy kolor – decyzja dyspozytora */ }
+function pkPastOverrideOld(bg) { const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(bg || '').trim()); if (!m) return /^(white|transparent|none)$/i.test(String(bg || '').trim()) || !String(bg || '').trim();
+  let x = m[1]; if (x.length === 3) x = x.split('').map(c => c + c).join(''); const r = parseInt(x.slice(0, 2), 16), g = parseInt(x.slice(2, 4), 16), b = parseInt(x.slice(4, 6), 16);
+  if (r >= 0xf0 && g >= 0xf0 && b >= 0xf0) return true; /* biały / prawie biały */
+  return g > r + 8 && g > b + 8; /* zielony (każdy odcień) */ }
+function pkPastPaint(sh) { try { if (!sh || !sh.wrap || !/^PK\+PH \d{4}-\d\d$/.test((sh.cfg && sh.cfg.fmtName) || '')) return;
+  for (const td of sh.wrap.querySelectorAll('tbody td.pkpast.fmtbg')) { const r = +td.dataset.r, c = +td.dataset.c; const row = sh.rows[r], col = sh.cols[c]; if (!row || !col) continue;
+    let f = null; try { f = S.fmt && S.fmt[sh.fmtKey(row, col)]; } catch (e) { } if (!f || !pkPastOverride(f.bg)) continue;
+    td.style.setProperty('background', '#e2efda', 'important'); td.style.setProperty('background-color', '#e2efda', 'important'); td.dataset.pkpw = 1; } } catch (e) { } }
+(function () { const P = SimpleSheet.prototype; for (const k of ['render', 'paint']) { const o = P[k]; if (typeof o !== 'function') continue; P[k] = function () { const r = o.apply(this, arguments); pkPastPaint(this); return r; }; } })();
+
+/* 10.76 MECHANIZM (dyspozytor 27.12.2026: „jak wciśnie nowy dzień, to z automatu ta sytuacja z 31… na 1 stycznia… wyląduje w styczniu i wraz z tym
+   automatycznie powinna być nowa zakładka z licznikami… za każdym razem musi być jako niezawodny mechanizm”): „＋ Nowy dzień” w Sytuacji, który tworzy
+   1. dzień miesiąca (31/01, 30/01, 28/01 …), od razu zakłada też LICZNIKI tego przełomu (np. 31.12-01.01) – gdy ich jeszcze nie ma. Istniejących liczników
+   nie rusza. Po wszystkim otwarta zostaje nowa Sytuacja. Nie usuwać. */
+(function () { const o = sytuNew; sytuNew = function () { const before = new Set(Object.keys(S.sytu || {}).filter(k => S.sytu[k] && !S.sytu[k]._auto)); const r = o.apply(this, arguments);
+  try { const nd = Object.keys(S.sytu || {}).filter(k => /^\d{4}-\d\d-01$/.test(k) && S.sytu[k] && !S.sytu[k]._auto && !before.has(k));
+    for (const d of nd) if (!(S.lk && S.lk[d])) { lkNew(d); if (S.lk && S.lk[d]) toast(`Nowy miesiąc: SYTUACJA ${sytuLabel(d)} + LICZNIKI ${lkLabel(d)} gotowe`, 'ok'); openTab('y:' + d); } } catch (e) { console.warn('10.76 lk', e); }
+  return r; }; })();

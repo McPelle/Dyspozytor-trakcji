@@ -12,7 +12,7 @@ E=0; for f in "$B"/*.js; do node --check "$f" >/dev/null 2>&1 || { echo "   bł�
 echo "== 2. Wszystkie zakładki: nowa = poprzednia (poza poprawianą rzeczą)"
 R=$(timeout 2400 node "$T/allcmp_nofs.js" "$P" "$N" "$D" 2>&1 | tail -1); echo "   $R"
 # 10.75: jedyna dozwolona różnica = Położenie w Sytuacji (kol 8) z poprawki 10.75 (start pierwszego kursu D+1) – każda taka różnica sprawdzana osobno w pkt 33 (pol75.js). Każda inna różnica = XX.
-if echo "$R" | grep -q '"diff":0'; then ok "zakładki 1:1"; elif echo "$R" | python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); ex=d.get("ex",[]); sys.exit(0 if d.get("diff",0)==len(ex) and ex and all(e.startswith("y: ") and " kol 8 " in e for e in ex) else 1)' 2>/dev/null; then ok "zakładki 1:1 poza Położeniem z poprawki 10.75 (sprawdzane w pkt 33)"; else xx "zakładki – są różnice, sprawdzić czy tylko poprawiana rzecz"; fi
+if echo "$R" | grep -q '"diff":0'; then ok "zakładki 1:1"; elif echo "$R" | python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); ex=d.get("ex",[]); sys.exit(0 if d.get("diff",0)==len(ex) and ex and all((e.startswith("y: ") and " kol 8 " in e) or (e.startswith("k: ") and " kol 34 " in e and "UTK" in e.split(" B=")[0] and "UTK" not in e.split(" B=",1)[-1]) for e in ex) else 1)' 2>/dev/null; then ok "zakładki 1:1 poza Położeniem z 10.75 (pkt 33) i Uwagami PK+PH bez UTK z 10.76 (pkt 36)"; else xx "zakładki – są różnice, sprawdzić czy tylko poprawiana rzecz"; fi
 
 echo "== 3. Wydruki Sytuacji: druk z programu, PDF, Excel – po 300 (decyzja użytkownika 24.12: 300 zamiast 1000; zielona ramka tytułu, czerwona data)"
 R=$(timeout 7000 node "$T/k1000.js" "$N" "$D" 300 2>&1 | tail -1); echo "   ${R:0:200}"
@@ -144,6 +144,15 @@ echo "$R" | grep -q '"zle":0,' && ! echo "$R" | grep -q '"n":0,' && ok "położe
 echo "== 34. Praca: Ctrl+C przy filtrze → Ctrl+V bez filtra (też z innego okna) – każdy numer do SWOJEGO pociągu; obieg na obieg i przesunięcie – po kolei (od 10.75, wklejenie 206 kratek 26.12)"
 R=$(timeout 1500 node "$T/wkl75.js" "$N" "$D" 60 2>&1 | tail -1); echo "   ${R:0:200}"
 echo "$R" | grep -q '"A":\[60,0\],"B":\[60,0\],"C":\[60,0\],"L":\[60,0\]' && echo "$R" | grep -q '"errs":\[\]' && ok "wklejanie do swoich pociągów" || xx "wklejanie do swoich pociągów"
+echo "== 35. Excel: Wysokość wiersza…, Szerokość kolumny…, Ukryj/Odkryj kolumny, menu nagłówka kolumny, menu komórki – Praca i arkusze, każda operacja + Ctrl+Z, dane nietknięte (od 10.76)"
+R=$(timeout 3600 node "$T/xh76.js" "$N" "$D" 200 2>&1 | tail -1); echo "   ${R:0:300}"
+echo "$R" | grep -q '"data":true' && echo "$R" | grep -q '"errs":\[\]' && ! echo "$R" | grep -qE ',[1-9][0-9]*\]' && echo "$R" | grep -q '"rowH_sh"' && ok "Excel wiersze/kolumny" || xx "Excel wiersze/kolumny"
+echo "== 36. PK+PH: miniony dzień (pojazd w Gdyni) zawsze zielony mimo ręcznego koloru; przyszły dzień – kolor ręczny; Uwagi bez UTK (od 10.76, 26.12)"
+R=$(timeout 2400 node "$T/pk76.js" "$N" "$D" 300 2>&1 | tail -1); echo "   ${R:0:200}"
+echo "$R" | grep -q '"bad":0,' && echo "$R" | grep -q '"utk":0,' && echo "$R" | grep -q '"errs":\[\]' && ! echo "$R" | grep -q '"ok":0,' && ok "PK+PH minione dni zielone" || xx "PK+PH minione dni zielone"
+echo "== 37. Sytuacja: „＋ Nowy dzień” na przełomie miesiąca (31.12 → 01.01) zakłada Sytuację w nowym miesiącu i LICZNIKI 31.12-01.01 (od 10.76)"
+R=$(timeout 900 node "$T/mies76.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:300}"
+echo "$R" | grep -q '"d0101":true' && echo "$R" | grep -q '"lk0101":true' && echo "$R" | grep -q '"errs":\[\]' && ok "nowy miesiąc: Sytuacja + Liczniki" || xx "nowy miesiąc: Sytuacja + Liczniki"
 echo "== 6. Aktualizacja programu (chk.js na lokalnym serwerze z nową wersją)"
 echo "   (uruchamiany przy wydaniu: serwer 127.0.0.1:8765 w repo, oczekiwane zgodne:true, upd none, bledy 0)"
 
