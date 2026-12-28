@@ -7,5 +7,5 @@ const grab = async (b, f, data) => { const p = await b.newPage({ viewport: { wid
  await p.close(); return out; };
 (async () => { const data = JSON.parse(fs.readFileSync(process.argv[4], 'utf8')); const b = await chromium.launch();
  const A = await grab(b, process.argv[2], data), B = await grab(b, process.argv[3], data); let n = 0, d = 0; const ex = [];
- for (const k of Object.keys(A)) { const a = A[k] || [], bb = B[k] || []; const m = Math.max(a.length, bb.length); for (let i = 0; i < m; i++) { n++; if (a[i] !== bb[i]) { d++; if (ex.length < 3) { const x = (a[i]||'').split('\t'), y = (bb[i]||'').split('\t'); const j = x.findIndex((v, q) => v !== y[q]); ex.push(k.slice(0, 2) + ' row ' + i + ' kol ' + j + ' A=' + x[j] + ' B=' + y[j]); } } } }
+ for (const k of Object.keys(A)) { const a = A[k] || [], bb = B[k] || []; const m = Math.max(a.length, bb.length); for (let i = 0; i < m; i++) { n++; if (a[i] !== bb[i]) { d++; if (ex.length < 60) { const x = (a[i]||'').split('\t'), y = (bb[i]||'').split('\t'); const j = x.findIndex((v, q) => v !== y[q]); ex.push(k.slice(0, 2) + ' row ' + i + ' kol ' + j + ' A=' + x[j] + ' B=' + y[j]); } } } }
  console.log(JSON.stringify({ tabs: Object.keys(A).length, rows: n, diff: d, ex })); await b.close(); })();

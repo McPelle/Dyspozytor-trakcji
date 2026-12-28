@@ -62,7 +62,7 @@ function gridCols(p) {
   G.fzCut = stop;
   // kolumny zamrożone muszą być ciągłe – przenieś je na początek zachowując kolejność
   const fz = cols.filter(c => c.fz), rest = cols.filter(c => !c.fz);
-  for (const d of pracaDates(p)) rest.push({ k: 'd:' + d, date: d, t: shortDate(d), w: dayWidth(p, d), cls: 'd', ed: 1, ac: 'veh' });
+  for (const d of pracaDates(p)) if (!hid.has('d:' + (p && p.id) + ':' + d) /* 10.77: dzień ukryty (Ukryj kolumny, jak Excel) – tylko widok, dane nietknięte */) rest.push({ k: 'd:' + d, date: d, t: shortDate(d), w: dayWidth(p, d), cls: 'd', ed: 1, ac: 'veh' });
   // szerokości ustawione ręcznie (przeciągnięcie krawędzi nagłówka, jak w Excelu)
   const CW = S.settings.colW || {}; for (const c of [...fz, ...rest]) { const w = CW[c.k] || (c.date && CW.date); if (w) { c.w = Math.round(w * g); c.userW = 1; } }
   return [...fz, ...rest];

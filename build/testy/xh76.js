@@ -26,7 +26,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
         ok('colW_' + (sh ? 'sh' : 'pr'), good); undoRedo(false); await sl(20); ok('colW_undo', st() === s0); }
       // 3. Ukryj kolumny → Odkryj (zaznaczenie po obu stronach) → stan jak przed; Ctrl+Z
       { const c0 = 1 + rnd(nC - 4); XA.select(0, c0, nR - 1, c0); const col = XA.col(c0); const s0 = st(); const nc0 = XA.nC(); axhHideCols(true); await sl(30);
-        const can = sh ? true : !(col.date || col.k === 'ob' || col.k === 'nr');
+        const can = sh ? true : !(col.k === 'ob' || col.k === 'nr');
         if (can) { ok('hide_' + (sh ? 'sh' : 'pr'), XA.nC() === nc0 - 1 && !XA.sh() === !sh); XA.select(0, Math.max(0, c0 - 1), nR - 1, Math.min(XA.nC() - 1, c0)); axhHideCols(false); await sl(30); ok('unhide', XA.nC() === nc0 && st() === s0);
           XA.select(0, c0, nR - 1, c0); axhHideCols(true); await sl(20); undoRedo(false); await sl(20); ok('hide_undo', st() === s0 && XA.nC() === nc0); }
         else ok('hide_block', st() === s0 && XA.nC() === nc0); }

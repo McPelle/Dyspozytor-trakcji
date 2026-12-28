@@ -30,7 +30,10 @@ function agtDone(nid) {
 }
 function agtClearAll() { AGT.m = []; agtSave(); agtPaint(true); }
 /* malowanie: tylko widoczna zakładka; komórki przemalowane przez program dostają znacznik z powrotem */
-function agtPaint(force) {
+/* MECHANIZM 10.81 (dyspozytor 28.12.2026, zdjęcie IMG_8273, Nie usuwać): PODGLĄD wygląda DOKŁADNIE jak edycja – w komórkach NIE ma żadnych podkreśleń
+   (żółte tło, pomarańczowa ramka, „było: …”). Zmiany od dyspozytora pokazują tylko powiadomienia (dzwonek, „było → jest”) – jak dotąd. */
+let AGT_CELLS = false;
+function agtPaint(force) { if (!AGT_CELLS) { for (const td of document.querySelectorAll('td.agtmark')) { td.classList.remove('agtmark'); td.removeAttribute('data-agtwas'); if (td.dataset.agttitle) { td.title = td.dataset.agtt0 || ''; delete td.dataset.agttitle; delete td.dataset.agtt0; } } return; }
   const now = performance.now(); if (!force && now - AGT.t < 250) return; AGT.t = now;
   const want = new Map();
   if (agtOn() && typeof S !== 'undefined' && S.view === 'grid') {

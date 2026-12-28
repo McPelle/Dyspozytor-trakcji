@@ -622,7 +622,7 @@ function applyChanges(changes, label) {
     batch.push({ p: p.id, u: c.u, f: c.f, old, v: c.v, ...(fl ? { fl, fl2: (r => ({ c: r.carry, e: r.edited ? { ...r.edited } : undefined }))(findRow(p, c.u).r) } : {}) });
   }
   if (!batch.length) return 0;
-  undoStack.push({ label, batch }); if (undoStack.length > 300) undoStack.shift();
+  undoStack.push({ label, batch }); undoTrimLater(); /* MECHANIZM 10.80 (28.12.2026, Nie usuwać): limit 300 kroków przycinany PO zakończeniu operacji (nie w jej trakcie) – wklejanie, scalanie kroków i odblokowane komórki poznają swój krok po długości stosu, a przy pełnym stosie długość stała w miejscu i Ctrl+Z gubił wpis */
   redoStack.length = 0;
   if (label) logChange(`${p.name}: ${label} (${batch.length} kom.)`);
   afterChange(batch);
@@ -926,3 +926,4 @@ function sklCheck(tokens) {
 
 /* odmiana: plN(1,'pole','pola','pól') → „1 pole”, 3 → „3 pola”, 5 → „5 pól” */
 function plN(n, one, few, many) { const a = Math.abs(n), d = a % 10, t = a % 100; return n + ' ' + (a === 1 ? one : (d >= 2 && d <= 4 && !(t >= 12 && t <= 14)) ? few : many); }
+function undoTrimLater() { clearTimeout(undoTrimLater._t); undoTrimLater._t = setTimeout(() => { try { if (undoStack.length > 300) undoStack.splice(0, undoStack.length - 300); } catch (e) { } }, 1500); }

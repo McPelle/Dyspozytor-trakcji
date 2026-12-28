@@ -78,3 +78,27 @@ Historia błędów z łamania tej zasady:
 - 10.75: agmPaintTd szuka też środka napisu bez spacji na początku/końcu (przebiegi przesunięte). Test testy/rtall75.js – KAŻDA zakładka i kolumna, kolor/rozmiar/pogrubienie kawałka (ZESTAW pkt 32). Nie usuwać.
 - 10.75 (26.12.2026): sytuAuto – POŁOŻENIE = start pierwszego kursu na D+1 (gdy jest plan na D+1), nie koniec ostatniego kursu w D. Test testy/pol75.js (ZESTAW pkt 33). Nie usuwać.
 - 10.75 (26.12.2026): pasteTSV – blok skopiowany w tej samej Pracy, którego wiersze nie leżą już po kolei (filtr/inny widok/inne okno – localStorage pracaSA.clipRows), wkleja się do SWOICH wierszy (uid). Po kolei leżące = jak Excel. Test testy/wkl75.js (ZESTAW pkt 34). Nie usuwać.
+- 10.76 (27.12.2026): agXH.js – Wysokość wiersza / Szerokość kolumny / Ukryj-Odkryj kolumny / menu nagłówka kolumny jak Excel; PK+PH miniony dzień (Gdynia) ZAWSZE zielony (pkPastPaint); Uwagi PK+PH bez UTK; Nowy dzień 31→1 zakłada LICZNIKI przełomu. ZESTAW pkt 35/36/37. Nie usuwać.
+- 10.77 (27.12.2026): agXI.js – ukrywanie dni w Pracy (S.settings.ukryte klucz d:<praca>:<data>), podwójna kreska przy ukrytych kolumnach, numery wierszy (Widok → Numery wierszy, domyślnie wył.). ZESTAW pkt 38. Nie usuwać.
+- NADRZĘDNY PRIORYTET (dyspozytor 27.12.2026): pracować CIĄGLE (24/7) nad zgodnością z Excelem – stale porównywać program z Excelem (wstążka, menu prawego przycisku, nagłówki, karta arkusza, klawiatura, wszystko co potrafi komórka) i dokładać brakujące. Lista: 31 pkt (2 były, 3 w 10.77, przegląd zrobiony, 25 do zrobienia). Łatki można łączyć (więcej punktów w jednej). Zawsze: nie ruszać tego, co działa; testy kilkaset razy; ZESTAW 0 XX przed wydaniem; Nowości + Samouczek.
+
+- ZASADA (27.12, dyspozytor): łączenie łatek to nadrzędny priorytet i robię to AUTOMATYCZNIE, bez pytania. Jeśli łatka nie przejdzie ZESTAWU, a kolejna jest gotowa – łączę je w jedną większą (np. 10.77+10.78+10.79) i wydaję po pełnym ZESTAWIE na tym pliku. Nie pytać o to dyspozytora.
+- MECHANIZM (28.12): kontener usypia się, gdy sesja nic nie robi – długi ZESTAW (setsid) ZAWSZE pilnować strażnikiem run_in_background (pętla sleep ≤ ~1h55m, potem następny strażnik). Bez tego ZESTAW ginie w nocy.
+
+## 28.12 – Łatka 10.80 = 10.77+10.78+10.79+10.80 jako JEDNA łatka (scalanie automatyczne)
+- ZESTAW 10.78 dał 2 XX (pkt 39, 41) – to były błędy testów (komórki z własnym tłem, mysz w zamrożonej kolumnie); poprawione testy.
+- 10.80: Excel – wpisy wielolinijkowe NIGDY nie mają zmniejszanej czcionki (MECHANIZM 10.80 w agX.js), wiersz rośnie minimalnie; test xl80.js = pkt 50 ZESTAWU.
+- 10.80 (dyspozytor 28.12): DRUK i PDF Sytuacji też NIE zmniejszają długich wpisów (sheet.js lay/fit, MECHANIZM 10.80) – zawijanie + wyższy wiersz, kartka skaluje się równo. Excel: kkLayout zawsze beforeprint. Test fs80.js = pkt 51 (druk=PDF=Excel komórka po komórce). UWAGA: ExcelJS przy ODCZYCIE obcina 9,5→9 – testy porównują arkusz przed zapisem.
+- 10.80 (dyspozytor 28.12, popołudnie): agXL.js – MECHANIZM „poprawka przechodzi na kolejne dni” (diff przy save() otwartego dnia Sytuacji → D+1, D+2… tylko gdzie komórka = stara wartość; tylko po zdarzeniu isTrusted < 5 s; pr/pol tylko gdy D+1 ma zapisaną kopię) + MECHANIZM „cała komórka = cały tekst” (fmtApply zdejmuje dotkniętą cechę z części rt, też przy ponownym ustawieniu tej samej wartości) + CSS fmtff dla .agmr. Testy fd80.js (pkt 52), rt80.js (pkt 53) na k19, k26, k28 (kopia dyspozytora 28.12 – tylko lokalnie). Okienko wyboru dyspozytora w testach zamyka Esc.
+
+## MECHANIZM „NOWY TEST BEZBŁĘDNY PRZED ZESTAWEM” (dyspozytor 28.12.2026, Nie usuwać)
+- Każdy NOWY lub zmieniony test, ZANIM trafi do ZESTAW.sh: 100 powtórzeń, 2–3 uruchomienia naraz (obciążenie), na k19, k26 i k28 – 0 błędów.
+- W teście zawsze: przed klawiszem zamknąć okienka programu (.modal-bg, np. wybór dyspozytora); czekać na stan programu (pętla), nie na stałą pauzę;
+  brak elementu / przycisk nieaktywny = wynik w JSON, nigdy awaria Node; zachowanie jak w Excelu (np. 2 z 2 wartości = brak filtra) uwzględnione.
+- Dopiero potem cały ZESTAW na pliku wydania. Błąd w teście = moja wina, nie wolno nim blokować łatki drugi raz.
+
+## MECHANIZM „WYDAJ TO, CO BEZBŁĘDNE” (dyspozytor 28.12.2026, Nie usuwać)
+- Gdy ZESTAW pokaże XX w NOWEJ funkcji tej łatki: tej funkcji NIE poprawiamy w biegu – wyłączamy ją (jej przełącznik, np. AXL_ON=false) albo usuwamy z łatki,
+  przenosimy do KOLEJNEJ łatki, a resztę (bez błędów) wydajemy. Bez czekania dniami.
+- Wydanie po wyłączeniu: przebudowa pliku + ponowne punkty z XX i punkty podstawowe (druk/PDF/Excel, wpisy, dane nietknięte) – 0 XX – wydanie.
+- XX w tym, co już działało (stare funkcje) = nadal NIE wydajemy, najpierw naprawa.

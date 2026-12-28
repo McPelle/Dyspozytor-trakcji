@@ -66,14 +66,15 @@ function axhColDefault() { if (!XA.ok() || xaRo()) return; axhColWMany(axhColsSe
 function axhHidSnap() { const sh = XA.sh(); return sh ? JSON.stringify(((S.settings.ssHid || {})[ssKind(sh)]) || []) : JSON.stringify(S.settings.ukryte || []); }
 function axhHidPut(json) { const sh = XA.sh(); const L = JSON.parse(json); if (sh) { const H = S.settings.ssHid = S.settings.ssHid || {}; const K = ssKind(sh); if (L.length) H[K] = L; else delete H[K]; save(); ssRefresh(sh); } else { S.settings.ukryte = L; G.fitW = {}; G._fitC = {}; save(); renderGrid(true); } }
 function axhHiddenList() { return JSON.parse(axhHidSnap()); }
-function axhAllCols() { const sh = XA.sh(); return sh ? sh.cfg.cols() : FIXED_COLS; } // pełna kolejność kolumn (z ukrytymi)
+function axhAllCols() { const sh = XA.sh(); if (sh) return sh.cfg.cols(); const P = curPraca(); return [...FIXED_COLS, ...(P ? pracaDates(P).map(d => ({ k: 'd:' + P.id + ':' + d, date: d })) : [])]; } /* 10.77: Praca – także dni (klucz d:<praca>:<data>) */
+function axhKey(col) { const P = !XA.sh() && col && col.date && curPraca(); return P ? 'd:' + P.id + ':' + col.date : col.k; } // pełna kolejność kolumn (z ukrytymi)
 function axhHideCols(on) {
   if (!XA.ok() || xaRo()) return; const sh = XA.sh(); const before = axhHidSnap(); const L = new Set(JSON.parse(before)); let n = 0, skip = 0;
   const cs = axhColsSel().map(c => XA.col(c)).filter(Boolean);
-  if (on) { for (const col of cs) { const ok = sh ? sh.cfg.cols().indexOf(col) !== 0 && sh.cols.indexOf(col) !== 0 : !(col.date || col.k === 'ob' || col.k === 'nr'); if (!ok) { skip++; continue; } if (!L.has(col.k)) { L.add(col.k); n++; } }
-    if (!n) { toast(skip ? (sh ? 'Pierwszej kolumny arkusza nie ukrywa się' : 'W Pracy nie ukrywa się kolumn z dniami ani OBIEG / Nr pociągu') : 'Zaznaczone kolumny są już ukryte', 'warn'); return; } }
+  if (on) { for (const col of cs) { const ok = sh ? sh.cfg.cols().indexOf(col) !== 0 && sh.cols.indexOf(col) !== 0 : !(col.k === 'ob' || col.k === 'nr' || (col.date && G.cols.filter(x => x.date && !cs.includes(x)).length < 1)); if (!ok) { skip++; continue; } const kk = axhKey(col); if (!L.has(kk)) { L.add(kk); n++; } }
+    if (!n) { toast(skip ? (sh ? 'Pierwszej kolumny arkusza nie ukrywa się' : 'W Pracy nie ukrywa się kolumn OBIEG / Nr pociągu ani wszystkich dni naraz') : 'Zaznaczone kolumny są już ukryte', 'warn'); return; } }
   else { if (!L.size) { toast('Na tej zakładce nie ma ukrytych kolumn', 'warn'); return; }
-    const all = axhAllCols(); const idx = cs.map(c => all.findIndex(x => x.k === c.k)).filter(i => i >= 0); let lo = Math.min(...idx), hi = Math.max(...idx);
+    const all = axhAllCols(); const idx = cs.map(c => all.findIndex(x => x.k === axhKey(c))).filter(i => i >= 0); let lo = Math.min(...idx), hi = Math.max(...idx);
     const hidAt = i => all[i] && L.has(all[i].k); while (lo - 1 >= 0 && hidAt(lo - 1)) lo--; while (hi + 1 < all.length && hidAt(hi + 1)) hi++;
     for (let i = lo; i <= hi; i++) if (all[i] && L.delete(all[i].k)) n++;
     if (!n) { const t = L.size; L.clear(); n = t; } } // nic obok zaznaczenia – odkryj wszystkie (jak Ctrl+A → Odkryj w Excelu)

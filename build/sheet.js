@@ -2349,8 +2349,8 @@ function fit(){
   rows.forEach(function(r){if(r.className==='gap')return;[].forEach.call(r.cells,function(td){
     var x=td.firstChild;if(!x||x.className!=='x'){x=document.createElement('div');x.className='x';var sp=document.createElement('span');while(td.firstChild)sp.appendChild(td.firstChild);x.appendChild(sp);td.appendChild(x);}
     var sp=x.firstChild,b=parseFloat(getComputedStyle(td).fontSize),fs=b;sp.style.fontSize='';
-    for(var i=0;i<14&&fs>b*0.8&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.95;sp.style.fontSize=fs.toFixed(2)+'px';}
-    if(sp.offsetHeight>x.clientHeight+0.5){var nh=Math.min(rh*5,sp.offsetHeight+2);r.style.height=nh.toFixed(2)+'px';[].forEach.call(r.cells,function(c){if(c.firstChild&&c.firstChild.style)c.firstChild.style.height=(nh-1).toFixed(2)+'px';});}
+    /* 10.80: bez zmniejszania czcionki – tekst się zawija, wiersz rośnie (Nie usuwać) */
+    if(sp.offsetHeight>x.clientHeight+0.5){var nh=Math.min(rh*8,sp.offsetHeight+2);r.style.height=nh.toFixed(2)+'px';[].forEach.call(r.cells,function(c){if(c.firstChild&&c.firstChild.style)c.firstChild.style.height=(nh-1).toFixed(2)+'px';});}
     for(var i=0;i<14&&(sp.offsetHeight>x.clientHeight+0.5||sp.scrollWidth>x.clientWidth+0.5);i++){fs*=0.92;sp.style.fontSize=fs.toFixed(2)+'px';}
   });});
 }
@@ -2454,8 +2454,10 @@ function fit(){unpage();var pg=document.getElementById('pg'),tb=pg.querySelector
  function setH(r,h){r.style.height=h.toFixed(2)+'px';[].forEach.call(r.cells,function(td){td.style.height=h.toFixed(2)+'px';td.firstChild.style.height=(h-1).toFixed(2)+'px';});}
  function lay(L,rh,f){var C=[];L.forEach(function(r){setH(r,rh);[].forEach.call(r.cells,function(td){var x=td.firstChild,sp=x.firstChild,b=parseFloat(td.dataset.fs)*f;sp.style.fontSize=b.toFixed(2)+'px';C.push({r:r,x:x,sp:sp,b:b,fs:b});});});
   /* 10.37: najpierw wszystkie zapisy, potem wszystkie odczyty (jedno przeliczenie strony na rundę zamiast na każdą komórkę) – ten sam wynik, wielokrotnie szybciej */
-  var P=C.slice();for(var i=0;i<16&&P.length;i++){P=P.filter(function(c){return c.fs>c.b*0.8&&(c.sp.offsetHeight>c.x.clientHeight+0.5||c.sp.scrollWidth>c.x.clientWidth+0.5);});P.forEach(function(c){c.fs*=0.95;c.sp.style.fontSize=c.fs.toFixed(2)+'px';});}
-  var need=new Map();C.forEach(function(c){if(c.sp.offsetHeight>c.x.clientHeight+0.5)need.set(c.r,Math.max(need.get(c.r)||rh,Math.min(rh*5,c.sp.offsetHeight+2)));});
+  /* MECHANIZM 10.80 (dyspozytor 28.12, Nie usuwać): czcionka w każdej komórce = DOKŁADNIE ta ustawiona (rozmiar i rodzaj) – jak w sąsiednich komórkach.
+     Długi tekst NIE jest zmniejszany: zawija się w kolejne linie, a wiersz rośnie. Cała kartka skaluje się równo (wszystkie komórki tak samo), więc proporcje 1:1. Druk = PDF = Excel. */
+  var P;
+  var need=new Map();C.forEach(function(c){if(c.sp.offsetHeight>c.x.clientHeight+0.5)need.set(c.r,Math.max(need.get(c.r)||rh,Math.min(rh*8,c.sp.offsetHeight+2)));});
   need.forEach(function(n,r){if(n>rh+0.5)setH(r,Math.ceil(n*2)/2);});
   C.forEach(function(c){c.fs=parseFloat(c.sp.style.fontSize);});P=C.slice();for(var i=0;i<16&&P.length;i++){P=P.filter(function(c){return c.sp.offsetHeight>c.x.clientHeight+0.5||c.sp.scrollWidth>c.x.clientWidth+0.5;});P.forEach(function(c){c.fs*=0.92;c.sp.style.fontSize=c.fs.toFixed(2)+'px';});}
   var tot=0;L.forEach(function(r){tot+=r.getBoundingClientRect().height;});return tot;}
