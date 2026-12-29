@@ -91,6 +91,12 @@ Historia błędów z łamania tej zasady:
 - 10.80 (dyspozytor 28.12): DRUK i PDF Sytuacji też NIE zmniejszają długich wpisów (sheet.js lay/fit, MECHANIZM 10.80) – zawijanie + wyższy wiersz, kartka skaluje się równo. Excel: kkLayout zawsze beforeprint. Test fs80.js = pkt 51 (druk=PDF=Excel komórka po komórce). UWAGA: ExcelJS przy ODCZYCIE obcina 9,5→9 – testy porównują arkusz przed zapisem.
 - 10.80 (dyspozytor 28.12, popołudnie): agXL.js – MECHANIZM „poprawka przechodzi na kolejne dni” (diff przy save() otwartego dnia Sytuacji → D+1, D+2… tylko gdzie komórka = stara wartość; tylko po zdarzeniu isTrusted < 5 s; pr/pol tylko gdy D+1 ma zapisaną kopię) + MECHANIZM „cała komórka = cały tekst” (fmtApply zdejmuje dotkniętą cechę z części rt, też przy ponownym ustawieniu tej samej wartości) + CSS fmtff dla .agmr. Testy fd80.js (pkt 52), rt80.js (pkt 53) na k19, k26, k28 (kopia dyspozytora 28.12 – tylko lokalnie). Okienko wyboru dyspozytora w testach zamyka Esc.
 
+## 10.81 (w toku, 28.12.2026) – Excel do edycji (zdjęcie IMG_8280)
+- agX.js kkRounds: ramka kartki = 4 wąskie paski na brzegu (nie jeden obraz na całej tabeli) – środek tabeli klikalny.
+- agXN.js: herb (znak wodny) z xlWmAll przeniesiony z kratek do nagłówka strony (&C&G, legacyDrawingHF + VML), dopisywany do .xlsx po writeBuffer (własny zip, DecompressionStream). Do sprawdzenia: LibreOffice → PDF (herb widoczny), brak obrazów nad kratkami danych, ExcelJS load OK, druk = PDF = Excel.
+- Jeszcze: rozmiar CZĘŚCI tekstu w edycji (PK 24 / reszta 22, IMG_8278/8279 – pole rozmiaru puste), kółko myszy w PODGLĄDZIE.
+- Rdzeń 10.80: undoTrimLater (core.js) – limit 300 kroków przycinany po operacji; agXK axkPass po zmianie ostatniego wpisu.
+
 ## MECHANIZM „NOWY TEST BEZBŁĘDNY PRZED ZESTAWEM” (dyspozytor 28.12.2026, Nie usuwać)
 - Każdy NOWY lub zmieniony test, ZANIM trafi do ZESTAW.sh: 100 powtórzeń, 2–3 uruchomienia naraz (obciążenie), na k19, k26 i k28 – 0 błędów.
 - W teście zawsze: przed klawiszem zamknąć okienka programu (.modal-bg, np. wybór dyspozytora); czekać na stan programu (pętla), nie na stałą pauzę;
@@ -102,3 +108,15 @@ Historia błędów z łamania tej zasady:
   przenosimy do KOLEJNEJ łatki, a resztę (bez błędów) wydajemy. Bez czekania dniami.
 - Wydanie po wyłączeniu: przebudowa pliku + ponowne punkty z XX i punkty podstawowe (druk/PDF/Excel, wpisy, dane nietknięte) – 0 XX – wydanie.
 - XX w tym, co już działało (stare funkcje) = nadal NIE wydajemy, najpierw naprawa.
+
+## 10.81 – zrobione (29.12.2026)
+- Excel do edycji: agXN.js (herb w nagłówku strony przez VML, bez obrazków na danych). Test: testy/xn81.js (+xn81img.py), ZESTAW pkt 55.
+- Rozmiar części tekstu: agM.js agmRtHtml – em liczone od USTAWIONEGO rozmiaru (px/--gfs), edytor dostaje --gfs komórki. Test: testy/rt81.js, ZESTAW pkt 56.
+- Kółko w PODGLĄDZIE: w testach działa (Praca, Sytuacja, Paliwo, Liczniki, PK+PH, Shift, po zmianie na żywo) – test stały testy/pv81.js, ZESTAW pkt 57.
+- Samouczek podglądu (agT.js, agU.js) zgodny z 10.80; Nowości N55 + T81x, T81r (agZ.js).
+- Też agM.js:275 (arkusz danych „_d” w Excelu) – rozmiar części liczony od ustawionego (px/--gfs). ExcelJS przy WCZYTYWANIU ucina 7.5→7: testy czytają rozmiary z xl/sharedStrings.xml.
+- Testy 10.81 nie wywracają Node (unhandledRejection → {"crash":[0,1]}); rt81 używa tekstu „PK - KILOMETRY TST81” (w danych dyspozytora bywa „PK - KILOMETRY” z innym rozmiarem); wstążkę włącza tylko gdy schowana (przycisk przełącza).
+
+- NADRZĘDNY PRIORYTET (dyspozytor 29.12.2026 wieczór): AUDYT EXCEL A–Z – pełne porównanie Excela z programem (każda karta wstążki, grupa, polecenie, okna, menu prawego przycisku, skróty, mysz, formuły, pasek stanu). Wynik: scratchpad/audyt_excel_AZ.md (JEST / CZĘŚCIOWO / BRAK). Wszystko, czego brakuje, dokładać w kolejnych łatkach (paczki ~8–12 punktów), aż będzie 1:1. Każda: testy 100×, ZESTAW 0 XX, Nowości + Samouczek, nie ruszać tego, co działa.
+- DYSPOZYTOR 29.12 19:40: robimy WSZYSTKIE 342 pozycje z audytu (BRAK + CZĘŚCIOWO) – do skutku, paczkami w kolejnych łatkach; błędy ze zdjęć dyspozytora uzupełniane na bieżąco.
+- NADRZĘDNY PRIORYTET (dyspozytor 29.12, nie powtarza więcej): pracować jak najOSZCZĘDNIEJ – więcej za mniej (limit dzielony z drugim projektem dyspozytora). Krótkie odpowiedzi, mniej sprawdzeń stanu, bez zbędnych agentów; testy tylko te, których wymagają zasady.

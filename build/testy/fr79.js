@@ -1,6 +1,7 @@
 // 10.79: Fragmentator – okienko z wartościami kolumny; klik = tylko ta wartość (wszystkie widoczne wiersze mają ją), Ctrl+klik = kilka, ⨯ Filtr = wszystko,
 // zamknięcie zdejmuje filtr, druk bez okienka, przejście na inną zakładkę ukrywa okienko arkusza; Praca i arkusze; dane nietknięte. użycie: node fr79.js <program.html> <dane.json> [powtórzeń]
 const { chromium } = require('playwright'); const fs = require('fs');
+process.on('unhandledRejection', e => { console.log(JSON.stringify({ crash: [0, 1], err: String(e).slice(0, 200) })); process.exit(0); }); /* 10.81: awaria testu = wynik XX w JSON, nie upadek Node */
 (async () => { const N = +(process.argv[4] || 10); const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1500, height: 850 } }); await p.route(/^https?:/, r => r.abort()); const errs = []; p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
   await p.goto('file://' + process.argv[2]); await p.waitForTimeout(1500); await p.evaluate(k => { applyLoadedState(k); save(true); }, JSON.parse(fs.readFileSync(process.argv[3], 'utf8'))); await p.reload(); await p.waitForTimeout(2500);
   const res = {}; const ok = (k, v) => { res[k] = res[k] || [0, 0]; res[k][v ? 0 : 1]++; if (!v) (res.ex = res.ex || []).length < 10 && res.ex.push(k + '@' + (res._tk || '')); };
@@ -8,6 +9,9 @@ const { chromium } = require('playwright'); const fs = require('fs');
   ok('btn', await p.evaluate(() => !!document.querySelector('.axkslcb')));
   const tabs = await p.evaluate(() => ['p:' + S.prace[0].id, ...sheetTabs().filter(t => /^(y:|l:|f:)/.test(t.key)).slice(0, 4).map(t => t.key)]);
   for (let it = 0; it < N; it++) {
+    /* 10.81: okienka programu (np. „Zmiana dyżuru” o 7:00/19:00 – zegar rzeczywisty) zamknąć przed krokiem, jak w innych testach */
+    for (let w = 0; w < 10 && await p.evaluate(() => !!document.querySelector('.modal-bg')); w++) { await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
+    await p.evaluate(() => { for (const m of document.querySelectorAll('.modal-bg')) m.remove(); });
     const tk = tabs[it % tabs.length]; res._tk = tk.slice(0, 2) + it;
     const q = await p.evaluate(([tk, it]) => { openTab(tk); const sh = XA.sh(); const nC = XA.nC(); for (let t = 0; t < nC; t++) { const c = (it * 3 + t) % nC; const col = XA.col(c); if (!col || col.k === 'dsum') continue; /* 10.80: Σ SŁUŻBA (Paliwo) = tylko wiersze sum – nie do liczenia w teście */ const v = axkSlcVals(sh, col); if (v.length >= 2 && v.length <= 60) { XA.select(Math.min(3, XA.nR() - 1), c); return { c, k: col.k, n: v.length, rows: XA.nR() }; } } return null; }, [tk, it]);
     if (!q) { ok('pick', false); continue; }

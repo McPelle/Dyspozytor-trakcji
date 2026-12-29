@@ -164,6 +164,22 @@ async function kkRounds(wb, ws, p, X, Y, row0, land) {
     if (r.kind === 'crop') { if (!page) continue; cx.drawImage(page, l * SC, t * SC, w * SC, h * SC, 0, 0, cv.width, cv.height); }
     else { const bw = Math.max(1, r.bw) * SC; cx.strokeStyle = r.bc || '#1d2b3e'; cx.lineWidth = bw; cx.beginPath(); const x0 = bw / 2, y0 = bw / 2, ww = cv.width - bw, hh = cv.height - bw, rr = Math.min(r.rad * SC, ww / 2, hh / 2);
       if (cx.roundRect) cx.roundRect(x0, y0, ww, hh, rr); else { cx.moveTo(x0 + rr, y0); cx.arcTo(x0 + ww, y0, x0 + ww, y0 + hh, rr); cx.arcTo(x0 + ww, y0 + hh, x0, y0 + hh, rr); cx.arcTo(x0, y0 + hh, x0, y0, rr); cx.arcTo(x0, y0, x0 + ww, y0, rr); cx.closePath(); } cx.stroke(); }
+    /* MECHANIZM 10.81 (dyspozytor 28.12.2026, zdjęcie IMG_8280 – „Picture 2”, Nie usuwać): ramka kartki NIE jest jednym obrazem na całej tabeli (Excel łapał obraz zamiast kratki
+       i nie dało się edytować). Ta sama ramka (ten sam wygląd, zaokrąglone rogi) = 4 wąskie paski tylko na brzegu – środek tabeli wolny, każda kratka klikalna i edytowalna. */
+    /* 10.81: pasek tytułu / plakietka daty – zostają tylko 4 małe zaokrąglone rogi (obraz), reszta to same kratki (kolor, ramka, tekst) – do edycji */
+    if (r.kind === 'crop' && AXN.cropCorners) { const C = Math.ceil((r.rad || 0) + pad + 2); if (w > 2 * C + 4 && h > 2 * C + 4) {
+      for (const [sx, sy] of [[0, 0], [w - C, 0], [0, h - C], [w - C, h - C]]) { const c2 = document.createElement('canvas'); c2.width = Math.round(C * SC); c2.height = Math.round(C * SC); c2.getContext('2d').drawImage(cv, sx * SC, sy * SC, C * SC, C * SC, 0, 0, c2.width, c2.height);
+        const id2 = wb.addImage({ base64: c2.toDataURL('image/png').split(',')[1], extension: 'png' });
+        const [a0, ao] = at(X, l + sx, KK_CW), [b0, bo] = at(Y, t + sy), [a1, ao1] = at(X, l + sx + C, KK_CW), [b1, bo1] = at(Y, t + sy + C);
+        ws.addImage(id2, { tl: { nativeCol: a0, nativeColOff: ao, nativeRow: row0 + b0, nativeRowOff: bo }, br: { nativeCol: a1, nativeColOff: ao1, nativeRow: row0 + b1, nativeRowOff: bo1 }, editAs: 'twoCell' }); }
+      continue; } }
+    if (r.kind !== 'crop') { const T = Math.ceil(Math.max(r.rad || 0, r.bw || 1) + 3); if (w > 2 * T + 4 && h > 2 * T + 4) {
+      const strips = [[0, 0, w, T], [0, h - T, w, T], [0, T, T, h - 2 * T], [w - T, T, T, h - 2 * T]];
+      for (const [sx, sy, sw, sh] of strips) { const c2 = document.createElement('canvas'); c2.width = Math.max(1, Math.round(sw * SC)); c2.height = Math.max(1, Math.round(sh * SC)); c2.getContext('2d').drawImage(cv, sx * SC, sy * SC, sw * SC, sh * SC, 0, 0, c2.width, c2.height);
+        const id2 = wb.addImage({ base64: c2.toDataURL('image/png').split(',')[1], extension: 'png' });
+        const [a0, ao] = at(X, l + sx, KK_CW), [b0, bo] = at(Y, t + sy), [a1, ao1] = at(X, l + sx + sw, KK_CW), [b1, bo1] = at(Y, t + sy + sh);
+        ws.addImage(id2, { tl: { nativeCol: a0, nativeColOff: ao, nativeRow: row0 + b0, nativeRowOff: bo }, br: { nativeCol: a1, nativeColOff: ao1, nativeRow: row0 + b1, nativeRowOff: bo1 }, editAs: 'twoCell' }); }
+      continue; } }
     const id = wb.addImage({ base64: cv.toDataURL('image/png').split(',')[1], extension: 'png' });
     const [c0, co] = at(X, l, KK_CW), [ri, ro] = at(Y, t), [c1, co1] = at(X, l + w, KK_CW), [ri1, ro1] = at(Y, t + h);
     /* 10.57 MECHANIZM (21.12.2026, dyspozytor – zdjęcie z Excela): ramka/plakietka przypięta do komórek DWOMA rogami (twoCell), a nie stałym rozmiarem w pikselach –

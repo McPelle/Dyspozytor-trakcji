@@ -211,5 +211,14 @@ echo "   (uruchamiany przy wydaniu: serwer 127.0.0.1:8765 w repo, oczekiwane zgo
 echo "== 54. 10.80 wygląd (28.12): suwaki szare także po najechaniu, PODGLĄD bez ramek „było”, Paliwo białe tło (Σ SŁUŻBA żółta), kropka = nazwisko dyspozytora; dane nietknięte"
 for DD in "$D" "$T/../../u28/k28.json"; do [ -f "$DD" ] || continue; R=$(timeout 600 node "$T/xm81.js" "$N" "$DD" 2>&1 | tail -1); echo "   ${R:0:300}"
 echo "$R" | grep -q '"data":\[1,0\]' && echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"fuel_white":\[[1-9]' && echo "$R" | grep -q '"dysp_same":\[[1-9]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "Wygląd 10.80 ($(basename "$DD"))" || xx "Wygląd 10.80 ($(basename "$DD"))"; done
+echo "== 55. 10.81 (dyspozytor 28.12, IMG_8280): pobrany Excel do edycji – brak obrazków na danych, herb w nagłówku strony, ramka zostaje, otwiera się (ExcelJS, openpyxl), tyle samo kartek co 10.80, dane nietknięte"
+for DD in "$D" "$T/../../u28/k28.json"; do [ -f "$DD" ] || continue; R=$(timeout 1500 node "$T/xn81.js" "$N" "$P" "$DD" 2>&1 | tail -1); echo "   ${R:0:300}"
+echo "$R" | grep -q '"data":\[1,0\]' && echo "$R" | grep -q '"errs":\[1,0\]' && echo "$R" | grep -q '"herb_header":\[[1-9]' && echo "$R" | grep -q '"no_img_on_data":\[[1-9]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "Excel do edycji ($(basename "$DD"))" || xx "Excel do edycji ($(basename "$DD"))"; done
+echo "== 56. 10.81 (IMG_8278/8279): rozmiar CZĘŚCI tekstu („PK” 24 w „PK - KILOMETRY”) – lista / wpisany / A+, F2 / dwuklik / Shift; edycja = komórka = wydruk = Excel; pole rozmiaru pokazuje rozmiar; inne dane nietknięte"
+for DD in "$D" "$T/../../u28/k28.json"; do [ -f "$DD" ] || continue; R=$(timeout 1500 node "$T/rt81.js" "$N" "$DD" 2>&1 | tail -1); echo "   ${R:0:300}"
+echo "$R" | grep -q '"grid_ratio":\[[1-9]' && echo "$R" | grep -q '"print_ratio":\[[1-9]' && echo "$R" | grep -q '"excel_runs":\[[1-9]' && echo "$R" | grep -q '"other_data_untouched":\[1,0\]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "Rozmiar części tekstu ($(basename "$DD"))" || xx "Rozmiar części tekstu ($(basename "$DD"))"; done
+echo "== 57. 10.81 (IMG_8273): kółko myszy w PODGLĄDZIE – Praca, Sytuacja, Paliwo, Liczniki, PK+PH; pionowo i Shift; po zmianie na żywo"
+R=$(timeout 900 node "$T/pv81.js" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:300}"
+echo "$R" | grep -q '"wheel_down":\[[1-9]' && echo "$R" | grep -q '"wheel_after_live":\[[1-9]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "Kółko w podglądzie" || xx "Kółko w podglądzie"
 echo; [ $X = 0 ] && echo "WYNIK: WSZYSTKO OK – można wydać" || echo "WYNIK: JEST XX – NIE WYDAWAĆ, znaleźć przyczynę, poprawić, powtórzyć cały zestaw"
 exit $X

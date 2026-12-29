@@ -1,0 +1,29 @@
+// 10.81 (dyspozytor 28.12.2026, zdjęcie IMG_8280): pobrany Excel w pełni do edycji – żaden obraz nie leży na kratkach z danymi (ramka = wąskie paski, herb w nagłówku strony),
+// herb zostaje (nagłówek &G + obraz), plik się otwiera (ExcelJS + openpyxl), druk z Excela = te same kartki co poprzednia wersja (LibreOffice → PDF, liczba stron), dane nietknięte.
+// użycie: node xn81.js <nowa.html> <poprzednia.html> <dane.json>
+process.on('unhandledRejection', e => { console.log(JSON.stringify({ crash: [0, 1], ex: ['crash:' + String(e && e.message || e).split('\n')[0].slice(0, 200)] })); process.exit(1); }); /* awaria testu = XX w JSON, nie wywrotka Node */
+const { chromium } = require('playwright'); const fs = require('fs'); const cp = require('child_process'); const path = require('path'); const os = require('os');
+(async () => { const [, , NEW, OLD, DATA] = process.argv; const R = {}; const ok = (k, v, i) => { R[k] = R[k] || [0, 0]; R[k][v ? 0 : 1]++; if (!v) (R.ex = R.ex || []).length < 10 && R.ex.push(k + (i ? ':' + i : '')); }; const errs = [];
+  const DD = {}; const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xn81-')); const b = await chromium.launch();
+  const gen = async (HTML, pre) => { const p = await b.newPage({ viewport: { width: 1500, height: 850 } }); await p.route(/^https?:/, r => r.abort()); p.on('pageerror', e => errs.push(String(e).slice(0, 200)));
+    await p.goto('file://' + HTML); await p.waitForTimeout(1500); await p.evaluate(k => { applyLoadedState(k); save(true); }, JSON.parse(fs.readFileSync(DATA, 'utf8'))); await p.reload(); await p.waitForTimeout(2500);
+    await p.evaluate(async () => { showView('grid'); openTab('p:' + S.prace[0].id); await new Promise(z => setTimeout(z, 800)); }); /* Praca porządkuje kolejność przy pierwszym otwarciu – jak w 10.80 */
+    const D0 = await p.evaluate(() => JSON.stringify([S.prace, S.sytu, S.pkph, S.lk, S.fmt]));
+    const days = await p.evaluate(() => Object.keys(S.sytu).filter(d => /^\d{4}-\d\d-\d\d$/.test(d) && Object.keys(S.sytu[d]).length > 5).sort().slice(-2)); const files = [];
+    for (const d of days) { const r = await p.evaluate(async d => { const got = []; window.saveBlob = async (n, bl) => { got.push(bl); return true; }; showView('grid'); openTab('y:' + d); await new Promise(z => setTimeout(z, 800)); await sytuExport(d.slice(0, 7), ['y', d]); for (let w = 0; w < 120 && !got[0]; w++) await new Promise(z => setTimeout(z, 500)); if (!got[0]) return null; const ab = await got[0].arrayBuffer(); return btoa(Array.from(new Uint8Array(ab), c => String.fromCharCode(c)).join('')); }, d);
+      if (!r) { ok('xl_' + pre, false, d); continue; } const f = path.join(tmp, pre + '_' + d + '.xlsx'); fs.writeFileSync(f, Buffer.from(r, 'base64')); files.push(f); }
+    const r2 = await p.evaluate(async () => { const got = []; window.saveBlob = async (n, bl) => { got.push(bl); return true; }; openTab('p:' + S.prace[0].id); await new Promise(z => setTimeout(z, 800)); await exportExcel(); for (let w = 0; w < 120 && !got[0]; w++) await new Promise(z => setTimeout(z, 500)); if (!got[0]) return null; const ab = await got[0].arrayBuffer(); return btoa(Array.from(new Uint8Array(ab), c => String.fromCharCode(c)).join('')); });
+    if (r2) { const f = path.join(tmp, pre + '_all.xlsx'); fs.writeFileSync(f, Buffer.from(r2, 'base64')); files.push(f); } else ok('xl_all_' + pre, false);
+    const D1 = await p.evaluate(() => JSON.stringify([S.prace, S.sytu, S.pkph, S.lk, S.fmt])); DD[pre] = [D0 === D1, D1]; await p.close(); return files; };
+  const FN = await gen(NEW, 'n'), FO = await gen(OLD, 'o'); await b.close();
+  /* dane: po pobraniu Excela takie same jak w poprzedniej wersji (nowa wersja nic dodatkowo nie zmienia) */ ok('data', DD.n[0] || DD.n[1] === DD.o[1]);
+  const E = require(path.join(__dirname, '..', 'node_modules/exceljs')) ; 
+  const pages = f => { try { for (let q = 0; q < 3 && !fs.existsSync(f.replace(/\.xlsx$/, '.pdf')); q++) { try { cp.execSync(`timeout 180 soffice -env:UserInstallation=file://${tmp}/lo${q} --headless --convert-to pdf --outdir "${tmp}" "${f}"`, { stdio: 'ignore' }); } catch (e) { } } /* własny profil LibreOffice na każdy przebieg – równoległe testy się nie gryzą */ const o = cp.execSync(`pdfinfo "${f.replace(/\.xlsx$/, '.pdf')}"`).toString(); return +(/Pages:\s+(\d+)/.exec(o) || [])[1]; } catch (e) { return -1; } };
+  for (const f of FN) { const im = JSON.parse(cp.execSync(`python3 "${path.join(__dirname, 'xn81img.py')}" "${f}" 2>/dev/null`).toString()); ok('no_img_on_data', im.big_on_data === 0, path.basename(f) + ' ' + JSON.stringify(im.ex)); ok('frame_kept', im.thin + im.head >= 5, path.basename(f) + JSON.stringify(im));
+    const z = cp.execSync(`python3 -c "import zipfile,sys,re;z=zipfile.ZipFile(sys.argv[1]);print(z.testzip() is None, sum(1 for n in z.namelist() if re.match(r'xl/worksheets/sheet\\d+.xml',n) and '&amp;G' in z.read(n).decode()), sum(1 for n in z.namelist() if n.startswith('xl/media/axnwm')))" "${f}"`).toString().trim().split(' ');
+    ok('zip_ok', z[0] === 'True'); ok('herb_header', +z[1] >= 1 && +z[2] >= 1, z.join(' '));
+    try { const wb = new E.Workbook(); await wb.xlsx.readFile(f); ok('exceljs_opens', wb.worksheets.length > 0); } catch (e) { ok('exceljs_opens', false, e.message.slice(0, 80)); }
+    try { cp.execSync(`python3 -c "import openpyxl,sys;openpyxl.load_workbook(sys.argv[1])" "${f}" 2>/dev/null`); ok('openpyxl_opens', true); } catch (e) { ok('openpyxl_opens', false); }
+    const fo = FO.find(x => path.basename(x).slice(1) === path.basename(f).slice(1)); if (fo) { const a = pages(f), c = pages(fo); ok('print_pages_same', a > 0 && a === c, a + '/' + c); } }
+  ok('errs', !errs.length, errs[0]); try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { }
+  console.log(JSON.stringify(R)); })();

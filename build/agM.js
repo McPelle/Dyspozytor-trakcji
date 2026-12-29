@@ -43,7 +43,9 @@ function agmSegs(T, ch) { const o = []; let i = 0; while (i < T.length) { const 
 // HTML fragmentu z przebiegami (wydruk, schowek)
 function agmRtHtml(td, txt) {
   const A = td && td._agm; if (!A || A.T !== txt) return esc(txt);
-  let base = 0; try { base = parseFloat(getComputedStyle(td).fontSize) || 0; } catch (e) { }
+  let base = 0; try { const cs = getComputedStyle(td); base = parseFloat(cs.fontSize) || 0; const g = parseFloat(cs.getPropertyValue('--gfs')); if (g > 0) base = base / g; } catch (e) { }
+  /* MECHANIZM 10.81 „CZĘŚĆ TEKSTU NA WYDRUKU = JAK W PROGRAMIE” (dyspozytor 28.12.2026, IMG_8278/8279, Nie usuwać): rozmiar części tekstu (np. „PK” 24 przy komórce 20/22)
+     liczony względem USTAWIONEGO rozmiaru komórki, nie rozmiaru na ekranie po powiększeniu (--gfs) – wcześniej na wydruku/PDF „PK” wychodziło ~1,7× zamiast 1,2×. Test: testy/rt81.js */
   return agmSegs(A.T, agmChars(A.T, A.runs)).map(([t, p]) => p ? `<span style="${agmCss(p, base)}">${esc(t)}</span>` : esc(t)).join('');
 }
 
@@ -104,6 +106,7 @@ function agmRich(c) {
   const div = h('div', { class: 'editor agmrte', contenteditable: 'true', spellcheck: 'false' });
   div.style.cssText = el.style.cssText; const H0 = el.offsetHeight || parseFloat(el.style.height) || 24;
   if (cs) Object.assign(div.style, { fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: cs.color });
+  if (cs) { const g = cs.getPropertyValue('--gfs'); if (g && parseFloat(g) > 0) div.style.setProperty('--gfs', g.trim()); } /* MECHANIZM 10.81 (Nie usuwać): edytor w tej samej skali co komórka (Sytuacja ma własne --gfs dopasowania) – „PK” 24 w edycji = tak jak po zatwierdzeniu. Test: testy/rt81.js */
   const W0 = el.offsetWidth || parseFloat(el.style.width) || 90; Object.assign(div.style, { height: 'auto', minHeight: H0 + 'px', width: 'max-content', minWidth: W0 + 'px', maxWidth: '900px', display: el.style.display === 'none' ? '' : el.style.display });
   const R = { el, div, base, T: T0, ch, pend: null, lastSel: [a0, b0], key, ed };
   R.render = () => { div.textContent = ''; for (const [t, p] of agmSegs(R.T, R.ch)) { if (p) { const sp = document.createElement('span'); sp.className = 'agmr'; sp.dataset.p = JSON.stringify(p); sp.setAttribute('style', agmCss(p)); sp.textContent = t; div.append(sp); } else div.append(document.createTextNode(t)); } R.fit(); };
@@ -269,7 +272,7 @@ function agmXlFromView(ws, sh) {
   const tbl = sh.wrap && sh.wrap.querySelector('table.grid'); if (!tbl) return;
   [...tbl.querySelectorAll('tbody tr')].forEach((tr, ri) => { const r = ri + 3; if (tr.style.display === 'none') ws.getRow(r).hidden = true;
     let cx = 0; for (const td of tr.cells) { const ci = cx; cx += td.colSpan || 1; const A = td._agm; if (!A) continue; const cell = ws.getCell(r, ci + 1); const v = cell.value; if (v == null || typeof v === 'object' || String(v) !== A.T) continue;
-      const px = parseFloat(getComputedStyle(td).fontSize) || 14; const pt = (cell.font && cell.font.size) || 11; agmXlRich(cell, A.T, A.runs, q => Math.round(pt * q / px * 2) / 2); } });
+      const tcs = getComputedStyle(td); const px = (parseFloat(tcs.fontSize) || 14) / (parseFloat(tcs.getPropertyValue('--gfs')) || 1); /* 10.81: ustawiony rozmiar, nie ekranowy (jak agmRtHtml) */ const pt = (cell.font && cell.font.size) || 11; agmXlRich(cell, A.T, A.runs, q => Math.round(pt * q / px * 2) / 2); } });
 }
 
 /* ---------------- klawiatura ---------------- */

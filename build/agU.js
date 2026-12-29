@@ -238,7 +238,7 @@
   add(GE, { t: 'Podgląd na żywo – co widzi osoba z linkiem podglądu', ic: '👀', kw: 'podgląd naczelnik link widzi powiadomienia dzwonek podkreślenie tylko do odczytu',
     s: ['Z linkiem <b>podglądu</b> widać całą pracę na żywo, ale <b>nic nie da się zmienić</b> (napis „PODGLĄD – tylko do odczytu”).',
       'Zmiana od dyspozytora przychodzi w 1–2 sekundy i pojawia się <b>powiadomienie</b> „było → jest”.',
-      'W Pracy (D, C) zmieniona komórka jest <b>podkreślona</b> (żółte tło, „było: …”). Kliknij <b>OK</b> w powiadomieniu – podkreślenie znika.',
+      'Tabela wygląda tak samo jak w edycji (bez ramek i napisów „było”). Kliknij <b>OK</b> w powiadomieniu – powiadomienie znika. Kółko myszy przewija (z Shift – w bok).',
       '<b>🔔 Dzwonek</b> – lista ostatnich zmian.',
       'Linki wysyłaj tylko osobom z firmy.'] });
 

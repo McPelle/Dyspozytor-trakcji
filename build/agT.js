@@ -97,12 +97,11 @@ td.agtmark::before{content:attr(data-agtwas);position:absolute;left:2px;top:1px;
 try {
   const i = TUT.findIndex(t => t.g === 'Nowości');
   TUT.splice(i < 0 ? TUT.length : i, 0,
-    { g: 'Nowości', t: 'Podgląd: zmiana od dyspozytora podkreślona w tabeli (było → jest)', ic: '🟧', kw: 'podgląd powiadomienie zmiana podkreślenie było jest żółte pomarańczowe ok dyspozytor zakładowy obieg komórka',
+    { g: 'Nowości', t: 'Podgląd: zmiana od dyspozytora – powiadomienie (było → jest)', ic: '🔔', kw: 'podgląd powiadomienie zmiana było jest ok dyspozytor zakładowy obieg komórka dzwonek',
       s: ['Dotyczy <b>podglądu</b> (np. dyspozytor zakładowy ogląda Twoją pracę na żywo).',
         'Gdy dyspozytor coś zmieni, w podglądzie pojawia się powiadomienie z opisem (np. „obieg PKM 1, 16.12: pociąg 50512 – było SA133-018 z GP, jest SA138-005 z Cisowej”).',
-        'Dodatkowo zmieniona komórka w tabeli jest <b>podkreślona</b>: pomarańczowa ramka, żółte tło, a w rogu mały przekreślony napis <b>„było: …”</b> – w komórce widać, co jest teraz. Najedź myszą – pełny opis zmiany.',
-        'Działa w każdej <b>Pracy z obiegami</b> (D, C) – w grudniu i w każdym kolejnym miesiącu i roku. Podkreślenie zostaje nawet po zamknięciu i otwarciu programu.',
-        'W Sytuacji taborowej, PK+PH i Licznikach jest tylko powiadomienie (bez podkreślania w tabeli).',
-        'Kliknij <b>OK</b> (albo ✕) w powiadomieniu – znika powiadomienie <b>i</b> podkreślenie w tabeli. Wszystkie naraz: 🔔 → „Usuń podkreślenia”.',
-        'Na wydruku podkreśleń nie ma.'] });
+        'Tabela w podglądzie wygląda <b>tak samo jak w edycji</b> – bez pomarańczowych ramek i bez napisów „było” w komórkach (od łatki 10.80).',
+        'Działa w każdej <b>Pracy z obiegami</b> (D, C), w Sytuacji taborowej, PK+PH i Licznikach – w każdym miesiącu i roku.',
+        'Kliknij <b>OK</b> (albo ✕) – powiadomienie znika. <b>🔔 Dzwonek</b> – lista ostatnich zmian.',
+        'Kółko myszy przewija tabelę w dół i w górę, z <b>Shift</b> – w bok (jak w edycji).'] });
 } catch (e) { console.warn('agT TUT', e); }
