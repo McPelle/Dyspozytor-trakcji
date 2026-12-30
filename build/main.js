@@ -474,8 +474,9 @@ function fxUpdate() {
 function fxCommit() {
   const inp = $('#fxInp'); const v = inp.value; const c = fxCur(); inp.blur(); if (!c || c.ro) return fxUpdate();
   if (v === c.val) return fxUpdate();
-  if (c.sh) { c.sh.wrap.focus(); c.sh.edit(v); setTimeout(() => { c.sh.ed && c.sh.commit(); fxUpdate(); }, 0); }
-  else { $('#gridwrap').focus(); startEdit(v); setTimeout(() => { G.ed && commitEdit(); fxUpdate(); }, 0); }
+  window._fxEdit = c.val; /* 10.82: poprawka z paska fx – formatowanie fragmentów zostaje (agM.js agmPost) */
+  if (c.sh) { c.sh.wrap.focus(); c.sh.edit(v); setTimeout(() => { c.sh.ed && c.sh.commit(); window._fxEdit = null; fxUpdate(); }, 0); }
+  else { $('#gridwrap').focus(); startEdit(v); setTimeout(() => { G.ed && commitEdit(); window._fxEdit = null; fxUpdate(); }, 0); }
 }
 (function fxInit() {
   const go = () => {
@@ -483,7 +484,7 @@ function fxCommit() {
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fxCommit(); } else if (e.key === 'Escape') { e.preventDefault(); inp.blur(); fxUpdate(); ($('#gridwrap').style.display === 'none' && SimpleSheet.active ? SimpleSheet.active.wrap : $('#gridwrap')).focus(); } e.stopPropagation(); });
     // jak w Excelu: kliknięcie poza paskiem fx zatwierdza poprawkę (do komórki, którą poprawiano – zanim zmieni się zaznaczenie)
     let fxC = null; inp.addEventListener('focus', () => { fxC = fxCur(); });
-    document.addEventListener('mousedown', e => { if (document.activeElement !== inp || e.target === inp) return; const c = fxC, v = inp.value; fxC = null; if (!c || c.ro || v === c.val) return; try { const sh = c.sh; if (sh) { sh.edit(v); sh.ed && sh.commit(); } else { startEdit(v); G.ed && commitEdit(); } } catch (er) { console.warn('fx', er); } }, true);
+    document.addEventListener('mousedown', e => { if (document.activeElement !== inp || e.target === inp) return; const c = fxC, v = inp.value; fxC = null; if (!c || c.ro || v === c.val) return; try { window._fxEdit = c.val; const sh = c.sh; if (sh) { sh.edit(v); sh.ed && sh.commit(); } else { startEdit(v); G.ed && commitEdit(); } } catch (er) { console.warn('fx', er); } window._fxEdit = null; }, true);
     $('#fxName').addEventListener('click', () => { typeof xlGoto === 'function' && xlGoto(); });
     const r = $('#zoomR'); r.addEventListener('input', () => { $('#zoomV').textContent = r.value + '%'; }); r.addEventListener('change', () => { const g = Math.min(1.5, Math.max(0.65, +r.value / 100)); const d = g - (S.settings.gfs || 1); if (Math.abs(d) > 0.001) { S.settings.gfs = g; save(); applyGfs(); G.fitW = {}; G._fitC = {}; if (S.view === 'grid') renderSheet(); } zoomUpd(); });
     let last = '';

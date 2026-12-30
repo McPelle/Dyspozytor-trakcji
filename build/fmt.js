@@ -77,6 +77,16 @@ function fmtApply(label, fn) {
   undoStack.push({ label: 'Formatowanie: ' + label, custom: true, snap: true, undo: () => put(olds), redo: () => put(news), view: S.view }); redoStack.length = 0;
 }
 function fmtCurrent() { const t = fmtTarget(); return (t && t.cur && S.fmt && S.fmt[t.cur]) || {}; }
+/* MECHANIZM 10.82 „BIEŻĄCY KOLOR” (dyspozytor 29.12): paleta wypełnienia / czcionki i „Więcej kolorów…” pokazują kolor, który zaznaczona kratka MA NAPRAWDĘ
+   (Twój kolor albo kolor programu: fiolet km, kolor grupy, kolor służby, czarny tekst) – jak Excel. Odczyt z ekranu bez znaczników zaznaczenia. Cały program. Nie usuwać. */
+function fmtCss2Hex(c) { const m = /rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+))?/.exec(String(c || '')); if (!m || (m[4] != null && +m[4] === 0)) return null; return fmtRgb2Hex(+m[1], +m[2], +m[3]); }
+function fmtActiveTd() { try { if (S.view !== 'grid') return null; const sh = fmtSheetOn(); if (sh) return sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c] || null; return G.tds && G.tds[G.sel.r] && G.tds[G.sel.r][G.sel.c] || null; } catch (e) { return null; } }
+function fmtEffColor(prop) { const own = fmtCurrent()[prop]; if (own && /^#[0-9a-f]{6}$/i.test(own)) return own.toLowerCase();
+  const td = fmtActiveTd(); if (!td) return prop === 'fc' ? '#000000' : '#ffffff';
+  const SEL = ['cur', 'insel', 'colhl', 'rowhl', 'sel', 'hl']; const had = SEL.filter(c => td.classList.contains(c)); had.forEach(c => td.classList.remove(c));
+  let v = null; try { if (prop === 'fc') { const el = td.firstElementChild && td.children.length === 1 && td.textContent.trim() === td.firstElementChild.textContent.trim() ? td.firstElementChild : td; v = fmtCss2Hex(getComputedStyle(el).color); }
+    else { for (let e = td; e && e !== document.body && !v; e = e.parentElement) v = fmtCss2Hex(getComputedStyle(e).backgroundColor); } } catch (e) { }
+  had.forEach(c => td.classList.add(c)); return v || (prop === 'fc' ? '#000000' : '#ffffff'); }
 // przełącznik: włączony, gdy aktywna komórka NIE ma cechy → ustaw we wszystkich; inaczej zdejmij
 function fmtToggle(prop, label) {
   const cf = fmtCurrent(); let on = !cf[prop];
@@ -143,6 +153,8 @@ function fmtPalette(anchor, kind, onPick) {
   const sw = (col, title) => h('button', { class: 'fps', title, 'data-c': col, style: `background:${col}`, onclick: () => pick(col) });
   const pal = h('div', { class: 'fmtpal xlpal' });
   if (kind === 'fc' && !onPick) pal.append(h('button', { class: 'xlmi fpauto', onclick: () => pick(null) }, h('span', { class: 'fpico', style: 'background:#000' }), 'Automatyczny'));
+  const effC = onPick ? (anchor && anchor._cur) : fmtEffColor(prop);
+  if (effC) pal.append(h('div', { class: 'fpcur', title: 'Kolor, który ma teraz zaznaczona kratka' }, h('span', { class: 'fpico', style: `background:${effC}` }), `Bieżący: ${String(effC).toUpperCase()}`));
   pal.append(h('div', { class: 'fph' }, 'Kolory motywu'));
   const top = h('div', { class: 'fpg' }); FMT_THEME.forEach((c, i) => top.append(sw(c, FMT_NAMES[i])));
   const tg = h('div', { class: 'fpg fpt' });
@@ -152,7 +164,8 @@ function fmtPalette(anchor, kind, onPick) {
   const rec = fmtRecent(); if (rec.length) { pal.append(h('div', { class: 'fph' }, 'Ostatnie kolory')); const rg = h('div', { class: 'fpg' }); rec.forEach(c => rg.append(sw(c, c.toUpperCase()))); pal.append(rg); }
   pal.append(h('div', { class: 'fpsep' }));
   if (kind !== 'fc' || onPick) pal.append(h('button', { class: 'xlmi fpnone', onclick: () => pick(null) }, h('span', { class: 'fpico fpx' }), onPick ? 'Brak koloru' : 'Brak wypełnienia'));
-  pal.append(h('button', { class: 'xlmi fpmore', onclick: () => { close(); const cur = onPick ? (anchor && anchor._cur) : (fmtCurrent()[prop] || (kind === 'fc' ? FMT.lastFc : FMT.lastBg)); fmtColorDlg(cur || '#ffffff', c => { fmtRecentAdd(c); pick(c); }); } }, h('span', { class: 'fpico fpwheel' }), 'Więcej kolorów…'));
+  pal.append(h('button', { class: 'xlmi fpmore', onclick: () => { close(); const cur = effC || (kind === 'fc' ? FMT.lastFc : FMT.lastBg); /* 10.82: Bieżący = kolor kratki */ fmtColorDlg(cur || '#ffffff', c => { fmtRecentAdd(c); pick(c); }); } }, h('span', { class: 'fpico fpwheel' }), 'Więcej kolorów…'));
+  if (effC) pal.querySelectorAll('.fps').forEach(x => { if (String(x.dataset.c || '').toLowerCase() === String(effC).toLowerCase()) x.classList.add('fpon'); });
   document.body.append(pal);
   const r = anchor.getBoundingClientRect(); pal.style.left = Math.max(4, Math.min(innerWidth - pal.offsetWidth - 8, r.left)) + 'px'; const ph = pal.offsetHeight; pal.style.top = Math.max(4, (r.bottom + 4 + ph > innerHeight - 4) ? Math.min(innerHeight - ph - 4, (r.top != null ? r.top : r.bottom) - ph - 4) : r.bottom + 4) + 'px';
   setTimeout(() => document.addEventListener('mousedown', function off(e) { if (!pal.contains(e.target)) { close(); document.removeEventListener('mousedown', off); } }), 0);

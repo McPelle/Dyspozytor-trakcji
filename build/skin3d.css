@@ -532,3 +532,7 @@ td.sydf{box-shadow:none!important}
 .xcdlg{z-index:10050}
 .fmtpal.xlpal{z-index:10060}
 .xcbox .xcmain{width:300px}
+
+/* 10.82 bieżący kolor kratki w palecie */
+.fmtpal .fps.fpon{outline:2px solid #e3001b;outline-offset:1px;position:relative;z-index:1}
+.fmtpal .fpcur{display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 4px 4px;color:#333}

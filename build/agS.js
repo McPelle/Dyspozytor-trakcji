@@ -55,7 +55,10 @@ function agsSetAt(r, sl, k, nm) { const rs = agsSl(r.sl).filter(Boolean); if (rs
 crewChanges = (orig => function (row, k, v) {
   const out = orig.apply(this, arguments);
   try {
-    if (AGS.busy || !(k === 'm1' || k === 'm2') || !row || row.mx) return out;
+    /* MECHANIZM 10.82 „NOCKA + ZNACZNIK mx” (ZESTAW pkt 58): znacznik „tylko ten kurs” liczy się TYLKO przy wpisie „NN-NAZWISKO”.
+       Zwykłe nazwisko w kursie z pozostawionym mx też chroni drugą część nocki (góra/dół). Nie usuwać. */
+    const mxR = (r, val) => !!(r && r.mx && String(val ?? '').split('/').some(n => mxSplit(n)));
+    if (AGS.busy || !(k === 'm1' || k === 'm2') || !row || mxR(row, v)) return out;
     const p = curPraca(); if (!p) return out;
     const ids = slParts(row.sl).filter(Boolean); if (!ids.length) return out;
     const ns = agsSl(v);
@@ -65,7 +68,7 @@ crewChanges = (orig => function (row, k, v) {
       const sp = agsSplit(p, sl); if (!sp) continue;
       const mine = agsPartOf(sp, row); if (!mine) continue;
       // wiersze tej służby w DRUGIEJ części – ich pozycja tej służby zostaje bez zmian
-      const otherRows = []; for (const ob of p.obiegi) for (const r of ob.rows) { if (r === row || r.mx || r.strike) continue; if (!slParts(r.sl).includes(sl)) continue; const pt = agsPartOf(sp, r); if (pt && pt !== mine) otherRows.push(r); }
+      const otherRows = []; for (const ob of p.obiegi) for (const r of ob.rows) { if (r === row || mxR(r, r[k]) || r.strike) continue; if (!slParts(r.sl).includes(sl)) continue; const pt = agsPartOf(sp, r); if (pt && pt !== mine) otherRows.push(r); }
       const oth = new Map(otherRows.map(r => [r.uid, r]));
       res = res.map(c => {
         if (c.f !== k || !oth.has(c.u)) return c;
@@ -79,7 +82,7 @@ crewChanges = (orig => function (row, k, v) {
       const X = ageNm(ids.length === 1 ? v : (ns[ids.indexOf(sl)] || ''));
       if (!ageIsName(X)) continue;
       if (mine === 'bot') continue; /* wpis na dole (początek nocki) – tylko dół, bez pytania, góra nietknięta */
-      const oRows = otherRows.filter(r => r && !r.mx);
+      const oRows = otherRows.filter(r => r && !mxR(r, r[k]));
       if (!oRows.length || oRows.every(r => agsNameAt(r, sl, k) === X)) continue;
       const nmv = ids.length === 1 ? v : (ns[ids.indexOf(sl)] || '');
       AGS.pend = AGS.pend.filter(x => !(x.pid === p.id && x.sl === sl && x.k === k));

@@ -108,6 +108,11 @@ function agmRich(c) {
   if (cs) Object.assign(div.style, { fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: cs.color });
   if (cs) { const g = cs.getPropertyValue('--gfs'); if (g && parseFloat(g) > 0) div.style.setProperty('--gfs', g.trim()); } /* MECHANIZM 10.81 (Nie usuwać): edytor w tej samej skali co komórka (Sytuacja ma własne --gfs dopasowania) – „PK” 24 w edycji = tak jak po zatwierdzeniu. Test: testy/rt81.js */
   const W0 = el.offsetWidth || parseFloat(el.style.width) || 90; Object.assign(div.style, { height: 'auto', minHeight: H0 + 'px', width: 'max-content', minWidth: W0 + 'px', maxWidth: '900px', display: el.style.display === 'none' ? '' : el.style.display });
+  /* MECHANIZM 10.82 (dyspozytor 29.12, film IMG_8295 – Uwagi „…WZORCOWANIE WINDY-TDT”): kratka z zawijaniem (np. Uwagi) – pole edycji ma szerokość kratki
+     i ZAWIJA tekst w dół, jak Excel; nic nie wychodzi za prawy brzeg ekranu, każdy fragment widać i można w niego kliknąć. Inne kratki – nie dalej niż do brzegu okna. Nie usuwać. */
+  try { const wrapTd = cs && !/^(nowrap|pre)$/.test(cs.whiteSpace); const r0 = el.getBoundingClientRect(); const room = Math.max(W0, Math.floor((document.documentElement.clientWidth || innerWidth) - r0.left - 6));
+    if (wrapTd) Object.assign(div.style, { width: W0 + 'px', minWidth: W0 + 'px', maxWidth: W0 + 'px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'normal', textAlign: cs.textAlign });
+    else div.style.maxWidth = Math.min(900, room) + 'px'; } catch (e) { }
   const R = { el, div, base, T: T0, ch, pend: null, lastSel: [a0, b0], key, ed };
   R.render = () => { div.textContent = ''; for (const [t, p] of agmSegs(R.T, R.ch)) { if (p) { const sp = document.createElement('span'); sp.className = 'agmr'; sp.dataset.p = JSON.stringify(p); sp.setAttribute('style', agmCss(p)); sp.textContent = t; div.append(sp); } else div.append(document.createTextNode(t)); } R.fit(); };
   R.fit = () => { const lh = (parseFloat(getComputedStyle(div).fontSize) || 14) * 1.25; div.style.paddingTop = div.style.paddingBottom = Math.max(0, Math.floor((H0 - 4 - lh) / 2)) + 'px'; };
@@ -138,6 +143,9 @@ function agmRich(c) {
   div.addEventListener('mousedown', e => { R.pend = null; e.stopPropagation(); });
   div.addEventListener('blur', () => setTimeout(() => { const c2 = agmEdCtx(); if (!c2 || c2.ed !== ed || document.activeElement === div || AGM.keep > Date.now()) return; agmCommitCtx(c2); }, 150));
   el.after(div); ed._agm = R; R.render(); div.focus({ preventScroll: true }); R.setSel(a0, b0);
+  /* 10.82: dwuklik w tekst – kursor tam, gdzie kliknięto (jak Excel), nie na końcu */
+  try { const P0 = window._agmStart ? window._agmPt : null; if (P0 && performance.now() - P0.t < 900) { let nd = null, off = 0; if (document.caretPositionFromPoint) { const q = document.caretPositionFromPoint(P0.x, P0.y); if (q) { nd = q.offsetNode; off = q.offset; } } else if (document.caretRangeFromPoint) { const q = document.caretRangeFromPoint(P0.x, P0.y); if (q) { nd = q.startContainer; off = q.startOffset; } }
+    if (nd && div.contains(nd)) { const rg = document.createRange(); rg.setStart(div, 0); rg.setEnd(nd, off); const k = rg.toString().length; R.setSel(k, k); } window._agmPt = null; } } catch (e) { }
   return R;
 }
 // formatowanie zaznaczonego fragmentu (mode: 'toggle' prop | 'set' {fc|fs} | 'size' ±1)
@@ -172,8 +180,10 @@ function agmPost(I) {
     else { const p = (S.prace || []).find(q => q.id === I.pid) || curPraca(); const uid = I.row.r.uid; const row = (p && p.id === (curPraca() || {}).id && G.rows.find(r => !r.sum && r.r && r.r.uid === uid)) || I.row; T = String(cellText(row, I.col, p) ?? ''); }
   } catch (e) { return; }
   if (I.R) { const ch = agmMap(I.R.T.trim() === I.R.T ? I.R.T : I.R.T, I.R.ch, T); const runs = agmRuns(ch); agmRtPut(I.key, T, runs, T === I.oT ? 'Formatowanie fragmentu tekstu' : null); }
+  else if (T !== I.oT && window._fxEdit != null && window._fxEdit === I.oT) { /* MECHANIZM 10.82 (film IMG_8295): poprawka w pasku fx (np. spacja w „WINDY-TDT”) = poprawka tego samego tekstu – formatowanie fragmentów (czerwony, rozmiar) przechodzi na nowy tekst, jak Excel. Nie usuwać. */
+    const f = S.fmt && S.fmt[I.key]; const runs = agmRunsOf(f, I.oT); if (runs) { const ch = agmMap(I.oT, agmChars(I.oT, runs), T); agmRtPut(I.key, T, agmRuns(ch), null); } }
   else if (T !== I.oT) { const f = S.fmt && S.fmt[I.key]; if (agmRunsOf(f, T)) agmRtPut(I.key, T, null, null); } // nowy wpis z klawiatury = bez starych formatów fragmentów
-  agmPaintAll();
+  window._fxEdit = null; agmPaintAll();
 }
 
 /* ---------------- ukrywanie wierszy ---------------- */
@@ -214,7 +224,9 @@ function agmSkip(r0) {
   const P = SimpleSheet.prototype, oS = P.render; P.render = function () { const r = oS.apply(this, arguments); try { if (XA.sh() === this) agmPaintAll(); else { agmPaintSheet(this); agmRowsApply(this); } } catch (e) { } return r; };
   // start edycji (F2 / dwuklik / Enter): komórka z formatowaniem fragmentów → od razu pole z formatowaniem
   const oE = startEdit; startEdit = function (initial) { const r = oE.apply(this, arguments); try { const c = agmEdCtx(); if (c && initial == null) { const k = agmEdKey(c); if (k && agmRunsOf(S.fmt && S.fmt[k], agmEdOrig(c))) agmRich(c); } } catch (e) { console.warn('agm', e); } return r; };
-  const oPE = P.edit; P.edit = function (initial) { const r = oPE.apply(this, arguments); try { const c = agmEdCtx(); if (c && c.sh === this && initial == null) { const k = agmEdKey(c); if (k && agmRunsOf(S.fmt && S.fmt[k], agmEdOrig(c))) agmRich(c); } } catch (e) { console.warn('agm', e); } return r; };
+  /* 10.82: miejsce dwukliku – do ustawienia kursora w polu edycji */
+  document.addEventListener('dblclick', e => { window._agmPt = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+  const oPE = P.edit; P.edit = function (initial) { const r = oPE.apply(this, arguments); try { const c = agmEdCtx(); if (c && c.sh === this && initial == null) { const k = agmEdKey(c); const el = c.ed && c.ed.inp; const td = agmEdTd(c); const long = !!(el && td && el.tagName === 'INPUT' && el.scrollWidth > el.clientWidth + 2 && !/^(nowrap|pre)$/.test(getComputedStyle(td).whiteSpace)); /* 10.82: długi tekst w kratce z zawijaniem – pole zawijające (jak Excel) */ if (k && (long || agmRunsOf(S.fmt && S.fmt[k], agmEdOrig(c)))) { window._agmStart = true; try { agmRich(c); } finally { window._agmStart = false; } } window._agmPt = null; } } /* 10.82: kursor z miejsca dwukliku tylko przy otwarciu pola, nie przy późniejszym formatowaniu fragmentu */ catch (e) { console.warn('agm', e); } return r; };
   const oC = commitEdit0; commitEdit0 = function () { const I = agmPre(G.ed ? { sh: null, ed: G.ed } : null); const r = oC.apply(this, arguments); try { agmPost(I); } catch (e) { console.warn('agm', e); } return r; };
   const oPC = P.commit; P.commit = function () { const I = agmPre(this.ed ? { sh: this, ed: this.ed } : null); const r = oPC.apply(this, arguments); try { agmPost(I); } catch (e) { console.warn('agm', e); } return r; };
   // wstążka w trakcie edycji: B/I/U/S, kolor czcionki, rozmiar → zaznaczony fragment; inne polecenia → najpierw zatwierdź wpis

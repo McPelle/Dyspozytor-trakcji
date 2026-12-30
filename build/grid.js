@@ -707,7 +707,10 @@ function crewChanges(row, k, v) {
     const sls = sp(row.sl).filter(Boolean), ns = sp(v);
     const nameFor = s => { const i = sls.indexOf(s); return sls.length === 1 ? v : (ns[i] ?? ''); };
     for (const ob of p.obiegi) for (const r of ob.rows) {
-      if (r === row || !r.sl || r.mx) continue;
+      if (r === row || !r.sl) continue;
+      /* MECHANIZM 10.82 „JEDNA SŁUŻBA = JEDNO NAZWISKO” (dyspozytor 29.12, IMG_8289/8290): kurs „tylko ten kurs” (mx) zostaje bez zmian
+         TYLKO gdy ma wpis „NN-NAZWISKO” (inna służba). Zwykłe nazwisko z pozostawionym znacznikiem mx (np. po Nowym dniu) dostaje nazwisko służby. Nie usuwać. */
+      if (r.mx && String(r[k] || '').split('/').some(n => mxSplit(n))) continue;
       const rs = sp(r.sl).filter(Boolean); if (!rs.some(x => sls.includes(x))) continue;
       let nv;
       if (rs.length === 1) nv = nameFor(rs[0]);
@@ -715,7 +718,7 @@ function crewChanges(row, k, v) {
       if (r[k] !== nv && (nv || String(r[k] || '').trim() === String(row[k] || '').trim())) want.set(r.uid, nv); // wpis i usunięcie działają na całą służbę
     }
   }
-  for (const [u, nv] of want) out.push({ u, f: k, v: nv });
+  for (const [u, nv] of want) { out.push({ u, f: k, v: nv }); const fr = findRow(p, u); if (fr && fr.r.mx) out.push({ u, f: 'mx', v: '' }); } /* 10.82: znacznik zdjęty razem z nowym nazwiskiem */
   if (k === 'sl' && v) {
     // wpisanie numeru służby dociąga maszynistę z innych kursów tej służby
     const crewOf = s => { for (const ob of p.obiegi) for (const r of ob.rows) if (r !== row && !r.mx && r.sl === s && (r.m1 || r.m2)) return r; return null; };

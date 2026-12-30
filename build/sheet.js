@@ -697,9 +697,13 @@ function fuelDrvSl(r, who) {
 const _fcrewC = new WeakMap();
 function fuelCrew(f) {
   if (!f || !f.date) return null;
-  const U0 = fleetUsage(), sig = [f.date, f.time, f.veh, f.masz, S.cur].join('|'); const c0 = _fcrewC.get(f); if (c0 && c0.U === U0 && c0.sig === sig) return c0.v;
-  const v = fuelCrew0(f); _fcrewC.set(f, { U: U0, sig, v }); return v;
+  const U0 = fleetUsage(), sig = [f.date, f.time, f.veh, f.masz, S.cur, f.a82 ? 1 : 0].join('|'); const c0 = _fcrewC.get(f); if (c0 && c0.U === U0 && c0.sig === sig) return c0.v;
+  let v = fuelCrew0(f); try { const tr = fuelTrainAfter(f); if (tr) v = { ...(v || { sl: '', m1: '', m2: '' }), ob: tr.ob, nr: tr.nr }; } catch (e) { } _fcrewC.set(f, { U: U0, sig, v }); return v;
 }
+/* MECHANIZM 10.82 (dyspozytor 29.12): kolumna „Obieg / pociąg” = obieg pojazdu i OSTATNI pociąg HANDLOWY (RO…), po którym pojazd zjechał tankować – wg godziny tankowania (np. 23:20 po 9422, nie pierwszy pociąg obiegu). Przed pierwszym kursem – najbliższy handlowy po godzinie. Niezależny mechanizm: liczy tylko z Pracy (pojazd + dzień + godzina), nie zmienia żadnych danych. Nie usuwać. */
+function fuelTrainAfter(f) { if (!f || !f.veh || !f.date) return null; const x = String(f.time || '').match(/^(\d{1,2})[:.]?(\d{2})$/); if (!x) return null; let t = (+x[1]) * 60 + (+x[2]), d = f.date; if (t < 120) { d = addDays(d, -1); t += 1440; }
+  const U = fleetUsage(); const L = []; for (const vid of fuelVehIds(f.veh)) { const D = U.get(vid) && U.get(vid)[d]; if (D) for (const y of D.rows) { if (!/^RO/i.test(String(y.r.rodz || ''))) continue; const sp = rowSpan(y.r, d); if (sp) L.push({ y, sp }); } }
+  if (!L.length) return null; const done = L.filter(z => z.sp[1] <= t + 10).sort((a, b) => b.sp[1] - a.sp[1]); const z = done[0] || L.filter(z => z.sp[0] >= t).sort((a, b) => a.sp[0] - b.sp[0])[0] || L.sort((a, b) => a.sp[0] - b.sp[0])[0]; return { ob: z.y.ob.id, nr: z.y.r.nr }; }
 function fuelCrew0(f) {
   const t0 = tmin(f.time);
   // po północy (00:00–01:59) tankowanie należy do doby obiegowej poprzedniego dnia
@@ -713,6 +717,8 @@ function fuelCrew0(f) {
     if (!cand.some(c => c.drv)) for (const [dd, side] of [[addDays(f.date, 1), 'top'], [addDays(f.date, -1), 'bot']]) { for (const p of S.prace) { if (!pracaDates(p).includes(dd)) continue; for (const ob of p.obiegi) for (const r of ob.rows) { if (!runsOn(r, dd)) continue; const ds = fuelDrvSl(r, f.masz); if (ds == null) continue; let sp = null; try { sp = typeof agsSplit === 'function' ? agsSplit(p, String(ds)) : null; } catch (e) { } if (sp && sp[side].has(r.uid)) cand.push({ x: { p, ob, r }, d: -400, drv: 1, dsl: ds }); } } if (cand.some(c => c.drv)) break; }
     for (const c of cand) if (c.drv) c.d -= 100000; /* wpisane nazwisko zawsze wygrywa z planem pojazdu */ }
   if (!cand.length) return null;
+  /* MECHANIZM 10.82 (PALIWO, kopia 29.12): nowe tankowanie (a82) – służba z POJAZDU, który o tej godzinie jedzie kurs (ręczne wpisy dyspozytora zgadzały się z pojazdem 23/40, z nazwiskiem 5/40). Nocka „A / B” – część tego maszynisty, gdy jest wpisany. Bez kursu o tej godzinie – jak dotąd (nazwisko). Stare wpisy bez a82 liczą się po staremu – nic wstecz się nie zmienia. Nie usuwać. */
+  if (f.a82 && f.veh && t0 != null) { const vw = cand.filter(c => c.veh && c.x.r.sl).map(c => ({ c, n: near(c.x.r, f.date) })).filter(z => z.n <= (window._fuelWin ?? 240)).sort((p, q) => p.n - q.n).map(z => z.c); if (vw.length) { const b = vw[0].x; const ds = f.masz && /\//.test(b.r.sl) ? fuelDrvSl(b.r, f.masz) : null; return { sl: ds || b.r.sl, m1: b.r.m1, m2: b.r.m2, ob: b.ob.id, nr: b.r.nr }; } }
   // obie zgodne (pojazd + maszynista) mają pierwszeństwo
   /* wpisany maszynista ma pierwszeństwo przed planem pojazdu (tankuje ten, kogo wpisano) */ for (const c of cand) if (c.veh && f.masz) { const ds = fuelDrvSl(c.x.r, f.masz); if (ds != null) { c.d -= 1000; c.dsl = ds; } }
   cand.sort((a, b) => a.d - b.d); if (cand[0].dsl) { const b = cand[0].x; return { sl: cand[0].dsl, m1: b.r.m1, m2: b.r.m2, ob: b.ob.id, nr: b.r.nr }; } const b = cand[0].x; if (!b.r.sl) { const w = cand.find(c => c.x.r.sl); if (!w) return null; return { sl: w.x.r.sl, m1: w.x.r.m1, m2: w.x.r.m2, ob: w.x.ob.id, nr: w.x.r.nr }; }
@@ -729,6 +735,8 @@ function fuelStruct(label, fn) {
 function fuelCmp(a, b) { const d = String(a.date || '').localeCompare(String(b.date || '')); if (d) return d; const ao = a.o != null, bo = b.o != null; if (ao && bo) return a.o - b.o; if (ao !== bo) return ao ? 1 : -1; return String(a.time || '').localeCompare(String(b.time || '')); }
 // w obrębie doby: wiersze z godziną ułożone wg godziny (00:00→23:59), wiersze bez godziny stoją na swoim miejscu (kolejność wpisywania)
 // Paliwo: dni po kolei; w dniu kolejność wpisywania, ale wiersze z godziną ustawiają się wg godziny (wcześniejsza wyżej) – wiersze bez godziny stoją na swoim miejscu
+/* MECHANIZM 10.82 (film IMG_8298): puste wiersze dodane za tankowaniami (ostatni tydzień, także wyczyszczone Delete – ile by ich nie było) stoją na końcu po kolei – wpisanie dnia 30 w pierwszy pusty wiersz NIE przenosi go na sam dół za puste wiersze z 29. Dane bez zmian – tylko kolejność na ekranie. Nie usuwać. */
+function fuelTailBlank(L) { const blank = f => !f.time && !f.veh && !f.masz && !(+f.l > 0) && !f.uw; let mx = ''; for (const f of L) if (!blank(f) && String(f.date) > mx) mx = String(f.date); const lo = mx ? addDays(mx, -7) : ''; const lastO = new Map(); for (const f of L) if (!blank(f)) lastO.set(f.date, Math.max(lastO.get(f.date) || 0, f.o || 0)); const tail = L.filter(f => blank(f) && String(f.date) >= lo && (f.o || 0) > (lastO.get(f.date) || 0) && !(typeof FUEL_DMAN !== 'undefined' && FUEL_DMAN.has(f) && String(f.date) < mx)); /* dzień z przeszłości wpisany ręcznie (np. 28) – wiersz idzie do swojego dnia, jak dotąd */ /* pusty wiersz dodany PO tankowaniach swojego dnia (z ostatniego tygodnia) = ogon; puste wstawione w środek dnia i stare puste (np. 01, 02) stoją jak stały */ if (!tail.length) return L; const T = new Set(tail); return [...L.filter(f => !T.has(f)), ...tail.sort((a, b) => (a.o || 0) - (b.o || 0))]; }
 function fuelDayOrder(L) { const tm = f => { const x = String(f.time || '').match(/^(\d{1,2})[:.]?(\d{2})$/); return x ? (+x[1]) * 60 + (+x[2]) : null; }; const out = []; let i = 0; while (i < L.length) { let j = i; while (j < L.length && L[j].date === L[i].date) j++; const day = L.slice(i, j); const timed = day.filter(f => tm(f) != null).sort((a, b) => tm(a) - tm(b) || (a.o || 0) - (b.o || 0)); let k = 0; for (const f of day) out.push(tm(f) != null ? timed[k++] : f); i = j; } return out; }
 /* PALIWO: zmiana dyspozytora → gruba kreska nad pierwszym tankowaniem nowej osoby.
    Porównuje z OSTATNIM wpisanym dyspozytorem powyżej (puste pola pomija) – 24 h tej samej osoby = jeden ciąg bez kreski. */
@@ -781,7 +789,7 @@ function renderFuelSheet(m) {
   const host = $('#sheethost'); host.innerHTML = '';
   const left = h('div', { style: 'flex:1;display:flex;flex-direction:column;min-width:0' }); const side = h('div', { class: 'sumside' });
   host.append(left, side);
-  let RC = null, RCk = null; const recs = () => { const k = S.fuel.length + '|' + (S._e || 0); if (RC && RCk === k && RC._src === S.fuel) return RC; RC = fuelDayOrder(S.fuel.filter(f => String(f.date || '').startsWith(m)).sort(fuelCmp)); RC._src = S.fuel; RCk = k; queueMicrotask(() => { RC = null; }); return RC; }; const inv = () => { RC = null; FUEL_C = null; };
+  let RC = null, RCk = null; const recs = () => { const k = S.fuel.length + '|' + (S._e || 0); if (RC && RCk === k && RC._src === S.fuel) return RC; RC = fuelTailBlank(fuelDayOrder(S.fuel.filter(f => String(f.date || '').startsWith(m)).sort(fuelCmp))); RC._src = S.fuel; RCk = k; queueMicrotask(() => { RC = null; }); return RC; }; const inv = () => { RC = null; FUEL_C = null; };
   const NEW = { _new: true };
   const [fy, fmo] = m.split('-').map(Number); const fnd = new Date(Date.UTC(fy, fmo, 0)).getUTCDate();
   const dayAc = () => Array.from({ length: fnd }, (_, i) => { const d = `${m}-${pad(i + 1)}`; return { v: pad(i + 1), n: `${DOW[dow(d)].toLowerCase()}${holName(d) ? ' · ' + holName(d) : ''}`, hl: d === todayIso() }; });
@@ -831,10 +839,11 @@ function renderFuelSheet(m) {
       else if (c.k === 'l') { if (String(v).trim() === '') { r.l = 0; return; } const z = lkNum(v, true); if (z == null) { toast(`„${String(v).trim()}” to nie jest liczba litrów – wpisz np. 250 albo 250,5`, 'warn'); return; } r.l = +z.replace(',', '.'); }
       else if (c.k === 'veh') { let x = String(v).toUpperCase().replace(/\s+/g, ''); if (/^\d{3}-\d{3}$/.test(x)) x = 'SA' + x; if (isElecVeh(x)) { toast(`${x} to elektryczny zespół trakcyjny – nie tankuje. Paliwo tylko dla szynobusów SA i hybryd 36WEhb.`, 'warn'); return; } r.veh = x.replace('36WEHB', '36WEhb'); }
       else if (c.k === 'masz') r.masz = String(v).toUpperCase();
+      if (c.k === 'veh' || c.k === 'masz' || c.k === 'time') { r.a82 = 1; try { const A = S.settings && S.settings.ssOv; if (A) for (const k in A) if (/^Paliwo /.test(k) && A[k][r.id] && (A[k][r.id].sl === '' || A[k][r.id].ob === '')) { for (const q of ['sl', 'ob']) if (A[k][r.id][q] === '') delete A[k][r.id][q]; if (!Object.keys(A[k][r.id]).length) delete A[k][r.id]; } } catch (e) { } } /* 10.82: nowy wpis pojazdu/nazwiska/godziny = służba znów z automatu (puste po Delete w Służbie i Obiegu znika; własny wpis zostaje) */
       else if (c.k === 'dysp') r.dysp = String(v).trim().toUpperCase();
       else r[c.k] = v;
     },
-    newRow: () => { inv(); const L = recs(); const today = todayIso(); let d = today.startsWith(m) ? today : m + '-01'; if (L.length && L[L.length - 1].date > d) d = L[L.length - 1].date; const r = { id: uid(), o: fuelNextO(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: String(S.settings.dyspozytor || '').trim().toUpperCase(), l: 0, uw: '' }; S.fuel.push(r); return r; },
+    newRow: () => { inv(); const L = recs(); const today = todayIso(); let d = today.startsWith(m) ? today : m + '-01'; if (L.length && L[L.length - 1].date > d) d = L[L.length - 1].date; const r = { id: uid(), o: fuelNextO(), a82: 1, date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: String(S.settings.dyspozytor || '').trim().toUpperCase(), l: 0, uw: '' }; S.fuel.push(r); return r; },
     resolve: r => (r && r.id && S.fuel.find(x => x.id === r.id)) || r,
     dropRow: r => { inv(); S.fuel = S.fuel.filter(x => x !== r && x.id !== r.id); },
     reAddRow: r => { inv(); if (!S.fuel.some(x => x === r || x.id === r.id)) S.fuel.push(r); },
@@ -844,7 +853,7 @@ function renderFuelSheet(m) {
     addRow: () => { const sh = SimpleSheet.active; const it = sh && sh.cfg.ctxExtra && sh.cfg.ctxExtra(sh).find(x => /^Wstaw/.test(x.t || '')); if (it) it.f(); },
     after: () => { inv(); MECH.invalidate(); sumUpd(); },
     ctxExtra: s => [
-      { t: 'Wstaw wiersz (ten sam dzień)', k: 'Ctrl+Shift++', f: () => { const r = s.rows[s.sel.r]; const d = r && r.date ? r.date : (m + '-01'); fuelStruct('Paliwo: wstawienie wiersza', () => { S.fuel.push({ id: uid(), o: fuelNextO(), date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }); }); } },
+      { t: 'Wstaw wiersz (ten sam dzień)', k: 'Ctrl+Shift++', f: () => { const r = s.rows[s.sel.r]; const d = r && r.date ? r.date : (m + '-01'); fuelStruct('Paliwo: wstawienie wiersza', () => { S.fuel.push({ id: uid(), o: fuelNextO(), a82: 1, date: d, time: '', place: 'Gdynia', veh: '', masz: '', dysp: '', l: 0, uw: '' }); }); } },
       { t: 'Powiel wiersz', k: '', f: () => { const r = s.rows[s.sel.r]; if (!r || r._new) return; fuelStruct('Paliwo: powielenie wiersza', () => { S.fuel.push({ ...r, id: uid(), o: fuelNextO(), l: 0 }); }); } },
       { t: 'Usuń wiersz', k: 'Ctrl+Del', f: () => s.cfg.delRow(s.rows[s.sel.r]) }],
   });
@@ -1718,7 +1727,8 @@ let _syAU = null, _syAC = new Map();
    praca = pierwszy pociąg pojazdu w dniu d+1; bez kursów w d – położenie = stacja startu w d+1 */
 function syOff(day, id) { /* 10.13: wyłączony (decyzja UTK / wyłączony / naprawa w PK+PH albo „WYŁĄCZONY” w Sytuacji tego dnia) */
   try { for (const d of [day, addDays(day, 1)]) if (/^(X|UTK|NAPR)$/.test(MECH.avail(id, d) || '')) return true; } catch (e) { }
-  const o = S.sytu && S.sytu[day] && S.sytu[day][id]; return !!(o && /WY[ŁL][AĄ]CZ/i.test(String(o.pr || '') + ' ' + String(o.uw || '')));
+  const o = S.sytu && S.sytu[day] && S.sytu[day][id]; if (!o) return false; /* MECHANIZM 10.82 (dyspozytor 29.12, SA138-001 „WYŁĄCZA SIĘ OGRZEWANIE…” w Uwagach): wyłączony = CAŁY pojazd – „wyłączony/a” w Pracy albo w Uwagach „(pojazd) wyłączony…”, „wyłączony z ruchu / z eksploatacji / decyzją”. Usterka podzespołu („wyłącza się ogrzewanie”, „wyłączony kompresor”) NIE blokuje planu z Pracy. Nie usuwać. */
+  return /WY[ŁL][AĄ]CZON/i.test(String(o.pr || '')) || /(^\s*|POJAZD\s+)WY[ŁL][AĄ]CZON|WY[ŁL][AĄ]CZON[YAE]?\s+(Z\s+(RUCHU|EKSPLOATACJI)|DECYZJ)/i.test(String(o.uw || ''));
 }
 function sytuAuto(day, id) {
   if (syOff(day, id)) return null; /* 10.13: pojazd wyłączony nie dostaje pociągu ani położenia z Pracy – stoi tam, gdzie stał */
@@ -1732,7 +1742,11 @@ function sytuAuto(day, id) {
     if (A.length) { const l = A[A.length - 1].r; res.pol = sytuSt(l.do); res.src.push(`${plDate(day)}: ostatni kurs ${l.nr || ''} → ${l.do || ''} (obieg ${A[A.length - 1].ob.id})`); }
     if (B.length) { const tr = B.find(x => x.r.nr && /^R/i.test(x.r.rodz || '')) || B.find(x => x.r.nr && !/MAN|^P/i.test(x.r.rodz || '')) || B.find(x => x.r.nr) || B[0]; res.pr = String(tr.r.nr || ''); { const i = B.indexOf(tr), dep = x => stDep(x) || String(x || '').toLowerCase().replace(/[.\s]+/g, ' ').trim(); /* 10.14: wyjazd z każdej stacji (GP, Cisowa, Kartuzy…), nie tylko z bazy */
         const cand = B.slice(0, i).filter(x => x.r.nr && /^P/i.test(x.r.rodz || '') && dep(x.r.od) && normNr(x.r.nr) && normNr(x.r.nr) !== normNr(tr.r.nr));
-        const Dm = S.sytu && S.sytu[day] && S.sytu[day][id], man = Dm && Dm.pol && !(Dm._s && Dm._s.pol) ? Dm.pol : '';
+        const Dm = S.sytu && S.sytu[day] && S.sytu[day][id], man0 = Dm && Dm.pol && !(Dm._s && Dm._s.pol) ? Dm.pol : '';
+        /* MECHANIZM 10.82 (dyspozytor 29.12, EN57-1392: w Sytuacji samo „55724” bez wyjazdu 556222 z Cisowej): położenie wpisane ręcznie, które przegrało
+           z nowszym planem w Pracy (plan zmieniony po wpisie – na ekranie jest już położenie z Pracy), NIE wybiera numeru wyjazdowego. Numer wyjazdowy
+           zawsze pasuje do położenia, które widać. Dane nie są zmieniane. Nie usuwać. */
+        const man = man0 && !(Dm._m && Dm._m.pol && Dm._mw && 'pol' in Dm._mw && Dm._mw.pol !== syWorkSig(id, day)) ? man0 : '';
         /* 10.14: plan na D+1 zaczyna się wyjazdem z GP / Cisowej (np. 556162 Gdynia Post. → Gdynia Gł.) – pojazd stoi TAM: położenie = GP/Cisowa, numer wyjazdowy przed pociągiem (wpis ręczny położenia ma pierwszeństwo) */
         const f0 = B[0] && B[0].r, d0 = !man && f0 && f0.nr && /^P/i.test(f0.rodz || '') && dep(f0.od) && B.indexOf(tr) > 0 ? f0.od : '';
         const pos = man || d0 || (A.length && !(typeof syZjAmb === 'function' && syZjAmb(A)) ? A[A.length - 1].r.do : '');

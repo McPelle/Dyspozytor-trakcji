@@ -2,6 +2,9 @@
 // najwyżej 2 kartki, nic nie ucięte, żaden wiersz nie zginął ani się nie powtórzył, zwinięta grupa się nie drukuje.
 // Użycie: node k2pg.js <program.html> <dane.json> <N rund> [dodatkowe pojazdy, np. 0,10,20,30,40,60,80]
 const { chromium } = require('playwright'); const fs = require('fs');
+/* MECHANIZM NR 1 (10.82, ZESTAW pkt 8): awaria node nie może zniknąć bez śladu – przyczyna w ostatniej linii i w k2pg_err.log. Nie usuwać. */
+const crash = e => { const m = String((e && e.stack) || e).slice(0, 600); try { fs.appendFileSync(require('path').join(__dirname, '..', '..', 'k2pg_err.log'), new Date().toISOString() + ' ' + m + '\n'); } catch (x) { } console.log(JSON.stringify({ crash: [0, 1], err: m.slice(0, 300) })); process.exit(0); };
+process.on('unhandledRejection', crash); process.on('uncaughtException', crash);
 const N = +process.argv[4] || 300, EX = (process.argv[5] || '0,10,20,30,40,60,80').split(',').map(Number);
 (async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1500, height: 900 } }); const pe = [];
   p.on('pageerror', e => pe.push(e.message.slice(0, 160))); await p.route(/^https?:/, r => r.abort()); p.on('dialog', d => d.accept());
