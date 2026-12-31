@@ -198,7 +198,7 @@ vehTokens_ = (orig => function (v) {
 function syLocPol(day, id) {
   if (!day || !id) return null; const f = MECH.veh(id); if (!f) return null;
   const a = MECH.avail(id, day); if (!a || /^(GD|X|UTK|NAPR)$/.test(a)) return null;
-  if (a === 'CH' && sytuGrp(f) >= 2) return null;
+  if (a === 'CH' && sytuGrp(f) >= 2 && !(typeof syKeepAt === 'function' && syKeepAt(id, day) === 1)) return null; /* 10.84: autobus „praca w Chojnicach” – położenie CHOJNICE */
   const nm = a === 'CH' ? 'CHOJNICE' : String((S.locNames || {})[a] || a).toUpperCase();
   return { v: sytuSt(nm), src: `PK+PH: lokalizacja ${MECH.availLabel[a] || a} (${plDate(day)})` };
 }

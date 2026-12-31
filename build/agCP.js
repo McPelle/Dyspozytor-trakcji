@@ -46,7 +46,7 @@ function cpCheck(p, dates) {
         out.veh2.push({ k: 'veh2', d, u: b.r.uid, vid, txt: `${cpD(d)}: ${vid} naraz w ${a.ob.id} (${a.r.nr} ${a.r.odj}) i ${b.ob.id} (${b.r.nr} ${b.r.odj})` }); } } }
   // 2) pojazd niedostępny, a jedzie
   const avOf = (vid, d) => { try { return MECH.veh(vid) ? MECH.avail(vid, d) : 'GD'; } catch (e) { return 'GD'; } };
-  for (const d of dates) for (const [vid, L] of occD.get(d)) { const av = avOf(vid, d); if (av === 'GD') continue; const seen = new Set();
+  for (const d of dates) for (const [vid, L] of occD.get(d)) { const av = avOf(vid, d); if (av !== 'X' && av !== 'UTK' && av !== 'NAPR') continue; /* 10.84: Chojnice / inna miejscowość w naszych obiegach (tura na wymianę) – bez ostrzeżenia; tylko wyłączone */ const seen = new Set();
     for (const x of L) { if (seen.has(x.ob.id)) continue; seen.add(x.ob.id);
       const lb = av === 'CH' ? 'w Chojnicach' : ((MECH.availLabel && MECH.availLabel[av]) || av);
       out.avail.push({ k: 'avail', d, u: x.r.uid, vid, av, txt: `${cpD(d)}: ${vid} – ${lb} (PK+PH), a jedzie w ${x.ob.id} (${x.r.nr} ${x.r.odj})` }); } }

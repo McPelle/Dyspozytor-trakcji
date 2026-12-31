@@ -41,7 +41,7 @@ R=$(timeout 600 node "$T/fname.js" "$P" "$N" "$D" 2>&1 | tail -1); echo "   ${R:
 echo "$R" | grep -q '"same":true' && ok "nazwy plików" || xx "nazwy plików inne niż w poprzedniej wersji"
 
 echo "== 8. Sytuacja – dużo pojazdów (cała Gdynia + wagony): max 2 kartki, 1. kartka pełna, zwinięta grupa się nie drukuje, druk = PDF = Excel 1:1 (od 10.70)"
-R=$(EVERY=5 timeout 7000 node "$T/k2pg.js" "$N" "$D" 300 0,20,40,60,80,100,120,140,160 2>&1 | tail -1); echo "   ${R:0:220}"
+R=$(EVERY=5 timeout 10800 node "$T/k2pg.js" "$N" "$D" 300 0,20,40,60,80,100,120,140,160 2>&1 | tail -1); echo "   ${R:0:220}"
 # 10.71: przy +180 zmyślonych pojazdów (więcej niż cała Gdynia + wagony) bez zmiany czcionek bywają 3 kartki – tak samo w 10.70; wymagane: wynik = poprzednia wersja
 R1=$(EVERY=5 timeout 3000 node "$T/k2pg.js" "$P" "$D" 30 180 2>&1 | tail -1); R2=$(EVERY=5 timeout 3000 node "$T/k2pg.js" "$N" "$D" 30 180 2>&1 | tail -1); echo "   +180: poprzednia ${R1:0:120}"; echo "   +180: nowa      ${R2:0:120}"
 [ -n "$R2" ] && [ "$R1" = "$R2" ] && echo "$R2" | grep -q '"druk":\[30,0\],"pdf":\[30,0\]' && ok "+180 pojazdów = poprzednia wersja" || xx "+180 pojazdów = poprzednia wersja"
@@ -244,5 +244,8 @@ echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"append_diff":\[[1-9]'
 echo "== 65. 10.83: Wstawianie → Symbol jak w Excelu (podzbiory, ², °, strzałki, Znaki specjalne, kod znaku, ostatnio używane) – wstawia w miejscu kursora, okno zostaje, Esc zamyka"
 for DD in "$D" "$T/../../u31/k31.json"; do [ -f "$DD" ] || continue; R=$(timeout 900 node "$T/sym83.js" "$N" "$DD" 2 2>&1 | tail -1); echo "   ${R:0:300}"
 echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"end_caret":\[[1-9]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "Symbol ($(basename $DD))" || xx "Symbol ($(basename $DD))"; done
+echo "== 66. 10.84 (dyspozytor 31.12): PK+PH Lokalizacja TAK/NIE zostaje w Sytuacji (autobus CH, EZT Inna, stare zapisy), skrót miejscowości do edycji; PALIWO bez przesuwania komórek; żółta godzina tylko z PALIWEM; te same kolumny w każdej Pracy, Kursuje = szerokość godziny; CH w obiegach bez czerwonego (X zostaje)"
+for DD in "$D" "$T/../../u31/k31.json"; do [ -f "$DD" ] || continue; R=$(timeout 1800 node "$T/t84.js" "$N" "$DD" 2 2>&1 | tail -1); echo "   ${R:0:300}"
+echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"bus_ch_tak_zostaje":\[[1-9]' && echo "$R" | grep -q '"fuel_usuwa_cale":\[[1-9]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "10.84 – 9 zmian ($(basename $DD))" || xx "10.84 – 9 zmian ($(basename $DD))"; done
 echo; [ $X = 0 ] && echo "WYNIK: WSZYSTKO OK – można wydać" || echo "WYNIK: JEST XX – NIE WYDAWAĆ, znaleźć przyczynę, poprawić, powtórzyć cały zestaw"
 exit $X

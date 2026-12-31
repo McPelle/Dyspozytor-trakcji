@@ -58,6 +58,11 @@ async function xaPasteSpecial() {
 /* ---------- Wstaw… / Usuń… (jak okna Excela) ---------- */
 function xaShift(dir) { // przesuwa zawartość (jak Excel), z pominięciem wierszy/komórek, których nie wolno zmieniać
   if (xaRo()) return; const R = XA.rect(), h = R.r1 - R.r0 + 1, w = R.c1 - R.c0 + 1, NR = XA.nR(), NC = XA.nC(); const sh = XA.sh();
+  /* MECHANIZM 10.84 „PALIWO BEZ PRZESUWANIA” (dyspozytor 31.12.2026: „Usuń – przesuń komórki do góry” w kolumnie Dzień/Dyspozytor przesunęło dni i dyspozytorów
+     do cudzych tankowań – wiersze PALIWA ułożone są wg dnia i godziny, więc przesuwanie wartości między wierszami nie ma sensu). W PALIWIE:
+     Usuń – przesuń do góry / w lewo = usunięcie zaznaczonych tankowań (całe wiersze, z pytaniem TAK/NIE); Wstaw – przesuń w dół / w prawo = nowe puste tankowanie.
+     Wartości nigdy nie przechodzą do innego wiersza. Inne arkusze – jak dotąd. Nie usuwać. */
+  if (sh && /^Paliwo /.test((sh.cfg && sh.cfg.name) || '')) { if (dir === 'up' || dir === 'left') return xaDelRow(); return xaInsRow(); }
   const ed = (r, c) => { const row = XA.row(r), col = XA.col(c); if (!row || !col) return false; return sh ? (!row._new && !row.lbl && !row._sum && sh.canEdit(row, col)) : (!row.sum && !!row.r && isEditable(row, col)); };
   const lines = []; // listy komórek, w których przesuwamy
   if (dir === 'down' || dir === 'up') for (let c = R.c0; c <= R.c1; c++) { const L = []; for (let r = R.r0; r < NR; r++) if (ed(r, c)) L.push([r, c]); lines.push(L); }

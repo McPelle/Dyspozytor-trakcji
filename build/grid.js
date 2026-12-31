@@ -48,6 +48,10 @@ function gridCols(p) {
   const cols = FIXED_COLS.filter(c => !hid.has(c.k)).map(c => ({ ...c }));
   const g = +(S.settings.gfs || 1);
   { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; G._fitTry = null; if (G._fitC === undefined) { G._fitC = {}; try { G._fitC = JSON.parse(localStorage.getItem('dtFitC') || '{}') || {}; } catch (e) { } } const e = P && (G._fitC[P.id + '@' + g] || G._fitC[P.id]); if (e && e.g === g && document.fonts.status === 'loaded') { G.fitW = { ...e.w }; G._fitTry = e; } } } // inne dane (import / cofnij) → szerokości od nowa
+  /* MECHANIZM 10.84 „TE SAME KOLUMNY W KAŻDEJ PRACY” (dyspozytor 31.12.2026: grudzień D/C miał szersze kolumny niż styczeń – ciaśniej). Szerokość WSZYSTKICH kolumn Pracy
+     (Rodzaj, Nr, Kurs, km, Seria, Relacja od / do, Odj., Przyj., Służba, Maszynista, Uwagi …; Obieg, UWAGI PRZEJŚCIA i dni – stałe, takie same wszędzie) = największa zmierzona w KTÓREJKOLWIEK Pracy (grudzień, styczeń, każda następna) przy tym samym powiększeniu.
+     Tylko wygląd (pamięć przeglądarki dtFitC), dane użytkownika nietknięte; kolumny ustawione ręcznie (przeciągnięcie) – jak dotąd. Nie usuwać. */
+  try { const C = G._fitC || {}; const F = (G.fitW ||= {}); for (const key in C) { const e = C[key]; if (!e || e.g !== g || !e.w) continue; for (const k in e.w) if (e.w[k] > (F[k] || 0)) F[k] = e.w[k]; /* wszystkie kolumny – też pomiary do przypięcia (_0, _s), żeby przypięte kolumny były te same co w grudniu */ } } catch (e) { }
   for (const c of cols) if (G.fitW && G.fitW[c.k] > c.w) c.w = G.fitW[c.k];
   // zamrożenie adaptacyjne: na wąskim ekranie (laptop) zamrażamy tyle kolumn, ile się mieści,
   // tak aby zawsze było widać co najmniej kilka dni – reszta kolumn przewija się razem z dniami
@@ -65,6 +69,13 @@ function gridCols(p) {
   for (const d of pracaDates(p)) if (!hid.has('d:' + (p && p.id) + ':' + d) /* 10.77: dzień ukryty (Ukryj kolumny, jak Excel) – tylko widok, dane nietknięte */) rest.push({ k: 'd:' + d, date: d, t: shortDate(d), w: dayWidth(p, d), cls: 'd', ed: 1, ac: 'veh' });
   // szerokości ustawione ręcznie (przeciągnięcie krawędzi nagłówka, jak w Excelu)
   const CW = S.settings.colW || {}; for (const c of [...fz, ...rest]) { const w = CW[c.k] || (c.date && CW.date); if (w) { c.w = Math.round(w * g); c.userW = 1; } }
+  /* MECHANIZM 10.84 „KURSUJE = SZEROKOŚĆ GODZINY” (dyspozytor 31.12.2026): kolumna Kursuje (D / C – jedna litera) ma tę samą szerokość co odj. / przyj.
+     (większa z nich), w każdej Pracy. Gdy nagłówek „Kursuje” się nie mieści – „Kurs.”. Kolumna ustawiona ręcznie (przeciągnięcie) – jak dotąd. Nie usuwać. */
+  try { const kc = [...fz, ...rest].find(c => c.k === 'kurs'); const tw = Math.max(...[...fz, ...rest].filter(c => c.k === 'odj' || c.k === 'prz').map(c => c.w), 0);
+    if (kc && tw > 0 && !kc.userW) { const d = tw - kc.w; kc.w = tw; if (kc.fz) { let on = false; for (const c of fz) { if (on) c.left += d; if (c === kc) on = true; } }
+      const th = document.querySelector('#gridwrap thead tr.h1 th[data-hc]'); const cx = gridCols.cx || (gridCols.cx = document.createElement('canvas').getContext('2d')); let need = 0;
+      if (th) { const cs = getComputedStyle(th); cx.font = cs.font; const t = cs.textTransform === 'uppercase' ? 'KURSUJE' : 'Kursuje'; need = cx.measureText(t).width + t.length * (parseFloat(cs.letterSpacing) || 0) + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + 2; }
+      if (need > kc.w) kc.t = 'Kurs.'; } } catch (e) { }
   return [...fz, ...rest];
 }
 /* kolejność przy zjazdach: zjazd na GP, zjazd do Cisowej | wyjazd z Cisowej, wyjazd z GP
@@ -315,7 +326,7 @@ function cellHTML(row, col, p, ci, ri) {
     inner = esc(txt.replace(/\s*\*\)?\s*/g, ''));
     if (/^jazda/i.test(txt)) cls += ' jm';
     if (/P1/i.test(r.prz_k)) inner += '<span class="p1" title="Przegląd kontrolny P1">P1</span>';
-    if (/paliw/i.test(r.uwagi + r.uw)) inner += '<span class="fuel" title="Zjazd po paliwo">⛽</span>';
+    if (/paliw/i.test(r.uw || '')) /* 10.84: znaczek ⛽ tak jak żółta godzina – tylko z PALIWEM w UWAGACH PRZEJŚCIA */ inner += '<span class="fuel" title="Zjazd po paliwo">⛽</span>';
     if (r.uwagi) { cls += ' hasnote'; title = 'Uwagi RJ: ' + r.uwagi; }
     if (r.vf || r.vt || r.nx || r.vd) { cls += ' hasvalid'; title = (title ? title + '\n' : '') + validTxt(r); }
     if (r.fix) { cls += ' fixd'; title = (title ? title + '\n' : '') + '⚠ ' + r.fix; inner += '<span class="fixm">!</span>'; }
@@ -333,7 +344,9 @@ function cellHTML(row, col, p, ci, ri) {
   }
   if (col.k === 'ob') { if (row.first) { cls += ' obfirst' + (row.zw ? ' obzw' : ''); inner = obLabel(row); } else cls += ' obcont'; }
   if (col.k === 'seria' && txt) title = seriaTitle(txt) + (r.serJ ? ' · w planie: ' + r.serJ : '');
-  if (col.k === 'prz' && /paliw/i.test((r.uwagi || '') + ' ' + (r.uw || '')) && txt) { cls += ' fuelt'; inner = `<span class="fuelp" title="Zjazd po paliwo – przyjazd ${esc(txt)}">${esc(txt)}</span>`; }
+  /* MECHANIZM 10.84 „ŻÓŁTA GODZINA = PALIWO W UWAGACH PRZEJŚCIA” (dyspozytor 31.12.2026, film): żółta godzina przyjazdu tylko, gdy w UWAGACH PRZEJŚCIA tego kursu jest PALIWO.
+     Odznaczysz PALIWO → godzina wraca do białej (dopisek z rozkładu „*) zjazd po paliwo” w UWAGACH już jej nie zażółca). Zaznaczysz – żółta, jak dotąd. Nie usuwać. */
+  if (col.k === 'prz' && /paliw/i.test(r.uw || '') && txt) { cls += ' fuelt'; inner = `<span class="fuelp" title="Zjazd po paliwo – przyjazd ${esc(txt)}">${esc(txt)}</span>`; }
   if ((col.k === 'odj' || col.k === 'prz') && r.alt) { cls += ' altt'; title = 'Inne godziny w dniach: ' + Object.entries(r.alt).map(([d, t]) => `${plDate(d)} ${t[0]}–${t[1]}`).join(', '); }
   if (col.k === 'od' || col.k === 'do') title = [r.od, r.odj, '→', r.do, r.prz, r.linia ? '· linia ' + r.linia : ''].join(' ');
   const fa = S.fmt ? fmtAttr(gridFmtKey(p, row, col)) : null; if (fa) cls += fa.cls;
@@ -356,7 +369,7 @@ function fitCols() {
   const wrap = $('#gridwrap'); if (!wrap) return;
   const cg = G.colEls || []; let ch = false; const pend = [];
   G.cols.forEach((c, ci) => {
-    if (c.date || c.k === 'ob' || c.k === 'uw' || c.userW) return;
+    if (c.date || c.k === 'ob' || c.k === 'uw' || c.k === 'kurs' /* 10.84: Kursuje = szerokość godziny */ || c.userW) return;
     const cx = fitCols.cx || (fitCols.cx = document.createElement('canvas').getContext('2d'));
     let need = 0, lastF = '';
     const z15 = FZ15.has(c.k); let need0 = 0; // 10.60: równoległy pomiar „jak przy czcionce 15” – tylko do decyzji o przypięciu kolumn (gridCols)
@@ -377,7 +390,7 @@ function fitCols() {
   for (const ci of pend) for (const ce of cg[ci] || []) ce.style.width = G.cols[ci].w + 'px'; // agI: zapis szerokości po wszystkich pomiarach (bez ponownego układania tabeli po każdej kolumnie)
   // zabezpieczenie: gdy mimo pomiaru tekst się nie mieści (inna czcionka w systemie, pogrubienie, znaczki) – kolumna rośnie wg rzeczywistej szerokości; godzina nigdy nie może być ucięta
   G.cols.forEach((c, ci) => {
-    if (c.date || c.k === 'ob' || c.k === 'uw' || (c.userW && !['odj', 'prz'].includes(c.k))) return;
+    if (c.date || c.k === 'ob' || c.k === 'uw' || (c.k === 'kurs' && !c.userW) || (c.userW && !['odj', 'prz'].includes(c.k))) return;
     let need = 0;
     for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (!td || (G.rows[r] && G.rows[r].sum)) continue; const d = td.scrollWidth - td.clientWidth; if (d > 1) need = Math.max(need, c.w + d + 6); } need = Math.min(need, 340); if (FZ15.has(c.k) && need > c.w) { const F = (G.fitW ||= {}); F['_s' + c.k] = Math.max(F['_s' + c.k] || 0, need); } /* 10.60: szerokość z zabezpieczenia (nie z czcionki) */
     if (need > c.w) { c.w = need; for (const ce of cg[ci] || []) ce.style.width = c.w + 'px'; ch = true; (G.fitW ||= {})[c.k] = need; }

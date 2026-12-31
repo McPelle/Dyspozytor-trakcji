@@ -20,7 +20,8 @@ const { chromium } = require('playwright'); const fs = require('fs');
     const xy = await p.evaluate(([ri, ci]) => { const td = XA.sh().tds[ri + 2][ci - 1]; const r = td.getBoundingClientRect(); return [r.left + 5, r.top + 5]; }, [info.ri, info.ci]); await p.mouse.click(xy[0], xy[1]); await p.waitForTimeout(250);
     const r = await p.evaluate(([ri, ci, a, z]) => { const sh = XA.sh(); const k = sh.fmtKey(sh.rows[ri], sh.cols[ci]); const f = (S.fmt || {})[k] || {}; const td = sh.tds[ri][ci]; const sp = [...td.querySelectorAll('span.agmr')].map(s => [s.textContent, parseFloat(getComputedStyle(s).fontSize)]); return { rt: f.rt, cellFs: f.fsN ? f.fs : null, sp, td: parseFloat(getComputedStyle(td).fontSize), val: sh.val(sh.rows[ri], sh.cols[ci]) }; }, [info.ri, info.ci, a, z]);
     const runs = r.rt && r.rt[T]; const want = [[a, z, { fs: v }]];
-    const big = r.sp.length === 1 && r.sp[0][0] === T.slice(a, z) && Math.abs(r.sp[0][1] / r.td - v / 20) < 0.03; /* Uwagi = 20 */
-    if (JSON.stringify(runs) === JSON.stringify(want) && r.cellFs == null && big && r.val === T) ok++; else bad.push(`${i} ${how} ${a}-${z} ${v}: ${JSON.stringify({ runs, cellFs: r.cellFs, sp: r.sp.map(x => [x[0].length, x[1]]), td: r.td })}`.replace(/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/g, 'X'));
+    const big = r.sp.length === 1 && r.sp[0][0] === T.slice(a, z) && Math.abs(r.sp[0][1] / r.td - v / 22) < 0.03; /* Uwagi = 22 (od 10.84, dyspozytor 31.12.2026; wcześniej 20) */
+    /* 10.84 (zgoda dyspozytora 31.12.2026): rozmiar 22 = rozmiar całych Uwag → kawałek wygląda jak reszta, program nie zapisuje osobnego fragmentu – to wynik prawidłowy */ const same22 = v === 22 && (!runs || !runs.length) && !r.sp.length;
+    if ((same22 || (JSON.stringify(runs) === JSON.stringify(want) && big)) && r.cellFs == null && r.val === T) ok++; else bad.push(`${i} ${how} ${a}-${z} ${v}: ${JSON.stringify({ runs, cellFs: r.cellFs, sp: r.sp.map(x => [x[0].length, x[1]]), td: r.td })}`.replace(/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/g, 'X'));
   }
   console.log(JSON.stringify({ ok, bad: bad.slice(0, 8), nbad: bad.length, errs })); await b.close(); })();

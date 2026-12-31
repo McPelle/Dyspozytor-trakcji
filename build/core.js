@@ -789,7 +789,7 @@ function validate(p) {
   // 1b. Pojazd niedostępny w Gdyni (Chojnice / wyłączony / UTK)
   for (const d of dates) for (const ob of p.obiegi) for (const r of ob.rows) {
     if (!runsOn(r, d) || r.strike) continue; const v = getCell(p, r.uid, d); if (!v) continue;
-    for (const t of vehTokens(v)) { const vid = resolveVeh2(t); if (!vid) continue; const av = MECH.avail(vid, d); if (av !== 'GD') { flag(r.uid, d, 'err'); if (r === ob.rows.find(x => runsOn(x, d) && !x.strike && vehTokens(getCell(p, x.uid, d)).includes(t))) issues.push({ lv: 'err', cat: 'Pojazd niedostępny', d, u: r.uid, txt: `${ob.id}: ${vid} jest ${av === 'CH' ? 'w Chojnicach' : MECH.availLabel[av]} – nie może jechać w Gdyni` }); } }
+    for (const t of vehTokens(v)) { const vid = resolveVeh2(t); if (!vid) continue; const av = MECH.avail(vid, d); if (av !== 'GD' && (av === 'X' || av === 'UTK' || av === 'NAPR')) /* MECHANIZM 10.84 (dyspozytor 31.12.2026): pojazd z Chojnic / innej miejscowości w naszych obiegach (tura na wymianę) – bez czerwonej kratki i bez błędu w Kontroli; zostaje tylko dla wyłączonych (X, UTK, naprawa). Nie usuwać. */ { flag(r.uid, d, 'err'); if (r === ob.rows.find(x => runsOn(x, d) && !x.strike && vehTokens(getCell(p, x.uid, d)).includes(t))) issues.push({ lv: 'err', cat: 'Pojazd niedostępny', d, u: r.uid, txt: `${ob.id}: ${vid} jest ${av === 'CH' ? 'w Chojnicach' : MECH.availLabel[av]} – nie może jechać w Gdyni` }); } }
   }
   // 1d. Rodzaj pociągu a typ pojazdu: ROJ/PWJ = EZT, ROM/PWM = szynobus (hybryda pasuje do obu) – informacja, raz na obieg i pociąg
   try { const seenRT = new Set();

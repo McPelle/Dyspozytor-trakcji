@@ -2,10 +2,10 @@
 // użycie: node zoom1.js <stary.html> <nowy.html> <dane.json>
 const { chromium } = require('playwright'); const fs = require('fs'); const crypto = require('crypto');
 async function run(b, H, D) { const p = await b.newPage({ viewport: { width: 1600, height: 900 } }); await p.route(/^https?:/, r => r.abort()); p.on('dialog', d => d.accept());
-  await p.goto('file://' + H); await p.waitForTimeout(1500); await p.evaluate(k => { applyLoadedState(k); S.settings.gfs = 1; save(true); }, JSON.parse(fs.readFileSync(D, 'utf8'))); await p.reload(); await p.waitForTimeout(3000);
+  if (process.env.ZW === '1') await p.addInitScript(() => { window.__ZW = 1; }); /* ZW=1 tylko przy zamierzonej zmianie szerokości kolumn (10.84: Kursuje, zgoda dyspozytora 31.12.2026) */ await p.goto('file://' + H); await p.waitForTimeout(1500); await p.evaluate(k => { applyLoadedState(k); S.settings.gfs = 1; save(true); }, JSON.parse(fs.readFileSync(D, 'utf8'))); await p.reload(); await p.waitForTimeout(3000);
   const r = await p.evaluate(async () => { const pr = sheetTabs().filter(t => t.kind === 'praca').map(t => t.key); openTab(pr[0]); await new Promise(r => setTimeout(r, 800));
     const idle = async () => { await new Promise(r => setTimeout(r, 30)); while (setGfs._t) await new Promise(r => setTimeout(r, 10)); await new Promise(r => setTimeout(r, 400)); };
-    const snap = () => { const w = document.querySelector('#gridwrap'); return [S.settings.gfs, getComputedStyle(document.body).getPropertyValue('--gfs').trim(), w.innerHTML.replace(/ style="transform[^"]*"/g, ''), w.scrollTop, w.scrollLeft, JSON.stringify(G.sel)]; };
+    const snap = () => { const w = document.querySelector('#gridwrap'); return [S.settings.gfs, getComputedStyle(document.body).getPropertyValue('--gfs').trim(), w.innerHTML.replace(/ style="transform[^"]*"/g, '').replace(window.__ZW ? /(width|left|margin-left|height): ?-?[\d.]+px;? ?/g : /$^/, ''), w.scrollTop, w.scrollLeft, JSON.stringify(G.sel)]; };
     const out = [];
     for (const d of [1, 1, -1, -1, -1, -1, 1]) { setGfs(d); await idle(); out.push(snap()); }
     setGfs(1); setGfs(1); setGfs(1); await idle(); out.push(snap());
