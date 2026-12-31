@@ -45,7 +45,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   { for (let q = 0; q < 3; q++) { await open(D1); await until(() => p.evaluate(d => curTabKey() === 'y:' + d, D1)); await selId(Bq.id, cU); await p.keyboard.type('WLASNY WPIS JUTRO'); await p.keyboard.press('Enter'); if (await until(async () => (await get(D1, Bq.id, 'uw')) === 'WLASNY WPIS JUTRO', 4000)) break; } await p.waitForTimeout(600);
     await open(D); await until(() => p.evaluate(d => curTabKey() === 'y:' + d, D));
     await open(D); await selId(Bq.id, cU); await p.keyboard.type('ZMIANA DZIS'); await p.keyboard.press('Enter'); await p.waitForTimeout(600);
-    ok('osobny_D', (await get(D, Bq.id, 'uw')) === 'ZMIANA DZIS'); ok('osobny_D1_zostaje', (await get(D1, Bq.id, 'uw')) === 'WLASNY WPIS JUTRO');
+    ok('osobny_D', (await get(D, Bq.id, 'uw')) === 'ZMIANA DZIS'); { const v1 = await get(D1, Bq.id, 'uw'); /* 10.83 (dyspozytor 30.12): gdy w D kratka była pusta, wpis w D to DOPISEK – przechodzi obok własnego wpisu D+1 (nic nie znika); zamiana tekstu – D+1 nietknięte */ ok('osobny_D1_zostaje', v1 === 'WLASNY WPIS JUTRO' || (!String(Bq.a || '').trim() && v1 === 'WLASNY WPIS JUTRO ZMIANA DZIS'), [Bq.a, v1]); }
     await undo(); ok('osobny_undo_D', (await get(D, Bq.id, 'uw')) === Bq.a); ok('osobny_undo_D1', (await get(D1, Bq.id, 'uw')) === 'WLASNY WPIS JUTRO'); }
   /* 5. Praca/numer pociągu: kopia w D+1 idzie za poprawką; plan z Pracy w D+1 zostaje */
   if (pick.prC) { const c = pick.prC; const v0 = await get(D, c.id, 'pr'); await sel(c.i, pick.cP); await p.keyboard.type('TST 77'); await p.keyboard.press('Enter'); await p.waitForTimeout(600);

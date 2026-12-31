@@ -238,5 +238,11 @@ echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"sl_from_vehicle":\[[1
 echo "== 63. 10.82 (film IMG_8298): PALIWO – nowy dzień (np. 30) w pierwszym pustym wierszu zostaje na miejscu, po wpisaniu godziny staje zaraz za ostatnim tankowaniem; inne wpisy bez zmian"
 for DD in "$D" "$T/../../u30/k30.json"; do [ -f "$DD" ] || continue; R=$(timeout 900 node "$T/fd82.js" "$N" "$DD" 3 2>&1 | tail -1); echo "   ${R:0:300}"
 echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"day_stays":\[[1-9]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "PALIWO nowy dzień na miejscu ($(basename $DD))" || xx "PALIWO nowy dzień na miejscu ($(basename $DD))"; done
+echo "== 64. 10.83 (EN57 29/30 → 30/31): Uwagi – dopisek (np. „OKOŁO 15 m² GRAFFITI”) przechodzi na kolejne dni także do innego tekstu (P2 → P2 OKOŁO…), z przodu też; zamiana/usunięcie/krótszy tekst nie ruszają kolejnych dni; Ctrl+Z cofa"
+for DD in "$D" "$T/../../u31/k31.json"; do [ -f "$DD" ] || continue; R=$(timeout 900 node "$T/uwp83.js" "$N" "$DD" 2 2>&1 | tail -1); echo "   ${R:0:300}"
+echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"append_diff":\[[1-9]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "Dopisek w Uwagach na kolejne dni ($(basename $DD))" || xx "Dopisek w Uwagach na kolejne dni ($(basename $DD))"; done
+echo "== 65. 10.83: Wstawianie → Symbol jak w Excelu (podzbiory, ², °, strzałki, Znaki specjalne, kod znaku, ostatnio używane) – wstawia w miejscu kursora, okno zostaje, Esc zamyka"
+for DD in "$D" "$T/../../u31/k31.json"; do [ -f "$DD" ] || continue; R=$(timeout 900 node "$T/sym83.js" "$N" "$DD" 2 2>&1 | tail -1); echo "   ${R:0:300}"
+echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"end_caret":\[[1-9]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "Symbol ($(basename $DD))" || xx "Symbol ($(basename $DD))"; done
 echo; [ $X = 0 ] && echo "WYNIK: WSZYSTKO OK – można wydać" || echo "WYNIK: JEST XX – NIE WYDAWAĆ, znaleźć przyczynę, poprawić, powtórzyć cały zestaw"
 exit $X

@@ -598,7 +598,61 @@ function xrChart(type, data) {
     h('div', { class: 'uibtn' }, h('button', { class: 'btn', onclick: () => cv.toBlob(b => saveBlob('wykres.png', b)) }, '💾 Zapisz obraz'), h('button', { class: 'btn pri', onclick: close }, 'Zamknij')));
   const ov = h('div', { class: 'uiov' }, box); ov.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') close(); }); ov.addEventListener('mousedown', e => { if (e.target === ov) close(); }); document.body.append(ov);
 }
-async function xrSymbol() { const SY = ['→', '←', '↑', '↓', '✓', '✗', '±', '°', '€', '§', '•', '–', '—', '…', '½', '¼', '²', '³', '×', '÷', '≥', '≤', '≠', '∑', 'Ω', 'µ', '©', '®', '™', '★', '⚠', '⛽']; const v = await uiChoice('Wstaw symbol do komórki', [{ t: 'Anuluj', v: null }, ...SY.map(s => ({ t: s, v: s }))]); if (!v || xaRo()) return; const sh = XA.sh(); if (sh) sh.edit((XA.txt(sh.sel.r, sh.sel.c) || '') + v); else startEdit((XA.txt(G.sel.r, G.sel.c) || '') + v); }
+/* 10.83 MECHANIZM „SYMBOL JAK W EXCELU” (dyspozytor 30.12.2026: brakowało symboli, np. „²” do „15 m²” trzeba było kopiować z Excela). Wstawianie → Symbol:
+   karta „Symbole” (czcionka, podzbiór, siatka wszystkich znaków, ostatnio używane, kod znaku U+, Wstaw – okno zostaje otwarte jak w Excelu) i karta „Znaki specjalne”.
+   Znak wchodzi w MIEJSCU KURSORA w edytowanej kratce (też w środku tekstu); gdy kratka nie jest edytowana – dopisuje się na końcu tekstu (jak dawniej). Każda zakładka. Test sym83. Nie usuwać. */
+const XR_SYM_SUB = [['Łacina podstawowa', 0x20, 0x7E], ['Łacina-1 – uzupełnienie', 0xA1, 0xFF], ['Łacina rozszerzona-A', 0x100, 0x17F], ['Greka i koptyjski', 0x391, 0x3C9], ['Cyrylica', 0x401, 0x45F],
+  ['Interpunkcja ogólna', 0x2010, 0x205E], ['Indeksy górne i dolne', 0x2070, 0x209C, [0xB9, 0xB2, 0xB3]], ['Symbole walut', 0x20A0, 0x20C0], ['Symbole literopodobne', 0x2100, 0x214F], ['Formy liczbowe', 0x2150, 0x218B],
+  ['Strzałki', 0x2190, 0x21FF], ['Operatory matematyczne', 0x2200, 0x22FF], ['Różne techniczne', 0x2300, 0x23FF], ['Alfanumeryczne w otoczkach', 0x2460, 0x24FF], ['Elementy ramek', 0x2500, 0x257F], ['Bloki', 0x2580, 0x259F],
+  ['Kształty geometryczne', 0x25A0, 0x25FF], ['Różne symbole', 0x2600, 0x26FF], ['Dingbaty', 0x2700, 0x27BF]];
+const XR_SYM_SPEC = [['—', 'Pauza'], ['–', 'Półpauza'], ['\u2011', 'Łącznik nierozdzielający'], ['\u00AD', 'Łącznik opcjonalny'], ['\u2003', 'Spacja Em'], ['\u2002', 'Spacja En'], ['\u2005', '1/4 spacji Em'], ['\u00A0', 'Spacja nierozdzielająca'],
+  ['©', 'Prawa autorskie'], ['®', 'Zastrzeżony znak towarowy'], ['™', 'Znak towarowy'], ['§', 'Paragraf'], ['¶', 'Akapit'], ['…', 'Wielokropek'], ['‘', 'Pojedynczy cudzysłów otwierający'], ['’', 'Pojedynczy cudzysłów zamykający'],
+  ['„', 'Cudzysłów otwierający (polski)'], ['”', 'Cudzysłów zamykający'], ['“', 'Podwójny cudzysłów otwierający'], ['«', 'Cudzysłów ostrokątny'], ['»', 'Cudzysłów ostrokątny zamykający'], ['°', 'Stopień'], ['²', 'Indeks górny 2 (m²)'], ['³', 'Indeks górny 3 (m³)'], ['±', 'Plus minus'], ['×', 'Znak mnożenia'], ['€', 'Euro']];
+function xrSymbol() {
+  if (xaRo()) return; const ae0 = document.activeElement; let ed = ae0 && (ae0.isContentEditable || /^(INPUT|TEXTAREA)$/.test(ae0.tagName)) && !ae0.closest('#fmtBar, .modal, .ribbon, header') ? ae0 : null;
+  let sel = null; const keep = () => { if (!ed) return; if (ed.isContentEditable) { const s = getSelection(); sel = s.rangeCount && ed.contains(s.getRangeAt(0).startContainer) ? s.getRangeAt(0).cloneRange() : null; } else sel = [ed.selectionStart, ed.selectionEnd]; }; keep();
+  const st = S.settings = S.settings || {}; let recent = Array.isArray(st.symRecent) ? st.symRecent.slice(0, 20) : ['²', '³', '°', '±', '→', '←', '✓', '✗', '€', '§', '–', '—', '…', '×', '≥', '≤', '≠', 'Ω', 'µ', '⚠'];
+  let pick = '²', font = 'Domyślna', sub = 6, OPEN = null;
+  const put = ch => { if (!ch) return; recent = [ch, ...recent.filter(x => x !== ch)].slice(0, 20); st.symRecent = recent; try { save(); } catch (e) { }
+    if (ed && document.contains(ed)) { ed.focus(); try { if (ed.isContentEditable) { if (sel) { const s = getSelection(); s.removeAllRanges(); s.addRange(sel); } } else if (sel) ed.setSelectionRange(sel[0], sel[1]); } catch (e) { }
+      if (!document.execCommand('insertText', false, ch)) { if (!ed.isContentEditable) { const a = ed.selectionStart, b = ed.selectionEnd; ed.value = ed.value.slice(0, a) + ch + ed.value.slice(b); ed.setSelectionRange(a + ch.length, a + ch.length); ed.dispatchEvent(new Event('input', { bubbles: true })); } } keep(); }
+    else { const sh = XA.sh(); if (sh) sh.edit((XA.txt(sh.sel.r, sh.sel.c) || '') + ch); else startEdit((XA.txt(G.sel.r, G.sel.c) || '') + ch);
+      const a = document.activeElement; if (a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName))) { ed = a; try { if (!a.isContentEditable) { const n = a.value.length; a.setSelectionRange(n, n); } else { const r = document.createRange(); r.selectNodeContents(a); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } } catch (e) { } keep(); } }
+    draw(); };
+  const code = ch => 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+  const fam = () => font === 'Domyślna' ? '' : `font-family:'${font}'`;
+  const body = h('div', { class: 'xsym' }); let tab = 's';
+  let KEY = null; const close = () => { if (KEY) removeEventListener('keydown', KEY, true); const b = $('.modal-bg'); if (b) b.remove(); if (ed && document.contains(ed)) { ed.focus(); try { if (ed.isContentEditable && sel) { const s = getSelection(); s.removeAllRanges(); s.addRange(sel); } else if (sel) ed.setSelectionRange(sel[0], sel[1]); } catch (e) { } } else refocus(); };
+  /* MECHANIZM 10.83: klik w znak przerysowuje okno – przewinięcie siatki/listy zostaje, żeby dwuklik trafił w ten sam znak (nie w sąsiedni). Nie usuwać. */ let scK = null;
+  const draw = () => { const scV = [...body.querySelectorAll('.xsymg,.xsymscr')].map(x => x.scrollTop), scN = tab + '|' + sub; body.innerHTML = '';
+    const tb = h('div', { style: 'display:flex;gap:4px;margin-bottom:8px' }, ...[['s', 'Symbole'], ['z', 'Znaki specjalne']].map(([k, t]) => h('button', { class: 'btn sm' + (tab === k ? ' pri' : ''), 'data-symtab': k, onmousedown: e => e.preventDefault(), onclick: () => { tab = k; draw(); } }, t))); body.append(tb);
+    if (tab === 's') {
+      /* listy bez fokusu (mousedown preventDefault) – kursor zostaje w edytowanej kratce, edycja się nie kończy */
+      const dd = (key, label, items, cur, set) => { const open = OPEN === key; const w = h('div', { style: 'position:relative;display:inline-block' }, h('button', { class: 'btn sm', 'data-sym': key, onmousedown: e => e.preventDefault(), onclick: () => { OPEN = open ? null : key; draw(); } }, label + ': ' + cur + ' ▾'));
+        if (open) w.append(h('div', { style: 'position:absolute;z-index:5;left:0;top:100%;background:#fff;border:1px solid #888;max-height:240px;overflow:auto;min-width:220px;box-shadow:0 2px 8px #0003' }, ...items.map(([v, txt]) => h('div', { 'data-symopt': key, style: 'padding:3px 8px;cursor:pointer;white-space:nowrap' + (txt === cur ? ';background:#d2e3fc' : ''), onmousedown: e => e.preventDefault(), onclick: () => { OPEN = null; set(v); draw(); } }, txt)))); return w; };
+      const FL = ['Domyślna', ...(typeof FMT_FONTS !== 'undefined' ? FMT_FONTS.filter(f => f !== 'Domyślna') : [])];
+      body.append(h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px' }, dd('font', 'Czcionka', FL.map(f => [f, f === 'Domyślna' ? '(normalny tekst)' : f]), font === 'Domyślna' ? '(normalny tekst)' : font, v => { font = v; }),
+        dd('sub', 'Podzbiór', XR_SYM_SUB.map((s, i) => [i, s[0]]), XR_SYM_SUB[sub][0], v => { sub = v; })));
+      const [, a, z, pre] = XR_SYM_SUB[sub]; const L = [...(pre || [])]; for (let c = a; c <= z; c++) L.push(c);
+      const grid = h('div', { class: 'xsymg', style: `display:grid;grid-template-columns:repeat(16,30px);gap:1px;max-height:260px;overflow:auto;border:1px solid #bbb;padding:2px;${fam()}` });
+      for (const c of L) { const ch = String.fromCodePoint(c); grid.append(h('button', { class: 'xsymc', 'data-ch': ch, onmousedown: e => e.preventDefault(), title: code(ch), style: `width:30px;height:30px;padding:0;font-size:17px;border:1px solid ${ch === pick ? '#1a73e8' : '#e3e3e3'};background:${ch === pick ? '#d2e3fc' : '#fff'};cursor:pointer;${fam()}`, onclick: () => { pick = ch; draw(); }, ondblclick: () => put(ch) }, ch)); }
+      body.append(grid);
+      body.append(h('div', { style: 'margin-top:6px' }, 'Ostatnio używane symbole:'), h('div', { style: 'display:flex;gap:1px;flex-wrap:wrap' }, ...recent.map(ch => h('button', { class: 'xsymr', 'data-ch': ch, onmousedown: e => e.preventDefault(), title: code(ch), style: `width:30px;height:30px;padding:0;font-size:17px;border:1px solid #e3e3e3;background:#fff;cursor:pointer;${fam()}`, onclick: () => { pick = ch; draw(); }, ondblclick: () => put(ch) }, ch))));
+      const ci = h('input', { 'data-sym': 'code', value: pick.codePointAt(0).toString(16).toUpperCase().padStart(4, '0'), style: 'width:70px', onchange: e => { const n = parseInt(String(e.target.value).replace(/^u\+/i, ''), 16); if (n > 31 && n < 0x10FFFF) { pick = String.fromCodePoint(n); const i = XR_SYM_SUB.findIndex(s => n >= s[1] && n <= s[2]); if (i >= 0) sub = i; draw(); } } });
+      body.append(h('div', { style: 'display:flex;gap:10px;align-items:center;margin-top:6px' }, h('span', { style: `font-size:26px;min-width:34px;text-align:center;border:1px solid #bbb;${fam()}` }, pick), h('label', {}, 'Kod znaku: ', ci), h('span', { class: 'muted' }, 'z: Unicode (szesnastkowo)')));
+    } else {
+      const lst = h('div', { class: 'xsymscr', style: 'max-height:330px;overflow:auto;border:1px solid #bbb' }); for (const [ch, nm] of XR_SYM_SPEC) lst.append(h('div', { class: 'xsyms', 'data-ch': ch, onmousedown: e => e.preventDefault(), style: `display:flex;gap:12px;padding:3px 8px;cursor:pointer;${ch === pick ? 'background:#d2e3fc' : ''}`, onclick: () => { pick = ch; draw(); }, ondblclick: () => put(ch) }, h('b', { style: 'min-width:28px;text-align:center' }, /\s|\u00AD|\u2011/.test(ch) ? '·' : ch), nm));
+      body.append(h('div', { style: 'margin-bottom:4px' }, 'Znak:'), lst); }
+    if (scK === scN) body.querySelectorAll('.xsymg,.xsymscr').forEach((x, i) => { if (scV[i] != null) x.scrollTop = scV[i]; }); scK = scN;
+  };
+  draw();
+  const m = modal('Symbol', body, [h('button', { class: 'btn pri', 'data-sym': 'ins', onmousedown: e => e.preventDefault(), onclick: () => put(pick) }, 'Wstaw'), h('button', { class: 'btn', 'data-sym': 'close', onmousedown: e => e.preventDefault(), onclick: close }, 'Zamknij')], { w: '560px' });
+  /* okno otwarte: Esc zamyka okno (edycja kratki trwa dalej), Enter = Wstaw; inne klawisze piszą dalej w kratce */
+  KEY = e => { if (!document.contains(m)) { removeEventListener('keydown', KEY, true); return; } if (e.target && e.target.dataset && e.target.dataset.sym === 'code') { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } return; } if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } else if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); put(pick); } };
+  addEventListener('keydown', KEY, true);
+  const x = m.querySelector('h2 .btn'); if (x) { x.onmousedown = e => e.preventDefault(); x.onclick = close; }
+  if (ed) setTimeout(() => { if (document.contains(ed)) { ed.focus(); try { if (ed.isContentEditable && sel) { const s = getSelection(); s.removeAllRanges(); s.addRange(sel); } else if (sel) ed.setSelectionRange(sel[0], sel[1]); } catch (e) { } } }, 0); /* modal ustawia fokus na „Wstaw” – wracamy do kratki, zanim edycja by się zakończyła */
+}
 /* Dane: tekst jako kolumny, usuń duplikaty, poprawność danych */
 async function xrTextToCols() {
   if (xaRo()) return; const R = XA.rect(); const sep = await uiPrompt('Tekst jako kolumny – separator (np. + albo ; albo spacja = „ ”):', '+'); if (sep == null) return; const s = sep === '' ? ' ' : sep;
