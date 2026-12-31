@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pl">
-<head><meta name="app-ver" content="8ac6107c97a1">
+<head><meta name="app-ver" content="0299e0cb7226">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>/* 10.46 MECHANIZM (19.12.2026, decyzja dyspozytora: „2”): telefon i tablet = WYGLĄD 1:1 JAK LAPTOP – ten sam układ, menu i kolumny,
@@ -1129,7 +1129,7 @@ body.simple #sheethost .pkhint2 b{color:#d4001a;-webkit-text-fill-color:#d4001a}
 #sheethost.syhost .grid.ss,#sheethost.syhost .grid.ss th,#sheethost.syhost .grid.ss td,#sheethost.syhost .grid.ss td *,#sheethost.syhost .grid.ss .sylt,#sheethost.syhost th.title *{font-family:Calibri,Carlito,'Segoe UI',Arial,sans-serif!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+9){font-size:calc(22px * var(--gfs,1))!important}
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td[data-c].sypr{font-size:calc(22px * var(--gfs,1))!important} /* 10.60 (22.12.2026, dyspozytor): od Lp do Położenia wszystko 22 – także PRACA/USTERKA/REZERWA/PO */
-#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(20px * var(--gfs,1))!important} /* 10.62 (22.12.2026, dyspozytor): DOMYŚLNIE UWAGI = 20, od Lp do Położenia = 22 – na zawsze (każdy dzień, miesiąc, rok). Rozmiar wybrany ręcznie (fsN, fmt.js) ma pierwszeństwo – styl w komórce z !important. Nie zmieniać. */
+#sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(10){font-size:calc(22px * var(--gfs,1))!important} /* 10.84 (dyspozytor 31.12.2026): DOMYŚLNIE UWAGI = Calibri 22 (nie 20) – jak Lp…Położenie; ręczny rozmiar ma pierwszeństwo. Nie zmieniać. */ /* było 10.62: DOMYŚLNIE UWAGI = 20, od Lp do Położenia = 22 – na zawsze (każdy dzień, miesiąc, rok). Rozmiar wybrany ręcznie (fsN, fmt.js) ma pierwszeństwo – styl w komórce z !important. Nie zmieniać. */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:nth-child(-n+10) *:not([style*="font-size"]){font-size:inherit!important} /* 10.61: także tekst w środku komórki (np. pogrubione „PK”) – ta sama wielkość; 10.62: ręczny rozmiar części tekstu działa */
 /* pogrubione: Seria, Numer, Termin PK, Godz., P2, Mycie, PRACA (nr pociągu); zwykłe: Lp, Położenie, UWAGI */
 #sheethost.syhost .grid.ss tbody tr.pkr.syr:not(.sylbl) td:not([style*="font-weight"]){font-weight:700!important} /* 10.26: wszystkie kolumny pogrubione (też Lp i Położenie) */
@@ -2061,7 +2061,7 @@ td.sydf{box-shadow:none!important}
     <div class="sp"></div>
     <span class="live" title="Pociągi w ruchu teraz wg Pracy EZT + SA" onclick="showView('mapa')">● w ruchu: <b id="liveCnt">0</b></span>
     <span class="dysp">Dyspozytor trakcji<b id="dyspName"></b></span>
-    <span class="appver" title="Wersja programu – numer łatki (zbudowano 30.12.2026 20:33). Po Ctrl+F5 powinna być najnowsza.">łatka 10.83</span><span class="clock" id="clock">--:--:--</span>
+    <span class="appver" title="Wersja programu – numer łatki (zbudowano 31.12.2026 09:50). Po Ctrl+F5 powinna być najnowsza.">łatka 10.84</span><span class="clock" id="clock">--:--:--</span>
   </header>
   <nav class="nav" id="nav"></nav>
   <main class="main">
@@ -7081,7 +7081,7 @@ function validate(p) {
   // 1b. Pojazd niedostępny w Gdyni (Chojnice / wyłączony / UTK)
   for (const d of dates) for (const ob of p.obiegi) for (const r of ob.rows) {
     if (!runsOn(r, d) || r.strike) continue; const v = getCell(p, r.uid, d); if (!v) continue;
-    for (const t of vehTokens(v)) { const vid = resolveVeh2(t); if (!vid) continue; const av = MECH.avail(vid, d); if (av !== 'GD') { flag(r.uid, d, 'err'); if (r === ob.rows.find(x => runsOn(x, d) && !x.strike && vehTokens(getCell(p, x.uid, d)).includes(t))) issues.push({ lv: 'err', cat: 'Pojazd niedostępny', d, u: r.uid, txt: `${ob.id}: ${vid} jest ${av === 'CH' ? 'w Chojnicach' : MECH.availLabel[av]} – nie może jechać w Gdyni` }); } }
+    for (const t of vehTokens(v)) { const vid = resolveVeh2(t); if (!vid) continue; const av = MECH.avail(vid, d); if (av !== 'GD' && (av === 'X' || av === 'UTK' || av === 'NAPR')) /* MECHANIZM 10.84 (dyspozytor 31.12.2026): pojazd z Chojnic / innej miejscowości w naszych obiegach (tura na wymianę) – bez czerwonej kratki i bez błędu w Kontroli; zostaje tylko dla wyłączonych (X, UTK, naprawa). Nie usuwać. */ { flag(r.uid, d, 'err'); if (r === ob.rows.find(x => runsOn(x, d) && !x.strike && vehTokens(getCell(p, x.uid, d)).includes(t))) issues.push({ lv: 'err', cat: 'Pojazd niedostępny', d, u: r.uid, txt: `${ob.id}: ${vid} jest ${av === 'CH' ? 'w Chojnicach' : MECH.availLabel[av]} – nie może jechać w Gdyni` }); } }
   }
   // 1d. Rodzaj pociągu a typ pojazdu: ROJ/PWJ = EZT, ROM/PWM = szynobus (hybryda pasuje do obu) – informacja, raz na obieg i pociąg
   try { const seenRT = new Set();
@@ -7270,6 +7270,10 @@ function gridCols(p) {
   const cols = FIXED_COLS.filter(c => !hid.has(c.k)).map(c => ({ ...c }));
   const g = +(S.settings.gfs || 1);
   { const P = curPraca(); const fk = P ? P.id + ':' + P.obiegi.reduce((n, o) => n + o.rows.length, 0) + ':' + P.obiegi.length : ''; if (G._fitK !== fk) { G._fitK = fk; G.fitW = {}; G._fitTry = null; if (G._fitC === undefined) { G._fitC = {}; try { G._fitC = JSON.parse(localStorage.getItem('dtFitC') || '{}') || {}; } catch (e) { } } const e = P && (G._fitC[P.id + '@' + g] || G._fitC[P.id]); if (e && e.g === g && document.fonts.status === 'loaded') { G.fitW = { ...e.w }; G._fitTry = e; } } } // inne dane (import / cofnij) → szerokości od nowa
+  /* MECHANIZM 10.84 „TE SAME KOLUMNY W KAŻDEJ PRACY” (dyspozytor 31.12.2026: grudzień D/C miał szersze kolumny niż styczeń – ciaśniej). Szerokość WSZYSTKICH kolumn Pracy
+     (Rodzaj, Nr, Kurs, km, Seria, Relacja od / do, Odj., Przyj., Służba, Maszynista, Uwagi …; Obieg, UWAGI PRZEJŚCIA i dni – stałe, takie same wszędzie) = największa zmierzona w KTÓREJKOLWIEK Pracy (grudzień, styczeń, każda następna) przy tym samym powiększeniu.
+     Tylko wygląd (pamięć przeglądarki dtFitC), dane użytkownika nietknięte; kolumny ustawione ręcznie (przeciągnięcie) – jak dotąd. Nie usuwać. */
+  try { const C = G._fitC || {}; const F = (G.fitW ||= {}); for (const key in C) { const e = C[key]; if (!e || e.g !== g || !e.w) continue; for (const k in e.w) if (e.w[k] > (F[k] || 0)) F[k] = e.w[k]; /* wszystkie kolumny – też pomiary do przypięcia (_0, _s), żeby przypięte kolumny były te same co w grudniu */ } } catch (e) { }
   for (const c of cols) if (G.fitW && G.fitW[c.k] > c.w) c.w = G.fitW[c.k];
   // zamrożenie adaptacyjne: na wąskim ekranie (laptop) zamrażamy tyle kolumn, ile się mieści,
   // tak aby zawsze było widać co najmniej kilka dni – reszta kolumn przewija się razem z dniami
@@ -7287,6 +7291,13 @@ function gridCols(p) {
   for (const d of pracaDates(p)) if (!hid.has('d:' + (p && p.id) + ':' + d) /* 10.77: dzień ukryty (Ukryj kolumny, jak Excel) – tylko widok, dane nietknięte */) rest.push({ k: 'd:' + d, date: d, t: shortDate(d), w: dayWidth(p, d), cls: 'd', ed: 1, ac: 'veh' });
   // szerokości ustawione ręcznie (przeciągnięcie krawędzi nagłówka, jak w Excelu)
   const CW = S.settings.colW || {}; for (const c of [...fz, ...rest]) { const w = CW[c.k] || (c.date && CW.date); if (w) { c.w = Math.round(w * g); c.userW = 1; } }
+  /* MECHANIZM 10.84 „KURSUJE = SZEROKOŚĆ GODZINY” (dyspozytor 31.12.2026): kolumna Kursuje (D / C – jedna litera) ma tę samą szerokość co odj. / przyj.
+     (większa z nich), w każdej Pracy. Gdy nagłówek „Kursuje” się nie mieści – „Kurs.”. Kolumna ustawiona ręcznie (przeciągnięcie) – jak dotąd. Nie usuwać. */
+  try { const kc = [...fz, ...rest].find(c => c.k === 'kurs'); const tw = Math.max(...[...fz, ...rest].filter(c => c.k === 'odj' || c.k === 'prz').map(c => c.w), 0);
+    if (kc && tw > 0 && !kc.userW) { const d = tw - kc.w; kc.w = tw; if (kc.fz) { let on = false; for (const c of fz) { if (on) c.left += d; if (c === kc) on = true; } }
+      const th = document.querySelector('#gridwrap thead tr.h1 th[data-hc]'); const cx = gridCols.cx || (gridCols.cx = document.createElement('canvas').getContext('2d')); let need = 0;
+      if (th) { const cs = getComputedStyle(th); cx.font = cs.font; const t = cs.textTransform === 'uppercase' ? 'KURSUJE' : 'Kursuje'; need = cx.measureText(t).width + t.length * (parseFloat(cs.letterSpacing) || 0) + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + 2; }
+      if (need > kc.w) kc.t = 'Kurs.'; } } catch (e) { }
   return [...fz, ...rest];
 }
 /* kolejność przy zjazdach: zjazd na GP, zjazd do Cisowej | wyjazd z Cisowej, wyjazd z GP
@@ -7537,7 +7548,7 @@ function cellHTML(row, col, p, ci, ri) {
     inner = esc(txt.replace(/\s*\*\)?\s*/g, ''));
     if (/^jazda/i.test(txt)) cls += ' jm';
     if (/P1/i.test(r.prz_k)) inner += '<span class="p1" title="Przegląd kontrolny P1">P1</span>';
-    if (/paliw/i.test(r.uwagi + r.uw)) inner += '<span class="fuel" title="Zjazd po paliwo">⛽</span>';
+    if (/paliw/i.test(r.uw || '')) /* 10.84: znaczek ⛽ tak jak żółta godzina – tylko z PALIWEM w UWAGACH PRZEJŚCIA */ inner += '<span class="fuel" title="Zjazd po paliwo">⛽</span>';
     if (r.uwagi) { cls += ' hasnote'; title = 'Uwagi RJ: ' + r.uwagi; }
     if (r.vf || r.vt || r.nx || r.vd) { cls += ' hasvalid'; title = (title ? title + '\n' : '') + validTxt(r); }
     if (r.fix) { cls += ' fixd'; title = (title ? title + '\n' : '') + '⚠ ' + r.fix; inner += '<span class="fixm">!</span>'; }
@@ -7555,7 +7566,9 @@ function cellHTML(row, col, p, ci, ri) {
   }
   if (col.k === 'ob') { if (row.first) { cls += ' obfirst' + (row.zw ? ' obzw' : ''); inner = obLabel(row); } else cls += ' obcont'; }
   if (col.k === 'seria' && txt) title = seriaTitle(txt) + (r.serJ ? ' · w planie: ' + r.serJ : '');
-  if (col.k === 'prz' && /paliw/i.test((r.uwagi || '') + ' ' + (r.uw || '')) && txt) { cls += ' fuelt'; inner = `<span class="fuelp" title="Zjazd po paliwo – przyjazd ${esc(txt)}">${esc(txt)}</span>`; }
+  /* MECHANIZM 10.84 „ŻÓŁTA GODZINA = PALIWO W UWAGACH PRZEJŚCIA” (dyspozytor 31.12.2026, film): żółta godzina przyjazdu tylko, gdy w UWAGACH PRZEJŚCIA tego kursu jest PALIWO.
+     Odznaczysz PALIWO → godzina wraca do białej (dopisek z rozkładu „*) zjazd po paliwo” w UWAGACH już jej nie zażółca). Zaznaczysz – żółta, jak dotąd. Nie usuwać. */
+  if (col.k === 'prz' && /paliw/i.test(r.uw || '') && txt) { cls += ' fuelt'; inner = `<span class="fuelp" title="Zjazd po paliwo – przyjazd ${esc(txt)}">${esc(txt)}</span>`; }
   if ((col.k === 'odj' || col.k === 'prz') && r.alt) { cls += ' altt'; title = 'Inne godziny w dniach: ' + Object.entries(r.alt).map(([d, t]) => `${plDate(d)} ${t[0]}–${t[1]}`).join(', '); }
   if (col.k === 'od' || col.k === 'do') title = [r.od, r.odj, '→', r.do, r.prz, r.linia ? '· linia ' + r.linia : ''].join(' ');
   const fa = S.fmt ? fmtAttr(gridFmtKey(p, row, col)) : null; if (fa) cls += fa.cls;
@@ -7578,7 +7591,7 @@ function fitCols() {
   const wrap = $('#gridwrap'); if (!wrap) return;
   const cg = G.colEls || []; let ch = false; const pend = [];
   G.cols.forEach((c, ci) => {
-    if (c.date || c.k === 'ob' || c.k === 'uw' || c.userW) return;
+    if (c.date || c.k === 'ob' || c.k === 'uw' || c.k === 'kurs' /* 10.84: Kursuje = szerokość godziny */ || c.userW) return;
     const cx = fitCols.cx || (fitCols.cx = document.createElement('canvas').getContext('2d'));
     let need = 0, lastF = '';
     const z15 = FZ15.has(c.k); let need0 = 0; // 10.60: równoległy pomiar „jak przy czcionce 15” – tylko do decyzji o przypięciu kolumn (gridCols)
@@ -7599,7 +7612,7 @@ function fitCols() {
   for (const ci of pend) for (const ce of cg[ci] || []) ce.style.width = G.cols[ci].w + 'px'; // agI: zapis szerokości po wszystkich pomiarach (bez ponownego układania tabeli po każdej kolumnie)
   // zabezpieczenie: gdy mimo pomiaru tekst się nie mieści (inna czcionka w systemie, pogrubienie, znaczki) – kolumna rośnie wg rzeczywistej szerokości; godzina nigdy nie może być ucięta
   G.cols.forEach((c, ci) => {
-    if (c.date || c.k === 'ob' || c.k === 'uw' || (c.userW && !['odj', 'prz'].includes(c.k))) return;
+    if (c.date || c.k === 'ob' || c.k === 'uw' || (c.k === 'kurs' && !c.userW) || (c.userW && !['odj', 'prz'].includes(c.k))) return;
     let need = 0;
     for (let r = 0; r < G.tds.length; r++) { const td = G.tds[r] && G.tds[r][ci]; if (!td || (G.rows[r] && G.rows[r].sum)) continue; const d = td.scrollWidth - td.clientWidth; if (d > 1) need = Math.max(need, c.w + d + 6); } need = Math.min(need, 340); if (FZ15.has(c.k) && need > c.w) { const F = (G.fitW ||= {}); F['_s' + c.k] = Math.max(F['_s' + c.k] || 0, need); } /* 10.60: szerokość z zabezpieczenia (nie z czcionki) */
     if (need > c.w) { c.w = need; for (const ce of cg[ci] || []) ce.style.width = c.w + 'px'; ch = true; (G.fitW ||= {})[c.k] = need; }
@@ -8604,6 +8617,11 @@ function pkPut(js) { const o = JSON.parse(js); S.avail = o.a; if ('km' in o) { S
 /* lokalizacja pojazdu: Gdynia / Chojnice / wyłączony – od dnia (domyślnie dziś) do dnia albo na stałe */
 function pkBaseAt(id, d) { const f = MECH.veh(id); if (!f) return 'GD'; let b = f.baza || 'GD'; for (const x of f.bazaHist || []) if (x.od <= d) b = x.baza; return f.stan === 'UTK' && b === 'GD' ? 'UTK' : b; }
 /* 10.74: pojazd poza Gdynią w danym dniu (Chojnice, Bydgoszcz, inna) = kratka zablokowana; Gdynia, naprawa, X, UTK = wolne. Nie usuwać. */
+/* MECHANIZM 10.84 „ZOSTAJE / ZNIKA W SYTUACJI” (dyspozytor 31.12.2026): przy lokalizacji poza Gdynią (Chojnice, Inna…) dyspozytor wybiera, czy pojazd
+   zostaje w Sytuacji taborowej (położenie = ta miejscowość, Praca/usterka/PO/Uwagi wpisuje ręcznie), czy znika. Wybór zapisany w S.locMan[id] (pole k: 1 zostaje, 0 znika)
+   dla tego samego zakresu dni; ostatni pasujący zakres wygrywa. W oknie domyślnie TAK (zostaje) – dla każdego pojazdu (EZT, spalinowe, nowe). Stare zapisy bez wyboru – jak dotąd (dane wstecz bez zmian). Nie usuwać. */
+function syKeepAt(id, d) { try { const M = (S.locMan && S.locMan[id]) || []; for (let i = M.length - 1; i >= 0; i--) { const x = M[i]; if (x && x.a <= d && (x.b ? d <= x.b : true)) return 'k' in x ? x.k : undefined; } } catch (e) { } return undefined; }
+function syHideAt(f, d) { const k = syKeepAt(f.id, d); if (k === 1) return false; if (k === 0) return MECH.avail(f.id, d) !== 'GD'; return MECH.isCH(f.id, d) && sytuGrp(f) >= 2; }
 function pkLocked(id, date) { try { const av = MECH.avail(id, date); return !['GD', 'X', 'UTK', 'NAPR'].includes(av); } catch (e) { return false; } }
 function pkLocDlg(id, pre, s, at) {
   if (typeof LIVE !== 'undefined' && LIVE.mode === 'view') { liveRoWarn(); return; }
@@ -8619,13 +8637,15 @@ function pkLocDlg(id, pre, s, at) {
   if (pre && !opts.some(o => o[0] === pre) && locFind(pre)) { sel = 'O'; oinp.value = S.locNames[locFind(pre)]; }
   const btns = opts.map(([v, t]) => h('button', { class: 'btn locb', 'data-v': v, onclick: () => { sel = v; paint(); if (v === 'O') setTimeout(() => oinp.focus(), 0); } }, t));
   const sinp = h('input', { class: 'inp', type: 'text', maxlength: 5, style: 'width:80px;text-transform:uppercase', title: 'Skrót miejscowości – widać go w kalendarzu PK+PH (jak CH = Chojnice). Program podpowiada sam, możesz zmienić.', placeholder: 'skrót' });
-  const sAuto = () => { const nm = oinp.value.replace(/\s+/g, ' ').trim(); const k = nm ? locFind(nm) : null; sinp.disabled = !!k; if (k) sinp.value = k; else if (!sinp.dataset.man) sinp.value = nm ? locCode(nm, '', true) : ''; };
+  const sAuto = () => { const nm = oinp.value.replace(/\s+/g, ' ').trim(); const k = nm ? locFind(nm) : null; /* 10.84: skrót zawsze do edycji */ if (!sinp.dataset.man) sinp.value = k ? locShow(k) : nm ? locCode(nm, '', true) : ''; };
   oinp.addEventListener('input', sAuto); sinp.addEventListener('input', () => { sinp.dataset.man = sinp.value ? 1 : ''; }); setTimeout(sAuto, 0);
   const orow = h('label', { class: 'ufield' }, h('span', {}, 'inna lokalizacja (miejscowość) i skrót'), h('div', { class: 'row', style: 'gap:6px' }, oinp, sinp), odl);
   const bus = !el && sytuGrp(f) >= 2; let chN = curO && /CHOJNICE/i.test((S.locNames || {})[curO] || ''); if (chN) sel = 'CH'; /* autobus do Chojnic: oddanie (znika z Sytuacji Gdyni) albo tylko naprawa (zostaje w Sytuacji) */
   const chA = h('button', { class: 'btn locc', 'data-c': 'odd', onclick: () => { chN = false; paint(); } }, h('span', { style: 'white-space:normal;text-align:left' }, '🔄 Oddanie do PRS Chojnice', h('br'), h('small', {}, 'jeździ u nich – znika z naszej Sytuacji'))), chB = h('button', { class: 'btn locc', 'data-c': 'napr', onclick: () => { chN = true; paint(); } }, h('span', { style: 'white-space:normal;text-align:left' }, '🔧 Naprawa w PRS Chojnice', h('br'), h('small', {}, 'wróci do nas – zostaje w Sytuacji')));
   const chrow = h('div', { class: 'ufield' }, h('span', {}, 'Chojnice – oddanie czy naprawa?'), h('div', { style: 'display:flex;flex-direction:column;gap:6px;min-width:0' }, chA, chB));
-  const paint = () => { btns.forEach(b => b.classList.toggle('pri', b.dataset.v === sel)); orow.style.display = sel === 'O' ? '' : 'none'; chrow.style.display = sel === 'CH' && bus ? '' : 'none'; chA.classList.toggle('pri', !chN); chB.classList.toggle('pri', !!chN); };
+  let kpG = syKeepAt(id, t0) !== 0; const kpY = h('button', { class: 'btn locc', 'data-k': '1', onclick: () => { kpG = true; paint(); } }, h('span', { style: 'white-space:normal;text-align:left' }, '✅ TAK – zostaje w Sytuacji taborowej', h('br'), h('small', {}, 'położenie = ta miejscowość; Pracę, usterkę, PO i Uwagi wpisujesz sam'))), kpN = h('button', { class: 'btn locc', 'data-k': '0', onclick: () => { kpG = false; paint(); } }, h('span', { style: 'white-space:normal;text-align:left' }, '❌ NIE – usuń z Sytuacji taborowej', h('br'), h('small', {}, 'w tych dniach pojazdu nie ma w Sytuacji')));
+  const kprow = h('div', { class: 'ufield' }, h('span', {}, 'Czy pojazd ma zostać w Sytuacji taborowej?'), h('div', { style: 'display:flex;flex-direction:column;gap:6px;min-width:0' }, kpY, kpN));
+  const paint = () => { btns.forEach(b => b.classList.toggle('pri', b.dataset.v === sel)); orow.style.display = sel === 'O' ? '' : 'none'; chrow.style.display = 'none'; /* 10.84: zamiast „oddanie/naprawa” – jedno pytanie Tak/Nie (kprow) dla każdego pojazdu */ chA.classList.toggle('pri', !chN); chB.classList.toggle('pri', !!chN); kprow.style.display = (sel !== 'GD' && sel !== 'X') ? '' : 'none'; kpY.classList.toggle('pri', !!kpG); kpN.classList.toggle('pri', !kpG); };
   const od = h('input', { class: 'inp', type: 'date', value: t0 });
   const doD = h('input', { class: 'inp', type: 'date', value: '' });
   const stal = h('input', { type: 'checkbox' });
@@ -8634,8 +8654,10 @@ function pkLocDlg(id, pre, s, at) {
   const info = h('div', { class: 'small muted' }, `Teraz: ${MECH.availLabel[curA] || curA}. Bez daty „do” = tylko dzień „od”. „Na stałe” zmienia lokalizację pojazdu od dnia „od”.`);
   const close = () => { ov.remove(); try { prevFocus && prevFocus.focus({ preventScroll: true }); } catch (e) { } };
   const ok = h('button', { class: 'btn pri', onclick: () => {
-    if (sel === 'CH' && bus && chN) sel = locCode('Naprawa w PRS Chojnice');
-    if (sel === 'O') { const nm = oinp.value.replace(/\s+/g, ' ').trim(); if (!nm) { toast('Wpisz miejscowość, np. Bydgoszcz', 'warn'); oinp.focus(); return; } sel = locCode(locNice(nm), sinp.value); }
+    const kSel = (sel !== 'GD' && sel !== 'X') ? (kpG ? 1 : 0) : undefined; /* 10.84: każdy pojazd, każda lokalizacja poza Gdynią – Tak/Nie */
+    /* 10.84: bez osobnej „Naprawy w PRS Chojnice” – Chojnice + TAK/NIE (stare zapisy zostają jak są) */
+    if (sel === 'O') { const nm = oinp.value.replace(/\s+/g, ' ').trim(); if (!nm) { toast('Wpisz miejscowość, np. Bydgoszcz', 'warn'); oinp.focus(); return; } const kOld = locFind(nm); if (kOld) { const sv = sinp.value.trim().toUpperCase(); if (sv && sv !== locShow(kOld)) { const er = locAbbrOk(kOld, sv); if (er) { toast(er, 'warn'); sinp.focus(); return; } } } else if (sinp.value.trim() && sinp.dataset.man) { const er = locAbbrOk(null, sinp.value); if (er) { toast(er, 'warn'); sinp.focus(); return; } }
+      sel = locCode(locNice(nm), sinp.value); if (kOld) { const sv = sinp.value.trim().toUpperCase(); if (sv && sv !== locShow(kOld)) { S.locAbbr = S.locAbbr || {}; if (sv === kOld) delete S.locAbbr[kOld]; else S.locAbbr[kOld] = sv; } } }
     const a = od.value; let b = stal.checked ? '' : (doD.value || a);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a)) { toast('Wybierz dzień „od”', 'warn'); return; }
     if (b && b < a) { toast('Dzień „do” jest przed dniem „od”', 'warn'); return; }
@@ -8643,7 +8665,7 @@ function pkLocDlg(id, pre, s, at) {
     const lab = MECH.availLabel[sel] || sel;
     const n = pkUndo(`${id}: ${lab} od ${plDate(a)}${b ? ' do ' + plDate(b) : ' na stałe'}`, () => {
       S.avail = S.avail || {}; const A = S.avail[id] = S.avail[id] || {}; (S.locT = S.locT || {})[id] = Date.now(); /* Łatka 10.11 */
-      { const LM = S.locMan = S.locMan || {}; const q = (LM[id] || []).filter(x => !(x.a === a && x.b === (b || ''))); q.push({ a, b: b || '' }); LM[id] = q.slice(-60); } /* ręczna zmiana w PK+PH ma pierwszeństwo przed położeniem z Sytuacji (w tym zakresie dni) */
+      { const LM = S.locMan = S.locMan || {}; const q = (LM[id] || []).filter(x => !(x.a === a && x.b === (b || ''))); q.push(kSel === undefined ? { a, b: b || '' } : { a, b: b || '', k: kSel }); LM[id] = q.slice(-60); } /* ręczna zmiana w PK+PH ma pierwszeństwo przed położeniem z Sytuacji (w tym zakresie dni) */
       if (!b) { const fv = MECH.veh(id); if (fv.bazaHist) fv.bazaHist = fv.bazaHist.filter(x => x.od < a); MECH.setBase(id, sel, a); for (const d of Object.keys(A)) if (d >= a && (A[d] === sel || !/^(X|UTK|NAPR)$/.test(A[d]))) delete A[d]; } /* Łatka 10.12: „na stałe” usuwa stare wpisy miejscowości (np. CH) od tego dnia */
       else {
         /* zakres „od–do” poza Gdynią: poza zakresem pojazd jest w Gdyni (w tym miesiącu i dalej), np. CH 11–27 → 1–10 Gdynia, 11–27 Chojnice, od 28 Gdynia */
@@ -8665,7 +8687,7 @@ function pkLocDlg(id, pre, s, at) {
   const box = h('div', { class: 'uidlg', tabindex: '-1' },
     h('div', { class: 'uimsg' }, `Lokalizacja pojazdu ${id}`),
     h('div', { class: 'uibtn', style: 'justify-content:flex-start' }, ...btns),
-    orow, chrow,
+    orow, chrow, kprow,
     h('label', { class: 'ufield' }, h('span', {}, 'od dnia'), od),
     h('label', { class: 'ufield' }, h('span', {}, 'do dnia (włącznie)'), doD),
     h('label', { class: 'ufield' }, stal, h('span', {}, ' na stałe (zmiana lokalizacji)')),
@@ -9437,8 +9459,10 @@ function renderPkphSheet(m) {
         let cls = '';
         /* bez tła – kolor czcionki wg rodzaju przeglądu (P1/PK czarny, PH bordowy, P2 Gdynia niebieski, P2 Chojnice pomarańczowy) */
         if (av !== 'GD') cls += ' ' + (AV_CLS[av] || 'av-ch'); /* inna lokalizacja (np. BYD) – jak Chojnice */
-        if (use && av !== 'GD') cls += ' conflict'; if (pkLocked(r.id, c.date)) cls += ' pklock'; /* 10.74: kursor „zakaz” */
-        const hint = av !== 'GD' ? (av === 'CH' ? 'CH' : AV_CLS[av] === 'av-x' ? 'X' : av) : use ? [...use.obiegi].join(',').replace(/PKM /g, 'P') : '';
+        /* MECHANIZM 10.84 „BEZ CZERWONEJ RAMKI CH” (dyspozytor 31.12.2026): pojazd z Chojnic / innej miejscowości jeżdżący w naszych obiegach (tura na wymianę) – zdarza się często,
+           więc kratka PK+PH NIE dostaje czerwonej ramki „kłóci się z Pracą”. Dane i reszta oznaczeń bez zmian. Ramka zostaje tylko dla wyłączonych (X, UTK, naprawa). Nie usuwać. */
+        if (use && (av === 'X' || av === 'UTK' || av === 'NAPR')) cls += ' conflict'; if (pkLocked(r.id, c.date)) cls += ' pklock'; /* 10.74: kursor „zakaz” */
+        const hint = av !== 'GD' ? (av === 'CH' ? 'CH' : AV_CLS[av] === 'av-x' ? 'X' : locShow(av)) : use ? [...use.obiegi].join(',').replace(/PKM /g, 'P') : '';
         const fc = clr || !pkAuto(r.id) ? [] : (MECH.forecast(r.id).by[c.date] || []).filter(x => !new RegExp('\\b' + x.typ + '\\b').test(v.replace(/PK/, 'P1')));
         const fcH = fc.length ? pkColor(fc.map(x => x.typ === 'P1' && isCoachVeh(r) ? 'PM' : x.typ).join('+'), av) : '';
         /* EZT / 36WEhb przy wyłączonym wyliczaniu km: następny przegląd wg dni cyklu jako prognoza „P1?” (nie wpis – wpis P1 oznacza przegląd wykonany); SA bez zmian (mają prognozę z km) */
@@ -9939,7 +9963,7 @@ function sytuRows(day) {
   const D = (day && S.sytu[day]) || {};
   const key = (day || '') + '|' + (MECH._rev || 0) + '|' + (typeof DATA_REV !== 'undefined' ? DATA_REV : 0) + '|' + S.fleet.length + '|' + S.fleet.map(f => f.id).join(',') + '|' + syCollKey('y') + '|' + JSON.stringify([D._x, D._hn, D._lbl, D._hid, D._hidT, D._xAt, (S.locT || {})]); if (_syRC && _syRK === key) return _syRC;
   const out = []; let lp = 0, g = -1;
-  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && MECH.isCH(f.id, day) && MECH.isCH(f.id, addDays(day, 1)) && sytuGrp(f) >= 2) && /* Łatka 10.10: sytuacja D/D+1 – pojazd w Gdyni w dniu D albo D+1 (jak w PK+PH) jest w sytuacji */ !(sytuGrp(f) === 3 && !wagIn(f.id, day)) && !(day && f.od && day < f.od) && !(hid.has(f.id) && syHidOn(D, f.id, day))); /* Łatka 10.10: usunięty wiersz wraca sam, gdy pojazd jeździ w Pracy w dniu D lub D+1 */ /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
+  const hid = syDayHid(D); const own = S.fleet.filter(f => !(day && syHideAt(f, day) && syHideAt(f, addDays(day, 1))) && /* Łatka 10.10: sytuacja D/D+1 – pojazd w Gdyni w dniu D albo D+1 (jak w PK+PH) jest w sytuacji */ !(sytuGrp(f) === 3 && !wagIn(f.id, day)) && !(day && f.od && day < f.od) && !(hid.has(f.id) && syHidOn(D, f.id, day))); /* Łatka 10.10: usunięty wiersz wraca sam, gdy pojazd jeździ w Pracy w dniu D lub D+1 */ /* EZT i hybrydy zawsze w sytuacji; pojazd dodany później (f.od) – od dnia dodania */ /* pojazdy w Chojnicach nie wchodzą do sytuacji Gdyni */
   syDedupe(own, D); const ids = new Set(own.map(f => f.id)); const vk = new Set(own.map(f => syVehKey(f.id))); const xv = new Set(syDayX(day).filter(id => !syFree(id))); const xs = syDayX(day).filter(id => !ids.has(id) && !vk.has(syVehKey(id)) && !(syFree(id) && (f => f && (ids.has(f.id) || vk.has(syVehKey(f.id)) || xv.has(f.id)))(syFreeVeh(D[id])))).map(id => ({ id, _x: 1 }));
   for (const f of syAtOrder(sytuFleet(own.concat(xs)), D)) { const gg = sytuGrp(f); if (gg !== g) { g = gg; lp = 0; out.push({ id: 'L:G' + gg, lbl: syLblOf(D, String(gg), SY_GRP_LBL[gg]), grp: gg }); } out.push({ id: f.id, f, lp: ++lp, grp: gg, ...(f._x ? { x: 1 } : {}) }); }
   for (const hz of SYTU_HALA) { out.push({ id: 'L:H' + hz, lbl: syLblOf(D, 'H' + hz, `${hz} RZUT – HALA`), grp: 'H' + hz }); for (let n = 1; n <= syHalaN(day, hz); n++) out.push({ id: `H:${hz}-${n}`, hala: hz, n, lp: n, grp: 'H' + hz }); }
@@ -10352,6 +10376,10 @@ function pkOvG(m, id, k) { const O = ((S.settings.pkOv || {})[m] || {})[id]; ret
 function pkOvS(m, id, k, v) { const A = S.settings.pkOv = S.settings.pkOv || {}; const M = A[m] = A[m] || {}; if (v == null) { if (M[id]) { delete M[id][k]; if (!Object.keys(M[id]).length) delete M[id]; } } else { M[id] = M[id] || {}; M[id][k] = String(v); } if (!Object.keys(M).length) delete A[m]; }
 /* lokalizacje wpisane ręcznie: nazwa → skrót (Bydgoszcz → BYD), zapamiętane w S.locNames – na zawsze, w całym programie */
 /* „TORUŃ” → „Toruń”, „NOWY SĄCZ” → „Nowy Sącz” */
+/* MECHANIZM 10.84 „SKRÓT MIEJSCOWOŚCI DO EDYCJI” (dyspozytor 31.12.2026): w PK+PH → Lokalizacja → Inna skrót (np. BYD) można zmienić zawsze – także dla miejscowości już zapisanej.
+   Zmieniony skrót obowiązuje w kalendarzu PK+PH (S.locAbbr[kod] = skrót; wewnętrzny kod i dane wstecz bez zmian). Pusty / zarezerwowany (GD, CH, X, UTK, NAPR, PK, PH, P1, P2, PU2) / zajęty – odmowa. Nie usuwać. */
+function locShow(code) { try { return (S.locAbbr && S.locAbbr[code]) || code; } catch (e) { return code; } }
+function locAbbrOk(code, v) { v = String(v || '').trim().toUpperCase(); if (!/^[A-ZĄĆĘŁŃÓŚŹŻ0-9]{1,5}$/.test(v)) return 'Skrót: 1–5 liter lub cyfr'; if (['GD', 'GDY', 'CH', 'X', 'UTK', 'NAPR', 'PK', 'PH', 'P1', 'P2', 'PU2'].includes(v)) return `Skrót „${v}” jest zarezerwowany`; for (const k of Object.keys(S.locNames || {})) if (k !== code && (k === v || locShow(k) === v)) return `Skrót „${v}” ma już ${S.locNames[k]}`; return ''; }
 function locNice(t) { return String(t || '').toLowerCase().replace(/(^|[\s-])(\S)/g, (m, a, c) => a + c.toUpperCase()); }
 function locFind(v) { const u = String(v || '').trim().toUpperCase(); if (!u) return null; const L = S.locNames || {}; if (L[u]) return u; for (const [k, n] of Object.entries(L)) if (String(n).toUpperCase() === u) return k; return null; }
 function locCode(name, want, dry) { const f = locFind(name); if (f) return f; const L = S.locNames = S.locNames || {}; const bad = ['GD', 'GDY', 'CH', 'X', 'UTK', 'NAPR', 'PK', 'PH', 'P1', 'P2', 'PU2'];
@@ -10752,7 +10780,7 @@ async function sytuExportOrig(m, only) {
         if (r.grp !== g && g !== -1) ws.addRow([]); g = r.grp;
         const v = k => sytuGet(d, r, k); const num = r.id.replace(/^.*-/, '');
         const x = ws.addRow([r.lp, syFree(r.id) ? '' : sytuSer(r.id), /^\d+$/.test(num) ? +num : num, v('pd'), v('pg'), v('p2'), v('puc'), v('pr'), v('pol'), v('uw')]);
-        x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.font = { name: 'Calibri', size: i === 10 ? 20 : 22, bold: true, ...(i === 6 ? { color: { argb: 'FF7B0A1E' } } : i === 7 ? { color: { argb: 'FF0070C0' } } : {}) }; c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i >= 8 }; fmtCellX(c, `s|SYTU ${d}|${r.id}|${['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'][i - 1]}`); }); x.height = 34;
+        x.eachCell({ includeEmpty: true }, (c, i) => { c.border = B; c.font = { name: 'Calibri', size: 22 /* 10.84: Uwagi też 22 (dyspozytor 31.12.2026) */, bold: true, ...(i === 6 ? { color: { argb: 'FF7B0A1E' } } : i === 7 ? { color: { argb: 'FF0070C0' } } : {}) }; c.alignment = { horizontal: i === 10 ? 'left' : 'center', vertical: 'middle', wrapText: i >= 8 }; fmtCellX(c, `s|SYTU ${d}|${r.id}|${['lp', 'ser', 'nr', 'pd', 'pg', 'p2', 'puc', 'pr', 'pol', 'uw'][i - 1]}`); }); x.height = 34;
         if (!x.getCell(2).font || !x.getCell(2).font.color) x.getCell(2).font = x.getCell(3).font = { ...x.getCell(2).font, bold: true,  };
       }
       ws.views = [{ state: 'frozen', ySplit: 4 }]; ws.pageSetup = { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, paperSize: 9, horizontalCentered: true, margins: { left: 0.2, right: 0.2, top: 0.3, bottom: 0.3, header: 0.1, footer: 0.1 } }; ws.pageSetup.printTitlesRow = '2:4';
@@ -12679,7 +12707,7 @@ function fmtSync() {
   const bar = $('#fmtBar'); if (!bar || !FMT.ui) return;
   let f = fmtCurrent();
   /* 10.66 MECHANIZM (23.12.2026, dyspozytor: „PRACA / USTERKA / PO pokazuje 20, ma być 22”): pole rozmiaru na wstążce pokazuje rozmiar, który NAPRAWDĘ obowiązuje
-     w komórce (fmtEff) – stary ręczny rozmiar sprzed 10.62 (bez fsN), pomijany na ekranie/wydruku/w plikach, nie jest już wyświetlany; wtedy pole pokazuje widoczne 22 (Uwagi 20). Dane formatu nietknięte. Nie usuwać. */
+     w komórce (fmtEff) – stary ręczny rozmiar sprzed 10.62 (bez fsN), pomijany na ekranie/wydruku/w plikach, nie jest już wyświetlany; wtedy pole pokazuje widoczne 22 (od 10.84 także Uwagi 22). Dane formatu nietknięte. Nie usuwać. */
   try { const t = fmtTarget(); if (t && t.cur && f.fs) { const fe = fmtEff(t.cur, f); if (!fe || !fe.fs) { f = { ...f }; delete f.fs; } } } catch (e) { }
   const tg = (c, on) => { const b = bar.querySelector('.' + c); if (b) b.classList.toggle('on', !!on); };
   tg('fB', f.b); tg('fI', f.i); tg('fU', f.u); tg('fS', f.s); tg('fL', f.al === 'left'); tg('fC', f.al === 'center'); tg('fR', f.al === 'right'); tg('fpaint', FMT.painter); tg('fWr', f.wr); tg('fVt', f.va === 'top'); tg('fVm', f.va === 'middle'); tg('fVb', f.va === 'bottom'); tg('fFilt', typeof XF !== 'undefined' && XF.on);
@@ -17386,6 +17414,11 @@ async function xaPasteSpecial() {
 /* ---------- Wstaw… / Usuń… (jak okna Excela) ---------- */
 function xaShift(dir) { // przesuwa zawartość (jak Excel), z pominięciem wierszy/komórek, których nie wolno zmieniać
   if (xaRo()) return; const R = XA.rect(), h = R.r1 - R.r0 + 1, w = R.c1 - R.c0 + 1, NR = XA.nR(), NC = XA.nC(); const sh = XA.sh();
+  /* MECHANIZM 10.84 „PALIWO BEZ PRZESUWANIA” (dyspozytor 31.12.2026: „Usuń – przesuń komórki do góry” w kolumnie Dzień/Dyspozytor przesunęło dni i dyspozytorów
+     do cudzych tankowań – wiersze PALIWA ułożone są wg dnia i godziny, więc przesuwanie wartości między wierszami nie ma sensu). W PALIWIE:
+     Usuń – przesuń do góry / w lewo = usunięcie zaznaczonych tankowań (całe wiersze, z pytaniem TAK/NIE); Wstaw – przesuń w dół / w prawo = nowe puste tankowanie.
+     Wartości nigdy nie przechodzą do innego wiersza. Inne arkusze – jak dotąd. Nie usuwać. */
+  if (sh && /^Paliwo /.test((sh.cfg && sh.cfg.name) || '')) { if (dir === 'up' || dir === 'left') return xaDelRow(); return xaInsRow(); }
   const ed = (r, c) => { const row = XA.row(r), col = XA.col(c); if (!row || !col) return false; return sh ? (!row._new && !row.lbl && !row._sum && sh.canEdit(row, col)) : (!row.sum && !!row.r && isEditable(row, col)); };
   const lines = []; // listy komórek, w których przesuwamy
   if (dir === 'down' || dir === 'up') for (let c = R.c0; c <= R.c1; c++) { const L = []; for (let r = R.r0; r < NR; r++) if (ed(r, c)) L.push([r, c]); lines.push(L); }
@@ -19781,7 +19814,7 @@ vehTokens_ = (orig => function (v) {
 function syLocPol(day, id) {
   if (!day || !id) return null; const f = MECH.veh(id); if (!f) return null;
   const a = MECH.avail(id, day); if (!a || /^(GD|X|UTK|NAPR)$/.test(a)) return null;
-  if (a === 'CH' && sytuGrp(f) >= 2) return null;
+  if (a === 'CH' && sytuGrp(f) >= 2 && !(typeof syKeepAt === 'function' && syKeepAt(id, day) === 1)) return null; /* 10.84: autobus „praca w Chojnicach” – położenie CHOJNICE */
   const nm = a === 'CH' ? 'CHOJNICE' : String((S.locNames || {})[a] || a).toUpperCase();
   return { v: sytuSt(nm), src: `PK+PH: lokalizacja ${MECH.availLabel[a] || a} (${plDate(day)})` };
 }
@@ -25507,8 +25540,8 @@ toast = (o => function (msg, kind) {
   /* 10.54 (21.12.2026) – Nowości + Samouczek. Nie usuwać. */
   const N54 = { g: 'Nowości', t: 'Łatka 10.54 – PK+PH: cykle przeglądów w Uwagach, pasek przewijania bez skoków, „Odśwież” z czerwonym ekranem pobierania', ic: '🆕', kw: 'wagony 120a pm wysokość wierszy kreska rozmiar czcionki lista uwagi cykle p1 p2 ph utk pk+ph pasek przewijanie skok odśwież łatka pobieranie szerokość kolumny uchwyt',
     s: ['<b>PK+PH – Uwagi:</b> przy każdej jednostce znowu widać jej <b>cykle przeglądów P1 / P2 / PH</b> (zniknęły w 10.50 razem z kolumnami P1/P2/PH). Stare dopiski typu „Data nast. P2: P3” nie są już pokazywane.', 'Uwagi można <b>edytować</b> – wpisz swoją uwagę; <b>Delete</b> przywraca cykle. Kolumna Uwagi jest szersza, tekst się zawija – nic nie jest ucięte.', '<b>Szerokość kolumn:</b> uchwyt do przeciągania na krawędzi nagłówka jest szerszy (łatwiej złapać myszą) i podświetla się na niebiesko.', '<b>Dolny pasek przewijania</b> (PK+PH, Sytuacja, Liczniki…): przy powolnym przeciąganiu nie „wciąga” już nagle do końca – pasek jedzie płynnie za myszą.', '<b>PK+PH – wygląd:</b> wszystkie wiersze (EZT, SA, hybrydy) mają tę samą wysokość i kreskę oddzielającą także w kolumnach Pojazd i Lokalizacja; obie kolumny są trochę węższe; napis „WAGONY ROWEROWE 120A” jest cały i wyśrodkowany.', '<b>Wagony 120A:</b> w Uwagach cykl „PM co 5 dni – tylko dni, bez km, od następnego dnia: PM 21 → ważny 22–26”.', '<b>Lista rozmiarów czcionki (▾)</b> jak w Excelu – każdy rozmiar w osobnym, wyraźnym wierszu, bieżący podświetlony.', '<b>„Odśwież teraz”</b> pokazuje czerwony ekran startowy z paskiem „Pobieranie nowej łatki… %”, potem „Instaluję… Wczytywanie…” i otwiera nową wersję (jak przy starcie programu). Twoje dane zostają.'] };
-  const N55 = { g: 'Nowości', t: 'Łatka 10.83 / 10.82 / 10.81 / 10.80 / 10.79 / 10.78 / 10.77 / 10.76 / 10.75 / 10.74 / 10.73 / 10.72 / 10.71 / 10.70 / 10.69 / 10.68 / 10.67 / 10.66 / 10.65 / 10.64 / 10.63 / 10.62 / 10.61 / 10.60 / 10.59 / 10.58 / 10.57 / 10.56 / 10.55 – rozkład w Pracy 17, jednostki w dniach 16, Uwagi w Sytuacji 22; bez wyskakujących komunikatów; nowe (włączasz w Ustawieniach): Sprawdź plan, Awaria – podpowiedz zastępstwo, Przekazanie zmiany; czcionki: Sytuacja 22 (Uwagi 20), PALIWO 17; szybsze przechodzenie zakładek; prognoza przeglądów EZT w PK+PH; Liczniki startowe, Rezerwy i linijka licznika w Pracy; wydruk z Excela i PDF tej samej wielkości co z programu; wydruk z Excela w ramce, kropki usunięte, Sytuacja D→D+1; „Odśwież teraz” zawsze działa; Licznik km od PK (na razie WYŁĄCZONY – włączasz w Ustawieniach); kursor tam, gdzie klikniesz dwa razy', ic: '🆕', kw: 'licznik km od pk p1 p2 ewidencja napraw wyłącznik ustawienia en57 ap ald 36wehb sa133 sa136 1700 kratka dziś',
-    s: ['<b>10.83 – Sytuacja, Uwagi na kolejne dni:</b> to, co dopiszesz w Uwagach (np. „OKOŁO 15 m² GRAFFITI”), przechodzi też na kolejne dni, które mają już inny tekst – dopisuje się obok (np. „P2” → „P2 OKOŁO 15 m² GRAFFITI”). Nic nie jest kasowane. Kratka wyczyszczona Delete i dzień, który już ma ten dopisek – bez zmian. Zamiana całego tekstu na inny działa jak dotąd (tylko na dniach, które są kopią). Ctrl+Z cofa razem.',
+  const N55 = { g: 'Nowości', t: 'Łatka 10.84 / 10.83 / 10.82 / 10.81 / 10.80 / 10.79 / 10.78 / 10.77 / 10.76 / 10.75 / 10.74 / 10.73 / 10.72 / 10.71 / 10.70 / 10.69 / 10.68 / 10.67 / 10.66 / 10.65 / 10.64 / 10.63 / 10.62 / 10.61 / 10.60 / 10.59 / 10.58 / 10.57 / 10.56 / 10.55 – rozkład w Pracy 17, jednostki w dniach 16, Uwagi w Sytuacji 22; bez wyskakujących komunikatów; nowe (włączasz w Ustawieniach): Sprawdź plan, Awaria – podpowiedz zastępstwo, Przekazanie zmiany; czcionki: Sytuacja 22 (Uwagi 20), PALIWO 17; szybsze przechodzenie zakładek; prognoza przeglądów EZT w PK+PH; Liczniki startowe, Rezerwy i linijka licznika w Pracy; wydruk z Excela i PDF tej samej wielkości co z programu; wydruk z Excela w ramce, kropki usunięte, Sytuacja D→D+1; „Odśwież teraz” zawsze działa; Licznik km od PK (na razie WYŁĄCZONY – włączasz w Ustawieniach); kursor tam, gdzie klikniesz dwa razy', ic: '🆕', kw: 'licznik km od pk p1 p2 ewidencja napraw wyłącznik ustawienia en57 ap ald 36wehb sa133 sa136 1700 kratka dziś',
+    s: ['<b>10.84 – PK+PH: skrót miejscowości do edycji:</b> Lokalizacja → Inna – program sam podpowiada skrót (np. BYD), ale możesz go zmienić, także dla miejscowości już zapisanej. Nowy skrót obowiązuje w kalendarzu PK+PH. Zajęty albo zarezerwowany skrót (CH, X, PK, PH…) – program powie i nic nie zmieni.', '<b>10.84 – Sytuacja: Uwagi domyślnie Calibri 22</b> (było 20) – na ekranie i w pliku Excel, każdy dzień. Rozmiar wybrany ręcznie zostaje.', '<b>10.84 – PK+PH bez czerwonych ramek przy CH:</b> pojazd z Chojnic (albo innej miejscowości), który jeździ w naszych obiegach (tura na wymianę), nie ma już czerwonej ramki w kratkach PK+PH ani czerwonej kratki i błędu „Pojazd niedostępny” w Pracy / Kontroli. Czerwone zostaje tylko dla pojazdu wyłączonego (X, UTK, naprawa). CH i reszta bez zmian.', '<b>10.84 – Praca: żółta godzina tylko z PALIWEM:</b> godzina przyjazdu jest żółta tylko wtedy, gdy w UWAGACH PRZEJŚCIA jest PALIWO. Odznaczysz PALIWO – godzina od razu wraca do białej. <b>Te same kolumny w każdej Pracy:</b> wszystkie kolumny Pracy obiegowej (Obieg, Rodzaj, Nr, Kurs, km, Seria, Relacja od / do, Odj., Przyj., Służba, Maszynista, Uwagi, UWAGI PRZEJŚCIA i dni) mają w każdej Pracy (grudzień, styczeń, każda następna, D i C) tę samą szerokość – najszerszą z wszystkich Prac, jak w grudniu. Kolumna <b>Kursuje</b> (D / C) ma szerokość jak odj. / przyj.; gdy napis się nie mieści – „Kurs.”. Kolumny ustawione ręcznie – bez zmian.', '<b>10.84 – PALIWO bez przesuwania komórek:</b> w PALIWIE „Usuń – przesuń komórki do góry / w lewo” usuwa całe zaznaczone tankowania (program pyta TAK/NIE, Ctrl+Z cofa), a „Wstaw – przesuń komórki w dół / w prawo” dodaje nowe puste tankowanie. Dni, godziny i dyspozytorzy nie przeskakują już do innych tankowań. Wpisywanie, Delete, kopiowanie i wklejanie – jak dotąd.', '<b>10.84 – Pojazd poza Gdynią – zostaje w Sytuacji? TAK / NIE:</b> w PK+PH → kolumna Lokalizacja → „Lokalizacja od dnia do dnia…” → wybierz miejscowość (Chojnice albo Inna…) – pod spodem pytanie <b>„Czy pojazd ma zostać w Sytuacji taborowej?”</b>. <b>TAK</b> (domyślnie) – zostaje, Położenie = ta miejscowość (np. CHOJNICE), Pracę, usterkę, PO i Uwagi wpisujesz sam. <b>NIE</b> – w tych dniach znika z Sytuacji. Dotyczy każdego pojazdu: EZT, spalinowych i nowych.', '<b>10.83 – Sytuacja, Uwagi na kolejne dni:</b> to, co dopiszesz w Uwagach (np. „OKOŁO 15 m² GRAFFITI”), przechodzi też na kolejne dni, które mają już inny tekst – dopisuje się obok (np. „P2” → „P2 OKOŁO 15 m² GRAFFITI”). Nic nie jest kasowane. Kratka wyczyszczona Delete i dzień, który już ma ten dopisek – bez zmian. Zamiana całego tekstu na inny działa jak dotąd (tylko na dniach, które są kopią). Ctrl+Z cofa razem.',
       '<b>10.83 – Symbol jak w Excelu:</b> Wstawianie → <b>Ω Symbol</b> otwiera okno jak w Excelu: karta „Symbole” (czcionka, podzbiór, np. „Indeksy górne i dolne” z ² ³, Strzałki, Operatory matematyczne, Waluty, Greckie…, siatka wszystkich znaków, ostatnio używane, kod znaku np. 00B2) i karta „Znaki specjalne” (pauza, półpauza, spacja nierozdzielająca, ©, ®, ™, §, ¶, cudzysłowy…). Znak wchodzi tam, gdzie stoi kursor w kratce – także w środku tekstu (np. „15 m²”). Okno zostaje otwarte – można wstawić kilka znaków. Każda zakładka.',
       '<b>10.82 – służby:</b> nazwisko maszynisty wpisane przy służbie trafia do <b>wszystkich</b> kursów tej służby (Praca D i C, każda służba). Wcześniej kursy oznaczone kiedyś „tylko ten kurs” zostawały ze starym nazwiskiem. Wyjątek zostaje tylko dla wpisu „53-NAZWISKO” (tylko ten kurs). Wpisy z przeszłości nie są zmieniane.',
       '<b>10.82 – Sytuacja:</b> usterka w Uwagach (np. „wyłącza się ogrzewanie w członie C”) nie blokuje już planu z Pracy – pociąg i położenie na jutro wpisują się same. Za wyłączony pojazd program uznaje tylko „wyłączony z ruchu”, „wyłączony decyzją…”, „pojazd wyłączony” albo „wyłączony” w kolumnie Praca.',
@@ -25568,6 +25601,12 @@ toast = (o => function (msg, kind) {
     s: ['<b>Poprawione w 10.82.</b> Zaplanuj pojazd w Pracy na jutro jak zwykle.', 'Gdy pierwszy kurs to wyjazd z Cisowej albo GP (np. 556222 o 5:10), w Sytuacji jest „556222 - 55724” – numer wyjazdowy i pociąg handlowy.', 'W Sytuacji pociąg i położenie wpisują się same – nawet gdy w Uwagach jest usterka, np. „wyłącza się ogrzewanie”.', 'Pojazd bez planu z Pracy zostaje tylko, gdy jest naprawdę wyłączony: „wyłączony z ruchu”, „wyłączony decyzją UTK”, „pojazd wyłączony” albo wyłączenie w PK+PH.'] };
   const T82f = { g: 'PALIWO', t: 'Służba przy tankowaniu – skąd się bierze', ic: '⛽', kw: 'paliwo tankowanie służba automat pojazd nazwisko godzina delete wyczyszczone',
     s: ['<b>Nowe w 10.82.</b> W nowym wierszu wpisz godzinę, pojazd (np. SA136-019) i nazwisko.', 'Służba wpisze się sama: ta, na której ten pojazd jedzie kurs o tej godzinie w Pracy (do 4 h od kursu).', 'Gdy pojazd o tej porze nie ma kursu – służba z nazwiska (jak dotąd).', 'Inna służba? Wpisz ją ręcznie w kratkę Służba – zostaje.', 'Kratka wyczyszczona Delete: wpisz pojazd, nazwisko albo godzinę jeszcze raz – automat wraca.', 'Kolumna „Obieg / pociąg”: obieg i ostatni pociąg handlowy przed godziną tankowania (np. 23:20 → po 9422).', 'Nowy dzień (np. 30) wpisuj w pierwszy pusty wiersz – zostaje na miejscu, nie skacze na dół.'] };
+  const T84z = { g: 'Praca', t: 'Żółta godzina PALIWO i te same kolumny w każdej Pracy', ic: '🟨', kw: 'paliwo żółta godzina przyjazd biała odznacz uwagi przejścia kolumny szerokość grudzień styczeń praca d c takie same',
+    s: ['<b>Nowe w 10.84.</b> Ustaw kursor na godzinie przyjazdu (PRZYJ.) albo w UWAGACH PRZEJŚCIA i kliknij <b>PALIWO</b> – godzina robi się żółta.', 'Kliknij <b>PALIWO</b> jeszcze raz (albo usuń PALIWO z UWAG PRZEJŚCIA) – godzina wraca do białej.', 'PK+PH → Lokalizacja → <b>Inna</b>: wpisz miejscowość, skrót podpowie się sam – możesz go zmienić (np. BYD → BG). OK – nowy skrót widać w kalendarzu.', 'W Sytuacji kolumna Uwagi ma domyślnie Calibri 22 – nic nie trzeba ustawiać.', 'W PK+PH pojazd z Chojnic jeżdżący w naszych obiegach (tura na wymianę) nie ma czerwonej ramki – CH zostaje.', 'Kolumna Kursuje ma tę samą szerokość co odj. / przyj. (gdy napis się nie mieści – „Kurs.”).', 'Wszystkie kolumny Pracy obiegowej mają w każdej Pracy (D i C, każdy miesiąc) tę samą szerokość i te same kolumny są przypięte – nie trzeba nic ustawiać.'] };
+  const T84p = { g: 'Paliwo', t: 'Usuwanie tankowań – bez przesuwania komórek', ic: '⛽', kw: 'paliwo usuń przesuń komórki do góry w lewo wstaw w dół tankowanie wiersz usunięcie dzień dyspozytor pomieszane',
+    s: ['<b>Nowe w 10.84.</b> Zaznacz tankowanie (albo kilka) w PALIWIE.', 'Prawy przycisk → <b>Usuń…</b> → dowolna opcja „przesuń komórki do góry / w lewo” albo „cały wiersz”.', 'Program pyta: „Usunąć … tankowania?” – <b>TAK</b> usuwa całe wiersze, <b>NIE</b> nic nie zmienia. Ctrl+Z cofa.', '<b>Wstaw…</b> → „przesuń komórki w dół” dodaje nowe puste tankowanie tego samego dnia. Inne tankowania się nie ruszają.'] };
+  const T84k = { g: 'Sytuacja', t: 'Pojazd w Chojnicach / innej miejscowości – zostaje w Sytuacji (TAK/NIE)', ic: '🚌', kw: 'chojnice inna lokalizacja zostaje znika usuń sytuacja taborowa autobus praca kilka dni położenie pk+ph tak nie',
+    s: ['<b>Nowe w 10.84.</b> Wejdź w PK+PH i kliknij kratkę w kolumnie <b>Lokalizacja</b> przy pojeździe → „Lokalizacja od dnia do dnia…”.', 'Wybierz <b>Chojnice</b> albo <b>Inna…</b> (wpisz miejscowość) i dni od–do.', 'Pod spodem: <b>„Czy pojazd ma zostać w Sytuacji taborowej?”</b> – <b>TAK</b> (domyślnie) albo <b>NIE</b>.', 'OK. TAK: w Sytuacji w tych dniach Położenie = ta miejscowość (np. CHOJNICE), Pracę, usterkę, PO i Uwagi wpisujesz sam. NIE: pojazdu w tych dniach nie ma w Sytuacji.'] };
   const T83p = { g: 'Sytuacja', t: 'Dopisek w Uwagach przechodzi na kolejne dni', ic: '➕', kw: 'uwagi dopisek kolejny dzień przenosi następny dzień graffiti p2 sytuacja dopisanie 29/30 30/31',
     s: ['<b>Nowe w 10.83.</b> Otwórz dzień sytuacji, np. 29/30, i dopisz coś w Uwagach pojazdu (np. „OKOŁO 15 m² GRAFFITI”), Enter.', 'Na kolejnych dniach (30/31…) ten dopisek pojawia się sam – gdy tam był już inny tekst, np. „P2”, będzie „P2 OKOŁO 15 m² GRAFFITI”.', 'Twój tekst z kolejnych dni nie znika. Kratka wyczyszczona Delete zostaje pusta.', 'Ctrl+Z cofa dopisek na wszystkich dniach naraz.'] };
   const T83s = { g: 'Excel', t: 'Wstaw symbol (², ³, °, strzałki, znaki specjalne)', ic: 'Ω', kw: 'symbol znak specjalny indeks górny metry kwadratowe m2 m² stopień strzałka wstawianie omega pauza spacja nierozdzielająca kod znaku',
@@ -25668,7 +25707,7 @@ toast = (o => function (msg, kind) {
       s: ['Gdy pojazd stoi poza Gdynią (np. Bydgoszcz, Toruń), wiersz w PK+PH jest <b>czerwony</b>, a Licznik, Do P1, Km od PK i Prognoza mają kreski „—”.', 'Po powrocie do Gdyni wiersz robi się <b>zielony</b>, kreski znikają.', 'Wagony 120A są jasnozielone; czarne linie dzielą grupy.'] },
     { g: 'Szukanie i sprawdzanie', t: 'Czyszczenie komórek (Delete / Backspace)', ic: '⌫', kw: 'delete backspace czyść komórka usuń wpis ctrl+z',
       s: ['Zaznacz komórkę (albo kilka) w dowolnej zakładce.', 'Naciśnij <b>Delete</b> albo <b>Backspace</b> – wpis znika.', 'Pomyłka? <b>Ctrl+Z</b> przywraca.'] }];
-  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); } { const j8 = TUT.indexOf(N48); if (j8 >= 0) TUT.splice(j8, 1); TUT.splice(TUT.indexOf(N47), 0, N48); } { const j9 = TUT.indexOf(N49); if (j9 >= 0) TUT.splice(j9, 1); TUT.splice(TUT.indexOf(N48), 0, N49); } { const j0 = TUT.indexOf(N50); if (j0 >= 0) TUT.splice(j0, 1); TUT.splice(TUT.indexOf(N49), 0, N50); { const j54 = TUT.indexOf(N54); if (j54 >= 0) TUT.splice(j54, 1); TUT.splice(TUT.indexOf(N50), 0, N54); } { const j55 = TUT.indexOf(N55); if (j55 >= 0) TUT.splice(j55, 1); TUT.splice(TUT.indexOf(N54), 0, N55); } if (TUT.indexOf(T55) < 0) TUT.splice(TUT.indexOf(T54) + 1, 0, T55); for (const t62 of [T62d, T71, T71b, T71c, T72a, T72b, T72c, T73a, T74a, T74b, T74c, T83p, T83s, T82f, T82u, T82c, T82s, T82y, T81x, T81r, T80w, T80d, T80c, T80x, T79x, T78x, T76x, T76m, T75w, T75p, T74d, T74e, T74f, T71e, T71d, T62c, T62b, T62, T63]) if (TUT.indexOf(t62) < 0) TUT.splice(TUT.indexOf(T54) + 1, 0, t62); /* 10.62 */ if (TUT.indexOf(T54) < 0) { const k = TUT.findIndex(t => t.g === 'PK+PH'); TUT.splice(k < 0 ? TUT.length : k, 0, T54); } { const K = { g: 'Praca', t: 'Kopiuj i wklej klawiaturą (każda zakładka)', ic: '⌨️', kw: 'kopiuj wklej ctrl+c ctrl+v ctrl+x insert schowek klawiatura strzałki arkusz tab google', s: ['Zaznacz komórki myszą (przeciągnij) albo Shift+strzałki.', 'Naciśnij <b>Ctrl+C</b> (kopiuj) lub <b>Ctrl+X</b> (wytnij).', 'Kliknij komórkę docelową – także w innym programie, np. arkusz TAB – i naciśnij <b>Ctrl+V</b>.', 'Działa w każdej zakładce: Praca, Sytuacja, PK+PH, PALIWO, Liczniki, Parametry, Oznaczenia. Z Sytuacji kopiuje się to, co widać w komórkach.', 'Po kliknięciu dowolnego przycisku klawisze dalej działają w tabeli – nie trzeba klikać komórki drugi raz.', 'Nowa łatka: na dole pojawi się pasek – kliknij raz <b>„Odśwież teraz”</b>; program sam pobierze i wczyta nową wersję.', 'Sytuacja: to, co wpiszesz w dniu jutrzejszym, przechodzi na kolejne dni, ale nigdy nie zmienia dni wcześniejszych.'] }; if (!TUT.some(t => t.t === K.t)) TUT.push(K); } }
+  const put44 = () => { const j = TUT.indexOf(N44); if (j >= 0) TUT.splice(j, 1); const i = TUT.findIndex(t => t.g === 'Nowości' && /^Łatka 10\./.test(t.t || '')); TUT.splice(i < 0 ? TUT.length : i, 0, N44); { const j5 = TUT.indexOf(N45); if (j5 >= 0) TUT.splice(j5, 1); TUT.splice(TUT.indexOf(N44), 0, N45); } { const j6 = TUT.indexOf(N46); if (j6 >= 0) TUT.splice(j6, 1); TUT.splice(TUT.indexOf(N45), 0, N46); } { const j7 = TUT.indexOf(N47); if (j7 >= 0) TUT.splice(j7, 1); TUT.splice(TUT.indexOf(N46), 0, N47); } { const j8 = TUT.indexOf(N48); if (j8 >= 0) TUT.splice(j8, 1); TUT.splice(TUT.indexOf(N47), 0, N48); } { const j9 = TUT.indexOf(N49); if (j9 >= 0) TUT.splice(j9, 1); TUT.splice(TUT.indexOf(N48), 0, N49); } { const j0 = TUT.indexOf(N50); if (j0 >= 0) TUT.splice(j0, 1); TUT.splice(TUT.indexOf(N49), 0, N50); { const j54 = TUT.indexOf(N54); if (j54 >= 0) TUT.splice(j54, 1); TUT.splice(TUT.indexOf(N50), 0, N54); } { const j55 = TUT.indexOf(N55); if (j55 >= 0) TUT.splice(j55, 1); TUT.splice(TUT.indexOf(N54), 0, N55); } if (TUT.indexOf(T55) < 0) TUT.splice(TUT.indexOf(T54) + 1, 0, T55); for (const t62 of [T62d, T71, T71b, T71c, T72a, T72b, T72c, T73a, T74a, T74b, T74c, T84z, T84p, T84k, T83p, T83s, T82f, T82u, T82c, T82s, T82y, T81x, T81r, T80w, T80d, T80c, T80x, T79x, T78x, T76x, T76m, T75w, T75p, T74d, T74e, T74f, T71e, T71d, T62c, T62b, T62, T63]) if (TUT.indexOf(t62) < 0) TUT.splice(TUT.indexOf(T54) + 1, 0, t62); /* 10.62 */ if (TUT.indexOf(T54) < 0) { const k = TUT.findIndex(t => t.g === 'PK+PH'); TUT.splice(k < 0 ? TUT.length : k, 0, T54); } { const K = { g: 'Praca', t: 'Kopiuj i wklej klawiaturą (każda zakładka)', ic: '⌨️', kw: 'kopiuj wklej ctrl+c ctrl+v ctrl+x insert schowek klawiatura strzałki arkusz tab google', s: ['Zaznacz komórki myszą (przeciągnij) albo Shift+strzałki.', 'Naciśnij <b>Ctrl+C</b> (kopiuj) lub <b>Ctrl+X</b> (wytnij).', 'Kliknij komórkę docelową – także w innym programie, np. arkusz TAB – i naciśnij <b>Ctrl+V</b>.', 'Działa w każdej zakładce: Praca, Sytuacja, PK+PH, PALIWO, Liczniki, Parametry, Oznaczenia. Z Sytuacji kopiuje się to, co widać w komórkach.', 'Po kliknięciu dowolnego przycisku klawisze dalej działają w tabeli – nie trzeba klikać komórki drugi raz.', 'Nowa łatka: na dole pojawi się pasek – kliknij raz <b>„Odśwież teraz”</b>; program sam pobierze i wczyta nową wersję.', 'Sytuacja: to, co wpiszesz w dniu jutrzejszym, przechodzi na kolejne dni, ale nigdy nie zmienia dni wcześniejszych.'] }; if (!TUT.some(t => t.t === K.t)) TUT.push(K); } }
     for (const T of T44.slice().reverse()) if (TUT.indexOf(T) < 0) { const k = TUT.findIndex(t => t.g === 'Szukanie i sprawdzanie'); TUT.splice(k < 0 ? TUT.length : k + 1, 0, T); } };
   try { put44(); tutOpen = (o => function (st) { try { if (typeof st !== 'number') put44(); } catch (e) { } return o.apply(this, arguments); })(tutOpen);
     if (window.tutN36put) { const o = window.tutN36put; window.tutN36put = function () { o(); try { put44(); } catch (e) { } }; } } catch (e) { console.warn('agZ N44', e); }
@@ -26154,7 +26193,7 @@ function cpCheck(p, dates) {
         out.veh2.push({ k: 'veh2', d, u: b.r.uid, vid, txt: `${cpD(d)}: ${vid} naraz w ${a.ob.id} (${a.r.nr} ${a.r.odj}) i ${b.ob.id} (${b.r.nr} ${b.r.odj})` }); } } }
   // 2) pojazd niedostępny, a jedzie
   const avOf = (vid, d) => { try { return MECH.veh(vid) ? MECH.avail(vid, d) : 'GD'; } catch (e) { return 'GD'; } };
-  for (const d of dates) for (const [vid, L] of occD.get(d)) { const av = avOf(vid, d); if (av === 'GD') continue; const seen = new Set();
+  for (const d of dates) for (const [vid, L] of occD.get(d)) { const av = avOf(vid, d); if (av !== 'X' && av !== 'UTK' && av !== 'NAPR') continue; /* 10.84: Chojnice / inna miejscowość w naszych obiegach (tura na wymianę) – bez ostrzeżenia; tylko wyłączone */ const seen = new Set();
     for (const x of L) { if (seen.has(x.ob.id)) continue; seen.add(x.ob.id);
       const lb = av === 'CH' ? 'w Chojnicach' : ((MECH.availLabel && MECH.availLabel[av]) || av);
       out.avail.push({ k: 'avail', d, u: x.r.uid, vid, av, txt: `${cpD(d)}: ${vid} – ${lb} (PK+PH), a jedzie w ${x.ob.id} (${x.r.nr} ${x.r.odj})` }); } }
