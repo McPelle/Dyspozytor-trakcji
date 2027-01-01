@@ -126,3 +126,38 @@ Historia błędów z łamania tej zasady:
 - 10.82: PALIWO fuelCrew0 – wpis z flagą a82 (nowy wiersz / edycja godz., pojazdu, nazwiska): służba z pojazdu jadącego kurs ≤4 h od godziny; puste po Delete (ssOv sl '') znika przy nowym wpisie. Stare wpisy bez a82 bez zmian (testy/fu82.js pkt 62).
 - 10.82: PALIWO fuelTrainAfter – Obieg/pociąg = ostatni handlowy (RO…) pojazdu zakończony przed godziną; fuelTailBlank – puste wiersze (dclr / data ≥ ostatniego tankowania) na końcu wg o (testy/fd82.js pkt 63, fu82 train_after).
 - 10.83 (30.12): sheet.js syProp – w UWAGACH dopisany fragment z dnia D dopisuje się też na kolejnych dniach z innym tekstem („P2” → „P2 OKOŁO 15 m² GRAFFITI”, EN57-1280), Delete / już zawiera / zamiana – bez zmian (testy/uwp83.js). ribbon.js xrSymbol – okno Symbol jak Excel (podzbiory, siatka, ostatnio używane, kod U+, Znaki specjalne), wstawia w miejscu kursora, listy bez fokusu (testy/sym83.js).
+
+## ZESTAW pkt 8 (druk Sytuacji 2 kartki) – kiedy (dyspozytor 31.12.2026)
+- Pkt 8 (k2pg, ~2–3 h) uruchamiać TYLKO, gdy łatka zmienia Sytuację taborową, Liczniki albo druk / PDF / Excel (czcionki, kolumny, wiersze, wydruk).
+- Łatka bez związku z Sytuacją i drukiem → pkt 8 pominięty (zgoda dyspozytora), reszta ZESTAWU jak zawsze.
+- Limit czasu pkt 8: 3 h (10800 s, zgoda 31.12.2026).
+
+## DATA TESTÓW – udawana data 30.12.2026 (zgoda dyspozytora 01.01.2027)
+- Wiele starych testów ma na sztywno grudzień 2026 (zakładki `y:2026-12-…`, PK+PH grudzień). Od stycznia program pokazuje bieżący miesiąc i te testy dają fałszywe XX (sprawdzone: 10.83 i 10.84 – identyczne XX, z udawaną datą OK).
+- Dlatego ZESTAW i PO_WYDANIU puszczamy z udawaną datą (narzędzie `faketime`, zegar płynie od tej chwili):
+  `faketime -f '@2026-12-30 12:00:00' bash testy/ZESTAW.sh <poprzednia.html> <nowa.html> <dane.json>`
+  (gdy brak: `apt-get install -y faketime`). Starych testów NIE zmieniamy. Nowe testy, które sprawdzają styczeń/dowolny miesiąc, same biorą datę z programu (todayIso) – działają w każdej dacie.
+- ZESTAW 10.85 pkt 2 (allcmp): jedyna różnica – Sytuacja, pojazd wpisany w Pracy tylko do PWJ 556117 (Gdynia Gł. 12:23 → Gdynia Cis., w środku obiegu): 10.84 „556117 - …”, 10.85 bez zmiany. Zamierzony skutek „TYLKO PIERWSZA CZYNNOŚĆ” – uznane przez dyspozytora 01.01.2027 („Tak”).
+
+## 01.01.2027 – dozwolona różnica Sytuacji sztywnej 10.85 (zgoda dyspozytora „Ok”)
+Punkt 2 (ZESTAW.sh) i punkt 50 (xl80.js) przepuszczają TYLKO wiersz, który w 10.84 zaczynał się od „556117 - ”, a w 10.85 ma resztę tego tekstu (pierwsza czynność dnia). Każda inna różnica = XX.
+
+## PLAN 10.86 (dyspozytor 01.01.2027: „rób w kolejnej łatce te 9 punktów”) – po wydaniu 10.85
+1) 122 dokończenie 10.81 (herb w nagłówku Excela, ramka paski, rozmiar części tekstu, kółko w PODGLĄDZIE)
+2) 123 Sytuacja: kratka km (fiolet) i każda kratka – własny kolor wypełnienia zawsze działa
+3) 124 paleta / Więcej kolorów pokazuje AKTUALNY kolor zaznaczonej kratki (cały program)
+4) 125 maszynista przy służbie → WSZYSTKIE kursy służby (blokada „tylko ten kurs” nie blokuje)
+5) 126 Sytuacja: Uwagi „wyłącza się …” nie blokują planu z Pracy
+6) 118 menu prawego przycisku na nagłówkach wierszy/kolumn 1:1 Excel + audyt braków
+7) tezaurus (wyrazy bliskoznaczne, offline)
+8) 11 opóźnienia PKP PLK online
+9) 51 mapa 3D na silniku gry (na końcu)
+Kolejność: najpierw 123–126 (codzienna praca). Każdy punkt: Nowości + Samouczek + test 100× + ZESTAW 0 XX.
+10) AUDYT EXCELA A–Z ($S/audyt_excel_AZ.md, stan 10.81): 656 pozycji, JEST 280, CZĘŚCIOWO 132, BRAK 210, NIE DOTYCZY 34 → 342 do zrobienia. Robić sekcjami w kolejnych łatkach (10.86+), najpierw to, czego dyspozytor używa na co dzień.
+
+## PRIORYTET NADRZĘDNY (dyspozytor 01.01.2027): EXCEL_DO_ZROBIENIA.md
+Lista 340 pozycji (E001–E340) z audytu Excela A–Z. KAŻDA kolejna łatka robi kolejne pozycje i odhacza je w pliku: `- [ ]` → `- [x] (10.xx)`. Nie usuwać listy ani pozycji. Przy każdym raporcie podać: ile zrobione / ile zostało.
+
+## ZMIANA PLANU 10.86 (dyspozytor 01.01.2027): punkt 8 (11 – opóźnienia PKP PLK) i punkt 9 (51 – mapa 3D na silniku gry) NIE ROBIĆ → OCZEKUJĄCE (tylko na wyraźne polecenie dyspozytora). 10.86 = 122–126, 118, tezaurus + lista EXCEL_DO_ZROBIENIA.md.
+OCZEKUJĄCE: 11 opóźnienia PKP PLK, 51 mapa 3D silnik gry, 92 plik mistrzów, 106 Excel Sytuacji przesunięte kolumny (plik), 63 plan sezonowy.
+KOREKTA 01.01.2027: punkty 122–126 były już zrobione w 10.81–10.82 (testy ZESTAW pkt 56–61). 10.86 = 118 + tezaurus + lista EXCEL_DO_ZROBIENIA.md.

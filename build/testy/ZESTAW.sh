@@ -12,7 +12,7 @@ E=0; for f in "$B"/*.js; do node --check "$f" >/dev/null 2>&1 || { echo "   bł�
 echo "== 2. Wszystkie zakładki: nowa = poprzednia (poza poprawianą rzeczą)"
 R=$(timeout 2400 node "$T/allcmp_nofs.js" "$P" "$N" "$D" 2>&1 | tail -1); echo "   $R"
 # 10.75: jedyna dozwolona różnica = Położenie w Sytuacji (kol 8) z poprawki 10.75 (start pierwszego kursu D+1) – każda taka różnica sprawdzana osobno w pkt 33 (pol75.js). Każda inna różnica = XX.
-if echo "$R" | grep -q '"diff":0'; then ok "zakładki 1:1"; elif echo "$R" | python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); ex=d.get("ex",[]); sys.exit(0 if d.get("diff",0)==len(ex) and ex and all((e.startswith("y: ") and " kol 8 " in e) or (e.startswith("f: ") and " kol 0 " in e and e.split(" B=",1)[-1].split("|")[1]=="rgb(255, 255, 255)") or (e.startswith("f: ") and " kol 11 " in e and " · " in e.split(" B=",1)[-1].split("|")[0]) or (e.startswith("k: ") and " kol 34 " in e and "UTK" in e.split(" B=")[0] and "UTK" not in e.split(" B=",1)[-1]) for e in ex) else 1)' 2>/dev/null; then ok "zakładki 1:1 poza Położeniem z 10.75 (pkt 33), białym DZIEŃ MIESIĄCA w Paliwie z 10.80 (pkt 54) i Uwagami PK+PH bez UTK z 10.76 (pkt 36) i Obiegiem/pociągiem w Paliwie z 10.82 – ostatni handlowy przed tankowaniem (pkt 62)"; else xx "zakładki – są różnice, sprawdzić czy tylko poprawiana rzecz"; fi
+if echo "$R" | grep -q '"diff":0'; then ok "zakładki 1:1"; elif echo "$R" | python3 -c 'import json,sys; d=json.loads(sys.stdin.read()); ex=d.get("ex",[]); sys.exit(0 if d.get("diff",0)==len(ex) and ex and all((e.startswith("y: ") and " kol 8 " in e) or (e.startswith("f: ") and " kol 0 " in e and e.split(" B=",1)[-1].split("|")[1]=="rgb(255, 255, 255)") or (e.startswith("f: ") and " kol 11 " in e and " · " in e.split(" B=",1)[-1].split("|")[0]) or (e.startswith("k: ") and " kol 34 " in e and "UTK" in e.split(" B=")[0] and "UTK" not in e.split(" B=",1)[-1]) or (e.startswith("y: ") and " kol 7 " in e and e.split(" A=",1)[-1].split(" B=")[0].startswith("556117 - ") and e.split(" A=",1)[-1].split(" B=")[0][9:] == e.split(" B=",1)[-1]) for e in ex) else 1)' 2>/dev/null; then ok "zakładki 1:1 poza Sytuacją sztywną 10.85 (556117, zgoda 01.01.2027), Położeniem z 10.75 (pkt 33), białym DZIEŃ MIESIĄCA w Paliwie z 10.80 (pkt 54) i Uwagami PK+PH bez UTK z 10.76 (pkt 36) i Obiegiem/pociągiem w Paliwie z 10.82 – ostatni handlowy przed tankowaniem (pkt 62)"; else xx "zakładki – są różnice, sprawdzić czy tylko poprawiana rzecz"; fi
 
 echo "== 3. Wydruki Sytuacji: druk z programu, PDF, Excel – po 300 (decyzja użytkownika 24.12: 300 zamiast 1000; zielona ramka tytułu, czerwona data)"
 R=$(timeout 7000 node "$T/k1000.js" "$N" "$D" 300 2>&1 | tail -1); echo "   ${R:0:200}"
@@ -40,12 +40,14 @@ echo "== 7. Nazwy pobieranych plików (Excel/PDF) = poprzednia wersja"
 R=$(timeout 600 node "$T/fname.js" "$P" "$N" "$D" 2>&1 | tail -1); echo "   ${R:0:220}"
 echo "$R" | grep -q '"same":true' && ok "nazwy plików" || xx "nazwy plików inne niż w poprzedniej wersji"
 
+if [ "$SKIP8" = 1 ]; then echo "== 8. pominięty – łatka bez zmian w Sytuacji i druku (zgoda dyspozytora 31.12.2026)"; else
 echo "== 8. Sytuacja – dużo pojazdów (cała Gdynia + wagony): max 2 kartki, 1. kartka pełna, zwinięta grupa się nie drukuje, druk = PDF = Excel 1:1 (od 10.70)"
 R=$(EVERY=5 timeout 10800 node "$T/k2pg.js" "$N" "$D" 300 0,20,40,60,80,100,120,140,160 2>&1 | tail -1); echo "   ${R:0:220}"
 # 10.71: przy +180 zmyślonych pojazdów (więcej niż cała Gdynia + wagony) bez zmiany czcionek bywają 3 kartki – tak samo w 10.70; wymagane: wynik = poprzednia wersja
 R1=$(EVERY=5 timeout 3000 node "$T/k2pg.js" "$P" "$D" 30 180 2>&1 | tail -1); R2=$(EVERY=5 timeout 3000 node "$T/k2pg.js" "$N" "$D" 30 180 2>&1 | tail -1); echo "   +180: poprzednia ${R1:0:120}"; echo "   +180: nowa      ${R2:0:120}"
 [ -n "$R2" ] && [ "$R1" = "$R2" ] && echo "$R2" | grep -q '"druk":\[30,0\],"pdf":\[30,0\]' && ok "+180 pojazdów = poprzednia wersja" || xx "+180 pojazdów = poprzednia wersja"
 echo "$R" | grep -qE '"druk":\[[0-9]+,0\],"pdf":\[[0-9]+,0\]' && echo "$R" | grep -qE '"rows":\[[0-9]+,0\],"max2":\[[0-9]+,0\],"coll":\[[0-9]+,0\],"err":\[\]' && ok "2 kartki" || xx "2 kartki" # 10.71: liczba rund = 9 grup × 34 = 306 (nie 300)
+fi
 
 echo "== 9. Ewidencja z Google sama się odświeża – udawany Google (logowanie, brak sieci, pusty arkusz nic nie zmieniają; link tylko na urządzeniu) (od 10.71)"
 EWX="${EWX:-$T/../../mistrz/ew.xlsx}"
@@ -247,5 +249,8 @@ echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"end_caret":\[[1-9]' &
 echo "== 66. 10.84 (dyspozytor 31.12): PK+PH Lokalizacja TAK/NIE zostaje w Sytuacji (autobus CH, EZT Inna, stare zapisy), skrót miejscowości do edycji; PALIWO bez przesuwania komórek; żółta godzina tylko z PALIWEM; te same kolumny w każdej Pracy, Kursuje = szerokość godziny; CH w obiegach bez czerwonego (X zostaje)"
 for DD in "$D" "$T/../../u31/k31.json"; do [ -f "$DD" ] || continue; R=$(timeout 1800 node "$T/t84.js" "$N" "$DD" 2 2>&1 | tail -1); echo "   ${R:0:300}"
 echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"bus_ch_tak_zostaje":\[[1-9]' && echo "$R" | grep -q '"fuel_usuwa_cale":\[[1-9]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "10.84 – 9 zmian ($(basename $DD))" || xx "10.84 – 9 zmian ($(basename $DD))"; done
+echo "== 67. 10.85 (dyspozytor 31.12): Sytuacja sztywna – tylko pierwsza czynność (późniejszy kurs, przejazd, P/MAN nie zmieniają); kopiuj/wklej szarej podpowiedzi (Sytuacja, Liczniki, też Ctrl+C/Ctrl+V); podgląd = najnowsza Sytuacja; PK+PH zielone tylko minione dni przy schowanych kolumnach licznika"
+for DD in "$D" "$T/../../u31/k31.json"; do [ -f "$DD" ] || continue; R=$(timeout 1800 node "$T/t85.js" "$N" "$DD" 2 2>&1 | tail -1 | sed -E 's/[A-ZŁŚŻŹĆŃÓĘĄ]{4,}/X/g'); echo "   ${R:0:300}"
+echo "$R" | grep -q '"errs":\[\]' && echo "$R" | grep -q '"sztywna_tylko_P_MAN":\[[1-9]' && echo "$R" | grep -q '"pk_przyszle_nie_zielone":\[[1-9]' && ! echo "$R" | grep -qE '"[a-z0-9_]+":\[[0-9]+,[1-9]' && ok "10.85 – 4 zmiany ($(basename $DD))" || xx "10.85 – 4 zmiany ($(basename $DD))"; done
 echo; [ $X = 0 ] && echo "WYNIK: WSZYSTKO OK – można wydać" || echo "WYNIK: JEST XX – NIE WYDAWAĆ, znaleźć przyczynę, poprawić, powtórzyć cały zestaw"
 exit $X

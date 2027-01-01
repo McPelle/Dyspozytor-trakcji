@@ -432,7 +432,10 @@ class SimpleSheet {
   }
   cancel() { const e = this.ed; if (!e) return; this.ed = null; e.inp.remove(); e.ac && e.ac.remove(); this.wrap.focus({ preventScroll: true }); }
   cells() { const { r0, r1, c0, c1 } = this.rect(); const o = []; const RR = this.rows, CC = this.cols; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { if (!RR[r] || !CC[c]) continue; o.push({ row: RR[r], col: CC[c], r, c }); } return o; }
-  tsv() { const { r0, r1, c0, c1 } = this.rect(); const L = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) a.push(this.val(this.rows[r], this.cols[c])); L.push(a.join('\t')); } return L.join('\n'); }
+  /* MECHANIZM 10.85 „KOPIUJ SZARĄ PODPOWIEDŹ” (dyspozytor 31.12.2026, IMG_8314 Liczniki: Ctrl+C z „GDYNIA POST.” przy SA133-030, Ctrl+V na 028 – kratka się czyściła):
+     kratka z szarą podpowiedzią (pusta wartość, widać np. GDYNIA GŁ.) kopiuje się tak, jak ją widać – jak w Excelu. Wklejenie wpisuje ten tekst, nie czyści. Inne kratki bez zmian. Nie usuwać. */
+  cval(row, col) { const v = this.val(row, col); if (v !== '' || !row || !col) return v; try { const x = this.cfg.cell(row, col) || {}; if (x.html && /class="syhint"/.test(x.html)) { const d = document.createElement('div'); d.innerHTML = x.html; const h = (d.textContent || '').trim(); /* same kropki „……” = brak podpowiedzi → pusta kratka (jak wcześniej) */ return /^[.\s…·–-]*$/.test(h) ? v : h; } } catch (e) { } return v; }
+  tsv() { const { r0, r1, c0, c1 } = this.rect(); const L = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) a.push(this.cval(this.rows[r], this.cols[c])); L.push(a.join('\t')); } return L.join('\n'); }
   /* schowek wewnętrzny: wartości + formatowanie (kolor, tło, pole „km”) – jak w Excelu, na każdej zakładce */
   clipKeep() { const { r0, r1, c0, c1 } = this.rect(); const F = []; for (let r = r0; r <= r1; r++) { const a = []; for (let c = c0; c <= c1; c++) { const row = this.rows[r], col = this.cols[c]; const f = row && col && !row._new && !row._sum && !row.lbl && S.fmt ? S.fmt[this.fmtKey(row, col)] : null; a.push(f ? JSON.parse(JSON.stringify(f)) : null); } F.push(a); } SimpleSheet._clip = { t: this.tsv(), f: F }; }
   clipFmt(t, dry) { const C = SimpleSheet._clip; const n = x => String(x ?? '').replace(/\r/g, '').replace(/\n+$/, ''); if (!C || n(C.t) !== n(t) || !C.f.some(a => a.some(Boolean))) return null; const { r0, c0 } = this.rect(); const keys = [], news = [];
@@ -618,7 +621,10 @@ function renderSheetTabs() {
 const SY_LAST = {};
 function sytuOpenMonth(m) {
   const ds = sytuDays().filter(d => syMon(d) === m); if (!ds.length) { const lk = lkDays().filter(d => d.slice(0, 7) === m); if (lk.length) { openTab('l:' + lk[lk.length - 1]); return; } sytuNew(m === todayIso().slice(0, 7) ? todayIso() : m + '-01'); return; }
-  const L = SY_LAST[m]; if (L && (L[0] === 'y' ? S.sytu : S.lk)[L.slice(2)]) { openTab(L); return; }
+  /* MECHANIZM 10.85 „PODGLĄD = NAJNOWSZA SYTUACJA” (dyspozytor 31.12.2026: w podglądzie na telefonie Sytuacja była stara): w PODGLĄDZIE zakładka Sytuacji
+     otwiera zawsze najnowszy dzień (dzisiejszy albo ostatni), nie ostatnio oglądany. Edycja bez zmian. Nie usuwać. */
+  const vw = typeof LIVE !== 'undefined' && LIVE && LIVE.mode === 'view';
+  const L = SY_LAST[m]; if (!vw && L && (L[0] === 'y' ? S.sytu : S.lk)[L.slice(2)]) { openTab(L); return; }
   const t = todayIso(); const d = ds.includes(t) ? t : ds[ds.length - 1]; openTab('y:' + d);
 }
 /* pasek dni sytuacji taborowej (1, 2, 3… = dzień miesiąca) – widoczny tylko w zakładce SYTUACJA TABOROWA */
@@ -1753,7 +1759,12 @@ function sytuAuto(day, id) {
   const U = fleetUsage(); if (U !== _syAU) { _syAU = U; _syAC = new Map(); }
   const Dm0 = S.sytu && S.sytu[day] && S.sytu[day][id]; const ck = day + '|' + id + '|' + (Dm0 && Dm0.pol && !(Dm0._s && Dm0._s.pol) ? Dm0.pol : ''); if (_syAC.has(ck)) return _syAC.get(ck); /* położenie wpisane ręcznie zmienia numer wyjazdowy */
   const o = U.get(id) || {}; const srt = L => (L || []).filter(x => x.r && !x.r.strike).slice().sort((a, b) => syMin(a.r.odj) - syMin(b.r.odj));
-  const A = srt((o[day] || {}).rows), B = srt((o[addDays(day, 1)] || {}).rows); let res = null;
+  const A = srt((o[day] || {}).rows); let B = srt((o[addDays(day, 1)] || {}).rows); let res = null;
+  /* MECHANIZM 10.85 „TYLKO PIERWSZA CZYNNOŚĆ” (dyspozytor 31.12.2026, IMG_8313: rezerwa na Cisowej po przeglądzie hamulca, później użyta do zjazdu/pociągu):
+     Praca i Położenie w Sytuacji d/d+1 biorą tylko PIERWSZĄ czynność pojazdu w d+1 – pojazd zaczyna dzień od początku obiegu (przed jego pierwszym kursem
+     nie ma w tym obiegu wcześniejszego pociągu handlowego, który kursuje i nie jest „X”). Pojazd wpisany dopiero do późniejszego kursu (wymiana, zjazd do GP,
+     pociąg po południu) ani same przejazdy / zjazdy bez pociągu handlowego nie zmieniają Sytuacji – zostaje to, co było (np. REZERWA, GDYNIA CIS.). Dzień d (nocleg) bez zmian. Nie usuwać. */
+  try { const d1 = addDays(day, 1), x0 = B[0]; if (x0 && x0.ob && x0.ob.rows) { const t0 = syMin(x0.r.odj); const prev = x0.ob.rows.some(r => r !== x0.r && !r.strike && /^R/i.test(r.rodz || '') && syMin(r.odj) < t0 && runsOn(r, d1) && !/^X$/i.test(String(getCell(x0.p, r.uid, d1) || '').trim())); if (prev) B = []; } if (B.length && !B.some(x => x.r.nr && /^R/i.test(x.r.rodz || ''))) B = []; /* same przejazdy / manewry / zjazdy (bez pociągu handlowego) – Sytuacja sztywna jak od pierwszego wpisu */ } catch (e) { }
   if (!A.length && !B.length && isElecVeh(id) && !MECH.isCH(id, day) && !/^(X|UTK)$/.test(MECH.avail(id, day) || '')) res = { pr: '', pol: '', _np: 1, src: ['brak pociągów w Pracy na ' + plDate(day) + ' i ' + plDate(addDays(day, 1)) + ' – EZT stoi na Cisowej'] }; /* 10.14: EZT bez planu – bez szarych podpowiedzi; 10.38: położenie NIE z automatu – wpisane / przepisane położenie (np. SŁUPSK, naprawa) zawsze zostaje, „GDYNIA CIS.” tylko gdy pole puste (syPolDef) */
   if (A.length || B.length) {
     res = { pr: '', pol: '', src: [] };

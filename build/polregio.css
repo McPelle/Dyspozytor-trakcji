@@ -509,8 +509,9 @@ body::before{z-index:50;background:var(--wm, none) center 60%/min(58vh,620px) no
 .kmzdlg tr.kzfut td{color:#667;font-style:italic}.kmzdlg tr.kzcur td{background:#f3fbf6}
 
 /* Gdynia: część stała (Pojazd … Prognoza) jasnozielona, kalendarz biały */
-.grid.ss tbody tr.pkr.loc-GD td:nth-child(-n+6){background-color:#e6f6ea!important}
-.grid.ss tbody tr.pkr.loc-GD td:nth-child(-n+6).insel,.grid.ss tbody tr.pkr.loc-GD td:nth-child(-n+6).cur{background-color:#c8ead2!important}
+/* MECHANIZM 10.85 „ZIELEŃ TYLKO NA STAŁYCH KOLUMNACH” (dyspozytor 31.12.2026, PK+PH styczeń: dni 1–4 zielone przed czasem): jasna zieleń pojazdu w Gdyni tylko na zamrożonych kolumnach (Pojazd, Lokalizacja, liczniki) – po klasie fz, NIE po numerze kolumny (przy ukrytych kolumnach licznika trafiała w dni 1–4). Zielony dzień = tylko miniony (od 00:01). Nie usuwać. */
+.grid.ss tbody tr.pkr.loc-GD td.fz{background-color:#e6f6ea!important}
+.grid.ss tbody tr.pkr.loc-GD td.fz.insel,.grid.ss tbody tr.pkr.loc-GD td.fz.cur{background-color:#c8ead2!important}
 .grid.ss tbody tr.pkr.loc-GD td.kmk.kerr,.grid.ss tbody tr.pkr.loc-CH td.kmk.kerr{background-color:#ffd0d6!important}
 
 /* SYTUACJA TABOROWA + LICZNIKI (wygląd jak PK+PH) */

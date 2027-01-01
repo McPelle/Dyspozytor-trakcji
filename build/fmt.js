@@ -232,7 +232,7 @@ function fmtFsCombo() {
   let old = ''; const back = () => { try { const d = document.querySelector('.agmrte[contenteditable]'); if (d && d.isConnected && d._agmR) { const R = d._agmR, ls = R.lastSel.slice(); d.focus({ preventScroll: true }); R.setSel(ls[0], ls[1]); return; } } catch (e) { } try { const sh = typeof XA !== 'undefined' && XA.sh && XA.sh(); const ed = sh ? sh.ed : (typeof G !== 'undefined' ? G.ed : null); if (ed && ed.inp && ed.inp.isConnected) { ed.inp.focus({ preventScroll: true }); return; } const w = sh ? sh.wrap : document.querySelector('#gridwrap'); if (w) w.focus({ preventScroll: true }); } catch (e) { } };
   const apply = () => { const t = inp.value.trim(); if (t === old.trim()) return false; if (t === '' || /^auto$/i.test(t)) { inp.value = old; return false; } const n = fmtFsParse(t); if (n == null) { toast('Rozmiar czcionki: wpisz liczbę od 1 do 409 (np. 15 albo 10,5)', 'warn'); inp.value = old; return false; } inp.value = String(n); old = inp.value; fmtSet('fs', n, 'rozmiar ' + String(n).replace('.', ',')); return true; };
   inp.addEventListener('focus', () => { old = inp.value; const v0 = inp.value; setTimeout(() => { try { if (document.activeElement === inp && inp.value === v0) inp.select(); } catch (e) { } }, 0); }); /* 10.52: zaznacz liczbę tylko gdy kursor nadal w polu i nic nie wpisano – select() w Chrome sam ustawiał kursor w polu (zabierał go z komórki po Enter albo kasował pierwszą cyfrę: 15 → 5) */
-  inp.addEventListener('mousedown', e => { if (document.activeElement !== inp) { e.preventDefault(); old = inp.value; inp.focus(); } });
+  inp.addEventListener('mousedown', e => { if (document.activeElement !== inp) { e.preventDefault(); old = inp.value; inp.focus(); try { inp.select(); } catch (er) { } /* 10.85 MECHANIZM „KLIK = ZAZNACZ LICZBĘ” (jak Excel): od razu cała liczba zaznaczona – wpis 24 zastępuje 22 (wcześniej rzadko dopisywał się: 2224 → odrzucone). Nie usuwać. */ } });
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); apply(); back(); } else if (e.key === 'Escape') { e.preventDefault(); inp.value = old; back(); } else if (e.key === 'ArrowDown' && e.altKey) { e.preventDefault(); openL(); } });
   ['keyup', 'keypress', 'input', 'paste', 'copy', 'cut'].forEach(t => inp.addEventListener(t, e => e.stopPropagation()));
   inp.addEventListener('blur', () => { if (inp.value.trim() !== old.trim()) apply(); });
@@ -275,8 +275,8 @@ function fmtInit() {
   fmtSync();
 }
 // stan przycisków wg aktywnej komórki
-function fmtSync() {
-  const bar = $('#fmtBar'); if (!bar || !FMT.ui) return;
+function fmtSync() { /* 10.85 MECHANIZM „WPISYWANY ROZMIAR NIE GINIE”: gdy kursor jest w polu rozmiaru (dyspozytor właśnie wpisuje np. 24), odświeżenie wstążki NIE nadpisuje wpisu (wcześniej rzadko 24 → 22). Nie usuwać. */
+  const bar = $('#fmtBar'); if (!bar || !FMT.ui) return; const fsTyping = document.activeElement === FMT.ui.fs ? FMT.ui.fs.value : null, fsSel = fsTyping !== null ? [FMT.ui.fs.selectionStart, FMT.ui.fs.selectionEnd, FMT.ui.fs.selectionDirection] : null;
   let f = fmtCurrent();
   /* 10.66 MECHANIZM (23.12.2026, dyspozytor: „PRACA / USTERKA / PO pokazuje 20, ma być 22”): pole rozmiaru na wstążce pokazuje rozmiar, który NAPRAWDĘ obowiązuje
      w komórce (fmtEff) – stary ręczny rozmiar sprzed 10.62 (bez fsN), pomijany na ekranie/wydruku/w plikach, nie jest już wyświetlany; wtedy pole pokazuje widoczne 22 (od 10.84 także Uwagi 22). Dane formatu nietknięte. Nie usuwać. */
@@ -286,7 +286,7 @@ function fmtSync() {
   FMT.ui.ff.value = f.ff || 'Domyślna'; FMT.ui.fs.value = f.fs || '';
   try { if (!f.ff && !f.fs && !(fmtSheetOn && fmtSheetOn()) && S.view === 'grid' && typeof G !== 'undefined' && G.sel && G.cols && G.cols[G.sel.c] && G.cols[G.sel.c].date) { FMT.ui.ff.value = 'Segoe UI'; FMT.ui.fs.value = String(typeof VC_FS !== 'undefined' ? VC_FS : 17); } } catch (e) { } /* komórki jednostek w Pracy: domyślnie Segoe UI 16 */
   { const sh = fmtSheetOn && fmtSheetOn(); const td = sh ? (sh.tds && sh.tds[sh.sel.r] && sh.tds[sh.sel.r][sh.sel.c]) : (S.view === 'grid' && typeof G !== 'undefined' && G.sel ? document.querySelector(`#gridwrap .gmain td[data-r="${G.sel.r}"][data-c="${G.sel.c}"]`) : null); if (td) { const inn = td.querySelector('.vc'); const cs = getComputedStyle(inn || td); if (!f.fs) { const g = parseFloat(cs.getPropertyValue('--gfs')) || 1; const px = Math.round(parseFloat(cs.fontSize) / g * 2) / 2; if (px) { FMT.ui.fs.value = String(px); } } if (f.ff == null) { const fam = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(); if (fam && [...FMT.ui.ff.options].some(o => o.value === fam)) FMT.ui.ff.value = fam; } if (f.b == null) tg('fB', +cs.fontWeight >= 600); } }
-  FMT.ui.fcBar.style.background = FMT.lastFc; FMT.ui.bgBar.style.background = FMT.lastBg;
+  FMT.ui.fcBar.style.background = FMT.lastFc; FMT.ui.bgBar.style.background = FMT.lastBg; if (fsTyping !== null) { if (FMT.ui.fs.value !== fsTyping) FMT.ui.fs.value = fsTyping; try { FMT.ui.fs.setSelectionRange(fsSel[0], fsSel[1], fsSel[2] || 'none'); } catch (e) { } } /* 10.85: też ZAZNACZENIE w polu wraca (samo przypisanie tej samej wartości kasowało zaznaczenie po Ctrl+A → 24 dopisywało się: 2224) */
 }
 // skróty klawiszowe (gdy fokus w rozkładzie/arkuszu i nie trwa edycja)
 document.addEventListener('keydown', e => {
