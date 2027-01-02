@@ -91,7 +91,9 @@ function axhColTop() { return [
   { hd: 'Opcje wklejania:' },
   { t: '📋 Wklej', k: 'Ctrl+V', f: () => xaPaste() },
   { t: 'Wklej specjalnie…', k: 'Ctrl+Alt+V', f: xaPasteSpecial },
-  { sep: 1 }]; }
+  { sep: 1 }].concat(XA.sh() ? [] : [ /* 10.86 MECHANIZM „WSTAW / USUŃ NA NAGŁÓWKU KOLUMNY” (jak Excel, #118): w Pracy kolumna = dzień. Nie usuwać. */
+  { t: 'Wstaw', f: () => xaInsCol() },
+  { t: 'Usuń', f: () => xaDelCol() }]); }
 function axhColSize() { const n = axhHiddenList().length; return [
   { t: 'Formatuj komórki…', k: 'Ctrl+1', f: () => fmtDialog() },
   { t: '↔ Szerokość kolumny…', k: '', f: () => setTimeout(axhColWidthDlg, 0) },

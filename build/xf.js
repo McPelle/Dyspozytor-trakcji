@@ -54,8 +54,8 @@ function xfParse(src) {
     if (k.t === '(') { const e = cmp(); need(')'); return e; }
     if (k.t === 'name') {
       const n = xfNorm(k.v);
-      if (n === 'PRAWDA' || n === 'TRUE') { eat('('); eat(')'); return { k: 'num', v: 1, b: true }; }
-      if (n === 'FALSZ' || n === 'FALSE') { eat('('); eat(')'); return { k: 'num', v: 0, b: true }; }
+      if (n === 'PRAWDA' || n === 'TRUE') { if (eat('(')) need(')'); /* 10.111: PRAWDA bez nawiasów nie zjada „)” funkcji */ return { k: 'num', v: 1, b: true }; }
+      if (n === 'FALSZ' || n === 'FALSE') { if (eat('(')) need(')'); /* 10.111: PRAWDA bez nawiasów nie zjada „)” funkcji */ return { k: 'num', v: 0, b: true }; }
       need('('); const args = [];
       if (!eat(')')) { for (;;) { const nx = peek(); args.push(nx && (nx.t === ';' || nx.t === ',' || nx.t === ')') ? { k: 'str', v: '' } : cmp()); if (eat(';') || eat(',')) continue; need(')'); break; } }
       if (!XF_FN[n]) throw new XfErr('#NAZWA?');

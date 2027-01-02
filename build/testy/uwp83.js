@@ -1,4 +1,4 @@
-// 10.83 MECHANIZM: nowy fragment UWAG z dnia D dopisuje się na kolejnych dniach, które mają już inny tekst („P2” → „P2 OKOŁO 15 m² …”); zamiana / Delete / ten sam tekst – jak dawniej; Ctrl+Z cofa.
+// 10.83 MECHANIZM: nowy fragment UWAG z dnia D dopisuje się na kolejnych dniach, które mają już inny tekst („P2” → „P2 OKOŁO 15 m² …”); zamiana / Delete / ten sam tekst – jak dawniej; Ctrl+Z cofa. 10.86 (zgoda dyspozytora 01.01.2027): poprawka / usunięcie tekstu, który jest cały w D+1, przechodzi na D+1.
 // 10.83: znacznik planu z Pracy (_p.uw) przy Uwagach znika razem ze zmianą Uwag – to część pola Uwagi, nie „inne pole”.
 // Na kopii w pamięci, zmyślone teksty TST. użycie: node uwp83.js <program.html> <dane.json> [powtórzeń]
 const { chromium } = require('playwright'); const fs = require('fs');
@@ -10,7 +10,7 @@ process.on('unhandledRejection', e => { console.log(JSON.stringify({ crash: [0, 
   const days = await p.evaluate(() => { const L = Object.keys(S.sytu).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)).sort(); for (let i = L.length - 1; i > 0; i--) if (addDays(L[i - 1], 1) === L[i]) return [L[i - 1], L[i]]; return null; });
   if (!days) { console.log(JSON.stringify({ nodays: [0, 1] })); await b.close(); return; }
   const SC = [['append_diff', '', 'P2TST', 'OKOŁO 15 m² TSTGRAF', 'P2TST OKOŁO 15 m² TSTGRAF'], ['copy_same', '', '', 'TSTNOWY', 'TSTNOWY'], ['prefix', 'ZDEM TST', 'ZDEM TST X1', 'PK ZDEM TST', 'PK ZDEM TST X1'],
-    ['suffix', 'ZDEM TST', 'INNY TST', 'ZDEM TST DOP', 'INNY TST DOP'], ['replace_no', 'AAA TST', 'BBB TST', 'CCC TST', 'BBB TST'], ['delete_no', 'AAA TST', null, 'AAA TST NOWE', ''], ['already', '', 'P2 TSTGRAF', 'TSTGRAF', 'P2 TSTGRAF'], ['shorter_no', 'AAA TST DŁUGI', 'P2', 'AAA TST', 'P2']];
+    ['suffix', 'ZDEM TST', 'INNY TST', 'ZDEM TST DOP', 'INNY TST DOP'], ['replace_no', 'AAA TST', 'BBB TST', 'CCC TST', 'BBB TST'], ['delete_no', 'AAA TST', null, 'AAA TST NOWE', ''], ['already', '', 'P2 TSTGRAF', 'TSTGRAF', 'P2 TSTGRAF'], ['shorter_no', 'AAA TST DŁUGI', 'P2', 'AAA TST', 'P2'], /* 10.86: poprawka / usunięcie przechodzi też tam, gdzie dopisano inny tekst (cały stary tekst D jest w D+1) */ ['replace_in', 'AAA TST', 'AAA TST P2', 'CCC TST', 'CCC TST P2'], ['delete_in', 'AAA TST', 'P2 AAA TST', '', 'P2'], ['shorten_in', 'AAA TST Q', 'AAA TST Q P2', 'AAA TST', 'AAA TST P2']];
   for (let it = 0; it < N; it++) for (const [nm, a, b1, nw, exp] of SC) {
     const r = await p.evaluate(([d0, d1, it, a, b1, nw]) => { openTab('y:' + d0); renderSheet(); const ids = SimpleSheet.active.rows.filter(x => x && x.id && !x.hala && !x.lbl).map(x => x.id); const id = ids[(it * 7 + 3) % ids.length]; const A = S.sytu[d0], B = S.sytu[d1];
       const s0 = A[id] ? JSON.stringify(A[id]) : null, s1 = B[id] ? JSON.stringify(B[id]) : null;

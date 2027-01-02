@@ -299,7 +299,7 @@ function xaCellItems(x, y) {
     { t: 'Wybierz z listy rozwijanej…', k: 'Alt+↓', f: sub(xaPickList) },
     { t: 'Definiuj nazwę…', k: '', f: xaDefineName },
     { t: '🔗 Hiperłącze…', k: '', f: () => xaLink() },
-    ...(XA.fmt(XA.cur().r, XA.cur().c).ln ? [{ t: 'Usuń hiperłącze', k: '', f: () => xaLink(true) }] : []),
+    ...(XA.fmt(XA.cur().r, XA.cur().c).ln ? [{ t: 'Otwórz hiperłącze', k: 'Ctrl+klik', f: () => { const u = XA.fmt(XA.cur().r, XA.cur().c).ln; if (/^https?:\/\//i.test(u)) window.open(u, '_blank', 'noopener'); } } /* 10.86 E114 jak Excel. Nie usuwać. */, { t: 'Usuń hiperłącze', k: '', f: () => xaLink(true) }] : []),
   ];
 }
 (function () { // doklejamy blok Excela na początek menu komórki (Praca i wszystkie arkusze)

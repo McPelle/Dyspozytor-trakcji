@@ -161,3 +161,12 @@ Lista 340 pozycji (E001–E340) z audytu Excela A–Z. KAŻDA kolejna łatka rob
 ## ZMIANA PLANU 10.86 (dyspozytor 01.01.2027): punkt 8 (11 – opóźnienia PKP PLK) i punkt 9 (51 – mapa 3D na silniku gry) NIE ROBIĆ → OCZEKUJĄCE (tylko na wyraźne polecenie dyspozytora). 10.86 = 122–126, 118, tezaurus + lista EXCEL_DO_ZROBIENIA.md.
 OCZEKUJĄCE: 11 opóźnienia PKP PLK, 51 mapa 3D silnik gry, 92 plik mistrzów, 106 Excel Sytuacji przesunięte kolumny (plik), 63 plan sezonowy.
 KOREKTA 01.01.2027: punkty 122–126 były już zrobione w 10.81–10.82 (testy ZESTAW pkt 56–61). 10.86 = 118 + tezaurus + lista EXCEL_DO_ZROBIENIA.md.
+
+## PRIORYTET NADRZĘDNY – PRACA RÓWNOLEGŁA (dyspozytor 01.01.2027)
+Gdy jedna łatka jest w testach (ZESTAW/PO_WYDANIU), od razu robić następną łatkę w osobnym katalogu (bNN+1) – bez przeglądarki w czasie zestawu (tylko testy w node). Maksymalna oszczędność limitu. Tak zawsze.
+
+## SCHEMAT ZMIAN DYSPOZYTORÓW (dyspozytor 01.01.2027 – nie zmieniać)
+- Sytuacja taborowa d/d+1 (np. 1/2) jest zdawana do 7:00 dnia d+1 (2.01). Od 7:00 jest zamrożona – jej się nie rusza (mechanizm 10.86 „SYTUACJA ZAMARZA O 7:00”, agXW.js, S.syFz).
+- Dyspozytorzy na zmianie dziennej 7–19 i nocnej 19–7 dnia d+1 (2.01) pracują już na następnej sytuacji d+1/d+2 (2/3) i wszystkim innym na ten dzień. I tak dzień po dniu.
+- Sytuacja bierze z Pracy tylko pierwszą czynność pojazdu w d+1 (10.85 „TYLKO PIERWSZA CZYNNOŚĆ”); wpis ręczny zawsze wygrywa.
+- 10.86 (01.01.2027): każda edycja w poprzedniej Sytuacji (wpis, Delete, wklejanie, wycinanie, przeciąganie, wypełnianie, KOLOR/format) przechodzi na następne dni, gdzie kratka była kopią (10.44 + syProp-Uwagi + syfProp format, agXW.js). Przed ZESTAWEM 10.86: test w przeglądarce (zamrożenie 7:00, Uwagi poprawka/usunięcie, kolor menu/wklejanie/Ctrl+Z) 100× 0 błędów; uwp83 rozszerzony za zgodą.
